@@ -1,10 +1,3 @@
-/**
- * 开发：Excellent（11964948@qq.com）
- * 功能：首页
- * 作用：Super Dev 官网首页，完整 Landing Page
- * 创建时间：2026-03-08
- * 最后修改：2026-03-08
- */
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { HeroSection } from '@/components/sections/HeroSection';
@@ -19,18 +12,18 @@ import { BottomCta } from '@/components/sections/BottomCta';
 export default function HomePage() {
   return (
     <>
-      <Nav />
+      <Nav locale="zh" />
       <main id="main-content">
-        <HeroSection />
-        <SocialProofBand />
-        <ValuePropsSection />
-        <PipelineSection />
-        <HostCompatSection />
-        <CodeDemoSection />
-        <FaqSection />
-        <BottomCta />
+        <HeroSection locale="zh" />
+        <SocialProofBand locale="zh" />
+        <ValuePropsSection locale="zh" />
+        <PipelineSection locale="zh" />
+        <HostCompatSection locale="zh" />
+        <CodeDemoSection locale="zh" />
+        <FaqSection locale="zh" />
+        <BottomCta locale="zh" />
       </main>
-      <Footer />
+      <Footer locale="zh" />
     </>
   );
 }
