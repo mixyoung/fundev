@@ -1,21 +1,22 @@
 {
-  "status": "failed",
-  "current_step_label": "继续当前流程",
-  "user_next_action": "按当前状态面板继续，不要重新开一轮普通聊天。",
-  "recommended_command": "super-dev run --resume",
-  "reason": "当前仓库存在运行态、确认门或返工门，需要先沿当前流程继续。",
-  "evidence": "run_status=failed",
+  "status": "missing_frontend",
+  "current_step_label": "先做前端与运行验证",
+  "user_next_action": "先完成前端主流程和运行验证，再考虑后端和交付。",
+  "recommended_command": "在宿主里说“继续当前流程，进入前端实现与运行验证”",
+  "reason": "当前尚未完成前端实现与运行验证。",
+  "evidence": "缺少通过的 output/*-frontend-runtime.json",
   "preferred_host": "claude-code",
   "preferred_host_name": "Claude Code",
-  "host_continue_prompt": "/super-dev \"继续当前项目“confirm docs --comment ok”的 Super Dev 流程，不要当作普通聊天。先读取 .super-dev/SESSION_BRIEF.md、.super-dev/workflow-state.json、.super-dev/WORKFLOW.md、output/*、.super-dev/review-state/* 和最近的 tasks.md。当前步骤是“继续当前流程”。只要仓库里还有活动的 Super Dev 上下文，后续自然语言需求默认继续当前流程，而不是切回普通聊天。\"",
+  "host_continue_prompt": "/super-dev \"继续当前项目“Super Dev 是一个本地 Python CLI 与宿主规则协同的 AI Coding 治理工具，用 research-first 流水线约束文档冻结、Spec 拆解、前端优先验证、质量门禁和交付证据闭环。”的 Super Dev 流程，不要当作普通聊天。先读取 .super-dev/SESSION_BRIEF.md、.super-dev/workflow-state.json、.super-dev/WORKFLOW.md、output/*、.super-dev/review-state/* 和最近的 tasks.md。当前步骤是“先做前端与运行验证”。只要仓库里还有活动的 Super Dev 上下文，后续自然语言需求默认继续当前流程，而不是切回普通聊天。\"",
   "session_brief_path": "/Users/weiyou/Documents/kaifa/super-dev/.super-dev/SESSION_BRIEF.md",
+  "framework_playbook": {},
   "continuity_rules": [
     "只要仓库里还有活动的 Super Dev 上下文，后续自然语言需求默认继续当前流程，而不是切回普通聊天。"
   ],
   "gates": {
     "docs_confirmation": {
-      "status": "confirmed",
-      "comment": "三文档已确认，进入交付终检"
+      "status": "pending_review",
+      "comment": ""
     },
     "preview_confirmation": {
       "status": "pending_review",
@@ -35,12 +36,12 @@
     }
   },
   "pipeline_run_state": {
-    "status": "failed",
+    "status": "",
     "current_stage": "",
     "current_stage_title": "",
     "scope_coverage_status": "",
     "scope_high_priority_gap_count": 0,
     "skipped_gates": []
   },
-  "updated_at": "2026-03-29T00:13:28.313641+00:00"
+  "updated_at": "2026-04-12T11:37:30.232126+00:00"
 }
