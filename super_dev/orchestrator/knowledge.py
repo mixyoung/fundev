@@ -604,6 +604,7 @@ class KnowledgeAugmenter:
 
         updated_count = 0
         deleted_count = 0
+        unreadable_count = 0
         try:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS kb_docs (
@@ -622,9 +623,14 @@ class KnowledgeAugmenter:
                     tokenize='unicode61'
                 )
                 """)
-            existing_meta: dict[str, tuple[int, int]] = {
-                row[0]: (int(row[1]), int(row[2]))
-                for row in conn.execute("SELECT path, mtime_ns, size FROM kb_docs").fetchall()
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(kb_docs)")}
+            if "content_digest" not in columns:
+                conn.execute(
+                    "ALTER TABLE kb_docs ADD COLUMN content_digest TEXT NOT NULL DEFAULT ''"
+                )
+            existing_meta: dict[str, str] = {
+                row[0]: str(row[1])
+                for row in conn.execute("SELECT path, content_digest FROM kb_docs").fetchall()
             }
             current_paths: dict[str, Path] = {}
             for file_path in target_files:
@@ -643,19 +649,26 @@ class KnowledgeAugmenter:
             for path_key, file_path in current_paths.items():
                 try:
                     stat = file_path.stat()
-                except OSError:
+                    body = file_path.read_text(encoding="utf-8")
+                except (OSError, UnicodeError):
+                    unreadable_count += 1
+                    conn.execute("DELETE FROM kb_docs WHERE path = ?", (path_key,))
+                    conn.execute("DELETE FROM kb_fts WHERE path = ?", (path_key,))
                     continue
-                prev = existing_meta.get(path_key)
-                if prev == (int(stat.st_mtime_ns), int(stat.st_size)):
-                    continue
-                try:
-                    body = file_path.read_text(encoding="utf-8", errors="ignore")
-                except OSError:
+                digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                if existing_meta.get(path_key) == digest:
                     continue
                 search_text = self._fts_tokenize_text(f"{file_path.stem}\n{body}")
                 conn.execute(
-                    "INSERT OR REPLACE INTO kb_docs (path, mtime_ns, size, title, body) VALUES (?, ?, ?, ?, ?)",
-                    (path_key, int(stat.st_mtime_ns), int(stat.st_size), file_path.stem, body),
+                    "INSERT OR REPLACE INTO kb_docs (path, mtime_ns, size, title, body, content_digest) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        path_key,
+                        int(stat.st_mtime_ns),
+                        int(stat.st_size),
+                        file_path.stem,
+                        body,
+                        digest,
+                    ),
                 )
                 conn.execute("DELETE FROM kb_fts WHERE path = ?", (path_key,))
                 conn.execute(
@@ -670,6 +683,7 @@ class KnowledgeAugmenter:
                 "indexed": int(total),
                 "updated": updated_count,
                 "deleted": deleted_count,
+                "unreadable": unreadable_count,
                 "fts_enabled": 1,
             }
         except sqlite3.Error as exc:

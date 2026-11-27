@@ -238,7 +238,14 @@ class CliSpecMixin:
             from .workflow_guard import require_parking_lot_clean
 
             try:
-                require_parking_lot_clean(project_dir, action="scaffold_spec")
+                from .artifact_utils import resolve_work_item_identity
+
+                identity = resolve_work_item_identity(project_dir)
+                if not identity.valid or identity.active_change_id != args.change_id:
+                    raise ValueError("Spec 模板必须使用当前明确绑定的工作项")
+                require_parking_lot_clean(
+                    project_dir, action="scaffold_spec", artifact_prefix=identity.artifact_prefix
+                )
             except Exception as exc:
                 self.console.print(f"[red]生成 Spec 模板被第二账本硬门禁阻止: {exc}[/red]")
                 return 1

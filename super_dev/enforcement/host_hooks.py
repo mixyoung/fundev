@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -337,12 +338,21 @@ PY
 )" """
 
         py_exe = sys.executable or "python3"
-        pre_edit_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event pre-edit'
-        post_edit_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-edit'
-        post_bash_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-bash'
-        compact_reorient_cmd = (
-            f'"{py_exe}" -m super_dev.enforcement.hook_runner --event session-compact'
+        # These generated commands target POSIX shells only, not cmd/PowerShell.
+        runner = shlex.join(
+            [
+                py_exe,
+                "-m",
+                "super_dev.enforcement.hook_runner",
+                "--project-dir",
+                str(self.project_dir),
+            ]
         )
+        pre_edit_debt_cmd = f"{runner} --event pre-edit"
+        post_edit_debt_cmd = f"{runner} --event post-edit"
+        pre_bash_debt_cmd = f"{runner} --event pre-bash"
+        post_bash_debt_cmd = f"{runner} --event post-bash"
+        compact_reorient_cmd = f"{runner} --event session-compact"
 
         return {
             "PreToolUse": [
@@ -380,7 +390,8 @@ PY
                             "command": bash_secret_guard_cmd,
                             "shell": "bash",
                             "timeout": 5,
-                        }
+                        },
+                        {"type": "command", "command": pre_bash_debt_cmd, "timeout": 10},
                     ],
                 },
             ],
@@ -428,19 +439,35 @@ PY
     def _generic_host_hooks(self, host: str) -> dict[str, Any]:
         """为 Codex CLI / Cursor / Gemini CLI / OpenCode 生成统一的编辑债务与压缩重定位 hooks。"""
         py_exe = sys.executable or "python3"
+        # These generated commands target POSIX shells only, not cmd/PowerShell.
+        runner = shlex.join(
+            [
+                py_exe,
+                "-m",
+                "super_dev.enforcement.hook_runner",
+                "--project-dir",
+                str(self.project_dir),
+            ]
+        )
         base = {
             "host": host,
             "PreToolUse": [
+                {
+                    "matcher": "Bash|run_command|Shell",
+                    "hooks": [
+                        {"type": "command", "command": f"{runner} --event pre-bash", "timeout": 10}
+                    ],
+                },
                 {
                     "matcher": "Write|Edit|write_to_file|replace_file_content",
                     "hooks": [
                         {
                             "type": "command",
-                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event pre-edit',
+                            "command": f"{runner} --event pre-edit",
                             "timeout": 5,
                         }
                     ],
-                }
+                },
             ],
             "PostToolUse": [
                 {
@@ -448,7 +475,7 @@ PY
                     "hooks": [
                         {
                             "type": "command",
-                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-edit',
+                            "command": f"{runner} --event post-edit",
                             "timeout": 5,
                         }
                     ],
@@ -458,7 +485,7 @@ PY
                     "hooks": [
                         {
                             "type": "command",
-                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-bash',
+                            "command": f"{runner} --event post-bash",
                             "timeout": 5,
                         }
                     ],
@@ -470,7 +497,7 @@ PY
                     "hooks": [
                         {
                             "type": "command",
-                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event session-compact',
+                            "command": f"{runner} --event session-compact",
                             "timeout": 5,
                         }
                     ],

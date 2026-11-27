@@ -41,15 +41,22 @@ jobs:
         id: checker
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATE_BASELINE: ${{ inputs.update_baseline }}
+          SOURCE_ID: ${{ inputs.source_id }}
+        shell: bash
         run: |
-          EXTRA_ARGS=""
-          if [ "${{ inputs.update_baseline }}" = "true" ]; then
-            EXTRA_ARGS="$EXTRA_ARGS --update-baseline"
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$UPDATE_BASELINE" = "true" ]; then
+            EXTRA_ARGS+=(--update-baseline)
           fi
-          if [ -n "${{ inputs.source_id }}" ]; then
-            EXTRA_ARGS="$EXTRA_ARGS --source ${{ inputs.source_id }}"
-          fi
-          python scripts/check_reference_updates.py --output-report output/reference-scan-latest.md $EXTRA_ARGS
+          case "$SOURCE_ID" in
+            '') ;;
+            REF-001|REF-002|REF-003|REF-004|REF-005|REF-006|REF-007|REF-008|REF-009|REF-010|REF-011|REF-012|REF-013|REF-014)
+              EXTRA_ARGS+=(--source "$SOURCE_ID") ;;
+            *) printf '%s\n' '不支持的来源 ID' >&2; exit 2 ;;
+          esac
+          python scripts/check_reference_updates.py --output-report output/reference-scan-latest.md "${EXTRA_ARGS[@]}"
 
       - name: Publish Online Report to Job Summary
         if: always()

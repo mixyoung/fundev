@@ -57,7 +57,6 @@
 - super_dev/skills/skill_template.py
 - super_dev/templates/ui-review-evidence.md
 - super_dev/ui_contract_governance.py
-- super_dev/web/api.py
 - tests/integration/test_cli.py
 - tests/integration/test_web_api.py
 - tests/support/ui_evidence_inputs.py
@@ -73,6 +72,22 @@
 - tests/unit/test_workflow_reliability_regressions.py
 
 ## 验证与未验证
+
+### 2026-11-28 宿主隔离运行补验
+
+宿主已在独立 Python 3.12 基础依赖环境安装包含正式生成器补修的 `33a5332` wheel（SHA-256 `a2333668d01d8e26d288ae72a2d5118522a11866cf4b482dd929de1b56f2247c`），未借根源码或 Pillow/pytest。五个真实 CLI 子进程均符合预期：帮助与非 UI 不适用返回 0，缺文档/质量证据/发布就绪返回 1；这些预期拒绝不是质量通过。
+
+用宿主浏览器真实操作独立 FIELD NOTE 合成页面，取得桌面/移动端初始和保存态，以及明显覆盖说明、低对比的移动负例。五张原始 JPEG 与真实宿主图片输入块逐字节匹配，保留实际工具事件及本次结构化看图响应。导入结果：正常运行与视觉通过，负例运行通过但视觉失败；缺图片输入受阻，错误截图比例拒绝，篡改归一化结论不能逆转原始失败。返回图片的有效像素比例与浏览器 DPR 分开实录，不重编码图片或编造事件。详见 `output/branch-integration-2026-11-27/UI-RUNTIME-EVIDENCE.md` 及其原始记录链接。
+
+这是本次确定性证据链的实际宿主运行，不是本仓库产品界面的质量批准，不替代用户预览确认，也不代表后续参考治理组合版本或主线已通过验收。原 DSH 状态、原参考工作树 39 文件和暂存记录均未因此更改。
+
+### 2026-11-28 参考治理修复交叉归属
+
+在根集成基线 `33a5332` 之后的明确派发参考修复中，本项继续唯一认领 `reviewers/quality_gate.py` 与 `cli_release_quality_mixin.py` 的最终文件：U08 使 validation_rules 的 critical 失败进入不可被分数抵消的失败集合；机械清扫 CLI 的 high 只告警；U09 CLI 消费 fallback_full。三份 UI 独立结果、runtime_targets 正式生成、确认范围和项目质量阈值全部保留，没有修改这些 UI 证据契约。
+
+`web/api.py` 最终归 UMA 记录：本项此前的 UI 三结果读取、历史摘要/截图边界仍保留，原历史变更和上文说明不是撤销；本轮新改动为 U01/U15 私有 GET 鉴权、有界批注，以及 C02/C04 当前未决状态显示。为避免最终文件多头认领，从本项范围表移除此文件，交叉引用 `uma-harness-adoption-2026-11-26/adoption.md`。
+
+验证复用 `ref-fix-affected-green-02`（309通过/1未选中）内完整 `test_ui_review_evidence.py`，其中旧 Screen Recipes 兼容 C08、无源码用途一致性 U16 均通过；新增 U08 三分档及 U09 全扫反例见 `test_uma_integration_regressions.py`。真实浏览器、全仓及发行验收由宿主继续，本记录不授权提交或合并。
 
 ### 2026-11-28 根集成工作树限定修复
 
