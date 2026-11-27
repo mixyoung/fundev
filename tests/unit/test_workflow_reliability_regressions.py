@@ -107,6 +107,27 @@ def test_ui_without_preview_evidence_is_blocked(tmp_path: Path, phase: str) -> N
     assert preview_gate_status(tmp_path)["confirmed"] is False
 
 
+@pytest.mark.parametrize("frontend_override", ["none", "", "   "])
+def test_run_override_cannot_remove_configured_preview_gate(
+    tmp_path: Path, frontend_override: str
+) -> None:
+    _prepare_work_item(tmp_path, frontend="react")
+    config_before = (tmp_path / "super-dev.yaml").read_bytes()
+    state_before = (tmp_path / ".super-dev/workflow-state.json").read_bytes()
+
+    with pytest.raises(WorkflowGateError) as blocked:
+        require_preview_confirmation(
+            tmp_path,
+            action="run-override-regression",
+            requested_phases=["backend"],
+            tech_stack={"platform": "cli", "frontend": frontend_override},
+        )
+
+    assert blocked.value.gate == "preview_confirmation"
+    assert (tmp_path / "super-dev.yaml").read_bytes() == config_before
+    assert (tmp_path / ".super-dev/workflow-state.json").read_bytes() == state_before
+
+
 @pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "seeai")])
 def test_explicit_preview_exemptions_remain_usable(
     tmp_path: Path, frontend: str, variant: str
