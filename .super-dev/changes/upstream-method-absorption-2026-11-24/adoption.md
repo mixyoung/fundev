@@ -56,11 +56,9 @@
 
 ## 改动范围
 
-- .agents/skills/super-dev/SKILL.md
 - .claude/CLAUDE.md
 - .claude/agents/super-dev.md
 - .claude/commands/super-dev.md
-- .claude/skills/super-dev/SKILL.md
 - .claude/skills/super-dev/creators/__init__.py
 - .claude/skills/super-dev/creators/creator.py
 - .claude/skills/super-dev/creators/document_generator.py
@@ -141,8 +139,6 @@
 - AGENTS.md
 - CLAUDE.md
 - docs/UMADEV_SOFT_CONTENT_ADOPTION.md
-- plugins/super-dev-claude/skills/super-dev/SKILL.md
-- plugins/super-dev-codex/skills/super-dev/SKILL.md
 - scripts/check_delivery_ready.py
 - scripts/check_reference_updates.py
 - knowledge/architecture/adr-template-and-examples.md
@@ -155,7 +151,6 @@
 - super_dev/creators/document_product_content_mixin.py
 - super_dev/creators/document_ui_content_mixin.py
 - super_dev/creators/frontend_builder.py
-- super_dev/creators/prompt_generator.py
 - super_dev/experts/builtin/ARCHITECT.md
 - super_dev/experts/builtin/CODE.md
 - super_dev/experts/builtin/PM.md
@@ -163,11 +158,7 @@
 - super_dev/experts/toolkit.py
 - super_dev/orchestrator/experts.py
 - super_dev/reviewers/code_review.py
-- super_dev/reviewers/fresh_verification_evidence.py
-- super_dev/reviewers/quality_gate.py
-- super_dev/reviewers/quality_gate_evidence_mixin.py
 - super_dev/reviewers/test_integrity.py
-- super_dev/reviewers/ui_review_execution_mixin.py
 - super_dev/specs/generator.py
 - super_dev/deployers/delivery.py
 - super_dev/enforcement/pre_code_gate.py
@@ -176,7 +167,6 @@
 - super_dev/parking_lot.py
 - super_dev/release_readiness.py
 - super_dev/session/brief.py
-- super_dev/skills/skill_template.py
 - super_dev/state_store.py
 - super_dev/web/api.py
 - super_dev/web/frontend/dist/index.html
@@ -202,6 +192,10 @@
 - .super-dev/changes/upstream-method-absorption-2026-11-24/adoption.md
 
 ## 验证与未验证
+
+2026-11-28 UI 集成归属调整：以下最终文件统一由 `ui-review-evidence-boundary/adoption.md` 认领，本批在这些文件上的历史方法/未决事项贡献不删除、不撤回；提交 `4289b66` 及之前差异仍是历史依据。转交文件：`.agents/skills/super-dev/SKILL.md`、`.claude/skills/super-dev/SKILL.md`、`plugins/super-dev-claude/skills/super-dev/SKILL.md`、`plugins/super-dev-codex/skills/super-dev/SKILL.md`、`super_dev/creators/prompt_generator.py`、`super_dev/reviewers/fresh_verification_evidence.py`、`super_dev/reviewers/quality_gate.py`、`super_dev/reviewers/quality_gate_evidence_mixin.py`、`super_dev/reviewers/ui_review_execution_mixin.py`、`super_dev/skills/skill_template.py`。本轮对 `super_dev/orchestrator/experts.py` 的追加贡献是保留 QA 的完整源码报告供共享写入器发布；该通用派发文件继续由本工作项认领，UI 回归证据见 UI 工作项记录。
+
+2026-11-28 正式 UI 文档生成链补充：`super_dev/creators/document_ui_content_mixin.py` 继续由本项唯一认领，新增内容来自 `ui-review-evidence-boundary` 的限定缺口修复：将同源 `verification_handoff.runtime_targets` 渲染为待确认运行目标表，避免正式契约生成与 UIUX 说明脱节，不改已有已确认项目。实际生成→合成确认回执→绑定/矩阵的回归及视口默认值依据见该 UI 工作项的“正式文档生成链衔接补充”；历史未决事项内容与原验收标准保留。
 
 2026-11-27 分支集成补充：用户要求逐支评估、修复并实际运行后合并。与 `workflow-reliability-regressions-2026-11-13` 合流时，共享的 `super_dev/workflow_guard.py` 和 `super_dev/workflow_state.py` 最终文件由该可靠性工作项统一认领，本表不重复登记；本批原有未决事项能力仍保留，历史差异可在 `4289b66` 及之前提交核对。冲突处理同时保留主状态/身份拒绝、文档完整性默认拒绝、同一项目锁内检查未决事项，以及原有基线和确认等待顺序，未以任一分支整文件覆盖另一分支。合流后的未决事项、确认、恢复及状态回归 165 项实际通过，Ruff 和两份冲突文件的 Black 通过；日志见 `output/branch-integration-2026-11-27/reference-workflow-combined/`。下列为分支原批次验证，不能替代最终组合版本的运行检查。
 
