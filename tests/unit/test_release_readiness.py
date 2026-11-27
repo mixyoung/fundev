@@ -785,6 +785,9 @@ def test_release_readiness_fails_when_cross_platform_source_checks_fail(
         "delivery_evidence": ["三端差异说明"],
     }
     contract_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    # This case isolates a failed source check, not an unconfirmed contract.
+    # Re-confirm only this synthetic fixture after changing its UI requirements.
+    save_bound_docs_confirmation(temp_project_dir, {"status": "confirmed", "actor": "pytest"})
 
     evidence = UIReviewEvidence(temp_project_dir, temp_project_dir.name)
     publish_source(evidence, status=EvidenceStatus.FAIL)

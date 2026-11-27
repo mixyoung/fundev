@@ -55,6 +55,8 @@
 
 ## 验证与未验证
 
+2026-11-28 最终组合夹具迁移：`test_workflow_guard_active_change.py` 的旧预期仍是四份文档，完整单元后半批实际失败于现有 UI 契约也被纳入确认绑定（实际为5份）。仅更新精确文件集合，明确必须包含当前工作项的 `ui-contract.json`；仍要求三份核心文档齐全、其他工作项不混入，切换工作项后原确认失效。对应守卫与 UI 取证77项回归通过，未更改任何生产放行条件。完整分批覆盖、原失败及最终终态见 `output/branch-integration-2026-11-27/final-test-coverage.json` 和 UI 维护记录；不据此放行仍有独立阻断项的主线合并。
+
 2026-11-28 UI 集成追加贡献：本记录继续唯一认领 `super_dev/workflow_guard.py`、`super_dev/workflow_state.py`、`super_dev/orchestrator/engine.py`。UI 工作项在三文件中分别加入契约范围的原确认绑定、当前三结果/质量身份失效传播、QA 共享写入器接线；具体红绿证据记录在 `ui-review-evidence-boundary/adoption.md`，不另建主流程。本轮继续保留 `4129bae` 对单次运行取消前端预览门的修复、项目配置阈值和原确认权。
 
 2026-11-27 集成安全补充：实际复现了每次运行传 `frontend=none`、空值或空白来取消已保存前端范围的预览门绕过；三个直接调用反例和 `/api`、`/api/v1` 两个接口反例在修复前全部失败。现改为保存的项目配置与本次要求取前端验证范围的并集，单次运行只能增加而不能取消预览要求；已配置为非 UI 的项目及 SEEAI 原有豁免不变。原集成用例曾把此绕过当作合法行为，现改为验证入口在构造引擎、排队和改写状态前返回 409，并保留配置与状态字节不变的断言，没有删除覆盖。修复后工作流与边界回归 129 项通过，Ruff/Black 通过；另由真实 `super-dev web` 进程在隔离合成项目接收两种前缀的 POST，两者实际返回 409 和 `preview_confirmation`。缺陷复现与回归日志在 `preview-override-red/`、`preview-override-green/`。此项修复不改变用户确认权或新增确认阶段。
