@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import io
 import logging
+import os
 import re
 import tokenize
 from dataclasses import asdict, dataclass
@@ -40,6 +41,9 @@ IGNORE_DIRS = {
     "node_modules",
     "dist",
     "build",
+    # Generated reports and archived negative fixtures are not current sources,
+    # matching source_inventory and the other production quality consumers.
+    "output",
     "__pycache__",
     "site-packages",
     ".super-dev",
@@ -514,30 +518,27 @@ class TestIntegrityChecker:
         root = Path(project_dir).resolve()
         test_files: list[Path] = []
 
-        for p in root.rglob("*"):
-            if not p.is_file():
-                continue
-            try:
-                rel_parts = p.relative_to(root).parts
-            except ValueError:
-                rel_parts = p.parts
-            if any(part in IGNORE_DIRS for part in rel_parts):
-                continue
-
-            name = p.name.lower()
-            if (
-                name.startswith("test_")
-                or name.endswith("_test.py")
-                or name.endswith(".test.js")
-                or name.endswith(".spec.js")
-                or name.endswith(".test.ts")
-                or name.endswith(".spec.ts")
-                or name.endswith(".test.tsx")
-                or name.endswith(".spec.tsx")
-                or name.endswith(".test.jsx")
-                or name.endswith(".spec.jsx")
-            ):
-                test_files.append(p)
+        # Prune the existing exclusions before descending: filtering rglob's
+        # output still enumerates complete virtualenvs and nested worktrees.
+        for directory, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = [name for name in dirnames if name not in IGNORE_DIRS]
+            for filename in filenames:
+                name = filename.lower()
+                if (
+                    name.startswith("test_")
+                    or name.endswith("_test.py")
+                    or name.endswith(".test.js")
+                    or name.endswith(".spec.js")
+                    or name.endswith(".test.ts")
+                    or name.endswith(".spec.ts")
+                    or name.endswith(".test.tsx")
+                    or name.endswith(".spec.tsx")
+                    or name.endswith(".test.jsx")
+                    or name.endswith(".spec.jsx")
+                ):
+                    path = Path(directory) / filename
+                    if path.is_file():
+                        test_files.append(path)
 
         all_violations: list[TestIntegrityViolation] = []
         for tf in test_files:

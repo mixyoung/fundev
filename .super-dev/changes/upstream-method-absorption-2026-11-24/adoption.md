@@ -191,6 +191,12 @@
 
 ## 验证与未验证
 
+### 2026-11-28 宿主全仓扫描补修
+
+原整仓扫描未通过的缺口继续处理，而非删掉测试。`root.rglob('*')` 先遍历整棵目录再排除，导致既有虚拟环境与嵌套工作树仍被完整枚举；改为 `os.walk` 在进入子目录前剪枝，保留原测试命名识别。首个探针只补丁 os.scandir，受 pathlib 导入时绑定影响没有观测到真实遍历，其通过不作红测依据；补充 Path.rglob 产出跟踪并断言确有观测后，`final-scan-pruning-red-02` 正确失败。
+
+完成剪枝后，原仓库测试在19秒内跑完并真实报告812个文件中的22个违规，暴露生成的历史负例副本被当成当前源码。新增正反例 `final-artifact-scope-red-01` 复现该范围错误；将 `output` 与既有 `source_inventory.py`、机械清扫等生产检查器的生成产物排除保持一致，不删除负例、不中止对 `tests/` 中真实空测试的阻断。`final-test-integrity-02` 为66项通过，包含原完整仓库扫描节点及真实源码仍阻断、历史产物不替代源码的对照。新测试 `test_integration_acceptance_edges.py` 跨缓存与扫描边界，由 LocalHarness 记录唯一认领；本项继续认领扫描器最终文件。
+
 ### 2026-11-28 参考治理限定修复（保持未提交）
 
 执行依据为本轮明确派发的 `fix-reference-spec.md` 和用户“各个分支判断价值后修、合并，必须运行再合”；基线 `33a5332`，唯一生产写入树为根集成分支。未重启 DSH 流程，不改原参考树、main、阈值或确认门。本批只认领下列 C 项；共享 `web/api.py`、`web/frontend/dist/index.html`、`session/brief.py` 最终归 LocalHarness 记录，`quality_gate.py` 和 `cli_release_quality_mixin.py` 最终归 UI 记录；此处的历史贡献和原提交依据全部保留。共享词法掩码 `reviewers/js_lexical.py` 由 LocalHarness 记录认领，同时服务 C05/C06，避免重复列入范围。
