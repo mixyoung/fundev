@@ -394,6 +394,8 @@ class SuperDevCLI(
         "compliance",
         "web",
         "parking",
+        "session",
+        "memory",
     }
 
     _SUGGESTIBLE_COMMANDS = {

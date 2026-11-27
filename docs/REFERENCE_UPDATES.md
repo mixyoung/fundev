@@ -141,6 +141,33 @@
 - **决定与局部回退**：
   - 正式批准并实施本轮局部吸收；回退时仅需撤回本批知识库增量段落与测试文件，恢复对应文档至原基线，不影响框架任何核心运行时逻辑。
 
+## 2026-11-25：REF-001 U6 未决事项第二账本（parking-lot）闭环收口
+
+- 观察类型：本地实现回溯与口径对齐（对应提交 `57d0cd6` 与 `4289b66`）
+- 关联来源与说明：[REF-001 UmaDev](<references/reader_wiki/REF-001-umadev.md>) U6 未决决策显式停泊规范；[ADR-REF-001](<references/decisions/ADR-REF-001-umadev-soft-content-boundaries.md>)
+- 实际实现落点：
+  - `super_dev/parking_lot.py` 建立 `.super-dev/parking-lot.json` 未决事项第二账本；
+  - 已接入 `session/brief.py`、`host_workflow_context.py`、`cli_governance_mixin.py`、`quality_gate.py`、`release_readiness.py` 与 `web/api.py` + `web/frontend/dist/index.html`（共 `48` 项单元测试验证通过）；
+- 文档口径收口（2026-11-26）：
+  - 明确区分 **“平行于 9 阶段主流程的外部第二套主开发生命周期状态机”**（如 `.umadev/coach`、`umadev continue`，继续坚决拒绝）与 **“严格绑定在主门禁与单写入者状态下的附庸第二账本”**（如 `.super-dev/parking-lot.json`），消除文档表述与已落地实现的歧义。
+
+<a id="2026-11-26-ref-015-uma-studio"></a>
+## 2026-11-26：REF-015 UMA Studio 与 REF-011 DeepSeek Harness 工程机制吸收
+
+- 观察类型：本地安装包版本对照与工程吸收
+- 本地观察基线：UMA Studio `1.0.1-beta.4`（内嵌 `deepseek-harness` `0.2.2-rc.5` commit `5bb558e3`）及 DeepSeek Harness `0.2.2-rc.5`（commit `3f85d888`）
+- 处理结论：择优采用（纯 Python 治理化重写，不引入 Node/Electron/外部 Agent 运行时，不引入平行第二套主生命周期状态机）
+- 吸收批次标识与内容（A1，实施日期 `2026-11-26`）：
+  1. 机械清扫（`mechanical_sweep.py`）+ 变更影响范围路由；
+  2. 编辑债务追踪（`edit_debt.py`）+ 多宿主钩子运行器（`hook_runner.py`、`host_hooks.py`、`policy/manager.py`）；
+  3. 压缩后紧凑重定位与不可变主目标锚点（`.super-dev/primary-task.json`、`super-dev session reorient`）；
+  4. 项目清单驱动的紧凑技术标准注入（`standards_context.py`）与 `[verification: not-run]`；
+  5. `propose -> approve` 记忆审核门、`FAIL -> PASS` 修复胶囊（`repair_capsule.py`）与 `<historical-experience>` 不可信包裹；
+  6. 零外部依赖增量 SQLite `fts5` + BM25 知识索引与 RepoMap `file_sha256` 过期检测；
+  7. 正交 `surface_intent`（`operate | persuade | read | experience`）UI 评审维度与 Web 控制台画布截图标注（`/api/ui-feedback/annotations`）。
+- 总表同步：已追加 REF-015 并同步更新 REF-001 / REF-011 条目。
+- 实际落点与验证状态：详细记录于 [uma-harness-adoption-2026-11-26](<../.super-dev/changes/uma-harness-adoption-2026-11-26/adoption.md>)；2026-11-27 已获维护者确认 `CONTRIBUTION_POLICY.md` v1.1、`edit_check_policy="advise"` 与 `MECH-001 (critical)` / `MECH-002 (high)` 分档合并；已完成 `tests/unit/`、`tests/integration/` + `tests/e2e/`（`389 passed`）、本地 `super-dev web` 实机浏览器画布批注交互验收、`ruff`、`black`、`check_type_gates.py`、`bandit`、`check_contribution_policy.py` 与 `sync_super_dev_skills.py` 核验。
+
 ## 6. 后续批次详情模板
 
 复制以下模板追加新条目。填写真实结果，没有执行的项目保留未验证，不以计划代替完成。
