@@ -36,6 +36,14 @@ from super_dev.workflow_guard import (
 )
 
 
+def _bind_parking_project(project: Path) -> None:
+    """Explicit legacy binding, never inferred from file age or filenames."""
+    (project / ".super-dev/changes/demo").mkdir(parents=True, exist_ok=True)
+    (project / ".super-dev/workflow-state.json").write_text(
+        json.dumps({"active_change_id": "demo", "status": "backend"}), encoding="utf-8"
+    )
+
+
 def test_parking_lot_item_dict_serialization() -> None:
     item = ParkingLotItem(
         id="PARK-001",
@@ -109,7 +117,9 @@ def test_parking_lot_markdown_rendering() -> None:
     reg = ParkingLotRegister()
     assert reg.render_markdown_table() == "当前无挂起的未决决策或技术妥协。"
 
-    reg.add_item("分库分表规划", "数据量小于 500 万行", "单表达到 300 万行时启动评估", "单表加适度索引")
+    reg.add_item(
+        "分库分表规划", "数据量小于 500 万行", "单表达到 300 万行时启动评估", "单表加适度索引"
+    )
     table = reg.render_markdown_table()
     assert "| `PARK-001` | 分库分表规划 |" in table
     assert "单表达到 300 万行时启动评估" in table
@@ -157,6 +167,7 @@ def test_session_brief_and_state_store_preserve_health_with_parking_lot(tmp_path
 
 
 def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, capsys) -> None:
+    _bind_parking_project(tmp_path)
     monkeypatch.chdir(tmp_path)
     cli = SuperDevCLI()
 
@@ -231,7 +242,9 @@ def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, cap
 
     arch_doc = tmp_path / "output" / "demo-architecture.md"
     arch_doc.parent.mkdir(parents=True, exist_ok=True)
-    arch_doc.write_text("# Demo Architecture\n\n## 读写分离定论\n已启用只读副本。\n", encoding="utf-8")
+    arch_doc.write_text(
+        "# Demo Architecture\n\n## 读写分离定论\n已启用只读副本。\n", encoding="utf-8"
+    )
 
     rc_resolve = cli.run(
         [
@@ -239,7 +252,7 @@ def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, cap
             "resolve",
             "PARK-001",
             "--notes",
-            "已上线只读副本并更新架构定论",
+            "已启用只读副本。",
             "--target",
             "output/demo-architecture.md#读写分离定论",
             "--json",
@@ -258,6 +271,7 @@ def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, cap
 
 
 def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatch) -> None:
+    _bind_parking_project(tmp_path)
     monkeypatch.setenv("SUPER_DEV_API_KEY", "test-parking-key")
     monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
     monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
@@ -307,7 +321,7 @@ def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatc
         params={"project_dir": str(tmp_path)},
         headers=headers,
         json={
-            "resolution_notes": "接入 Meilisearch 并在架构文档定稿",
+            "resolution_notes": "采用 Meilisearch。",
             "resolved_target": "output/demo-architecture.md",
         },
     )
@@ -322,7 +336,7 @@ def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatc
         params={"project_dir": str(tmp_path)},
         headers=headers,
         json={
-            "resolution_notes": "接入 Meilisearch 并在架构文档定稿",
+            "resolution_notes": "采用 Meilisearch。",
             "resolved_target": "output/demo-architecture.md",
         },
     )
@@ -336,11 +350,14 @@ def test_parking_lot_resolve_hard_rejects_invalid_and_self_referential_targets(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "output").mkdir(parents=True, exist_ok=True)
+    _bind_parking_project(tmp_path)
     (tmp_path / "output" / "demo-prd.md").write_text("# PRD\n\n已冻结主流程。\n", encoding="utf-8")
     (tmp_path / "output" / "empty.md").write_text("   \n", encoding="utf-8")
 
     reg = ParkingLotRegister()
-    reg.add_item("限流阈值标定", "压测环境未就绪", "完成全链路压测", "保守限流 100 RPS")
+    reg.add_item(
+        "限流阈值标定", "压测环境未就绪", "完成全链路压测", "保守限流 100 RPS", project_dir=tmp_path
+    )
     reg.save(tmp_path)
     SessionBrief.sync_parking_lot(tmp_path)
 
@@ -387,6 +404,7 @@ def test_parking_lot_resolve_hard_rejects_invalid_and_self_referential_targets(
             project_dir=tmp_path,
         )
 
+    (tmp_path / "output/demo-prd.md").write_text("# PRD\n压测完成并写入 PRD\n", encoding="utf-8")
     assert (
         reg.resolve_item(
             "PARK-001",
@@ -404,16 +422,39 @@ def test_quality_gate_hard_fails_on_parking_lot_violations_and_tracks_dependency
 ) -> None:
     (tmp_path / "output").mkdir(parents=True, exist_ok=True)
     for suffix, content in (
-        ("prd", "# PRD\n\n## 联网研究证据与方案对比\n## 关键决策账本\n## 用户到专业交付统一协议\n" + "内容\n" * 60),
-        ("architecture", "# Arch\n\n## 架构选型取舍与证据链\n## 架构决策账本\n## Agent 执行流水线（全端）\n" + "内容\n" * 60),
+        (
+            "prd",
+            "# PRD\n\n## 联网研究证据与方案对比\n## 关键决策账本\n## 用户到专业交付统一协议\n"
+            + "内容\n" * 60,
+        ),
+        (
+            "architecture",
+            "# Arch\n\n## 架构选型取舍与证据链\n## 架构决策账本\n## Agent 执行流水线（全端）\n"
+            + "内容\n" * 60,
+        ),
         ("uiux", "# UX\n\n无前端使用说明。\n" + "内容\n" * 40),
     ):
         (tmp_path / "output" / f"demo-{suffix}.md").write_text(content, encoding="utf-8")
 
     # 1. 合法的非阻塞未决项 + 已真实回写的解除项 -> QualityGate 未决事项检查为 PASSED
     reg = ParkingLotRegister()
-    reg.add_item("多区容灾延后", "单区流量足够", "月活过 50 万", "单区多可用区备份", blocks_delivery=False)
-    it2 = reg.add_item("缓存穿透兜底", "需压测确认", "发布前", "临时本地限流", blocks_delivery=True)
+    reg.add_item(
+        "多区容灾延后", "单区流量足够", "月活过 50 万", "单区多可用区备份", blocks_delivery=False
+    )
+    _bind_parking_project(tmp_path)
+    it2 = reg.add_item(
+        "缓存穿透兜底",
+        "需压测确认",
+        "发布前",
+        "临时本地限流",
+        blocks_delivery=True,
+        project_dir=tmp_path,
+    )
+    arch = tmp_path / "output/demo-architecture.md"
+    arch.write_text(
+        arch.read_text(encoding="utf-8") + "\n已定稿空值缓存 60s 方案并写入架构文档\n",
+        encoding="utf-8",
+    )
     reg.resolve_item(
         it2.id,
         resolution_notes="已定稿空值缓存 60s 方案并写入架构文档",
@@ -449,7 +490,9 @@ def test_quality_gate_hard_fails_on_parking_lot_violations_and_tracks_dependency
     (tmp_path / ".super-dev" / "parking-lot.json").write_text("{broken json", encoding="utf-8")
     gate_corrupt = checker.check()
     assert gate_corrupt.passed is False
-    assert [c for c in gate_corrupt.checks if c.name == "未决事项登记簿"][0].status == CheckStatus.FAILED
+    assert [c for c in gate_corrupt.checks if c.name == "未决事项登记簿"][
+        0
+    ].status == CheckStatus.FAILED
 
 
 def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: Path) -> None:
@@ -506,6 +549,13 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
     assert "parking lot gate failed" in closure.detail
 
     # 回写真实核心文档并恢复合规后，DeliveryPackager 放行且纳入 parking-lot.json
+    _bind_parking_project(tmp_path)
+    from super_dev.parking_lot import _snapshot_core_doc_digests
+
+    bad_reg.items[0].source_doc_digests = _snapshot_core_doc_digests(tmp_path)
+    (output_dir / "demo-architecture.md").write_text(
+        "# Architecture\n已将最终鉴权方案写回架构文档\n", encoding="utf-8"
+    )
     bad_reg.resolve_item(
         "PARK-001",
         resolution_notes="已将最终鉴权方案写回架构文档",
@@ -525,6 +575,7 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
 
 
 def test_resolve_requires_actual_doc_change_anchor_and_doc_extension(tmp_path: Path) -> None:
+    _bind_parking_project(tmp_path)
     (tmp_path / "output").mkdir(parents=True, exist_ok=True)
     arch_doc = tmp_path / "output" / "demo-architecture.md"
     arch_doc.write_text("# Demo Architecture\n\n## 当前基线\n使用单体结构。\n", encoding="utf-8")
@@ -573,7 +624,7 @@ def test_resolve_requires_actual_doc_change_anchor_and_doc_extension(tmp_path: P
     assert (
         reg.resolve_item(
             "PARK-001",
-            resolution_notes="已将 Redis Cluster 方案写入缓存定论章节",
+            resolution_notes="已切换到 Redis Cluster。",
             resolved_target="output/demo-architecture.md#缓存定论",
             project_dir=tmp_path,
         )
@@ -601,15 +652,13 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
 
     prd.write_text(
         "# PRD\n\n## 联网研究证据与方案对比\n## 关键决策账本\n## 用户到专业交付统一协议\n"
-        "- 权限模型：待定（先用临时妥协方案应付演示）\n"
-        + "正文\n" * 60,
+        "- 权限模型：待定（先用临时妥协方案应付演示）\n" + "正文\n" * 60,
         encoding="utf-8",
     )
     arch.write_text(
         "# Arch\n\n## 架构选型取舍与证据链\n## 架构决策账本\n## Agent 执行流水线（全端）\n"
         "```python\n# TODO inside code block must be ignored\n```\n"
-        "- 数据分片策略：TBD\n"
-        + "架构\n" * 60,
+        "- 数据分片策略：TBD\n" + "架构\n" * 60,
         encoding="utf-8",
     )
     ux.write_text("# UX\n\n无前端使用说明。\n" + "内容\n" * 40, encoding="utf-8")
@@ -633,26 +682,32 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
     )
     gate_res = checker.check()
     assert gate_res.passed is False
-    assert [c for c in gate_res.checks if c.name == "未决事项登记簿"][0].status == CheckStatus.FAILED
+    assert [c for c in gate_res.checks if c.name == "未决事项登记簿"][
+        0
+    ].status == CheckStatus.FAILED
     assert any("挂起决策硬门禁" in failure for failure in gate_res.critical_failures)
 
     # 把未决项移入第二账本并清理核心文档后，再次评估通过
     prd.write_text(
         "# PRD\n\n## 产品愿景\n## 功能需求\n## 验收标准\n- Given 权限角色 When 访问接口 Then 校验 RBAC。\n"
         "## 联网研究证据与方案对比\n## 关键决策账本\n## 用户到专业交付统一协议\n"
-        "- 权限模型：暂定（见 `.super-dev/parking-lot.json` (`PARK-001`)）。\n"
-        + "正文\n" * 60,
+        "- 权限模型：暂定（见 `.super-dev/parking-lot.json` (`PARK-001`)）。\n" + "正文\n" * 60,
         encoding="utf-8",
     )
     arch.write_text(
         "# Arch\n\n## 架构选型取舍与证据链\n## 架构决策账本\n## Agent 执行流水线（全端）\n"
         "- 当前使用单主库模式。\n"
-        "```yaml\ndatabase: single-primary\n```\n"
-        + "架构\n" * 60,
+        "```yaml\ndatabase: single-primary\n```\n" + "架构\n" * 60,
         encoding="utf-8",
     )
     reg = ParkingLotRegister()
-    reg.add_item("权限与分片演进", "MVP 阶段单租户为主", "企业客户突破 20 家", "RBAC 基础角色表", project_dir=tmp_path)
+    reg.add_item(
+        "权限与分片演进",
+        "MVP 阶段单租户为主",
+        "企业客户突破 20 家",
+        "RBAC 基础角色表",
+        project_dir=tmp_path,
+    )
     reg.save(tmp_path)
 
     assert summarize_parking_lot(tmp_path, artifact_prefix="demo")["passed"] is True
@@ -696,7 +751,9 @@ def test_workflow_guard_and_host_workflow_context_surface_and_enforce_parking_lo
     # 2. 清理泄漏并正常登记后，允许确认文档；若确认后有人损坏账本，docs_gate_status 与 require_docs_confirmation 立即拦截
     prd.write_text("# PRD\n\n仅记录已冻结定论。\n", encoding="utf-8")
     reg = ParkingLotRegister()
-    reg.add_item("支付通道选型", "商户号审批中", "商户号下发", "Sandbox 模拟器", project_dir=tmp_path)
+    reg.add_item(
+        "支付通道选型", "商户号审批中", "商户号下发", "Sandbox 模拟器", project_dir=tmp_path
+    )
     reg.save(tmp_path)
 
     save_bound_docs_confirmation(
@@ -772,12 +829,15 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
     reg.save(tmp_path)
     change = generator.create_change("demo", "Demo Change", "说明")
     assert change.id == "demo"
+    from super_dev.work_item_identity import bind_standard_work_item
+
+    bind_standard_work_item(tmp_path, "demo")
     assert cli.run(["spec", "scaffold", "demo"]) == 0
     capsys.readouterr()
 
-    checklist_text = (
-        tmp_path / ".super-dev" / "changes" / "demo" / "checklist.md"
-    ).read_text(encoding="utf-8")
+    checklist_text = (tmp_path / ".super-dev" / "changes" / "demo" / "checklist.md").read_text(
+        encoding="utf-8"
+    )
     assert "第二套账本交付阻塞项" in checklist_text
     assert ".super-dev/parking-lot.json" in checklist_text
 
@@ -801,14 +861,12 @@ def test_integration_manager_host_surfaces_include_parking_lot_contract(tmp_path
         project_dir = tmp_path / target
         project_dir.mkdir(parents=True, exist_ok=True)
         files = IntegrationManager(project_dir).setup(target, force=True)
-        texts = [
-            f.read_text(encoding="utf-8")
-            for f in files
-            if f.exists() and f.is_file()
-        ]
+        texts = [f.read_text(encoding="utf-8") for f in files if f.exists() and f.is_file()]
         combined = "\n".join(texts)
         assert ".super-dev/parking-lot.json" in combined, f"{target} missing parking-lot.json rule"
-        assert "super-dev parking" in combined, f"{target} missing super-dev parking command guidance"
+        assert (
+            "super-dev parking" in combined
+        ), f"{target} missing super-dev parking command guidance"
 
 
 def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -> None:

@@ -26,7 +26,7 @@ _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"\b(?:ghp_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,})\b"),
         "<REDACTED_GH_TOKEN>",
     ),
-    (re.compile(r"\bsk-(?:proj-|live-|ant-)?[A-Za-z0-9]{12,}\b"), "<REDACTED_API_KEY>"),
+    (re.compile(r"\bsk-[A-Za-z0-9_-]{12,}(?![A-Za-z0-9_-])"), "<REDACTED_API_KEY>"),
     (re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.IGNORECASE), r"\1<REDACTED_TOKEN>"),
     (re.compile(r"(https?://[^:/\s]+:)[^@\s]+@"), r"\1<REDACTED>@"),
 )

@@ -1109,7 +1109,8 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         for check in checks:
             config = self.CHECKS_CONFIG.get(check.category, {})
             if (
-                config.get("required", False) or check.category == "external_review"
+                config.get("required", False)
+                or check.category in {"external_review", "validation_rules"}
             ) and check.status == CheckStatus.FAILED:
                 critical_failures.append(f"[{check.category}] {check.description}")
 

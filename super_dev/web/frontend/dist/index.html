@@ -1826,7 +1826,7 @@
                         <div><strong>核心文档检测到未入账未决占位（{{ parkingLot.core_doc_leaks.length }} 处）：</strong></div>
                         <ul style="margin: 6px 0 0 18px;">
                             <li v-for="(leak, idx) in parkingLot.core_doc_leaks" :key="'leak-' + idx">
-                                <code>{{ leak.file_path }}:{{ leak.line }}</code> — {{ leak.snippet }}
+                                <code>{{ leak.file }}:{{ leak.line }}</code> — {{ leak.snippet }}
                             </li>
                         </ul>
                     </div>
@@ -1878,15 +1878,15 @@
                                     </div>
                                 </div>
                                 <div class="pipeline-summary-meta">
-                                    <span class="pipeline-chip">{{ item.status }}</span>
+                                    <span class="pipeline-chip">{{ item.resolution_valid === false ? '受阻：定论需复核' : ({pending: '待处理', resolved: '已解除', superseded: '已替代'})[item.status] || item.status }}</span>
                                     <span class="pipeline-chip" v-if="item.blocks_delivery">blocks_delivery</span>
                                 </div>
                             </div>
-                            <div v-if="item.status !== 'open' && item.resolved_target" style="margin-top: 6px; font-size: 12px; color: #0f766e;">
+                            <div v-if="item.resolution_valid !== false && item.status !== 'pending' && item.resolved_target" style="margin-top: 6px; font-size: 12px; color: #0f766e;">
                                 已回写核心文档：<code>{{ item.resolved_target }}</code>
                                 <span v-if="item.resolution_notes"> · {{ item.resolution_notes }}</span>
                             </div>
-                            <div v-else-if="item.status === 'open' && parkingLotResolveForms[item.id]" style="margin-top: 10px;">
+                            <div v-else-if="(item.status === 'pending' || item.resolution_valid === false) && parkingLotResolveForms[item.id]" style="margin-top: 10px;">
                                 <div class="grid">
                                     <div class="form-group" style="margin-bottom: 8px;">
                                         <label>核心文档回写锚点（resolved_target）</label>
@@ -1894,7 +1894,7 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 8px;">
                                         <label>解决说明（resolution_notes）</label>
-                                        <input v-model="parkingLotResolveForms[item.id].resolution_notes" type="text" placeholder="说明定论内容与回写摘要" />
+                                        <input v-model="parkingLotResolveForms[item.id].resolution_notes" type="text" placeholder="引用目标章节中已回写的最终定论原文" />
                                     </div>
                                 </div>
                                 <div class="workflow-actions" style="margin-top: 4px;">
@@ -1969,8 +1969,9 @@
                             <input
                                 v-model="hostDoctorApiKey"
                                 @input="persistHostDoctorApiKey"
+                                @change="loadUIFeedbackAnnotations"
                                 type="password"
-                                placeholder="X-Super-Dev-Key (写入鉴权)"
+                                placeholder="X-Super-Dev-Key（私有读写）"
                                 style="width:190px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:4px;"
                             />
                             <button class="btn btn-primary" :disabled="loading" @click="saveUIFeedbackAnnotation">
@@ -3864,7 +3865,8 @@
                 async loadUIFeedbackAnnotations() {
                     try {
                         const res = await axios.get('/api/ui-feedback/annotations', {
-                            params: { project_dir: this.projectDir || '.' }
+                            params: { project_dir: this.projectDir || '.' },
+                            headers: this.apiAuthHeaders(),
                         });
                         this.uiFeedbackAnnotations = Array.isArray(res.data?.items) ? res.data.items : [];
                     } catch (_e) {

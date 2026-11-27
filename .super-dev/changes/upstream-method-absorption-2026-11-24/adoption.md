@@ -166,10 +166,7 @@
 - super_dev/integrations/manager_content_mixin.py
 - super_dev/parking_lot.py
 - super_dev/release_readiness.py
-- super_dev/session/brief.py
 - super_dev/state_store.py
-- super_dev/web/api.py
-- super_dev/web/frontend/dist/index.html
 - super_dev/cli.py
 - super_dev/cli_parser_mixin.py
 - super_dev/cli_spec_mixin.py
@@ -184,6 +181,7 @@
 - tests/unit/test_check_reference_updates.py
 - tests/unit/test_upstream_method_absorption.py
 - tests/unit/test_parking_lot.py
+- tests/unit/test_reference_integration_regressions.py
 - tests/unit/test_release_script_routing.py
 - tests/unit/test_test_integrity.py
 - tests/unit/test_find_available_port.py
@@ -192,6 +190,25 @@
 - .super-dev/changes/upstream-method-absorption-2026-11-24/adoption.md
 
 ## 验证与未验证
+
+### 2026-11-28 参考治理限定修复（保持未提交）
+
+执行依据为本轮明确派发的 `fix-reference-spec.md` 和用户“各个分支判断价值后修、合并，必须运行再合”；基线 `33a5332`，唯一生产写入树为根集成分支。未重启 DSH 流程，不改原参考树、main、阈值或确认门。本批只认领下列 C 项；共享 `web/api.py`、`web/frontend/dist/index.html`、`session/brief.py` 最终归 LocalHarness 记录，`quality_gate.py` 和 `cli_release_quality_mixin.py` 最终归 UI 记录；此处的历史贡献和原提交依据全部保留。共享词法掩码 `reviewers/js_lexical.py` 由 LocalHarness 记录认领，同时服务 C05/C06，避免重复列入范围。
+
+| 问题 | 本轮实现及同一反例的回归 |
+| --- | --- |
+| C01 | `parking_lot.py` 只允许当前明确身份的三份核心文档和绑定 change 的 decisions 文档；登记时保存允许目标基线，既有文件须实改，缺基线不放行；README/旧 Spec/其他工作项不得关闭。允许新建绑定决策文档。关闭说明须引用目标正文，不接受仅改无关文字。 |
+| C02 | 不再用历史摘要替代当前字节；恢复基线、保留标题但移除定论均失败。不涉及定论的后续章节编辑仍通过；无效旧关闭不计入 resolved_count，Web 显示需复核且允许补写后重验。 |
+| C03 | 明确字段/括号/冒号占位仍阻断，正文“TODO 列表”是产品术语，不再被单词匹配误拦。保留 `TBD（稍后补齐）` 反例。 |
+| C04 | 现有控件使用 pending 状态、`leak.file` 位置；没有重设计页面。真实浏览器新增→回写→解除仍由宿主验收，本轮 TestClient/模板断言不能替代浏览器。 |
+| C05/C06 | Python 按测试体作用域检查，忽略装饰器执行和未调用嵌套定义，单独 approx 不是断言；识别模块标记。字符串 skipif 按表达式而非字符串真值。JS/TS 词法区分字符串和注释、条件 skip 与空回调；发现范围包含 JSX/TSX。这是有界探针，不证明全部测试语义。 |
+| C07 | scaffold 使用明确绑定 change 的 artifact_prefix，旧草稿不阻断当前任务，当前泄漏仍阻断；未绑定不按文件时间猜工作项。 |
+| C08 | 不重复实现。复用 `test_legacy_screen_recipe_freeze_marker_remains_supported`，当前集成代码兼容旧冻结词。 |
+| C09 | 手动输入进入环境变量，Bash 数组逐参数传递；source_id 白名单以当前跟踪的 REF-X01～014 为准。不触发远端 Actions。仍检出/推送 `mixyoung/reference-updates` 功能分支，分支删除后的生命周期问题未获改为直接推 main 的授权。 |
+
+新增 C 回归在 `tests/unit/test_reference_integration_regressions.py`，已保存 `output/branch-integration-2026-11-27/ref-fix-g2-red`（9 失败/4 通过）、`ref-fix-g4-red`、`ref-fix-g5-s03-red` 的真实反例；首次两组合并绿测 `ref-fix-g12-green` 为 28 通过。全部新增组 `ref-fix-all-new-green` 为 86 通过，含隔离 Bash 参数桩实跑，不是 GitHub Actions 线上验收。
+
+限定相邻回归 `ref-fix-affected-green-02` 为 309 通过/1 未选中。前次 `ref-fix-affected-baseline` 的全仓测试完整性遍历在 60 秒超时，日志保留；随后按限定任务范围不选择这个全仓扫描节点，没有新增 skip 或放宽断言。旧正例补上明确工作项、实际文档回写和当前正文引用；没有让旧的“口头确认+无关文档”重新通过。后续静态/构建结果与 LocalHarness 同轮记录交叉引用。原始命令、退出码和日志摘要均由每个目录的 `result.json`/`output.log` 留存。
 
 2026-11-28 UI 集成归属调整：以下最终文件统一由 `ui-review-evidence-boundary/adoption.md` 认领，本批在这些文件上的历史方法/未决事项贡献不删除、不撤回；提交 `4289b66` 及之前差异仍是历史依据。转交文件：`.agents/skills/super-dev/SKILL.md`、`.claude/skills/super-dev/SKILL.md`、`plugins/super-dev-claude/skills/super-dev/SKILL.md`、`plugins/super-dev-codex/skills/super-dev/SKILL.md`、`super_dev/creators/prompt_generator.py`、`super_dev/reviewers/fresh_verification_evidence.py`、`super_dev/reviewers/quality_gate.py`、`super_dev/reviewers/quality_gate_evidence_mixin.py`、`super_dev/reviewers/ui_review_execution_mixin.py`、`super_dev/skills/skill_template.py`。本轮对 `super_dev/orchestrator/experts.py` 的追加贡献是保留 QA 的完整源码报告供共享写入器发布；该通用派发文件继续由本工作项认领，UI 回归证据见 UI 工作项记录。
 

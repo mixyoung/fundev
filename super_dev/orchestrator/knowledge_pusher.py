@@ -645,7 +645,14 @@ class KnowledgePusher:
         """
         # 使用缓存
         if phase in self._push_cache:
-            return self._push_cache[phase]
+            from dataclasses import replace
+
+            from .standards_context import build_standards_card
+
+            return replace(
+                self._push_cache[phase],
+                manifest_standards=build_standards_card(self.knowledge_dir.parent),
+            )
 
         config = PHASE_KNOWLEDGE_MAP.get(phase)
         if config is None:
