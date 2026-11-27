@@ -501,8 +501,94 @@ class ValidationRuleEngine:
         self._custom_checkers: dict[
             str, Callable[[ValidationRule, dict[str, Any]], ValidationResult]
         ] = {}
+        self._register_builtin_custom_checkers()
         self._load_default_rules()
         self._load_project_rules(project_dir)
+
+    def _register_builtin_custom_checkers(self) -> None:
+        """注册内置自定义规则检查器（Mechanical Sweep / RepoMap / EditDebt）。"""
+        self.register_custom_checker("mechanical_sweep", self._builtin_mechanical_sweep)
+        self.register_custom_checker("edit_debt_clear", self._builtin_edit_debt_clear)
+        self.register_custom_checker("repo_map_freshness", self._builtin_repo_map_freshness)
+
+    def _builtin_mechanical_sweep(
+        self, rule: ValidationRule, context: dict[str, Any]
+    ) -> ValidationResult:
+        from .mechanical_sweep import MechanicalSweep, get_changed_files
+
+        project_dir = Path(context.get("project_dir", self.project_dir)).resolve(strict=False)
+        changed_only = context.get("scope") == "changed"
+        changed_files = context.get("changed_files")
+        if changed_only and changed_files is None:
+            changed_files = get_changed_files(project_dir)
+        report = MechanicalSweep(project_dir).scan(
+            changed_files=changed_files if isinstance(changed_files, list) else None,
+            include_tests=bool(rule.check_config.get("include_tests", False)),
+            check_undeclared_imports=bool(rule.check_config.get("check_undeclared_imports", True)),
+        )
+        blocking_severities = set(rule.check_config.get("block_severities", ["critical", "high"]))
+        flagged = [item for item in report.findings if item.severity in blocking_severities]
+        if not flagged:
+            return ValidationResult(
+                rule_id=rule.id,
+                passed=True,
+                message=f"{rule.name}: 扫描 {report.scanned_files} 个源码文件，未发现高危导入/存根/密钥问题",
+                severity=rule.severity,
+            )
+        preview = "; ".join(f"{item.file}:{item.line}({item.rule_id})" for item in flagged[:5])
+        return ValidationResult(
+            rule_id=rule.id,
+            passed=False,
+            message=f"{rule.name}: 发现 {len(flagged)} 处静态清扫问题 ({preview})",
+            severity=rule.severity,
+            fix_suggestion="运行 `super-dev quality --type sweep` 查看详情并修复损坏导入、占位存根或内联密钥。",
+        )
+
+    def _builtin_edit_debt_clear(
+        self, rule: ValidationRule, context: dict[str, Any]
+    ) -> ValidationResult:
+        from ..enforcement.edit_debt import EditDebtTracker
+
+        project_dir = Path(context.get("project_dir", self.project_dir)).resolve(strict=False)
+        tracker = EditDebtTracker(project_dir)
+        debt = tracker.load()
+        if not debt.pending_files:
+            return ValidationResult(
+                rule_id=rule.id,
+                passed=True,
+                message=f"{rule.name}: 当前无未验证编辑债务",
+                severity=rule.severity,
+            )
+        preview = ", ".join(debt.pending_files[:5])
+        return ValidationResult(
+            rule_id=rule.id,
+            passed=False,
+            message=f"{rule.name}: 尚有 {len(debt.pending_files)} 个已修改文件未通过验证 ({preview})",
+            severity=rule.severity,
+            fix_suggestion="运行构建/测试或 `super-dev enforce check-debt --clear-verified` 清除已验证编辑债务。",
+        )
+
+    def _builtin_repo_map_freshness(
+        self, rule: ValidationRule, context: dict[str, Any]
+    ) -> ValidationResult:
+        from ..analyzer.repo_map import RepoMapBuilder
+
+        project_dir = Path(context.get("project_dir", self.project_dir)).resolve(strict=False)
+        stale = RepoMapBuilder.detect_stale_anchors(project_dir)
+        if not stale:
+            return ValidationResult(
+                rule_id=rule.id,
+                passed=True,
+                message=f"{rule.name}: RepoMap 源码锚点均为最新或尚未生成地图",
+                severity=rule.severity,
+            )
+        return ValidationResult(
+            rule_id=rule.id,
+            passed=False,
+            message=f"{rule.name}: 检测到 {len(stale)} 个已变更的 RepoMap 源码锚点 ({', '.join(stale[:5])})",
+            severity=rule.severity,
+            fix_suggestion="重新生成 RepoMap 或核对变更模块摘要。",
+        )
 
     # ── 规则加载 ──────────────────────────────────────
 
@@ -646,9 +732,28 @@ class ValidationRuleEngine:
         applicable_rules = self.get_rules_for_phase(phase)
         results: list[ValidationResult] = []
 
+        changed_files = context.get("changed_files")
+        scope_matcher: Any = None
+        if isinstance(changed_files, list):
+            from .mechanical_sweep import rule_matches_scope
+
+            scope_matcher = rule_matches_scope
+
         for rule in applicable_rules:
             if context.get("frontend_required") is False and any(
                 str(tag).strip().lower() == "frontend" for tag in rule.tags
+            ):
+                continue
+            scope_globs = (
+                rule.check_config.get("scope_globs")
+                if isinstance(rule.check_config, dict)
+                else None
+            )
+            if (
+                scope_matcher is not None
+                and isinstance(changed_files, list)
+                and isinstance(scope_globs, list)
+                and not scope_matcher(scope_globs, changed_files)
             ):
                 continue
             result = self._execute_rule(rule, context)
