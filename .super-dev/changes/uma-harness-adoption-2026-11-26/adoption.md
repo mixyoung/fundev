@@ -75,9 +75,20 @@
 - super_dev/web/frontend/dist/index.html
 - tests/unit/test_uma_harness_adoption.py
 - tests/unit/test_uma_integration_regressions.py
+- tests/unit/test_integration_acceptance_edges.py
 - tests/unit/test_enforcement.py
 
 ## 验证与未验证
+
+### 2026-11-28 宿主组合验收补充
+
+限定修复已保存于本地集成提交 `7ce603b`，不是主线合并。宿主独立核对六份原始日志摘要、293 个 wheel 文件与源码字节、原参考树 39 文件及 DSH 状态保护摘要；均一致。S03 使用宿主自有隔离参数桩再次实跑，五种宿主均保留字面路径（`hook-quoting-green-01`）。不等于真实宿主安装或 PowerShell/cmd 验收。
+
+实际运行 `85dd69025f40df689b9c96be50c2ae4fb7ad6656a3f497ef4d2b6407fb6b8dec` 安装包：8 个正式 CLI 场景完成中文提案不覆盖、批准、拒绝、列表及外部路径拒绝。首次脚本将标准参数错误退出码 2 误期望为 1，保留失败日志后重跑 `final-governance-cli-02`；外部测试文件字节未变。Web 真正点击新增未决项，未改文档时 400，写入实际定论后解除成功；真实画布框选与批注落盘。两版私有 GET 的缺/错 Key 均 401、正确 Key 均 200；过长说明/过多图形 422，超过8MiB请求 413。真实工具回执和截图见 `final-governance-web-01`，输入明确属于合成测试，不是产品预览批准。
+
+首次全量组合测试因需补修而中断，不作为全仓通过。随后复现 U06 无条件复制缓存对象破坏原稳定缓存身份：只有动态规范实际变化时才替换并更新缓存；每次仍重读动态规范，未恢复陈旧验证卡片。`final-test-integrity-02` 的66项组合回归通过，覆盖原缓存合同、新鲜状态及完整仓库扫描；新补修测试文件由本项唯一认领，上游扫描器改动仍由其原记录认领。全目录 Mypy 在 UI 状态局部变量分离后247模块通过，归 UI 记录说明。
+
+**新增未解决边界 S04**：`hook-receipt-trust-red-01/results.json` 实跑确认，直接调用公开 Hook 入口并自报匹配的 pre/post 事件和“1 passed”，未实际执行 pytest 也能清债。现有事件编号、摘要和 stdout 只核对一致性，不认证调用者或真实执行。不得把前述 U04 正例称为防伪造的宿主证明，也不据此宣称可合并。需要先明确同一OS身份可写源码/账本的信任边界与宿主可提供的受保护回执能力；本轮未伪造认证、未新增独立服务或擅自改变确认权。此边界单列后续设计任务，原默认 advise 和既有主流程未被静默改写。
 
 ### 2026-11-28 根集成树限定修复（未提交）
 

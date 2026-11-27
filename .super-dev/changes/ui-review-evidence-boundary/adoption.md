@@ -81,6 +81,10 @@
 
 这是本次确定性证据链的实际宿主运行，不是本仓库产品界面的质量批准，不替代用户预览确认，也不代表后续参考治理组合版本或主线已通过验收。原 DSH 状态、原参考工作树 39 文件和暂存记录均未因此更改。
 
+### 2026-11-28 全目录类型补修
+
+宿主运行完整 `mypy super_dev`（不是限定模块或忽略导入）发现 `cli_pipeline_runtime_mixin.py` 同一函数先将 `status` 用作 `EvidenceStatus`，后作为发布演练显示字符串。仅将前端运行证据的局部变量命名为 `runtime_status`，不改变状态值、流程分支、确认门或阈值。保留失败日志 `final-mypy-01`；`final-mypy-02` 对247个生产模块通过。首轮全量测试在补修前主动中断并保留记录，不能据其中进度宣称全仓通过。
+
 ### 2026-11-28 参考治理修复交叉归属
 
 在根集成基线 `33a5332` 之后的明确派发参考修复中，本项继续唯一认领 `reviewers/quality_gate.py` 与 `cli_release_quality_mixin.py` 的最终文件：U08 使 validation_rules 的 critical 失败进入不可被分数抵消的失败集合；机械清扫 CLI 的 high 只告警；U09 CLI 消费 fallback_full。三份 UI 独立结果、runtime_targets 正式生成、确认范围和项目质量阈值全部保留，没有修改这些 UI 证据契约。
