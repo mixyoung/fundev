@@ -112,6 +112,11 @@ def build_host_workflow_context(
     effective_entry_mode = str(entry_mode).strip() or (
         "continue" if str(resolved_summary.get("workflow_mode", "")).strip() != "start" else "start"
     )
+    from .enforcement.edit_debt import EditDebtTracker
+    from .session.brief import load_primary_objective
+
+    primary_anchor = load_primary_objective(project_dir)
+    edit_debt_state = EditDebtTracker(project_dir).load()
     return {
         "entry_mode": effective_entry_mode,
         "project_work_mode": str(resolved_summary.get("work_mode", "")).strip(),
@@ -135,6 +140,8 @@ def build_host_workflow_context(
         "recommended_host_action": next_action,
         "recommended_host_sentence": next_sentence,
         "parking_lot": parking_lot,
+        "primary_objective": primary_anchor.objective if primary_anchor else "",
+        "edit_debt_pending_count": len(edit_debt_state.pending_files),
         "can_resume": effective_entry_mode == "continue" or blocking_gate == "waiting_resume_gate",
         "can_progress": not blocking_gate and bool(baseline.get("can_enter_delta_flow", True)),
     }

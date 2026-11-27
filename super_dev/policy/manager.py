@@ -33,6 +33,9 @@ class PipelinePolicy:
     required_hosts: list[str] = field(default_factory=list)
     enforce_required_hosts_ready: bool = False
     min_required_host_score: int = 80
+    edit_check_policy: str = "advise"
+    max_unverified_files: int = 5
+    drift_reminder_interval: int = 10
 
 
 class PipelinePolicyManager:
@@ -103,6 +106,9 @@ class PipelinePolicyManager:
                 required_hosts=[],
                 enforce_required_hosts_ready=False,
                 min_required_host_score=85,
+                edit_check_policy="enforce",
+                max_unverified_files=4,
+                drift_reminder_interval=8,
             )
         raise ValueError(f"未知策略预设: {name}，可选: {', '.join(self.PRESET_NAMES)}")
 
@@ -193,6 +199,14 @@ class PipelinePolicyManager:
         enforce_required_hosts_ready = bool(raw.get("enforce_required_hosts_ready", False))
         min_required_host_score = self._coerce_int(raw.get("min_required_host_score"), default=80)
         min_required_host_score = max(0, min(100, min_required_host_score))
+        raw_edit_policy = str(raw.get("edit_check_policy", "advise") or "advise").strip().lower()
+        edit_check_policy = (
+            raw_edit_policy if raw_edit_policy in {"off", "advise", "enforce"} else "advise"
+        )
+        max_unverified_files = max(1, self._coerce_int(raw.get("max_unverified_files"), default=5))
+        drift_reminder_interval = max(
+            1, self._coerce_int(raw.get("drift_reminder_interval"), default=10)
+        )
 
         return PipelinePolicy(
             require_redteam=require_redteam,
@@ -204,6 +218,9 @@ class PipelinePolicyManager:
             required_hosts=required_hosts,
             enforce_required_hosts_ready=enforce_required_hosts_ready,
             min_required_host_score=min_required_host_score,
+            edit_check_policy=edit_check_policy,
+            max_unverified_files=max_unverified_files,
+            drift_reminder_interval=drift_reminder_interval,
         )
 
     def _default_copy(self) -> PipelinePolicy:

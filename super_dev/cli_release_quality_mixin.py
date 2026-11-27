@@ -299,6 +299,57 @@ class CliReleaseQualityMixin:
 
         self.console.print(f"[cyan]运行质量检查: {args.type}[/cyan]")
 
+        if args.type == "sweep":
+            from .reviewers.mechanical_sweep import (
+                get_changed_files,
+                run_mechanical_sweep,
+                select_affected_checks,
+            )
+
+            scope_mode = getattr(args, "scope", "all")
+            changed_files: list[str] | None = None
+            impact_dict: dict[str, Any] | None = None
+            if scope_mode == "changed":
+                raw_changed = get_changed_files(project_dir)
+                impact = select_affected_checks(project_dir, raw_changed)
+                changed_files = impact.affected_files or raw_changed
+                impact_dict = impact.to_dict()
+
+            sweep_report = run_mechanical_sweep(project_dir, changed_files=changed_files)
+            sweep_file = output_dir / f"{project_name}-mechanical-sweep.md"
+            sweep_json_file = output_dir / f"{project_name}-mechanical-sweep.json"
+            sweep_file.write_text(sweep_report.to_markdown(), encoding="utf-8")
+            sweep_payload = sweep_report.to_dict()
+            if impact_dict is not None:
+                sweep_payload["scope_impact"] = impact_dict
+            sweep_json_file.write_text(
+                json.dumps(sweep_payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            status = (
+                "[green]通过（PASS）[/green]" if sweep_report.passed else "[red]失败（FAIL）[/red]"
+            )
+            self.console.print(
+                f"  {status} 扫描 {sweep_report.scanned_files} 个文件，发现 {len(sweep_report.findings)} 项"
+            )
+            if impact_dict is not None:
+                self.console.print(
+                    f"  [dim]影响面路由: {len(impact_dict['changed_files'])} 变更 -> "
+                    f"{len(impact_dict['affected_files'])} 受影响文件 / "
+                    f"{len(impact_dict['affected_tests'])} 候选测试[/dim]"
+                )
+            for finding in sweep_report.findings[:8]:
+                self.console.print(
+                    f"  - [{finding.severity}] {finding.file}:{finding.line} ({finding.rule_id}) {finding.message}"
+                )
+            self.console.print(f"  [green]✓[/green] 报告: {sweep_file}")
+            return (
+                0
+                if sweep_report.passed
+                and not any(f.severity == "high" for f in sweep_report.findings)
+                else 1
+            )
+
         if args.type == "ui-review":
             reviewer = UIReviewReviewer(
                 project_dir=project_dir,
