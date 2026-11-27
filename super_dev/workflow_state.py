@@ -12,6 +12,7 @@ from .artifact_utils import (
 )
 from .baseline_governance import inspect_baseline_governance
 from .config.manager import ConfigManager
+from .evidence_identity import build_evidence_identity, evidence_identity_matches
 from .expert_stage_governance import collect_expert_stage_governance
 from .frameworks import summarize_framework_playbook
 from .host_adapters import get_special_flow_probe
@@ -24,6 +25,14 @@ from .review_state import (
     load_quality_revision,
     load_ui_revision,
     load_workflow_state,
+)
+from .reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+from .reviewers.ui_review_evidence import (
+    RUNTIME,
+    UIReviewEvidence,
+    aggregate_ui_status,
+    ui_result_details,
+    ui_status_ok,
 )
 from .shadow_ledger_store import build_shadow_ledger_summary
 from .state_store import StateStore
@@ -897,15 +906,15 @@ def detect_pipeline_summary(
     frontend_required = frontend_kind not in {"", "none"}
     backend_required = backend_kind not in {"", "none"}
 
+    ui_evidence = UIReviewEvidence(project_dir, artifact_prefix, required=frontend_required)
+    runtime_result = ui_evidence.result(RUNTIME)
+    frontend_runtime_path = str(runtime_result.path) if runtime_result.path else ""
+
     if scoped_artifacts:
-        frontend_runtime_file = _active_output_path("frontend-runtime.json")
         ui_contract_file = _active_output_path("ui-contract.json")
         ui_alignment_file = _active_output_path("ui-contract-alignment.json")
         ui_review_file = _active_output_path("ui-review.json")
         quality_gate_file = _active_output_path("quality-gate.json")
-        frontend_runtime_payload, frontend_runtime_path = _latest_json(
-            [frontend_runtime_file] if frontend_runtime_file.is_file() else []
-        )
         ui_contract_payload, ui_contract_path = _latest_json(
             [ui_contract_file] if ui_contract_file.is_file() else []
         )
@@ -920,9 +929,6 @@ def detect_pipeline_summary(
         )
         uiux_files = [uiux_file] if uiux_file.is_file() else []
     else:
-        frontend_runtime_payload, frontend_runtime_path = _latest_json(
-            sorted(output_dir.glob("*-frontend-runtime.json"))
-        )
         ui_contract_payload, ui_contract_path = _latest_json(
             sorted(output_dir.glob("*-ui-contract.json"))
         )
@@ -941,9 +947,7 @@ def detect_pipeline_summary(
     )
 
     ui_runtime_dependencies: list[str | Path] = (
-        [path for path in [ui_contract_path, ui_alignment_path] if path]
-        if frontend_required
-        else []
+        [path for path in [ui_contract_path, latest_uiux_path] if path] if frontend_required else []
     )
     ui_contract_dependencies: list[str | Path] = (
         [latest_uiux_path] if frontend_required and latest_uiux_path else []
@@ -1006,12 +1010,37 @@ def detect_pipeline_summary(
             ]
             if path
         ]
+    shared_quality_dependencies = quality_evidence_dependency_paths(
+        project_dir,
+        project_name=artifact_prefix,
+        frontend_required=frontend_required,
+    )
     quality_gate_state = _artifact_state(
         quality_gate_path,
-        dependencies=quality_dependencies,
+        dependencies=[*quality_dependencies, *shared_quality_dependencies],
     )
-    frontend_runtime_passed = identity.valid and frontend_runtime_payload.get("passed") is True
-    frontend_implementation_done = frontend_runtime_passed and not frontend_runtime_state["stale"]
+    if frontend_required and quality_gate_state["exists"]:
+        results = ui_evidence.results()
+        identity_ok, identity_reason = evidence_identity_matches(
+            quality_gate_payload,
+            expected=build_evidence_identity(
+                project_dir,
+                artifact_name="quality-gate",
+                dependencies=shared_quality_dependencies,
+            ),
+        )
+        if not identity_ok or not ui_status_ok(aggregate_ui_status(results)):
+            quality_gate_state.update(
+                stale=True,
+                status="stale",
+                reason=f"{identity_reason}；{ui_result_details(results)}",
+            )
+    frontend_implementation_done = (
+        identity.valid and frontend_required and ui_status_ok(runtime_result.status)
+    )
+    frontend_runtime_state["passed"] = frontend_implementation_done
+    frontend_runtime_state["evidence_status"] = runtime_result.status.value
+    frontend_runtime_state["detail"] = runtime_result.detail
     frontend_done = not frontend_required or frontend_implementation_done
 
     scaffold_backend_done = _has_any(
@@ -1038,9 +1067,11 @@ def detect_pipeline_summary(
             quality_gate_state["status"] = "failed"
             quality_gate_state["reason"] = "quality gate JSON did not pass"
     else:
-        quality_done = any(output_dir.glob("*-quality-gate.md")) or any(
-            output_dir.glob("*-ui-review.md")
-        )
+        quality_done = (
+            any(output_dir.glob("*-quality-gate.md")) or any(output_dir.glob("*-ui-review.md"))
+        ) and not quality_gate_state["stale"]
+        if frontend_required:
+            quality_done = quality_done and ui_status_ok(aggregate_ui_status(ui_evidence.results()))
 
     delivery_dir = output_dir / "delivery"
     if scoped_artifacts:
@@ -1496,12 +1527,7 @@ def detect_pipeline_summary(
             recommended_command = "在宿主里说“继续当前 SEEAI 流程，开始一体化快速开发”"
         else:
             recommended_command = "在宿主里说“继续当前流程，进入前端实现与运行验证”"
-        if frontend_runtime_state["exists"] and frontend_runtime_state["stale"]:
-            evidence = (
-                "output/*-frontend-runtime.json 已过期，需要基于最新 ui-contract/alignment 重新生成"
-            )
-        else:
-            evidence = "缺少通过的 output/*-frontend-runtime.json"
+        evidence = runtime_result.detail
     elif not backend_done:
         blocker = "当前尚未完成后端实现与联调。"
         checkpoint_status = "missing_backend"

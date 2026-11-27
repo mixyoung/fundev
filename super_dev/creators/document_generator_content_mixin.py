@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 
+from ..frameworks import normalize_frontend
 from .document_architecture_content_mixin import DocumentArchitectureContentMixin
 from .document_delivery_content_mixin import DocumentDeliveryContentMixin
 from .document_product_content_mixin import DocumentProductContentMixin
@@ -671,6 +672,45 @@ const theme: ThemeConfig = {
             "categories": tweak_categories[:3],
         }
 
+    def _build_runtime_targets(self, frontend: str) -> list[dict]:
+        """Propose runtime scope for new documents, never migrate confirmed inputs."""
+        framework = normalize_frontend(frontend)
+        if framework == "none":
+            return []
+        platform = str(self.platform).strip().lower()
+        producer = "browser"
+        schemes = ["http", "https"]
+        if framework == "desktop":
+            devices = ["desktop"]
+            producer, schemes = "desktop_runtime", ["file", "app", "tauri"]
+        elif framework == "miniapp":
+            devices = ["mobile"]
+            producer, schemes = "miniapp_runtime", ["miniapp"]
+        elif framework in {"react-native", "flutter", "hybrid-mobile"}:
+            devices = ["mobile"]
+            producer, schemes = "native_runtime", ["app"]
+        elif platform == "desktop":
+            devices = ["desktop"]
+        elif platform in {"mobile", "miniapp"}:
+            devices = ["mobile"]
+        else:
+            devices = ["mobile", "tablet", "desktop"]
+
+        # Existing 375/768/1440 review widths, mobile e2e viewport and desktop window.
+        # The intermediate width reuses the desktop height; this is a draft sample,
+        # not a previously confirmed tablet-device requirement.
+        viewports = {"mobile": (375, 812), "tablet": (768, 960), "desktop": (1440, 960)}
+        return [
+            {
+                "device": device,
+                "width": viewports[device][0],
+                "height": viewports[device][1],
+                "producer_kind": producer,
+                "url_schemes": list(schemes),
+            }
+            for device in devices
+        ]
+
     def _build_verification_handoff(
         self,
         *,
@@ -679,14 +719,23 @@ const theme: ThemeConfig = {
         screen_recipes: list[dict],
     ) -> dict:
         frontend = str(analysis.get("frontend") or self.frontend or "web")
+        runtime_targets = self._build_runtime_targets(frontend)
+        viewport_review = " / ".join(
+            f"{target['device']} {target['width']}×{target['height']}" for target in runtime_targets
+        )
         _critique_rubric_value = profile.get("critique_rubric")
         critique_rubric = _critique_rubric_value if isinstance(_critique_rubric_value, list) else []
         return {
+            "runtime_targets": runtime_targets,
             "verification_order": [
                 "preview loads cleanly",
                 "design tokens are wired",
                 "screen recipes are represented in the preview",
-                "375 / 768 / 1440 breakpoint review",
+                (
+                    f"按文档确认后的运行目标逐项验证：{viewport_review}"
+                    if runtime_targets
+                    else "显式 frontend: none，无 UI 运行目标"
+                ),
                 "ui review + runtime evidence refresh",
             ],
             "required_artifacts": [

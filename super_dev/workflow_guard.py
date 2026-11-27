@@ -42,6 +42,8 @@ _DOC_PATTERNS = ("*-prd.md", "*-architecture.md", "*-uiux.md")
 _ACTIVE_DOC_PATTERNS = ("*-research.md", *_DOC_PATTERNS)
 _PREVIEW_PATTERNS = (
     "*-frontend-runtime.json",
+    "*-ui-source-review.json",
+    "*-ui-visual-review.json",
     "*-ui-review.md",
     "*-ui-review.json",
     "*-ui-contract.json",
@@ -209,10 +211,20 @@ def collect_docs_artifact_binding(project_dir: Path) -> dict[str, Any]:
         artifact_prefix, ambiguous_prefixes, discovered_count = _legacy_artifact_prefix(
             project_dir, _DOC_PATTERNS
         )
+    try:
+        ui_required = str(ConfigManager(project_dir).load().frontend or "").strip().lower() not in {
+            "",
+            "none",
+        }
+    except (OSError, ValueError):
+        ui_required = True
     binding = _artifact_binding(
         project_dir,
         stage="docs",
-        patterns=_ACTIVE_DOC_PATTERNS if artifact_owner_id else _DOC_PATTERNS,
+        patterns=(
+            *(_ACTIVE_DOC_PATTERNS if artifact_owner_id else _DOC_PATTERNS),
+            *(("*-ui-contract.json",) if ui_required else ()),
+        ),
         active_change_id=active_change_id,
         work_item_id=work_item_id,
         binding_status=identity.binding_status,

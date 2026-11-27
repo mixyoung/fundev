@@ -1757,44 +1757,14 @@ class WorkflowEngine:
         output_dir.mkdir(exist_ok=True)
         qg_path = output_dir / f"{name}-quality-gate.md"
         qg_path.write_text(expert_output.content, encoding="utf-8")
-        ui_review_payload = expert_output.metadata.get("ui_review")
-        if isinstance(ui_review_payload, dict):
-            ui_review_md_path = output_dir / f"{name}-ui-review.md"
-            ui_review_json_path = output_dir / f"{name}-ui-review.json"
-            ui_alignment_md_path = output_dir / f"{name}-ui-contract-alignment.md"
-            ui_alignment_json_path = output_dir / f"{name}-ui-contract-alignment.json"
-            ui_review_json_path.write_text(
-                json.dumps(ui_review_payload, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-            ui_alignment_json_path.write_text(
-                json.dumps(
-                    ui_review_payload.get("alignment_summary", {}), ensure_ascii=False, indent=2
-                ),
-                encoding="utf-8",
-            )
-            if not ui_review_md_path.exists():
-                lines = [
-                    f"# {name} - UI 审查报告",
-                    "",
-                    f"- **总分**: {ui_review_payload.get('score', 0)}/100",
-                    f"- **结论**: {'通过' if ui_review_payload.get('passed') else '需继续修正'}",
-                    "",
-                ]
-                ui_review_md_path.write_text("\n".join(lines), encoding="utf-8")
-            if not ui_alignment_md_path.exists():
-                alignment = ui_review_payload.get("alignment_summary", {})
-                lines = [
-                    f"# {name} - UI 契约对齐报告",
-                    "",
-                ]
-                for key, value in alignment.items():
-                    if isinstance(value, dict):
-                        lines.append(
-                            f"- {value.get('label', key)}: {'ok' if value.get('passed') else 'gap'} | expected={value.get('expected', '-') or '-'} | observed={value.get('observed', '-') or '-'}"
-                        )
-                lines.append("")
-                ui_alignment_md_path.write_text("\n".join(lines), encoding="utf-8")
+        # Keep the full checked result until publication; a dict summary loses frozen inputs.
+        from ..reviewers.ui_review_output import write_ui_review_artifacts
+
+        ui_report = expert_output.ui_review_report
+        ui_review_payload = None
+        if ui_report is not None:
+            write_ui_review_artifacts(self.project_dir, name, ui_report)
+            ui_review_payload = ui_report.to_dict()
 
         passed = expert_output.metadata.get("passed", False)
         if not passed:
