@@ -48,13 +48,13 @@
 - super_dev/cli.py
 - super_dev/cli_governance_mixin.py
 - super_dev/cli_parser_mixin.py
-- super_dev/cli_release_quality_mixin.py
 - super_dev/design/ui_intelligence.py
 - super_dev/enforcement/__init__.py
 - super_dev/enforcement/edit_debt.py
 - super_dev/enforcement/hook_runner.py
 - super_dev/enforcement/host_hooks.py
 - super_dev/extensions/repair_capsule.py
+- super_dev/extensions/evidence.py
 - super_dev/host_workflow_context.py
 - super_dev/memory/__init__.py
 - super_dev/memory/store.py
@@ -66,6 +66,7 @@
 - super_dev/reminders.py
 - super_dev/reviewers/__init__.py
 - super_dev/reviewers/mechanical_sweep.py
+- super_dev/reviewers/js_lexical.py
 - super_dev/reviewers/rules/default_rules.yaml
 - super_dev/reviewers/validation_rules.py
 - super_dev/session/__init__.py
@@ -73,8 +74,44 @@
 - super_dev/web/api.py
 - super_dev/web/frontend/dist/index.html
 - tests/unit/test_harness_engineering_adoption.py
+- tests/unit/test_harness_integration_regressions.py
+- tests/unit/test_enforcement.py
 
 ## 验证与未验证
+
+### 2026-11-28 根集成树限定修复（未提交）
+
+本轮授权及基线同上游方法记录新增段：`HEAD=33a5332`，main 不动，不运行代理、Skill、Orca 或第二流程。以审查 C/U 条目及补充 S02/S03 为范围，不整文件复制旧参考树。最终文件归属：本项认领记忆、债务、索引、机械清扫、恢复卡片、Web API/现有控件和共享 JS 词法掩码；UI 记录继续唯一认领 `quality_gate.py`、`cli_release_quality_mixin.py` 的最终文件。上游方法 C04/C02、UI 的历史 API 增量通过交叉引用保留，不撤销过去贡献。`extensions/evidence.py` 只排除运行时 edit-debt 账本，防止回执使自己的代码摘要失效，不排除新增源码、契约或确认文件。
+
+| 条目 | 修复与验证映射 |
+| --- | --- |
+| U01 | 两种 API 前缀的 memory/proposals、ui-feedback/annotations GET 都要求合成测试 Key；缺失/错误返回401，正确返回200，父目录仍400，全目录快照证明 GET 不写状态。现有画布 GET 携带 apiAuthHeaders；页面没有记忆提案读取控件，不虚构新增界面。 |
+| U02 | 存储层验证 basename、来源/目标边界和链接/重解析点；拒绝绝对、父级、反斜杠越界，批准目标以排他创建拒绝覆盖已有记忆，先校验索引链接；批准仅接受 proposed。真实符号链接创建因 Windows 1314 受阻，已改用明确标注的链接分支模拟，未冒称 OS 链接实测。 |
+| U03 | CLI 保留中文/混合标题安全主干，存储用排他创建及冲突 UUID 后缀保留每条提案；不同中文、重复、中英混合标题及列表/批准/拒绝正例通过。 |
+| U04 | 接入既有 pre/post Bash Hook 的 tool_use_id 和退出码/输出回执，pre-bash 在原债务账本绑定命令、当前工作项、当前代码摘要和编辑修订。缺退出码、中断、echo/版本查询/吞失败组合、无 pre 回执、过期版本不能清债；单文件 Ruff 只清该文件。真实 subprocess Ruff 与 pytest 回执正例通过。仅识别已核对的简单 pytest 全范围和 Ruff check 调用，其他工具/选择器不能凭字符串宣称验证。维护 CLI `--clear-verified` 的命令说明也不是执行证据，新增反例封堵手工清债旁路；旧公开路由先被维护门阻断的初次探针不算该旁路红测，以 `ref-fix-u04-cli-red-02` 为有效复现。 |
+| U05 | 缺失/损坏状态区分，enforce 损坏阻断，advise 明确未验证；保留点目录、根边界和排除项顺序；复用 StateStore 项目锁和 atomic_write_text，8 个真实并发线程记账无丢失。未增加第二状态服务。 |
+| U06 | 命令列表、旧平面 JSON、时间戳不是通过证据；当前身份与摘要须核对真实回执/已有完成前验证记录。动态规范卡每次注入重算，不复用阶段缓存的旧状态。真实 pytest 后切换工作项转未验证。 |
+| U07 | 卡片锚点必须匹配主状态身份，任务只从明确绑定 change 读取；旧目标、较新无关任务不混用，未知锚点显示受阻。 |
+| U08 | critical 在最终质量汇总中不可被高分抵消；high 保留告警，CLI 按 SweepReport.passed 返回，不另升阻断；severity/项目阈值未改。核心汇总改动归 UI 记录。 |
+| U09/U10 | CLI/规则引擎消费 fallback_full；配置/锁文件/未知或删除目标保守全扫。Git 使用 NUL 和完整 untracked 文件，保留重命名两端；真实新目录/中文空格路径和 NUL 重命名样例覆盖。 |
+| U11 | 函数内实际导入继续遍历；JS 注释/字符串不当导入；仅声明 Vite 时接受已知资源查询后缀；读取失败抛既有 SourceScanError，不算扫描成功。词法掩码不是完整 JS/模板/JSX 语义解析器。 |
+| U12 | 两个新模块复用 tomllib→tomli 回退；模拟缺 tomllib 通过。没有安装运行时或提高 Python>=3.10，下限 3.10 未实跑。 |
+| U13 | SQLite 索引迁移增加 content_digest，等长且原 mtime 的正文替换立即更新；删除清索引，不可读移除旧正文并报告 unreadable。没有新增数据库服务，也未声称性能提升。 |
+| U14 | sk 密钥匹配完整含连字符/下划线值，历史及提案两出口合成反例不保留尾部。修复胶囊仍是未自动接入正常执行链的组件，不新增自动记忆生产。 |
+| U15 | note4000字、shape文字2000字、50图形、每图2000点、矢量合计512KiB、JSON解析前8MiB请求上限；坐标有限值。保存前复用 UI 阶段 PNG 结构/受限解压校验，拒绝假图片；正常四类图形落盘通过，不恢复 Pillow/审美评分。 |
+| U16 | 仅复跑已有无源码用途一致性未验证测试，不重复实现。 |
+| S02 | 去掉行级 example/sample/mock/pattern 豁免；按每个匹配值判断已知占位，真占位不误报，无关注释及同一行的占位不能隐藏另一凭据。全部使用合成值。 |
+| S03 | 生成器对解释器和项目路径逐参数 shlex.join，只声明 POSIX/Bash 语义。有效旧红证据是 `hook-quoting-red-02`；本轮 `ref-fix-g5-s03-red` 五宿主参数桩再次失败，修复后五宿主、各Hook的空格/单双引号/美元命令替换/反引号字面值均通过。没有执行真实宿主 Hooks、改用户 shell 或全局配置，不声称 PowerShell/cmd 兼容。 |
+
+原始证据在 `output/branch-integration-2026-11-27/`。新增测试为 `test_harness_integration_regressions.py`；`ref-fix-g1-red` 15失败（其中2个真实链接创建权限受阻）、`ref-fix-g3-red` 12失败/1通过、`ref-fix-g4-red` 27失败/2通过、`ref-fix-g5-s03-red` 15失败/1通过，均保存。环境/测试夹具错误单独留痕：首次 GET 空目录断言忽略了既有隔离 home；tomllib 模拟首次未让 runpy 注册模块导致 dataclass 错误；质量汇总正例首次误用默认前端配置而受 UI 门约束。修正测试输入后没有改弱产品拒绝条件。
+
+`ref-fix-all-new-green` 为86通过；后续 `ref-fix-affected-green-02` 为309通过/1未选中。既有 LocalHarness 正例改用真实执行回执；旧损坏 PNG 常量改为已有 synthetic_png 正例；缺凭据读取原本错误允许的断言改为鉴权读取。已有仓库全扫描超时不算通过，限定组未运行它；宿主负责最终全仓、真实浏览器、发行版本复核。跨真实宿主长会话仍按原决定免验，真实 Hook 安装/触发、OS 链接矩阵、Python3.10 和远端 Actions 未验证。
+
+收尾实测（不同测试组有重叠，不能将数量相加）：`ref-fix-tests-final` 为109通过/1未选中；随后补 C01 决策子目录登记基线的红测 `ref-fix-c01-nested-red`，修正扫描范围并重跑 `ref-fix-last-regressions` 为108通过，覆盖全部91项新增回归和原未决事项文件。`ref-fix-preserved-contracts` 19通过，核对正式 runtime_targets 生成、预览范围保护和项目阈值；贡献检查器原回归 `ref-fix-contribution-tests` 31通过。网页鉴权输入变更后会重新加载批注，`ref-fix-frontend-syntax` 通过 Node 内嵌脚本语法检查；仍不代替宿主浏览器验收。
+
+静态检查 `ref-fix-ruff-final` 通过，`ref-fix-black-final` 252文件通过，`ref-fix-mypy-final` 21个修改生产模块通过；首次 Mypy 的 ASGI Receive 返回类型错误已按 Message 修正，无类型忽略。贡献检查 `ref-fix-policy-first`（33a5332）和 `ref-fix-policy-main`（26b0cb6）均通过；`ref-fix-skills-readonly` 同步一致，只读且不调用 Skill。离线构建 `ref-fix-build-final` 通过后，最后两处补充已由 `ref-fix-build-final-02` 重建，最终制品目录为 `output/branch-integration-2026-11-27/ref-fix-dist-final/`；前一次 wheel 比对293文件零差异，不能当作最后一版摘要。`ref-fix-source-boundaries-final` 核对原参考树39文件/39未提交、零摘要差异、无额外路径，原参考 HEAD 不动；根 HEAD=33a5332、main=26b0cb6，两类 diff --check 通过。全过程未提交、未暂存、未切分支、未推送/创建PR/合并main，原 stash 和已有未跟踪 `.claude/launch.json`、`.claude/worktrees/` 不动。
+
+最终交回补记：`ref-fix-last-lint`、`ref-fix-last-black`（本次选择249文件）、`ref-fix-last-types`、`ref-fix-policy-final` 与 `ref-fix-diff-final` 全部通过；`ref-fix-handoff-final` 再次确认零暂存、根分支/HEAD/main不变、原39文件摘要不变。最终 wheel 与293个生产包文件逐字节一致，SHA-256=`85dd69025f40df689b9c96be50c2ae4fb7ad6656a3f497ef4d2b6407fb6b8dec`，取代首轮构建；这不等于干净环境安装、全仓质量门或正式发布通过。原始记录已满足各问题的红绿回归与限制说明，最终提交/合并仍由宿主验收后决定。
 
 2026-11-28 UI 集成归属调整：`super_dev/reviewers/ui_review.py` 最终文件转由 `ui-review-evidence-boundary/adoption.md` 唯一认领；本批原有 `surface_intent` 贡献及上述历史说明保留。本轮只处理重叠 U16：无源码不能给用途一致的通过/优点，其他 LocalHarness 问题不在本阶段修复。
 

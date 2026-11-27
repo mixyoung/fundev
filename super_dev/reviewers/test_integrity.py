@@ -24,6 +24,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .js_lexical import mask_js_noncode
+
 _logger = logging.getLogger("super_dev.reviewers.test_integrity")
 
 IGNORE_DIRS = {
@@ -189,7 +191,29 @@ class TestIntegrityChecker:
         except SyntaxError:
             return violations
 
+        for skip_lineno, call_src in cls._find_unguarded_skip_calls(tree.body):
+            violations.append(
+                TestIntegrityViolation(
+                    str(file_path), skip_lineno, "skipped_test", f"模块无条件跳过: {call_src}"
+                )
+            )
         for node in tree.body:
+            if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets
+            ):
+                marks = (
+                    node.value.elts
+                    if isinstance(node.value, ast.List | ast.Tuple)
+                    else [node.value]
+                )
+                for mark in marks:
+                    reason = cls._check_skip_decorator(mark)
+                    if reason:
+                        violations.append(
+                            TestIntegrityViolation(
+                                str(file_path), node.lineno, "skipped_test", reason
+                            )
+                        )
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 if cls._is_test_function_name(node.name):
                     violations.extend(cls._inspect_python_test_func(node, file_path, lines))
@@ -258,7 +282,17 @@ class TestIntegrityChecker:
             decorator, ast.Call
         ):
             if decorator.args:
-                const_val = cls._eval_static_bool(decorator.args[0])
+                condition = decorator.args[0]
+                if (
+                    dec_name == "pytest.mark.skipif"
+                    and isinstance(condition, ast.Constant)
+                    and isinstance(condition.value, str)
+                ):
+                    try:
+                        condition = ast.parse(condition.value, mode="eval").body
+                    except SyntaxError:
+                        return None
+                const_val = cls._eval_static_bool(condition)
                 if const_val is True:
                     return f"带有恒真跳过装饰器: {ast.unparse(decorator)}"
             return None
@@ -360,10 +394,37 @@ class TestIntegrityChecker:
                     hits.append((stmt.lineno, call_src))
         return hits
 
+    @staticmethod
+    def _executed_body_nodes(func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.AST]:
+        helpers = {
+            n.name: n
+            for n in func_node.body
+            if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)
+        }
+        visited: set[str] = set()
+        nodes: list[ast.AST] = []
+
+        def visit(node: ast.AST) -> None:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda):
+                return
+            nodes.append(node)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                name = node.func.id
+                if name in helpers and name not in visited:
+                    visited.add(name)
+                    for statement in helpers[name].body:
+                        visit(statement)
+            for child in ast.iter_child_nodes(node):
+                visit(child)
+
+        for statement in func_node.body:
+            visit(statement)
+        return nodes
+
     @classmethod
     def _has_valid_assertion(cls, func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         """检查 Python 测试函数内是否包含有效的断言语句、Mock 断言或校验辅助调用"""
-        for child in ast.walk(func_node):
+        for child in cls._executed_body_nodes(func_node):
             if isinstance(child, ast.Assert):
                 return True
             if isinstance(child, ast.Call):
@@ -372,8 +433,7 @@ class TestIntegrityChecker:
                 if (
                     func_name.startswith("self.assert")
                     or func_name.startswith("self.fail")
-                    or func_name
-                    in {"pytest.raises", "pytest.warns", "pytest.approx", "pytest.fail"}
+                    or func_name in {"pytest.raises", "pytest.warns", "pytest.fail"}
                     or func_name.endswith("raises")
                     or leaf_name.startswith(("assert_", "validate_", "verify_", "check_", "expect"))
                     or leaf_name in {"assert", "expect", "fail"}
@@ -389,11 +449,11 @@ class TestIntegrityChecker:
     @classmethod
     def _has_non_trivial_call(cls, func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         """判断测试体是否至少调用了业务/被测代码而非纯占位字面量"""
-        for child in ast.walk(func_node):
+        for child in cls._executed_body_nodes(func_node):
             if isinstance(child, ast.Call):
                 func_name = ast.unparse(child.func) if hasattr(ast, "unparse") else ""
                 leaf_name = func_name.rsplit(".", 1)[-1]
-                if leaf_name not in _TRIVIAL_BUILTINS:
+                if leaf_name not in _TRIVIAL_BUILTINS and func_name != "pytest.approx":
                     return True
         return False
 
@@ -406,41 +466,45 @@ class TestIntegrityChecker:
             _logger.warning("读取 JS 测试文件失败 %s: %s", file_path, e)
             return []
 
-        lines = content.splitlines()
-        in_block_comment = False
-        for idx, line in enumerate(lines, 1):
-            stripped = line.strip()
-            if in_block_comment:
-                if "*/" in stripped:
-                    in_block_comment = False
-                continue
-            if stripped.startswith("/*"):
-                if "*/" not in stripped[2:]:
-                    in_block_comment = True
-                continue
-
-            if cls._JS_COMMENTED_ASSERT_RE.match(line):
+        code, comments = mask_js_noncode(content)
+        for offset, comment in comments:
+            if cls._JS_COMMENTED_ASSERT_RE.match(comment):
                 violations.append(
                     TestIntegrityViolation(
-                        file_path=str(file_path),
-                        line_number=idx,
-                        violation_type="commented_assertion",
-                        message="检测到被注释的 expect/assert 语句",
-                        snippet=stripped,
-                        severity="error",
+                        str(file_path),
+                        content.count("\n", 0, offset) + 1,
+                        "commented_assertion",
+                        "检测到被注释的 expect/assert 语句",
+                        comment.strip(),
                     )
                 )
-            elif not stripped.startswith("//") and cls._JS_SKIP_RE.search(line):
+        for match in cls._JS_SKIP_RE.finditer(code):
+            args = content[match.end() :].lstrip()
+            # Playwright's test.skip(condition, reason) is conditional, not a skipped definition.
+            unconditional = args.startswith(("'", '"', "`", ")")) or bool(
+                re.match(r"true\s*[,)]", args)
+            )
+            if unconditional:
                 violations.append(
                     TestIntegrityViolation(
-                        file_path=str(file_path),
-                        line_number=idx,
-                        violation_type="skipped_test",
-                        message="检测到跳过测试的函数调用（如 it.skip/xit）",
-                        snippet=stripped,
-                        severity="error",
+                        str(file_path),
+                        content.count("\n", 0, match.start()) + 1,
+                        "skipped_test",
+                        "检测到无条件跳过测试的调用",
                     )
                 )
+        empty_test = re.compile(
+            r"\b(?:it|test)\s*\(\s*,\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{\s*\}\s*\)"
+        )
+        for match in empty_test.finditer(code):
+            violations.append(
+                TestIntegrityViolation(
+                    str(file_path),
+                    content.count("\n", 0, match.start()) + 1,
+                    "assertion_free_test",
+                    "测试回调体为空",
+                )
+            )
 
         return violations
 
@@ -470,6 +534,8 @@ class TestIntegrityChecker:
                 or name.endswith(".spec.ts")
                 or name.endswith(".test.tsx")
                 or name.endswith(".spec.tsx")
+                or name.endswith(".test.jsx")
+                or name.endswith(".spec.jsx")
             ):
                 test_files.append(p)
 
@@ -494,6 +560,7 @@ class TestIntegrityChecker:
                 + (f"（另有 {warning_count} 处提示）！" if warning_count else "！")
             )
 
+        summary += " 本结果仅覆盖静态探针；JS/TS 检查注释、明显跳过与空回调，不证明完整测试语义。"
         return TestIntegrityReport(
             passed=passed,
             violations=all_violations,

@@ -309,7 +309,7 @@ class CliReleaseQualityMixin:
             if scope_mode == "changed":
                 raw_changed = get_changed_files(project_dir)
                 impact = select_affected_checks(project_dir, raw_changed)
-                changed_files = impact.affected_files or raw_changed
+                changed_files = None if impact.fallback_full else impact.affected_files
                 impact_dict = impact.to_dict()
 
             sweep_report = run_mechanical_sweep(project_dir, changed_files=changed_files)
@@ -340,12 +340,7 @@ class CliReleaseQualityMixin:
                     f"  - [{finding.severity}] {finding.file}:{finding.line} ({finding.rule_id}) {finding.message}"
                 )
             self.console.print(f"  [green]✓[/green] 报告: {sweep_file}")
-            return (
-                0
-                if sweep_report.passed
-                and not any(f.severity == "high" for f in sweep_report.findings)
-                else 1
-            )
+            return 0 if sweep_report.passed else 1
 
         if args.type == "ui-review":
             from .reviewers import UIReviewReviewer

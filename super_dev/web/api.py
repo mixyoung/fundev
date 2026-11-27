@@ -27,7 +27,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from super_dev import __description__, __version__
 from super_dev.baseline_governance import inspect_baseline_governance
@@ -2251,7 +2253,10 @@ def _build_parking_lot_payload(project_dir_path: Path) -> dict[str, Any]:
         "open_count": summary["open_count"],
         "blocking_open_count": summary["blocking_open_count"],
         "total_count": summary["total_count"],
-        "items": [item.to_dict() for item in reg.items],
+        "items": [
+            {**item.to_dict(), "resolution_valid": item.id not in summary["invalid_closed_ids"]}
+            for item in reg.items
+        ],
         "violations": summary["violations"],
         "core_doc_leaks": summary["core_doc_leaks"],
         "passed": summary["passed"],
@@ -2357,15 +2362,95 @@ class MemoryRejectRequest(BaseModel):
     reason: str = ""
 
 
-class UIFeedbackAnnotationRequest(BaseModel):
-    """UI 视觉圈改与截图标注请求体"""
+class UIFeedbackPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    x: float = Field(ge=-100000, le=100000)
+    y: float = Field(ge=-100000, le=100000)
 
-    run_id: str = ""
-    page_url: str = ""
-    surface_intent: str = "operate"
-    note: str = ""
-    image_data_url: str = ""
-    shapes: list[dict[str, Any]] = Field(default_factory=list)
+
+class UIFeedbackShape(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    tool: Literal["rect", "arrow", "brush", "text"]
+    color: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+    x: float | None = Field(None, ge=-100000, le=100000)
+    y: float | None = Field(None, ge=-100000, le=100000)
+    w: float | None = Field(None, ge=-100000, le=100000)
+    h: float | None = Field(None, ge=-100000, le=100000)
+    x1: float | None = Field(None, ge=-100000, le=100000)
+    y1: float | None = Field(None, ge=-100000, le=100000)
+    x2: float | None = Field(None, ge=-100000, le=100000)
+    y2: float | None = Field(None, ge=-100000, le=100000)
+    text: str = Field("", max_length=2000)
+    points: list[UIFeedbackPoint] = Field(default_factory=list, max_length=2000)
+
+
+class UIFeedbackAnnotationRequest(BaseModel):
+    """有界标注输入；图片另作结构/解码尺寸校验。"""
+
+    model_config = ConfigDict(extra="forbid")
+    run_id: str = Field("", max_length=200)
+    page_url: str = Field("", max_length=2048)
+    surface_intent: Literal["operate", "persuade", "read", "experience"] = "operate"
+    note: str = Field("", max_length=4000)
+    image_data_url: str = Field("", max_length=7 * 1024 * 1024 + 22)
+    shapes: list[UIFeedbackShape] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def bounded_vectors(self) -> "UIFeedbackAnnotationRequest":
+        vectors = {
+            "note": self.note,
+            "shapes": [s.model_dump(exclude_none=True) for s in self.shapes],
+        }
+        if len(json.dumps(vectors, ensure_ascii=False).encode("utf-8")) > 512 * 1024:
+            raise ValueError("矢量标注总量超过 512 KiB")
+        return self
+
+
+class _AnnotationBodyLimitMiddleware:
+    """Bound bytes before JSON parsing, including requests without Content-Length."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] != "http"
+            or scope.get("method") != "POST"
+            or scope.get("path", "").rstrip("/")
+            not in {
+                "/api/ui-feedback/annotations",
+                "/api/v1/ui-feedback/annotations",
+            }
+        ):
+            await self.app(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > 8 * 1024 * 1024:
+                await JSONResponse({"detail": "标注请求超过 8 MiB"}, status_code=413)(
+                    scope, receive, send
+                )
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+        delivered = False
+
+        async def bounded_receive() -> Message:
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, bounded_receive, send)
+
+
+app.add_middleware(_AnnotationBodyLimitMiddleware)
 
 
 def _safe_memory_filename(raw_name: str) -> str:
@@ -2427,8 +2512,8 @@ def _build_memory_payload(project_dir_path: Path) -> dict[str, Any]:
     }
 
 
-@app.get("/api/memory/proposals")
-@v1_router.get("/memory/proposals")
+@app.get("/api/memory/proposals", dependencies=[Depends(get_api_key)])
+@v1_router.get("/memory/proposals", dependencies=[Depends(get_api_key)])
 async def get_memory_proposals(project_dir: str = ".") -> dict[str, Any]:
     """查看待审核与已批准记忆状态"""
     project_dir_path = _validate_project_dir(project_dir)
@@ -2472,7 +2557,15 @@ async def reject_memory_proposal(
 
 
 def _ui_feedback_dir(project_dir_path: Path) -> Path:
-    return project_dir_path / ".super-dev" / "ui-feedback"
+    directory = project_dir_path / ".super-dev" / "ui-feedback"
+    for path in (directory.parent, directory, directory / "annotations.json"):
+        if path.is_symlink() or (
+            path.exists() and getattr(path.lstat(), "st_file_attributes", 0) & 0x400
+        ):
+            raise HTTPException(status_code=400, detail="批注路径不能包含链接")
+        if not path.resolve().is_relative_to(project_dir_path.resolve()):
+            raise HTTPException(status_code=400, detail="批注路径超出项目范围")
+    return directory
 
 
 def _load_ui_feedback_annotations(project_dir_path: Path) -> list[dict[str, Any]]:
@@ -2489,8 +2582,8 @@ def _load_ui_feedback_annotations(project_dir_path: Path) -> list[dict[str, Any]
     return []
 
 
-@app.get("/api/ui-feedback/annotations")
-@v1_router.get("/ui-feedback/annotations")
+@app.get("/api/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+@v1_router.get("/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
 async def get_ui_feedback_annotations(project_dir: str = ".") -> dict[str, Any]:
     """获取已保存的 UI 截图标注列表"""
     project_dir_path = _validate_project_dir(project_dir)
@@ -2513,7 +2606,6 @@ async def save_ui_feedback_annotation(
 
     project_dir_path = _validate_project_dir(project_dir)
     feedback_dir = _ui_feedback_dir(project_dir_path)
-    feedback_dir.mkdir(parents=True, exist_ok=True)
 
     surface_intent = str(request.surface_intent or "operate").strip().lower()
     if surface_intent not in {"operate", "persuade", "read", "experience"}:
@@ -2536,6 +2628,15 @@ async def save_ui_feedback_annotation(
             image_bytes = base64.b64decode(encoded, validate=True)
         except Exception as exc:
             raise HTTPException(status_code=400, detail="Base64 截图数据无效") from exc
+        from ..reviewers.ui_review_evidence import _image_structure
+
+        try:
+            if len(image_bytes) > 5 * 1024 * 1024:
+                raise ValueError("截图超过 5 MiB")
+            _image_structure(image_bytes, ".png")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        feedback_dir.mkdir(parents=True, exist_ok=True)
         image_file = feedback_dir / f"{annotation_id}.png"
         image_file.write_bytes(image_bytes)
         image_rel_path = image_file.relative_to(project_dir_path).as_posix()
@@ -2547,12 +2648,13 @@ async def save_ui_feedback_annotation(
         "page_url": str(request.page_url or "").strip(),
         "surface_intent": surface_intent,
         "note": str(request.note or "").strip(),
-        "shapes": list(request.shapes[:50]),
+        "shapes": [shape.model_dump(exclude_none=True) for shape in request.shapes],
         "image_path": image_rel_path,
         "created_at": now.isoformat(),
     }
     existing.insert(0, record)
     existing = existing[:50]
+    feedback_dir.mkdir(parents=True, exist_ok=True)
     (feedback_dir / "annotations.json").write_text(
         json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
