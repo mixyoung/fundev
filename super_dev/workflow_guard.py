@@ -290,7 +290,11 @@ def _preview_preconditions(
                 for key in ("platform", "frontend", "backend", "database")
             }
         )
-        frontend_required = bool(derive_delivery_applicability(effective)["frontend_required"])
+        # 单次运行可增加验证范围，不能靠覆盖参数取消项目已保存的前端确认要求。
+        frontend_required = bool(
+            derive_delivery_applicability(config)["frontend_required"]
+            or derive_delivery_applicability(effective)["frontend_required"]
+        )
         required = frontend_required and get_gate_config(flow_variant)["preview_confirm"]
         applicability = "required" if required else "not_applicable"
         reason = (

@@ -140,29 +140,29 @@ def test_api_requesting_a_frontend_cannot_use_configured_non_ui_exemption(
     assert web_api._RUN_STORE == {}
 
 
-def test_api_non_ui_override_is_used_by_both_entry_and_engine(
-    tmp_path: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
+def test_api_non_ui_override_cannot_remove_project_preview_gate(
+    tmp_path: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch, prefix: str
 ) -> None:
     prepare_work_item(tmp_path, frontend="react")
-    calls: list[str] = []
+    before = _state_bytes(tmp_path)
+    config_before = (tmp_path / "super-dev.yaml").read_bytes()
 
-    async def qa(context):
-        assert context.user_input["frontend"] == "none"
-        calls.append("qa")
-        return {"passed": True}
+    def forbidden_init(*args, **kwargs):
+        raise AssertionError("preview gate must reject the override before constructing the engine")
 
-    _install_handlers(monkeypatch, {Phase.QA: qa})
+    monkeypatch.setattr(WorkflowEngine, "__init__", forbidden_init)
     response = client.post(
-        "/api/workflow/run",
+        f"{prefix}/workflow/run",
         params={"project_dir": str(tmp_path)},
         json={"phases": ["qa"], "frontend": "none"},
     )
 
-    assert response.status_code == 200
-    assert calls == ["qa"]
-    run_id = response.json()["run_id"]
-    status = client.get(f"/api/workflow/status/{run_id}", params={"project_dir": str(tmp_path)})
-    assert status.json()["status"] == "completed"
+    assert response.status_code == 409
+    assert response.json()["detail"]["gate"] == "preview_confirmation"
+    assert web_api._RUN_STORE == {}
+    assert _state_bytes(tmp_path) == before
+    assert (tmp_path / "super-dev.yaml").read_bytes() == config_before
 
 
 @pytest.mark.parametrize("explicit", [False, True])
