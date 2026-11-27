@@ -649,10 +649,12 @@ class KnowledgePusher:
 
             from .standards_context import build_standards_card
 
-            return replace(
-                self._push_cache[phase],
-                manifest_standards=build_standards_card(self.knowledge_dir.parent),
-            )
+            cached = self._push_cache[phase]
+            current_standards = build_standards_card(self.knowledge_dir.parent)
+            if current_standards != cached.manifest_standards:
+                cached = replace(cached, manifest_standards=current_standards)
+                self._push_cache[phase] = cached
+            return cached
 
         config = PHASE_KNOWLEDGE_MAP.get(phase)
         if config is None:

@@ -952,10 +952,10 @@ class CliPipelineRuntimeMixin:
                     from .evidence_contract import EvidenceStatus
                     from .reviewers.ui_review_evidence import STATUS_LABELS
 
-                    status = EvidenceStatus(frontend_runtime["status"])
-                    reason = "frontend_runtime_" + status.value.lower()
+                    runtime_status = EvidenceStatus(frontend_runtime["status"])
+                    reason = "frontend_runtime_" + runtime_status.value.lower()
                     _record_stage(
-                        False, details={**frontend_details, "evidence_status": status.value}
+                        False, details={**frontend_details, "evidence_status": runtime_status.value}
                     )
                     metric_files = _finalize_metrics(success=False, reason=reason)
                     contract_files = _finalize_contract(success=False, reason=reason)
@@ -970,7 +970,7 @@ class CliPipelineRuntimeMixin:
                     )
                     _flush_resume_audit(status="failed", failure_reason=reason)
                     self.console.print(
-                        f"[yellow]浏览器运行与交互：{STATUS_LABELS[status]}。"
+                        f"[yellow]浏览器运行与交互：{STATUS_LABELS[runtime_status]}。"
                         f"{frontend_runtime['detail']}[/yellow]"
                     )
                     self.console.print("请在宿主实际运行页面并导入有效浏览器证据，再继续预览确认。")
