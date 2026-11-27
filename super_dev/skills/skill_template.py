@@ -22,6 +22,7 @@ from ..seeai_design_system import (
     get_seeai_archetype_playbooks,
     get_seeai_design_packs,
 )
+from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 
 SUPER_DEV_VERSION = "2.6.0"
@@ -1750,7 +1751,16 @@ class SuperDevSkillContent:
             "验证可以复用，新改动、失败或未解决疑点才触发补测。\n"
             "- 验证新增功能接入实际调用路径；公共库接口按其消费者或测试验证，"
             "不因当前项目尚未调用而自动删除。\n"
-            "- 新增日志、告警和埋点按实际需求检查触发路径；缺少运行条件时说明未验证。"
+            "- 新增日志、告警和埋点按实际需求检查触发路径；缺少运行条件时说明未验证。\n\n"
+            "### UI 验收取证\n\n"
+            f"{UI_REVIEW_EVIDENCE_GUIDANCE.rstrip()}\n"
+            "- 页面与关键状态来自已确认 `screen_recipes`；在同一契约的 "
+            "`verification_handoff.runtime_targets` 冻结设备、视口、运行生产者与定位方式。"
+            "范围变化使原文档确认失效，不新增另一道审批；桌面和原生应用不得冒充 HTTP 双端。\n"
+            "- 视觉观察必须逐项对应原始响应中的结构化观察；不能用 PASS/FAIL 关键词"
+            "推断自然语言结论，不能在汇总中补齐原响应没有检查的截图或维度。\n"
+            "- 截图保存实际尺寸、设备缩放与全页范围；缺少对应依据时保留未验证。"
+            "字段格式见包内 `templates/ui-review-evidence.md`。"
         )
 
     def _section_never_do(self) -> str:

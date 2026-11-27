@@ -67,7 +67,6 @@
 - super_dev/reviewers/__init__.py
 - super_dev/reviewers/mechanical_sweep.py
 - super_dev/reviewers/rules/default_rules.yaml
-- super_dev/reviewers/ui_review.py
 - super_dev/reviewers/validation_rules.py
 - super_dev/session/__init__.py
 - super_dev/session/brief.py
@@ -76,6 +75,8 @@
 - tests/unit/test_harness_engineering_adoption.py
 
 ## 验证与未验证
+
+2026-11-28 UI 集成归属调整：`super_dev/reviewers/ui_review.py` 最终文件转由 `ui-review-evidence-boundary/adoption.md` 唯一认领；本批原有 `surface_intent` 贡献及上述历史说明保留。本轮只处理重叠 U16：无源码不能给用途一致的通过/优点，其他 LocalHarness 问题不在本阶段修复。
 
 2026-11-27 分支集成复验：按用户“各个分支判断价值后修、合并，必须运行再合”的明确要求，将原工作树 39 个文件的逐字节快照移入 `ocx/branch-integration-2026-11-27`，原分支及未提交文件保持原样。原参考分支加本增量的目标回归 53 项通过，与独立工作流修复合流后的本增量/校验规则/执行约束/策略/未决事项回归 148 项通过；全生产目录 Ruff、244 文件 Black、相对 `main` 的贡献范围检查通过。重新实际启动原参考分支的 `super-dev web`，在隔离合成项目通过真实浏览器框选并保存画布批注，POST 返回 200 且 PNG/形状数据落盘，也完成了未决事项新增交互。构建包含本增量的 wheel/sdist 通过。原始日志与快照位于 `output/branch-integration-2026-11-27/`。这些结果不代表最终全量组合验收；独立审查仍在进行，记忆提案 GET 鉴权线索尚待核实和修复，主线合并及发布未放行。以下保留原批次历史结果，不能代替本轮复验。
 

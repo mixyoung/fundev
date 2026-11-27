@@ -5,8 +5,51 @@
 测试对象: super_dev.creators.document_generator.DocumentGenerator
 """
 
+import json
+from pathlib import Path
+
 import pytest
 from super_dev.creators.document_generator import DocumentGenerator
+
+
+def _generated_ui_inputs(project: Path, *, platform: str, frontend: str):
+    """Real generator output in a synthetic project; no hand-filled runtime targets."""
+    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
+    from super_dev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
+
+    prefix = "generated-ui"
+    (project / "super-dev.yaml").write_text(
+        f"name: {prefix}\nplatform: {platform}\nfrontend: {frontend}\nbackend: none\n",
+        encoding="utf-8",
+    )
+    start_standard_work_item(project, prefix)
+    generator = DocumentGenerator(
+        prefix, "任务管理与保存状态", platform=platform, frontend=frontend, backend="none"
+    )
+    output = project / "output"
+    output.mkdir(exist_ok=True)
+    documents = {
+        "research": "# Synthetic research input for the generator regression",
+        "prd": generator.generate_prd(),
+        "architecture": generator.generate_architecture(),
+        "uiux": generator.generate_uiux(),
+    }
+    for suffix, text in documents.items():
+        (output / f"{prefix}-{suffix}.md").write_text(text, encoding="utf-8")
+    contract = generator.generate_ui_contract()
+    (output / f"{prefix}-ui-contract.json").write_text(
+        json.dumps(contract, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    assert not docs_gate_status(project)["confirmed"]
+    save_bound_docs_confirmation(project, {"status": "confirmed", "actor": "synthetic-fixture"})
+    (project / ".super-dev/changes" / prefix).mkdir(parents=True, exist_ok=True)
+    bind_standard_work_item(project, prefix)
+    assert docs_gate_status(project)["confirmed"]
+    evidence = UIReviewEvidence(project, prefix)
+    assert evidence.capture_binding()["contract_sha256"]
+    return evidence, contract, documents["uiux"]
+
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -229,6 +272,69 @@ class TestArchitectureGeneration:
 
 
 class TestUIUXGeneration:
+    @pytest.mark.parametrize(
+        "platform,frontend,devices,producer",
+        [
+            ("web", "next", {"desktop", "tablet", "mobile"}, "browser"),
+            ("desktop", "electron", {"desktop"}, "desktop_runtime"),
+            ("desktop", "react", {"desktop"}, "browser"),
+            ("miniapp", "taro", {"mobile"}, "miniapp_runtime"),
+            ("mobile", "expo", {"mobile"}, "native_runtime"),
+            ("mobile", "flutter", {"mobile"}, "native_runtime"),
+            ("mobile", "capacitor", {"mobile"}, "native_runtime"),
+            ("mobile", "react", {"mobile"}, "browser"),
+        ],
+    )
+    def test_generated_runtime_targets_survive_confirmation_and_match_uiux(
+        self, tmp_path, platform, frontend, devices, producer
+    ):
+        evidence, contract, uiux = _generated_ui_inputs(
+            tmp_path, platform=platform, frontend=frontend
+        )
+        matrix = evidence._matrix()
+        assert {target[1] for target in matrix} == devices
+        targets = contract["verification_handoff"]["runtime_targets"]
+        assert {target["producer_kind"] for target in targets} == {producer}
+        assert "verification_handoff.runtime_targets" in uiux
+        assert "待确认" in uiux
+        expected_viewports = {"mobile": (375, 812), "tablet": (768, 960), "desktop": (1440, 960)}
+        for target in targets:
+            assert (target["width"], target["height"]) == expected_viewports[target["device"]]
+            row = (
+                f"| `{target['device']}` | {target['width']} × {target['height']} | "
+                f"`{target['producer_kind']}` | {' / '.join(target['url_schemes'])} |"
+            )
+            assert row in uiux
+        for recipe in contract["screen_recipes"]:
+            for device in devices:
+                for state in {"default", *recipe["required_states"]}:
+                    assert (recipe["id"], device, state) in matrix
+
+    def test_existing_missing_scope_is_not_backfilled_or_made_not_applicable(self, tmp_path):
+        from super_dev.evidence_contract import EvidenceStatus
+        from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+        from super_dev.workflow_guard import save_bound_docs_confirmation
+
+        evidence, contract, _ = _generated_ui_inputs(tmp_path, platform="web", frontend="next")
+        contract["verification_handoff"].pop("runtime_targets", None)
+        evidence.contract.write_text(json.dumps(contract, ensure_ascii=False), encoding="utf-8")
+        save_bound_docs_confirmation(
+            tmp_path, {"status": "confirmed", "actor": "synthetic-legacy-fixture"}
+        )
+        before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+        current = UIReviewEvidence(tmp_path, evidence.prefix)
+        assert current.capture_binding()
+        with pytest.raises(ValueError, match="运行设备与视口范围"):
+            current._matrix()
+        assert current.result(RUNTIME).status is EvidenceStatus.BLOCKED
+        assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+    def test_explicit_non_ui_generator_does_not_invent_runtime_devices(self):
+        generator = DocumentGenerator("cli-only", "命令行工具", platform="cli", frontend="none")
+        contract = generator.generate_ui_contract()
+        assert contract["verification_handoff"]["runtime_targets"] == []
+        assert "frontend: none" in generator.generate_uiux()
+
     def test_generate_uiux_returns_string(self, generator):
         uiux = generator.generate_uiux()
         assert isinstance(uiux, str)

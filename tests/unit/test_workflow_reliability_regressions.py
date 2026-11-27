@@ -64,6 +64,72 @@ def isolated_engine(
 
 
 @pytest.mark.asyncio
+async def test_qa_publishes_independent_source_result(
+    tmp_path: Path,
+    isolated_engine: Callable[[], WorkflowEngine],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from super_dev.evidence_contract import EvidenceStatus
+    from super_dev.reviewers.quality_gate import QualityGateChecker
+    from super_dev.reviewers.ui_review import UIReviewReport
+    from super_dev.reviewers.ui_review_evidence import SOURCE, UIReviewEvidence
+    from tests.support.ui_evidence_inputs import create_ui_project, publish_browser, publish_vision
+
+    evidence = create_ui_project(tmp_path)
+    pages = publish_browser(evidence, workflow_run_id="synthetic-qa-run")["pages"]
+    publish_vision(evidence, pages)
+    source = evidence.source_result(
+        status=EvidenceStatus.PASS,
+        detail="synthetic QA scan",
+        score=100,
+        findings=[],
+        alignment={},
+        files=[tmp_path / "frontend/index.html"],
+    )
+    report = UIReviewReport(evidence.prefix, 100, results=evidence.results(source=source))
+
+    def check(checker, **kwargs):
+        checker.latest_ui_review_report = report
+        return SimpleNamespace(
+            to_markdown=lambda: "Synthetic QA report",
+            passed=True,
+            gate_score=100,
+            scenario="synthetic",
+            weighted_score=100,
+            total_score=100,
+            threshold=90,
+        )
+
+    monkeypatch.setattr(QualityGateChecker, "check", check)
+    engine = isolated_engine()
+    context = WorkflowContext(
+        project_dir=tmp_path,
+        config=engine.config_manager,
+        user_input={"name": evidence.prefix, "frontend": "react"},
+        quality_reports={"redteam": {}},
+    )
+    result = await engine._phase_qa(context)
+    assert result["status"] == "quality_gate_passed"
+    assert UIReviewEvidence(tmp_path, evidence.prefix).result(SOURCE).status is EvidenceStatus.PASS
+    assert evidence.path(SOURCE).is_file()
+    from super_dev.proof_pack import ProofPackBuilder
+    from super_dev.release_readiness import ReleaseReadinessEvaluator
+    from super_dev.web import api
+
+    assert (
+        ProofPackBuilder(tmp_path, persist_artifacts=False)._ui_review_artifact().status == "ready"
+    )
+    closure = ReleaseReadinessEvaluator(tmp_path)._check_delivery_closure()
+    assert all(item["status"] == "PASS" for item in closure.evidence["ui_results"].values())
+    monkeypatch.setattr(api, "_resolve_run_project_dir", lambda *_: ({}, tmp_path))
+    summary = await api.get_workflow_ui_review("synthetic-qa-run", str(tmp_path))
+    assert summary["summary"]["status"] == "PASS"
+    assert summary["report_path"]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("default_phases", [False, True])
 async def test_confirmation_is_rechecked_after_document_generation(
     tmp_path: Path,
@@ -517,10 +583,29 @@ def test_summary_cannot_infer_docs_confirmation_from_existing_spec(tmp_path: Pat
     assert summary["workflow_status"] == "waiting_docs_confirmation"
 
 
+def _publish_synthetic_frontend(project: Path) -> None:
+    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
+
+    dump(
+        project / "output/current-ui-contract.json",
+        {
+            "screen_recipes": [{"id": "home", "required_states": ["saved"]}],
+            "verification_handoff": {"runtime_targets": synthetic_runtime_targets()},
+        },
+    )
+    (project / "frontend").mkdir(exist_ok=True)
+    (project / "frontend/index.html").write_text(
+        "<main>Synthetic runtime fixture</main>", encoding="utf-8"
+    )
+    save_bound_docs_confirmation(project, {"status": "confirmed", "actor": "pytest"})
+    publish_browser(UIReviewEvidence(project, "current"))
+
+
 def test_summary_cannot_infer_preview_confirmation_from_existing_backend(tmp_path: Path) -> None:
-    output = _prepare_work_item(tmp_path, frontend="react")
-    (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
+    _prepare_work_item(tmp_path, frontend="react")
     (tmp_path / "backend" / "src").mkdir(parents=True)
+    _publish_synthetic_frontend(tmp_path)
 
     summary = detect_pipeline_summary(tmp_path)
     stages = {stage["canonical_id"]: stage["status"] for stage in summary["stages"]}
@@ -791,8 +876,7 @@ def test_missing_primary_with_history_requires_explicit_recovery(
 def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
     tmp_path: Path, variant_key: str
 ) -> None:
-    output = _prepare_work_item(tmp_path, frontend="react")
-    (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
+    _prepare_work_item(tmp_path, frontend="react")
     legacy = dict(load_workflow_state(tmp_path))
     for key in ("work_item_id", "flow_variant", "binding_status", "document_binding_digest"):
         legacy.pop(key, None)
@@ -800,6 +884,7 @@ def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
         "SEEAI full-stack sprint" if variant_key == "current_step_label" else "seeai"
     )
     save_workflow_state(tmp_path, legacy)
+    _publish_synthetic_frontend(tmp_path)
 
     assert detect_flow_variant(tmp_path) == "seeai"
     assert preview_gate_status(tmp_path)["required"] is False
