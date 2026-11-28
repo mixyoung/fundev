@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -19,18 +20,39 @@ from typing import Any
 from ..policy.manager import PipelinePolicyManager
 from .edit_debt import EditDebtTracker, build_drift_reminder
 
-_VERIFY_CMD_RE = re.compile(
-    r"(?:\bpytest\b|\bvitest\b|\bjest\b|\bcargo\s+test\b|\bgo\s+test\b|"
-    r"\bruff\s+check\b|\bmypy\b|\btsc\b.*--noEmit|"
-    r"\b(?:npm|pnpm|yarn)\s+(?:test|run\s+(?:test|build|lint|typecheck))\b|"
-    r"\bsuper-dev\s+(?:quality|enforce\s+validate|release)\b)",
-    re.IGNORECASE,
-)
+
+def _verification_scope(command: str) -> tuple[str, list[str]] | None:
+    """Accept only bounded simple invocations with known coverage semantics.
+
+    Other commands may still run normally, but are not proof of cleared debt.
+    """
+    if re.search(r"[;&|<>`$\n\r()]", command):
+        return None
+    try:
+        args = shlex.split(command)
+    except ValueError:
+        return None
+    if not args:
+        return None
+    executable = Path(args[0].replace("\\", "/")).stem.lower()
+    if executable.startswith("python") and args[1:2] == ["-m"]:
+        args = args[2:]
+        if not args:
+            return None
+        executable = args[0]
+    if executable == "pytest" and all(
+        a in {"-q", "-v", "-vv", "--disable-warnings"} for a in args[1:]
+    ):
+        return "pytest", ["."]
+    if executable == "ruff" and args[1:2] == ["check"]:
+        targets = [a for a in args[2:] if a != "--no-cache"] or ["."]
+        if all(not a.startswith("-") and not any(c in a for c in "*?{}") for a in targets):
+            return "ruff", targets
+    return None
 
 
 def is_verification_command(command: str) -> bool:
-    """判断终端命令是否为可消除编辑债务的验证命令。"""
-    return bool(_VERIFY_CMD_RE.search(str(command or "").strip()))
+    return _verification_scope(command) is not None
 
 
 def _extract_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
@@ -51,21 +73,103 @@ def _extract_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
     raw_exit = (
         tool_response.get("exitCode")
         if "exitCode" in tool_response
-        else tool_response.get("exit_code", payload.get("exit_code", 0))
+        else tool_response.get("exit_code", payload.get("exit_code"))
     )
-    is_error = bool(tool_response.get("is_error") or payload.get("is_error"))
-    try:
-        exit_code = int(raw_exit) if raw_exit is not None else 0
-    except (TypeError, ValueError):
-        exit_code = 1 if is_error else 0
-    if is_error and exit_code == 0:
-        exit_code = 1
+    is_error = bool(
+        tool_response.get("is_error")
+        or payload.get("is_error")
+        or tool_response.get("interrupted")
+        or payload.get("interrupted")
+    )
+    exit_code = raw_exit if type(raw_exit) is int else None
+    if is_error:
+        exit_code = None
     return {
         "tool_name": str(payload.get("tool_name") or "").strip(),
         "file_path": file_path,
         "command": command,
         "exit_code": exit_code,
+        "tool_use_id": str(payload.get("tool_use_id") or ""),
+        "stdout": str(tool_response.get("stdout") or ""),
+        "interrupted": is_error,
     }
+
+
+def _verification_event(
+    root: Path,
+    tracker: EditDebtTracker,
+    event: str,
+    command: str,
+    parsed: dict[str, Any],
+    exit_code: int | None,
+) -> bool:
+    from ..artifact_utils import resolve_work_item_identity
+    from ..extensions.evidence import build_candidate_identity
+    from ..state_store import StateStore
+
+    scope = _verification_scope(command)
+    call_id = parsed["tool_use_id"]
+    if not scope or not call_id:
+        return False
+    identity = resolve_work_item_identity(root)
+    if not identity.valid or not identity.work_item_id:
+        return False
+    candidate = build_candidate_identity(root).candidate_digest
+    tool, targets = scope
+    with StateStore(root).exclusive_commit():
+        state = tracker.load()
+        if state.integrity_error:
+            return False
+        if event == "pre-bash":
+            state.pending_verifications[call_id] = {
+                "command": command,
+                "candidate_digest": candidate,
+                "work_item_id": identity.work_item_id,
+                "total_edits": state.total_edits,
+            }
+            state.pending_verifications = dict(list(state.pending_verifications.items())[-20:])
+            tracker.save(state)
+            return False
+        receipt = state.pending_verifications.pop(call_id, None)
+        tracker.save(state)
+        if not isinstance(receipt, dict) or any(
+            (
+                exit_code != 0,
+                parsed["interrupted"],
+                receipt.get("command") != command,
+                receipt.get("candidate_digest") != candidate,
+                receipt.get("work_item_id") != identity.work_item_id,
+                receipt.get("total_edits") != state.total_edits,
+            )
+        ):
+            return False
+        stdout = parsed["stdout"]
+        if tool == "pytest" and not re.search(r"\b[1-9]\d* passed\b", stdout):
+            return False
+        if tool == "ruff" and "All checks passed!" not in stdout:
+            return False
+        covered: list[str] = []
+        full_project = False
+        for target in targets:
+            path = (root / target).resolve()
+            if not path.is_relative_to(root) or not path.exists():
+                return False
+            full_project |= path == root
+            covered.extend(
+                p
+                for p in state.pending_files
+                if (root / p) == path or (path.is_dir() and (root / p).is_relative_to(path))
+            )
+        if not covered:
+            return False
+        state = tracker._clear_debt(command=command, files=covered)
+        state.last_verification = {
+            **receipt,
+            "full_project": full_project,
+            "files": sorted(set(covered)),
+        }
+        tracker.save(state)
+        return True
 
 
 def run_hook_event(
@@ -75,7 +179,7 @@ def run_hook_event(
     tool_name: str = "",
     file_path: str = "",
     command: str = "",
-    exit_code: int = 0,
+    exit_code: int | None = None,
     payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """执行一次宿主 Hook 事件并返回结构化决策与提示文本。"""
@@ -122,20 +226,13 @@ def run_hook_event(
             "details": recorded,
         }
 
-    if event == "post-bash":
-        if resolved_exit == 0 and is_verification_command(resolved_cmd):
-            cleared_state = tracker.clear_debt(command=resolved_cmd)
-            return {
-                "event": "post-bash",
-                "exit_code": 0,
-                "output": f"[Super Dev Edit-Debt] 验证命令通过，已清零编辑债务（{resolved_cmd[:80]}）。",
-                "details": {"cleared": True, "state": cleared_state.to_dict()},
-            }
+    if event in {"pre-bash", "post-bash"}:
+        cleared = _verification_event(root, tracker, event, resolved_cmd, parsed, resolved_exit)
         return {
-            "event": "post-bash",
+            "event": event,
             "exit_code": 0,
-            "output": "",
-            "details": {"cleared": False, "command": resolved_cmd, "exit_code": resolved_exit},
+            "output": "验证回执通过，已清除实际覆盖文件的编辑债务。" if cleared else "",
+            "details": {"cleared": cleared, "command": resolved_cmd, "exit_code": resolved_exit},
         }
 
     if event == "session-compact":
@@ -175,13 +272,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--event",
         required=True,
-        choices=["pre-edit", "post-edit", "post-bash", "session-compact"],
+        choices=["pre-edit", "post-edit", "pre-bash", "post-bash", "session-compact"],
     )
     parser.add_argument("--project-dir", default=".", help="Project root directory")
     parser.add_argument("--tool", default="", help="Host tool name")
     parser.add_argument("--file", dest="file_path", default="", help="Target file path")
     parser.add_argument("--command", default="", help="Executed command")
-    parser.add_argument("--exit-code", type=int, default=0, help="Command exit status")
+    parser.add_argument("--exit-code", type=int, default=None, help="Command exit status")
     parser.add_argument("--json", action="store_true", help="Output structured JSON")
     args = parser.parse_args(argv)
 

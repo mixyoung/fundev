@@ -393,18 +393,17 @@ def pin_primary_objective(
 
 
 def _collect_open_spec_tasks(project_dir: Path, limit: int = 5) -> list[str]:
-    changes_dir = Path(project_dir).resolve() / ".super-dev" / "changes"
-    if not changes_dir.is_dir():
+    from ..artifact_utils import resolve_work_item_identity
+
+    root = Path(project_dir).resolve()
+    identity = resolve_work_item_identity(root)
+    if not identity.valid or not identity.active_change_id:
         return []
-    candidates = sorted(
-        changes_dir.glob("*/tasks.md"),
-        key=lambda p: p.stat().st_mtime,
-        reverse=True,
-    )
-    if not candidates:
+    tasks = root / ".super-dev" / "changes" / identity.active_change_id / "tasks.md"
+    if not tasks.resolve().is_relative_to(root):
         return []
     try:
-        content = candidates[0].read_text(encoding="utf-8", errors="ignore")
+        content = tasks.read_text(encoding="utf-8")
     except OSError:
         return []
     unchecked: list[str] = []
@@ -438,13 +437,24 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
         except OSError:
             brief_sections = {}
 
+    from ..artifact_utils import resolve_work_item_identity
+
+    identity = resolve_work_item_identity(root)
+    anchor_matches = bool(
+        identity.valid
+        and identity.work_item_id
+        and anchor
+        and anchor.work_item_id == identity.work_item_id
+        and (not anchor.change_id or anchor.change_id == identity.active_change_id)
+    )
     objective = (
         anchor.objective
-        if anchor is not None
-        else str(
-            workflow_state.get("goal") or brief_sections.get("Session Title") or "未固定主目标"
-        ).strip()
+        if anchor_matches and anchor
+        else "受阻（BLOCKED）：当前工作项目标锚点未验证"
     )
+    if not anchor_matches:
+        anchor = None
+        brief_sections = {}
     phase = str(
         workflow_state.get("current_stage_canonical_id")
         or workflow_state.get("status")
@@ -468,7 +478,9 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
         lines.append(
             f"- **Open Parking Lot**: {len(parking_open)} 项未决（阻断交付 {blocking_count} 项）"
         )
-    if debt.pending_files:
+    if debt.integrity_error:
+        lines.append(f"- **Edit Debt**: 受阻（BLOCKED），{debt.integrity_error}")
+    elif debt.pending_files:
         lines.append(
             f"- **Edit Debt**: {len(debt.pending_files)} 个待验证文件 ({', '.join(debt.pending_files[:5])})"
         )

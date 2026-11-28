@@ -17,7 +17,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
+
+if TYPE_CHECKING:
+    from ..reviewers.ui_review_models import UIReviewReport
 
 
 class ExpertRole(Enum):
@@ -602,6 +605,7 @@ class ExpertOutput:
     content: str
     quality_score: float = 85.0  # 0-100
     metadata: dict = field(default_factory=dict)
+    ui_review_report: UIReviewReport | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -994,6 +998,7 @@ class ExpertDispatcher:
             document_type="quality-gate",
             content=content,
             quality_score=result.gate_score,
+            ui_review_report=ui_review_report,
             metadata={
                 "passed": result.passed,
                 "scenario": result.scenario,
