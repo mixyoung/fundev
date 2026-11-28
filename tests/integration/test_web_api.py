@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
 
 import super_dev.web.api as web_api
 from super_dev import __version__ as _super_dev_version
@@ -45,6 +44,13 @@ from super_dev.workflow_guard import (
 from tests.support.release_ready_inputs import (
     record_release_ready_acceptance,
     write_release_ready_docs,
+)
+from tests.support.ui_evidence_inputs import (
+    bind_synthetic_quality,
+    create_ui_project,
+    publish_browser,
+    publish_source,
+    publish_synthetic_ui_bundle,
 )
 
 # Fixed API key for all integration tests
@@ -179,59 +185,8 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    ui_contract_path = output_dir / f"{project_name}-ui-contract.json"
-    ui_review_path = output_dir / f"{project_name}-ui-review.json"
-    ui_alignment_path = output_dir / f"{project_name}-ui-contract-alignment.json"
-    frontend_runtime_path = output_dir / f"{project_name}-frontend-runtime.json"
-    os.utime(ui_contract_path, None)
-
-    ui_review_payload = json.loads(ui_review_path.read_text(encoding="utf-8"))
-    ui_review_payload["evidence_identity"] = build_evidence_identity(
-        project_dir,
-        artifact_name="ui-review",
-        dependencies=[ui_contract_path, uiux_path],
-    )
-    ui_review_path.write_text(
-        json.dumps(ui_review_payload, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    ui_alignment_payload = json.loads(ui_alignment_path.read_text(encoding="utf-8"))
-    ui_alignment_payload["evidence_identity"] = build_evidence_identity(
-        project_dir,
-        artifact_name="ui-contract-alignment",
-        dependencies=[ui_contract_path, uiux_path],
-    )
-    ui_alignment_path.write_text(
-        json.dumps(ui_alignment_payload, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    frontend_runtime_payload = json.loads(frontend_runtime_path.read_text(encoding="utf-8"))
-    frontend_runtime_payload["evidence_identity"] = build_evidence_identity(
-        project_dir,
-        artifact_name="frontend-runtime",
-        dependencies=[ui_contract_path, ui_alignment_path],
-    )
-    frontend_runtime_path.write_text(
-        json.dumps(frontend_runtime_payload, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    quality_gate_payload = {
-        "passed": True,
-        "total_score": 92,
-        "summary": {"executive_summary": "当前质量门禁已通过，UI 阶段与合规链证据当前均已闭环。"},
-        "evidence_identity": build_evidence_identity(
-            project_dir,
-            artifact_name="quality-gate",
-            dependencies=[ui_review_path, ui_alignment_path, uiux_path],
-        ),
-    }
-    (output_dir / f"{project_name}-quality-gate.json").write_text(
-        json.dumps(quality_gate_payload, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    evidence = publish_synthetic_ui_bundle(project_dir, project_name)
+    bind_synthetic_quality(evidence)
 
     spec_payload = {
         "project_name": project_name,
@@ -1528,39 +1483,26 @@ class TestWebAPI:
     ):
         client = _make_client()
 
-        output_dir = temp_project_dir / "output"
-        output_dir.mkdir(parents=True, exist_ok=True)
+        evidence = create_ui_project(temp_project_dir, prefix="demo-change")
+        output_dir = evidence.output
         rehearsal_dir = output_dir / "rehearsal"
-        rehearsal_dir.mkdir(parents=True, exist_ok=True)
+        rehearsal_dir.mkdir()
         delivery_dir = output_dir / "delivery"
-        delivery_dir.mkdir(parents=True, exist_ok=True)
-
-        (output_dir / "demo-research.md").write_text("# research", encoding="utf-8")
-        (output_dir / "demo-prd.md").write_text("# prd", encoding="utf-8")
-        (output_dir / "demo-architecture.md").write_text("# architecture", encoding="utf-8")
-        (output_dir / "demo-uiux.md").write_text("# uiux", encoding="utf-8")
-        (output_dir / "demo-quality-gate.md").write_text("# qa", encoding="utf-8")
-        (output_dir / "demo-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change").mkdir(
-            parents=True, exist_ok=True
-        )
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change" / "proposal.md").write_text(
-            "# proposal", encoding="utf-8"
-        )
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change" / "tasks.md").write_text(
-            "# tasks", encoding="utf-8"
-        )
-        (temp_project_dir / "backend" / "src").mkdir(parents=True, exist_ok=True)
-        (delivery_dir / "demo-delivery-manifest.json").write_text(
+        delivery_dir.mkdir()
+        change_dir = temp_project_dir / ".super-dev/changes" / evidence.prefix
+        (change_dir / "proposal.md").write_text("# proposal", encoding="utf-8")
+        (change_dir / "tasks.md").write_text("# tasks", encoding="utf-8")
+        (temp_project_dir / "backend/src").mkdir(parents=True)
+        (delivery_dir / f"{evidence.prefix}-delivery-manifest.json").write_text(
             '{"status": "ready"}', encoding="utf-8"
         )
-        (rehearsal_dir / "demo-rehearsal-report.json").write_text(
+        (rehearsal_dir / f"{evidence.prefix}-rehearsal-report.json").write_text(
             '{"passed": false}', encoding="utf-8"
         )
-
-        save_docs_confirmation(
-            temp_project_dir,
-            {"status": "confirmed", "comment": "ok", "actor": "test", "run_id": "delivery01"},
+        evidence = publish_synthetic_ui_bundle(temp_project_dir, evidence.prefix)
+        bind_synthetic_quality(evidence)
+        save_bound_preview_confirmation(
+            temp_project_dir, {"status": "confirmed", "actor": "test", "run_id": "delivery01"}
         )
 
         web_api._store_run_state(
@@ -1809,28 +1751,11 @@ class TestWebAPI:
     def test_workflow_preview_confirmation_roundtrip(self, temp_project_dir: Path):
         client = _make_client()
 
-        output_dir = temp_project_dir / "output"
-        output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "demo-prd.md").write_text("# prd", encoding="utf-8")
-        (output_dir / "demo-architecture.md").write_text("# architecture", encoding="utf-8")
-        (output_dir / "demo-uiux.md").write_text("# uiux", encoding="utf-8")
-        (output_dir / "demo-frontend-runtime.json").write_text(
-            json.dumps({"passed": True, "summary": "frontend ready"}, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / "preview-demo"
-        change_dir.mkdir(parents=True, exist_ok=True)
+        evidence = create_ui_project(temp_project_dir, prefix="preview-demo")
+        change_dir = temp_project_dir / ".super-dev/changes" / evidence.prefix
         (change_dir / "proposal.md").write_text("# proposal", encoding="utf-8")
         (change_dir / "tasks.md").write_text("- [ ] frontend", encoding="utf-8")
-        save_bound_docs_confirmation(
-            temp_project_dir,
-            {
-                "status": "confirmed",
-                "comment": "文档已确认",
-                "actor": "pytest",
-                "run_id": "preview01",
-            },
-        )
+        publish_browser(evidence, workflow_run_id="preview01")
 
         web_api._store_run_state(
             "preview01",
@@ -2148,6 +2073,12 @@ class TestWebAPI:
         )
         assert confirm_resp.status_code == 200
         assert confirm_resp.json()["binding_matches_current"] is True
+        (output_dir / "api-redteam-frontend-runtime.json").write_text(
+            '{"passed": true}', encoding="utf-8"
+        )
+        save_bound_preview_confirmation(
+            temp_project_dir, {"status": "confirmed", "actor": "pytest"}
+        )
 
         run_resp = client.post(
             "/api/workflow/run",
@@ -2478,98 +2409,46 @@ class TestWebAPI:
             results=[],
         )
 
-        output_dir = temp_project_dir / "output"
-        output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "demo-ui-review.json").write_text(
-            json.dumps(
-                {
-                    "project_name": "demo",
-                    "score": 88,
-                    "critical_count": 0,
-                    "high_count": 1,
-                    "medium_count": 2,
-                    "passed": True,
-                    "findings": [
-                        {
-                            "level": "high",
-                            "title": "CTA 层级不足",
-                            "description": "首屏 CTA 不够突出",
-                            "recommendation": "增强 CTA 层级",
-                            "evidence": [],
-                        }
-                    ],
-                    "strengths": ["结构完整"],
-                    "notes": [],
-                    "alignment_summary": {
-                        "runtime_claude_design_protocol": {
-                            "passed": False,
-                            "observed": "mismatch=screen_recipes",
-                        },
-                        "source_claude_design_protocol": {
-                            "passed": True,
-                            "observed": "source aligned",
-                        },
-                    },
-                },
-                ensure_ascii=False,
-            ),
-            encoding="utf-8",
+        evidence = create_ui_project(temp_project_dir)
+        runtime = publish_browser(evidence, workflow_run_id=run_id)
+        expected_capture = next(
+            page for page in runtime["pages"] if page["viewport"]["device"] == "desktop"
         )
-        (output_dir / "demo-ui-contract.json").write_text(
-            json.dumps(
-                {
-                    "style_direction": "Editorial workspace",
-                    "screen_recipes": [{"label": "North Star Hero"}],
-                    "design_context_protocol": {"single_source_rule": "single source"},
-                    "tweak_strategy": {"mode": "single-source prototype"},
-                    "verification_handoff": {"verification_order": ["preview"]},
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        (output_dir / "demo-frontend-runtime.json").write_text(
-            json.dumps(
-                {
-                    "passed": True,
-                    "checks": {
-                        "ui_screen_recipes": True,
-                        "ui_design_context_protocol": True,
-                        "ui_tweak_strategy": True,
-                        "ui_verification_handoff": True,
-                    },
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        (output_dir / "demo-ui-review.md").write_text("# ui review", encoding="utf-8")
-        screenshot_dir = output_dir / "ui-review"
-        screenshot_dir.mkdir(parents=True, exist_ok=True)
-        Image.new("RGB", (40, 30), "#ffffff").save(screenshot_dir / "demo-preview-desktop.png")
+        expected_png = (temp_project_dir / expected_capture["file"]["path"]).read_bytes()
+        publish_source(evidence)
+        # An unrelated filename is never selected instead of a bound screenshot.
+        (evidence.output / "zz-ui-review.json").write_text('{"passed": true}', encoding="utf-8")
+        before = {
+            path.relative_to(temp_project_dir): path.read_bytes()
+            for path in temp_project_dir.rglob("*")
+            if path.is_file()
+        }
 
         resp = client.get(
-            f"/api/workflow/ui-review/{run_id}",
-            params={"project_dir": str(temp_project_dir)},
+            f"/api/workflow/ui-review/{run_id}", params={"project_dir": str(temp_project_dir)}
         )
         assert resp.status_code == 200
         payload = resp.json()
         assert payload["run_id"] == run_id
-        assert payload["summary"]["score"] == 88
-        assert payload["frontend_governance_summary"]["state"] == "source_runtime_drift"
-        assert payload["runtime_claude_design_protocol"]["observed"] == "mismatch=screen_recipes"
-        assert payload["source_claude_design_protocol"]["observed"] == "source aligned"
+        assert payload["summary"]["score"] == 98
+        assert payload["summary"]["status"] == "BLOCKED"
+        assert payload["summary"]["results"]["frontend-runtime"]["status"] == "PASS"
         assert payload["screenshot"]["exists"] is True
-        assert payload["report_path"].endswith("demo-ui-review.md")
 
-        screenshot_resp = client.get(
-            f"/api/workflow/ui-review/{run_id}/screenshot",
-            params={"project_dir": str(temp_project_dir)},
-        )
+        shot_url = f"/api/workflow/ui-review/{run_id}/screenshot"
+        screenshot_resp = client.get(shot_url, params={"project_dir": str(temp_project_dir)})
         assert screenshot_resp.status_code == 200
         assert screenshot_resp.headers.get("content-type", "").startswith("image/png")
+        assert screenshot_resp.content == expected_png
+        assert before == {
+            path.relative_to(temp_project_dir): path.read_bytes()
+            for path in temp_project_dir.rglob("*")
+            if path.is_file()
+        }
+        (temp_project_dir / "frontend/index.html").write_text("changed", encoding="utf-8")
+        assert (
+            client.get(shot_url, params={"project_dir": str(temp_project_dir)}).status_code == 404
+        )
 
     def test_workflow_cancel_not_found(self):
         client = _make_client()

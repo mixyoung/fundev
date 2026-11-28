@@ -486,6 +486,43 @@ class DocumentUIContentMixin:
             ]
         )
         lines.extend(f"  - {item}" for item in verification_handoff.get("required_artifacts", []))
+        runtime_targets = verification_handoff.get("runtime_targets", [])
+        if runtime_targets:
+            lines.extend(
+                [
+                    "",
+                    "##### 待确认的运行验收范围",
+                    "",
+                    "与 UI 契约字段 `verification_handoff.runtime_targets` 同源；"
+                    "下表是初始建议，不代表已经确认或完成运行验收。"
+                    "请在文档确认前核对设备、视口、证据生产者和定位方式；"
+                    "确认后按页面 × 设备 × 关键状态逐项取证。",
+                    "",
+                    "| 设备 | 视口（逻辑像素） | 证据生产者（`producer_kind`） | 定位方案（`url_schemes`） |",
+                    "| --- | --- | --- | --- |",
+                ]
+            )
+            for target in runtime_targets:
+                lines.append(
+                    f"| `{target['device']}` | {target['width']} × {target['height']} | "
+                    f"`{target['producer_kind']}` | {' / '.join(target['url_schemes'])} |"
+                )
+            if any(target["device"] == "tablet" for target in runtime_targets):
+                lines.extend(
+                    [
+                        "",
+                        "768 像素中间断点暂复用 960 像素高度，作为待确认的布局采样，"
+                        "不是已确认的具体平板设备规格。",
+                    ]
+                )
+            lines.extend(
+                [
+                    "",
+                    "截图像素尺寸还需结合实际设备缩放比例；全页截图应记录内容尺寸。"
+                    "原生、桌面与小程序按各自运行工具取证，不能只用网页预览代替。",
+                    "",
+                ]
+            )
         if anti_guardrails:
             lines.extend(
                 [

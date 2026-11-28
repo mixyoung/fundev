@@ -185,9 +185,17 @@ class CliGovernanceMixin:
         tracker = EditDebtTracker(project_dir)
         cleared = bool(getattr(args, "clear_verified", False))
         if cleared:
-            state = tracker.clear_debt(command=str(getattr(args, "command", "manual-verified")))
-        else:
-            state = tracker.load()
+            message = "受阻（BLOCKED）：命令说明不是执行回执；请由宿主完成绑定当前工作项与代码版本的验证，不能手工宣称已验证。"
+            self.console.print(
+                (
+                    json.dumps({"cleared": False, "error": message}, ensure_ascii=False)
+                    if getattr(args, "json", False)
+                    else message
+                ),
+                markup=False,
+            )
+            return 1
+        state = tracker.load()
         decision = tracker.evaluate_policy()
         payload = {
             "cleared": cleared,
@@ -206,7 +214,9 @@ class CliGovernanceMixin:
                 self.console.print(f"  - {item}")
             self.console.print(f"策略评估: {decision['message']}")
 
-        if getattr(args, "strict", False) and state.pending_files:
+        if (
+            getattr(args, "strict", False) and (state.pending_files or state.integrity_error)
+        ) or not decision["allowed"]:
             return 1
         return 0
 
@@ -321,7 +331,7 @@ class CliGovernanceMixin:
             return 0
 
         if action == "propose":
-            slug = re.sub(r"[^a-z0-9]+", "_", args.name.lower()).strip("_") or "proposal"
+            slug = re.sub(r"[^\w]+", "_", args.name.lower()).strip("_")[:80] or "proposal"
             entry = MemoryEntry(
                 name=args.name,
                 description=args.description,
