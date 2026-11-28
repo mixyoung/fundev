@@ -1,0 +1,107 @@
+# DSH 正式适配吸纳记录（公开摘要）
+
+## 问题与现有覆盖
+
+现有宿主接入缺少 DeepSeek Harness（DSH）桌面版的注册、装卸及原生开发入口。该改动把 `/super-dev` 与 `/super-dev-seeai` 接到已有 Core；可选只读伴生插件不承担项目开发。
+
+## 来源与适用条件
+
+依据已确认的 DSH 维护工作项及本仓库既有贡献准则。原生主开发插件和真桌面对照针对官方未修改的 DSH `0.2.2-rc.3`（Windows）；早期技能与规则的原型提供了发现、归属与回退对照，不作为当前原版的完整验收证据。其他宿主继续沿用原有接入。
+
+## 取舍与核心影响
+
+复用 Core 工作项、阶段状态及确认门，不建立第二状态机。保留官方 `agent-instructions`、标准和 SEEAI 的差异、项目默认质量门槛 90 及 A01～A14 的验收条件。项目内实现和隔离验收的批准不等于允许全局安装、模型外发或发布。合并比较时，兼有工作流修复和宿主接入改动的 `super_dev/workflow_guard.py` 由工作流可靠性吸纳记录统一登记，避免重复归属。
+
+## 改动范围
+
+- .gitattributes
+- .claude/launch.json
+- tests/support/frozen_skill_template.py
+- .dsh/skills/super-dev-seeai/SKILL.md
+- .dsh/skills/super-dev/SKILL.md
+- .super-dev/changes/super-dev-dsh-desktop/adoption.md
+- .super-dev/changes/super-dev-dsh-desktop/change.yaml
+- .super-dev/changes/super-dev-dsh-desktop/checklist.md
+- .super-dev/changes/super-dev-dsh-desktop/ledger.json
+- .super-dev/changes/super-dev-dsh-desktop/plan.md
+- .super-dev/changes/super-dev-dsh-desktop/proposal.md
+- .super-dev/changes/super-dev-dsh-desktop/specs/super-dev-dsh-desktop/spec.md
+- .super-dev/changes/super-dev-dsh-desktop/tasks.md
+- docs/HOST_USAGE_GUIDE.md
+- plugins/super-dev-dsh/README.md
+- plugins/super-dev-dsh/cordis.patch.yml
+- plugins/super-dev-dsh/index.js
+- plugins/super-dev-dsh/package.json
+- plugins/super-dev-dsh/test/status.test.js
+- pyproject.toml
+- scripts/sync_super_dev_skills.py
+- super_dev/artifact_utils.py
+- super_dev/baseline_governance.py
+- super_dev/catalogs.py
+- super_dev/cli_host_commands_mixin.py
+- super_dev/cli_host_discovery_mixin.py
+- super_dev/cli_integration_runtime_mixin.py
+- super_dev/host_diagnostics.py
+- super_dev/host_experience_profile.py
+- super_dev/host_registry.py
+- super_dev/host_runtime_validation.py
+- super_dev/host_usage_profile.py
+- super_dev/integrations/catalog_mixin.py
+- super_dev/integrations/dsh_plugin_snapshot.py
+- super_dev/integrations/dsh_primary_bridge.py
+- super_dev/integrations/dsh_primary_bundle/README.md
+- super_dev/integrations/dsh_primary_bundle/cordis.patch.yml
+- super_dev/integrations/dsh_primary_bundle/index.js
+- super_dev/integrations/dsh_primary_bundle/package.json
+- super_dev/integrations/install_manifest.py
+- super_dev/integrations/managed_content.py
+- super_dev/integrations/manager.py
+- super_dev/integrations/manager_content_mixin.py
+- super_dev/migrate.py
+- super_dev/review_state.py
+- super_dev/skills/manager.py
+- super_dev/skills/skill_template.py
+- super_dev/update_hosts.py
+- super_dev/user_directories.py
+- super_dev/web/api_host_support.py
+- super_dev/work_item_identity.py
+- tests/integration/test_cli.py
+- tests/unit/test_catalogs.py
+- tests/unit/test_dsh_integration.py
+- tests/unit/test_dsh_plugin_snapshot.py
+- tests/unit/test_dsh_primary_bridge.py
+- tests/unit/test_fork_update.py
+- tests/unit/test_host_diagnostics.py
+
+## 验证与未验证
+
+### 2026-11-28 公开代码一次合流与历史恢复索引
+
+本轮根据唯一生产写入派发 `task_0f2cde62986b`，在参考工作区从 `56c9e461529996cf370f06aecf0d63472b97f0f5` 一次合流公开头 `3565e928c09c30a0db25eb46e2d91e8802dd6bcd`。生产代码、测试和网站 `website-dev` 启动配置只取公开头；未将私有历史头作为候选祖先，未复制活动确认、状态、简报或历史回执。本项保留公开版归属；`workflow_guard.py` 的基线与会话/版本核对增量仍由工作流可靠性记录唯一登记，与其未决事项、项目预览范围和 UI 证据修复组合。
+
+原始历史恢复索引（不是执行授权）：本地 `pre-cleanup.bundle` SHA-256 为 `b65ccaff41eddfebbb6d864b0d0af473c5b793019946da16fd99bd11ec2b9529`；本轮核对 `git bundle verify` 通过且同时含下列两头。可在独立、另获授权的恢复位置用头、路径和 blob 逐字节找回原件，不将恢复结果放入活动目录。
+
+| 历史头 | 文件（同一 change） | Git blob |
+| --- | --- | --- |
+| 原版 `1a45ef39ef2434d91ece83a1245267189a490239` | `adoption.md` | `4ea2cdcf1aadf2cce7eeb06309cfb59d1b91586a` |
+| 原版同头 | `tasks.md` | `e1541c8da66e001bbb31f989f20c938f0b75d97e` |
+| 公开版 `3565e928c09c30a0db25eb46e2d91e8802dd6bcd` | `adoption.md` | `f4e9d89de500a4901a86f6a5a248594644f063ba` |
+| 公开版同头 | `tasks.md` | `628fa50148fd1bc50653766f46cd6d06fbafa498` |
+
+应保留的脱敏执行事实：官方原版与隔离修改副本的 A12 结果不同，官方共享回退仍失败；标准样例与独立 SEEAI 不共享批准。历史61/66分别为已绑定的传输/双预检证据，不是完整开发通过；68曾有1次真实尝试、HTTP 200，但协议拒绝且未写三文档；69撤销前未启动来宾，账本为0次真实模型尝试，不能把外层 null 改成新结论；70是 `candidateOnly:true, started:false` 的封存候选，没有实机复跑证据。不同版本、整批/局部、主动撤销/权限拒绝保持区别。本轮沿用修订175的维护后端实施边界，不重放这些请求，也不把公开保存点“实机验收已停止”解释成撤销后续已批准的独立无模型工作。
+
+组合验证及局限以本轮实际日志补记；任何无模型夹具确认均不属于维护工作项或真实样例的文档/预览批准。S04、A12官方能力、真实标准/SEEAI和总体质量仍分别未放行。
+
+组合检查记录在参考工作区 `output/dsh-combination-2026-11-28/`。收集为4185节点，对原3872节点增加314、移除1（原测试改名），新增三份 DSH 文件及真实消费者差集另列。DSH首轮407通过/20失败；纠正历史夹具、已核实旧版更新和预览界面后，427组为426通过/1失败，剩余原生桥13项完整复跑通过。Core/UI限定317节点为316通过/1夹具失败；配置名与实际契约前缀对齐后，原失败及相邻恢复卡2项通过，原“需要处理/框架”断言保留。新增消费者与贡献检查器40项通过；各组有重叠，不相加，不称一次全量通过。较早全组在无关宿主诊断的实际等待中主动中断，完整保留 `core-initial` 日志，不计完成。
+
+原生预览状态卡现在只在 Core 已判为适用预览确认且当前运行证据通过时提供摘要，不把旧布尔 JSON 当运行证据。全生产 Ruff、Black和250模块Mypy、只读 Skill 同步检查通过；贡献范围重复归属及记录内空行已修正并重新通过。首次构建缺少独立 wheel 分发包，继而显式复用已安装 Setuptools 内置 wheel 0.46.3 的隔离子进程路径完成 wheel/sdist，无下载/安装/约束更改。原制品300包文件及主插件4成员与工作文件逐字节一致，8个真实制品 CLI 场景通过（含正确拒绝的退出1），保留BOM/CRLF/其他宿主及独立用户目录；预览摘要限定补修后的制品再次构建并核对。现有依赖另复制到无 .pth/现用配置的隔离 Python 运行目录，导入身份确认为制品目录。网站3210仅回环HTTP200通过，进程已正常清理；不算 DSH 或视觉验收。
+
+首次组合定向测试为407通过、20失败。旧安装夹具曾把旧写入器与当前模板混用，现改为固定历史完整生成器，历史摘要断言保留；同时按参考基线保留已批准模板方向。预览夹具改用现有合成运行证据，旧布尔文件仍拒绝进入后端。更新器的旧版路径已通过现有精确路径/作用域/摘要核对，却因不等于当前模板被误拒绝；只允许该已核实旧版继续刷新，没有加入新路径、摘要或放宽用户内容保护。双技能从唯一模板同步，并以文件属性锁定 LF，避免 Windows 检出改变生成字节。唯一模板最终由本项认领，原 UI 指导贡献通过交叉引用保留。
+
+- 在官方未修改的 rc.3 Windows 桌面版上，隔离环境中的安装、卸载及双原生命令显示/消失对照已通过（`PASS`）。曾以离线适配器验证 Core 文档与确认门，140 项 Core 回归和八份旧宿主渲染对照通过（`PASS`）；不等同正式开发验收。
+- 绑定的标准合成样例已通过原生命令进入调研（`research`）。后续真实请求曾到达上游并收到 HTTP 200，但回复未通过本地协议检查，没有写成核心文档，也没有到达文档确认门。后续候选仅经本地检查，未在原版桌面复跑；实机验收已停止。
+- 原版的共享技能回退对照 A12 仍失败（`FAIL`）；隔离修复对照不替代原版。标准样例的后续确认、预览、后端、质量与交付，以及独立 SEEAI 全流程，尚未完成。原始回执、运行环境配置、模型请求和制品均不随公开分支分发。
+
+## 决定与回退
+
+保留已验证的源码、回归用例及局部运行结论；不将其认定为完整适配或可发布。本分支只同步脱敏后的 Git 提交，不改变验收状态或已有确认。回退只撤回对应接入差异；卸载仅删除仍归属的托管内容，不重置仓库、不清理其他宿主或用户文件。完整维护记录和原始回执保留在本地。
