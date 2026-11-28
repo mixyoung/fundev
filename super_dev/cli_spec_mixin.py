@@ -278,6 +278,12 @@ class CliSpecMixin:
                 change = change_manager.archive_change(args.change_id, spec_manager)
                 self.console.print(f"[green]✓[/green] 变更已归档: {change.id}")
                 self.console.print(f"  [dim].super-dev/archive/{change.id}/[/dim]")
+                cleanup = getattr(change, "_archive_cleanup_pending", "")
+                if cleanup:
+                    self.console.print(
+                        f"注意：归档已提交，临时备份清理待做：{cleanup}。请核对该目录，不要重复合并。",
+                        markup=False,
+                    )
             except FileNotFoundError as e:
                 self.console.print(f"[red]{e}[/red]")
                 return 1

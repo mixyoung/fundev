@@ -298,8 +298,9 @@ def test_caught_archive_failures_restore_originals_and_retry_once(ordinary, monk
 
     def failed_move(source, target):
         nonlocal moves
-        moves += 1
-        if moves == 1:
+        if source == manager.get_change_path(item):
+            moves += 1
+        if source == manager.get_change_path(item) and moves == 1:
             if failure == "after_move":
                 rename(source, target)
             if failure in {"move", "after_move"}:
@@ -375,8 +376,12 @@ def test_bound_archive_move_failure_restores_original_binding_and_retry(current,
     specs = SpecManager(project)
     original, state = manager._change_snapshot(item), load_workflow_state(project)
 
-    def failed_move(*args):
-        raise OSError("fixture native move")
+    rename = manager_module.os.rename
+
+    def failed_move(source, target):
+        if source == manager.get_change_path(item):
+            raise OSError("fixture native move")
+        return rename(source, target)
 
     with monkeypatch.context() as scoped:
         scoped.setattr(manager_module.os, "rename", failed_move)

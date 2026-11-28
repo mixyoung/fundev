@@ -21,6 +21,8 @@
 - tests/integration/dsh_native_scope.mjs
 - tests/unit/test_dsh_spec_documents.py
 - tests/unit/test_dsh_progress_transactions.py
+- tests/unit/test_dsh_shared_save_archive.py
+- super_dev/cli_spec_mixin.py
 - super_dev/specs/generator.py
 - super_dev/specs/manager.py
 - .dsh/skills/super-dev-seeai/SKILL.md
@@ -80,6 +82,14 @@
 - tests/unit/test_host_diagnostics.py
 
 ## 验证与未验证
+
+### 2026-11-29 共享定义保存与归档提交边界
+
+基线 `10bb1bd54bcd635f0996c21b02b25a211de6aab9`；本批依据保存一致性复验的“影响合入”及续工派发，仅修三个既有项目内缺口。当前 DSH 定义保存复用原加载版本/工作项/文档检查与序列化，实际写盘留在同一原项目锁内；不再在锁外回落，不把定义当进度或刷新原执行绑定，无 DSH 绑定的旧路径保持。历史 CLI 守卫与方法归属不转移，本批只登记归档结果提示增量。
+
+普通归档先按原安全 YAML 读取语义构造元数据目标，安全序列化并读回核对状态、ID和原有效字段，兼容合法行内映射并保留用户字段；绑定规格仍使用原字节进度变换及指纹保护。备份先在本次独有准备目录中复制和核验，完整后才成为回退备份；未写业务的准备残留、已回退或已提交后不再需要的备份可在核验归属后退为清理残留，不因可辨别的无业务写入残留阻断正常重试。只清本次具体目录，后来内容或真实回退失败仍保留并给路径，不扫描清理旧目录。
+
+成功移动是业务提交结果；之后清理失败返回已归档对象及进程内清理提示，真实 CLI 明确“已提交、清理待做”并返回成功，不将已发生的归档报告为未发生。没有新增持久元数据、归档意图、硬崩溃恢复入口、确认或阶段状态。本批不改 JS、取消、Git 预览身份、受信来源、A12/S04、模型/安装或总质量。定向交错、旧 YAML、准备/回退/清理 I/O 及共享 CLI 的实际命令、退出码、候选树和原日志以 `output/dsh-shared-save-archive-2026-11-29/` 与 `orca-reports/dsh-shared-save-archive-writer.md` 为准；回退仅撤本批限定差异，不把局部通过当整体合入批准。
 
 ### 2026-11-29 进度一致续补、共享归档及命令取消
 

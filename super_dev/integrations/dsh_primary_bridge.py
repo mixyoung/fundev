@@ -503,7 +503,7 @@ def _resume_task_progress(project: Path, item: str, session: str) -> None:
 
 
 def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
-    """Save only a current Core read version; interrupted writes retain their one intent."""
+    """Keep current definitions under the lock; journal progress with the existing intent."""
     project = manager.project_dir
     with StateStore(project).exclusive_commit():
         context = _bound_progress_context(manager, change)
@@ -516,8 +516,9 @@ def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
             raise ValueError("进度意图写入前规格已有独立编辑，保留原文。")
         if previous is None or _change_definition(previous) != _change_definition(change):
             # Explicit Core definition edits keep the existing serializer, but may
-            # never refresh this execution binding as if they were task progress.
-            return False
+            # never leave this lock or refresh the execution binding as progress.
+            manager._save_change_files(change)
+            return True
         old_statuses = {task.id: task.status for task in previous.tasks}
         statuses = {
             task.id: task.status.value
