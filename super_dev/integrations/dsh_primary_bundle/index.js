@@ -11,7 +11,8 @@ const HOST_CONTRACT = 'core-scopes-document-spec-v1';
 const MODULE = 'super_dev.integrations.dsh_primary_bridge';
 const OWNER = 'Super Dev 已绑定 DSH 工作项 ';
 const READ_ONLY = 'Super Dev 本轮只读';
-const START_UNCERTAIN = 'Core 已收到启动请求，但未核对到完整回执。';
+const START_UNCERTAIN = '尚未核对到启动结果。请先查看当前工作项状态，再决定是否重试。';
+const LEGACY_START_UNCERTAIN = 'Core 已收到启动请求，但未核对到完整回执。';
 const MODES = { 'super-dev': 'standard', 'super-dev-seeai': 'seeai' };
 const ITEM = /^dsh-[0-9a-f]{20}$/;
 const SESSION = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -109,7 +110,8 @@ function activationFromHistory(session) {
         if (ITEM.test(item)) bound = { mode: command.mode, item, readOnly: false };
       } else if (data.kind === 'success' && typeof data.text === 'string' && data.text.startsWith(READ_ONLY)) {
         bound = { ...bound, mode: command.mode, readOnly: true };
-      } else if (command.starting && data.kind === 'error' && data.text === `受阻（BLOCKED）：${START_UNCERTAIN}`) {
+      } else if (command.starting && data.kind === 'error'
+          && [START_UNCERTAIN, LEGACY_START_UNCERTAIN].some(text => data.text === `受阻（BLOCKED）：${text}`)) {
         uncertain = { mode: command.mode, item: '' };
       }
     }
