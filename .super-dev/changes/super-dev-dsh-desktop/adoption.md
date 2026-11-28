@@ -19,6 +19,8 @@
 - tests/support/frozen_skill_template.py
 - tests/unit/test_dsh_native_scope.py
 - tests/integration/dsh_native_scope.mjs
+- tests/unit/test_dsh_spec_documents.py
+- super_dev/specs/generator.py
 - .dsh/skills/super-dev-seeai/SKILL.md
 - .dsh/skills/super-dev/SKILL.md
 - .super-dev/changes/super-dev-dsh-desktop/adoption.md
@@ -76,6 +78,16 @@
 - tests/unit/test_host_diagnostics.py
 
 ## 验证与未验证
+
+### 2026-11-29 实质Spec与当前版本绑定
+
+基线 `46ce99c`；授权同本任务及协调者回复，不扩展S04、执行器或真实模型权限。原路径只生成待填写骨架，未把已确认需求、场景与依赖交给真实任务消费者。本批在既有 `SpecGenerator` 增加纯渲染方法，复用原 Requirement/Scenario/Task/SpecDelta 模型；从当前PRD的功能需求三级段读取实际编号、明确GIVEN/WHEN/THEN和原编号依赖，生成同工作项六份产物，并通过原校验器和ChangeManager消费。无法明确解析、缺场景、未知依赖或循环时不创建空壳，不推断业务需求；代价是无结构的已确认文档需回原文档门修订后再确认，而非由模型猜测。
+
+原生成器文件的最终组合归属转到本项，原上游方法记录交叉引用保留其模板贡献。其他宿主及旧生成接口未改。原生Core意图与产物摘要记录继续在同一主状态中，绑定工作项/会话/文档摘要和固定六文件；未知目录、独立修改、额外文件不能代替当前Spec。相同版本中断只续补缺件；当前文档重新获批后，只刷新仍与原生成摘要一致的自有产物，不覆盖独有任务。当前阶段的真实未完成任务、需求引用和依赖接回宿主指令，未把任务记录当执行通过。主插件核对配套Core能力标识，不能因产品版本号相同静默回退到旧空壳实现；能力标识不是来源或执行认证。
+
+首次Windows回归发现本批外层文件锁与原状态提交锁嵌套，5项失败；已修为持久化意图CAS、现有项目锁内重核身份/当前文档并写固定文件、锁外再绑定及CAS发布。未改通用状态锁、确认合同、无条件重置或冲突下限。类型错误按明确字典与空值验证修正，未加忽略。新增并发门变化用例实际被原门禁拒绝，初次测试错期望ValueError，改为原WorkflowGateError后继续检查意图保留与同版恢复，未改产品放行条件。
+
+最终 `native-final-unit` 为108通过，覆盖新增实质需求/依赖、空壳拒绝、未知/循环依赖、独立编辑、批准变化、续补、旧Spec/任务执行器回归以及已批准产物缺失不重开初次草拟；`native-command-capability-fs` 为4通过，是冻结真实rc.3命令服务+实际隔离Core+脚本化agent/文件适配器，非真实AgentLoop/桌面模型。全生产Ruff和250模块Mypy通过；最终构建、同步、贡献、收集差集及包身份另以本轮末态记录为准。Git工程UI回执、跨空闲部分UI返工的重新绑定、受保护确认入口、真实标准/SEEAI与总质量仍未放行。回退仅撤本批差异，已验证组合及只读/返工保存点独立保留。
 
 ### 2026-11-29 原生只读与既有返工消费
 

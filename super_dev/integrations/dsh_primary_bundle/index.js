@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 export const inject = ['commands', 'workingDirectory', 'systemPrompt', 'agents', 'tools'];
 const run = promisify(execFile);
 const PROTOCOL = 'dsh-primary-v1';
+const HOST_CONTRACT = 'core-scopes-document-spec-v1';
 const MODULE = 'super_dev.integrations.dsh_primary_bridge';
 const OWNER = 'Super Dev 已绑定 DSH 工作项 ';
 const READ_ONLY = 'Super Dev 本轮只读';
@@ -163,7 +164,7 @@ export function apply(ctx, config = {}) {
       failure.bindingUnowned = true;
       throw failure;
     }
-    if (reply.protocol !== PROTOCOL || reply.ok !== true) throw new Error('Core 拒绝当前会话、操作或产物版本。');
+    if (reply.protocol !== PROTOCOL || reply.host_contract !== HOST_CONTRACT || reply.ok !== true) throw new Error('Core 能力、会话或产物版本不匹配，不能退回旧合同。');
     const readOnly = reply.policy === 'read_only';
     if (reply.mode !== mode || (readOnly ? reply.item !== '' : !ITEM.test(reply.item)) || (!readOnly && item && reply.item !== item)
         || !['draft', 'wait', 'frontend', 'implement', 'read_only'].includes(reply.policy) || typeof reply.stage !== 'string'
@@ -184,6 +185,7 @@ export function apply(ctx, config = {}) {
         throw new Error('Core 的返工范围不可验证。');
       }
     }
+    if (reply.needs_spec !== undefined && typeof reply.needs_spec !== 'boolean') throw new Error('Core 的 Spec 绑定状态无效。');
     return reply;
   }
 
@@ -198,6 +200,7 @@ export function apply(ctx, config = {}) {
   function revisionScope(agent, reply, open = false) {
     const binding = sessions.get(agent.id);
     if (!binding) return reply;
+    if (reply.needs_spec) return { ...reply, policy: 'wait', artifacts: [] };
     const current = reply.revision;
     if (!current) { delete binding.revision; return reply; }
     if (open && current.ready && binding.revision?.token !== current.token) {
@@ -335,7 +338,7 @@ export function apply(ctx, config = {}) {
           if (action === 'status') return success(describe(reply));
           if (action === 'revise' && !reply.revision) return error('没有绑定当前版本的 Core 返工请求；命令文本不能创建返工授权。');
           if (action === 'continue' || action === 'revise') {
-            reply = await core(reply.stage === 'spec' ? 'spec' : 'instructions', root, agent, mode, reply.item, '', signal);
+            reply = await core(reply.stage === 'spec' || reply.needs_spec ? 'spec' : 'instructions', root, agent, mode, reply.item, '', signal);
             cache(agent, root, reply);
             reply = revisionScope(agent, reply, true);
           }

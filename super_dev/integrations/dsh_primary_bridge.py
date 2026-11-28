@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from ..artifact_utils import resolve_work_item_identity
+from ..config import ConfigManager
 from ..review_state import save_workflow_state
 from ..skills.skill_template import SkillTemplate
-from ..specs import SpecGenerator
+from ..specs import ChangeManager, SpecGenerator, SpecValidator
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from ..work_item_identity import bind_dsh_primary_work_item, start_dsh_primary_work_item
@@ -29,9 +30,11 @@ from ..workflow_guard import (
     save_bound_preview_confirmation,
 )
 from ..workflow_state import detect_pipeline_summary
-from .dsh_plugin_snapshot import _committed_workflow, _local_project, _read_file
+from .dsh_plugin_snapshot import MAX_FILE_BYTES, _committed_workflow, _local_project, _read_file
+from .managed_content import atomic_write
 
 PROTOCOL = "dsh-primary-v1"
+HOST_CONTRACT = "core-scopes-document-spec-v1"
 OPS = {
     "start",
     "inspect",
@@ -54,6 +57,7 @@ PREVIEW_SUFFIXES = (
 )
 IMPLEMENT_STAGES = {"backend", "build_fullstack", "polish", "quality", "delivery"}
 SPEC_INTENT = "dsh_primary_spec_intent"
+SPEC_BINDING = "dsh_primary_spec_binding"
 
 
 class UnownedSessionError(ValueError):
@@ -174,7 +178,9 @@ def _revision_scope(project: Path, item: str, summary: dict[str, Any]) -> dict[s
             else "digest"
         )
         same_version = bool(binding.get(key)) and binding.get(key) == _digest(current)
-        at_gate = summary["current_stage_canonical_id"] == stage
+        at_gate = summary["current_stage_canonical_id"] in (
+            {"docs", "docs_confirm"} if gate == "docs" else {stage}
+        )
         suffixes = DOC_SUFFIXES if gate == "docs" else ("uiux.md", "ui-contract.json")
         if gate == "docs" and summary.get("frontend_required"):
             suffixes = (*suffixes, "ui-contract.json")
@@ -199,14 +205,22 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
     policy = "wait"
     artifact_suffixes: tuple[str, ...] = ()
     baseline_digest = ""
+    state = _state(project) or {}
+    fresh_draft = (
+        not state.get("active_change_id")
+        and not state.get(SPEC_INTENT)
+        and not state.get(SPEC_BINDING)
+        and not docs.get("confirmed_artifact_binding")
+        and _read_file(project / ".super-dev/review-state/document-confirmation.json") is None
+    )
     if stage == "baseline":
-        if summary.get("workflow_status") == "missing_baseline":
+        if summary.get("workflow_status") == "missing_baseline" and fresh_draft:
             policy, artifact_suffixes = "draft", BASELINE_SUFFIXES
         elif summary.get("workflow_status") == "waiting_baseline_confirmation":
             baseline_digest = str(collect_baseline_artifact_binding(project, item)["digest"])
-    elif stage == "research":
+    elif stage == "research" and fresh_draft:
         policy, artifact_suffixes = "draft", ("research.md",)
-    elif stage == "docs" and not docs.get("core_complete"):
+    elif stage == "docs" and not docs.get("core_complete") and fresh_draft:
         policy, artifact_suffixes = "draft", DOC_SUFFIXES
     elif stage in {"frontend", *IMPLEMENT_STAGES}:
         require_docs_confirmation(
@@ -229,9 +243,16 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
     if revision and revision["ready"]:
         policy = "draft"
         artifact_suffixes = ()
+    needs_spec = stage == "spec"
+    if policy in {"frontend", "implement"}:
+        complete, refresh = _spec_status(project, item, summary)
+        if not complete:
+            policy = "wait"
+            needs_spec = refresh
     return {
         "ok": True,
         "protocol": PROTOCOL,
+        "host_contract": HOST_CONTRACT,
         "item": item,
         "mode": mode,
         "stage": stage,
@@ -251,6 +272,7 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
             else [f"output/{item}-{name}" for name in artifact_suffixes]
         ),
         "revision": revision,
+        "needs_spec": needs_spec,
     }
 
 
@@ -260,58 +282,193 @@ def _spec_identity(item: str, session: str, summary: dict[str, Any]) -> dict[str
 
 def _spec_intent_matches(project: Path, item: str, session: str, summary: dict[str, Any]) -> bool:
     current = _state(project)
-    return current is not None and current.get(SPEC_INTENT) == _spec_identity(
-        item, session, summary
+    intent = (current or {}).get(SPEC_INTENT)
+    return (
+        isinstance(intent, dict)
+        and all(
+            intent.get(key) == value
+            for key, value in _spec_identity(item, session, summary).items()
+        )
+        and _valid_spec_files(item, intent.get("files"))
     )
+
+
+def _valid_spec_files(item: str, files: Any) -> bool:
+    expected = {
+        "proposal.md",
+        "change.yaml",
+        "plan.md",
+        "tasks.md",
+        "checklist.md",
+        f"specs/{item}/spec.md",
+    }
+    return (
+        isinstance(files, dict)
+        and set(files) == expected
+        and all(
+            isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+            for value in files.values()
+        )
+    )
+
+
+def _spec_files_match(project: Path, item: str, files: Any) -> bool:
+    if not _valid_spec_files(item, files):
+        return False
+    change = project / ".super-dev" / "changes" / item
+    actual_files = {
+        path.relative_to(change).as_posix() for path in change.rglob("*") if path.is_file()
+    }
+    if actual_files != set(files):
+        return False
+    for relative, digest in files.items():
+        data = _read_file(project / ".super-dev" / "changes" / item / relative)
+        if data is None or hashlib.sha256(data).hexdigest() != digest:
+            return False
+    return True
+
+
+def _task_context(project: Path, item: str, stage: str) -> str:
+    change = ChangeManager(project).load_change(item)
+    if change is None:
+        return ""
+    completed = {task.id for task in change.tasks if task.status.value == "completed"}
+    for task in change.tasks:
+        if task.status.value == "completed" or any(
+            dep not in completed for dep in task.dependencies
+        ):
+            continue
+        if stage == "frontend" and "前端" not in task.title:
+            continue
+        return f"下一项未完成任务：{task.id} {task.title}；需求引用：{', '.join(task.spec_refs)}。任务记录不代表执行或验收通过。"
+    return "当前阶段没有满足依赖的未完成任务；由Core操作者核对，不自行改写进度。"
+
+
+def _spec_status(project: Path, item: str, summary: dict[str, Any]) -> tuple[bool, bool]:
+    state = _state(project) or {}
+    owner = state.get("dsh_primary_binding", {})
+    session = owner.get("session_id", "") if isinstance(owner, dict) else ""
+    binding = state.get(SPEC_BINDING)
+    if not isinstance(binding, dict):
+        binding = {}
+    owns_files = (
+        bool(binding)
+        and binding.get("item") == item
+        and binding.get("session") == session
+        and _spec_files_match(project, item, binding.get("files"))
+    )
+    complete = bool(owns_files and binding.get("docs_digest") == _digest(summary["docs_gate"]))
+    refresh = bool(
+        summary["docs_gate"].get("confirmed")
+        and ((owns_files and not complete) or _spec_intent_matches(project, item, session, summary))
+    )
+    return complete, refresh
+
+
+def _write_spec_file(path: Path, data: bytes, previous: str | None) -> None:
+    actual = _read_file(path)
+    if actual == data:
+        return
+    if actual is not None and (not previous or hashlib.sha256(actual).hexdigest() != previous):
+        raise ValueError("Spec产物已有独立修改，保留原文，不自动覆盖。")
+    atomic_write(path, data, expected=actual, check_current=True)
 
 
 def _create_or_resume_spec(
     project: Path, item: str, session: str, summary: dict[str, Any], *, resume: bool
 ) -> None:
-    change = project / ".super-dev" / "changes" / item
-    intent = _spec_identity(item, session, summary)
     state = _state(project)
     if not state or _bound(project, state, str(state.get("flow_variant")), session, item) != item:
-        raise ValueError("当前 Spec 不属于这个会话。")
-    if not resume:
-        if state.get(SPEC_INTENT) is not None or change.exists():
-            raise ValueError("已有 Spec 尝试的绑定不符；不会自动覆盖或接管。")
-        save_workflow_state(
-            project, {**state, SPEC_INTENT: intent}, expected_revision=state["revision"]
-        )
-    elif state.get(SPEC_INTENT) != intent:
-        raise ValueError("Spec 的工作项或已确认文档已改变。")
-
-    # An intent is durable before the public generator can write the directory.
-    # Preserve every complete existing file; an unknown directory is never adopted.
-    for relative in (
-        "change.yaml",
-        "proposal.md",
-        "tasks.md",
-        "plan.md",
-        "checklist.md",
-        f"specs/{item}/spec.md",
-    ):
-        ensure_plain_path(change / relative)
-    generator = SpecGenerator(project)
-    title = f"DSH {item}"
-    description = "依据此工作项已确认的三份文档编制。"
-    proposal = change / "proposal.md"
-    if not proposal.exists():
-        if change.exists() and any(change.iterdir()):
-            raise ValueError("首次生成的提案缺失，已有文件需要人工核对；不会覆盖。")
-        generator.create_change(change_id=item, title=title, description=description)
-    elif not proposal.is_file() or not _read_file(proposal):
-        raise ValueError("中断后已有提案不完整，需要人工核对。")
-    generator.scaffold_change_artifacts(item, force=False)
-    require_spec_work_item_binding(project, item)
-    saved = bind_dsh_primary_work_item(project, item, session_id=session)
-    if SPEC_INTENT in saved:
+        raise ValueError("当前Spec不属于这个会话。")
+    summary = _summary(project, item, str(state["flow_variant"]))
+    require_docs_confirmation(
+        project, action="native DSH Spec", requested_phases=["spec"], require_context=False
+    )
+    identity = _spec_identity(item, session, summary)
+    documents = {}
+    for kind in DOC_SUFFIXES:
+        raw = _read_file(project / "output" / f"{item}-{kind}")
+        if not raw:
+            raise ValueError("当前三文档缺失或为空，不生成Spec。")
+        documents[kind.removesuffix(".md")] = raw.decode("utf-8")
+    config = ConfigManager(project).load()
+    rendered = SpecGenerator.render_confirmed_change(
+        item,
+        documents,
+        {
+            "frontend": config.frontend,
+            "backend": config.backend,
+        },
+        identity["docs_digest"],
+    )
+    contents = {name: text.encode("utf-8") for name, text in rendered.items()}
+    if any(len(data) > MAX_FILE_BYTES for data in contents.values()):
+        raise ValueError("Spec超出既有桥接文件读取上限，不写入不完整产物。")
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
+    change = project / ".super-dev" / "changes" / item
+    previous: dict[str, str] = {}
+    if resume:
+        intent = state.get(SPEC_INTENT)
+        if not isinstance(intent, dict):
+            raise ValueError("Spec续补绑定无效。")
+        if not _spec_intent_matches(project, item, session, summary) or intent["files"] != hashes:
+            raise ValueError("Spec续补的文档或生成版本已变化，保留现存文件。")
+        previous = intent.get("previous_files") or {}
+        if not isinstance(previous, dict) or (previous and not _valid_spec_files(item, previous)):
+            raise ValueError("Spec续补的旧版本范围无效。")
+    else:
+        if state.get(SPEC_INTENT) is not None:
+            raise ValueError("已有Spec尝试绑定不同版本，不能覆盖。")
+        old = state.get(SPEC_BINDING)
+        if change.exists():
+            complete, refresh = _spec_status(project, item, summary)
+            if complete or not refresh or not isinstance(old, dict):
+                raise ValueError("当前任务已有独立变更目录，不会自动覆盖或接管。")
+            previous = old["files"]
         save_workflow_state(
             project,
-            {k: v for k, v in saved.items() if k != SPEC_INTENT},
-            expected_revision=saved["revision"],
+            {**state, SPEC_INTENT: {**identity, "files": hashes, "previous_files": previous}},
+            expected_revision=state["revision"],
         )
+    with StateStore(project).exclusive_commit():
+        current = _state(project)
+        if (
+            not current
+            or _bound(project, current, str(state["flow_variant"]), session, item) != item
+        ):
+            raise ValueError("Spec写入前工作项已改变。")
+        current_summary = _summary(project, item, str(state["flow_variant"]))
+        if not _spec_intent_matches(project, item, session, current_summary):
+            raise ValueError("Spec写入前文档版本或生成绑定已改变。")
+        require_docs_confirmation(
+            project,
+            action="native DSH Spec write",
+            requested_phases=["spec"],
+            require_context=False,
+        )
+        if any(
+            _read_file(project / "output" / f"{item}-{kind}.md") != text.encode("utf-8")
+            for kind, text in documents.items()
+        ):
+            raise ValueError("Spec输入文档在读取后发生变化，保留现存产物。")
+        for relative, content in contents.items():
+            ensure_plain_path(change / relative)
+            _write_spec_file(change / relative, content, previous.get(relative))
+        if not _spec_files_match(project, item, hashes):
+            raise ValueError("Spec产物未完整落盘，不绑定执行。")
+        validation = SpecValidator(project).validate_change(item)
+        if not validation.is_valid:
+            raise ValueError("Spec结构验证失败，不绑定执行。")
+        require_spec_work_item_binding(project, item)
+    saved = bind_dsh_primary_work_item(project, item, session_id=session)
+    save_workflow_state(
+        project,
+        {
+            **{k: v for k, v in saved.items() if k != SPEC_INTENT},
+            SPEC_BINDING: {**identity, "files": hashes},
+        },
+        expected_revision=saved["revision"],
+    )
 
 
 def apply_request(request: dict[str, Any]) -> dict[str, Any]:
@@ -346,6 +503,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
         return {
             "ok": True,
             "protocol": PROTOCOL,
+            "host_contract": HOST_CONTRACT,
             "item": "",
             "mode": mode,
             "stage": observed.get("stage", ""),
@@ -401,14 +559,18 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
             save_bound_preview_confirmation(project, payload, expected_binding=target)
         summary = _summary(project, item, mode)
     elif op == "spec":
-        if stage != "spec":
+        if stage != "spec" and not _spec_status(project, item, summary)[1]:
             raise ValueError("Core 当前未要求创建 Spec。")
         require_docs_confirmation(
             project, action="native DSH Spec", requested_phases=["spec"], require_context=False
         )
         require_spec_work_item_binding(project, item)
         owns_attempt = _spec_intent_matches(project, item, session, summary)
-        if (project / ".super-dev" / "changes" / item).exists() and not owns_attempt:
+        if (
+            (project / ".super-dev" / "changes" / item).exists()
+            and not owns_attempt
+            and not _spec_status(project, item, summary)[1]
+        ):
             raise ValueError("当前任务已存在变更目录；不会自动覆盖或接管。")
         _create_or_resume_spec(project, item, session, summary, resume=owns_attempt)
         summary = _summary(project, item, mode)
@@ -419,6 +581,14 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
         result["instructions"] = SkillTemplate.for_builtin(
             name, "deepseek-harness"
         ).content.render_dsh_plugin_body()
+        context = (
+            f"\n\n当前Core工作项：{item}；当前阶段：{result['stage']}。"
+            f"本轮文件范围：{', '.join(result['artifacts']) or '依当前Core门禁核对'}。"
+            f"Spec与任务目录：.super-dev/changes/{item}/。"
+        )
+        if result["policy"] in {"frontend", "implement"}:
+            context += _task_context(project, item, result["stage"])
+        result["instructions"] += context
     return result
 
 

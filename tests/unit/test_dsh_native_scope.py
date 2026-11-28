@@ -28,7 +28,12 @@ def prepare(project, mode="standard", frontend="none"):
     for kind in ("research", "prd", "architecture", "uiux"):
         path = project / "output" / f"{item}-{kind}.md"
         path.parent.mkdir(exist_ok=True)
-        path.write_text(f"# Bound {kind}\n", encoding="utf-8")
+        body = (
+            "# Native task list\n\n## 功能需求\n\n### Requirement: TASK-01\n系统必须保存新建任务。\n\n#### Scenario: 新建\n- GIVEN 清单为空\n- WHEN 用户新建任务\n- THEN 清单保存并显示该任务\n"
+            if kind == "prd"
+            else f"# Bound {kind}\n项目内保存任务，未知结果不算通过。\n"
+        )
+        path.write_text(body, encoding="utf-8")
     return item
 
 
