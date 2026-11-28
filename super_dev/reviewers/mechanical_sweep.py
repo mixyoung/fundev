@@ -24,10 +24,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 from ..analyzer.dependency_graph import DependencyGraphBuilder
-from .source_inventory import source_scan_scope
+from .js_lexical import mask_js_noncode
+from .source_inventory import SourceScanError, source_scan_scope
 
 _SWEEP_SCAN_IGNORED_DIRS = frozenset(
     {
@@ -161,27 +165,15 @@ _JS_IMPORT_RE = re.compile(
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16,20}\b")),
     ("github_pat", re.compile(r"\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,})\b")),
-    ("api_secret_sk", re.compile(r"\bsk-(?:proj-|live-|ant-)?[A-Za-z0-9]{24,}\b")),
+    ("api_secret_sk", re.compile(r"\bsk-[A-Za-z0-9_-]{24,}(?![A-Za-z0-9_-])")),
     (
         "private_key_block",
         re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY-----"),
     ),
 )
 
-_SAFE_SECRET_LINE_HINTS = (
-    "example",
-    "sample",
-    "dummy",
-    "placeholder",
-    "your_",
-    "redacted",
-    "fake",
-    "mock",
-    "re.compile",
-    "regex",
-    "pattern",
-    "test_key",
-)
+# Exempt only known placeholder values, never unrelated words on the same line.
+_SAFE_SECRET_VALUES = frozenset({"AKIAIOSFODNN7EXAMPLE"})
 
 
 def normalize_dist_name(name: str) -> str:
@@ -292,40 +284,41 @@ def get_changed_files(project_dir: Path, base_ref: str = "HEAD") -> list[str]:
     changed: list[str] = []
     seen: set[str] = set()
 
-    def _add(raw: str) -> None:
-        rel = raw.strip().replace("\\", "/").lstrip("./")
+    def _add(raw: bytes) -> None:
+        rel = raw.decode("utf-8", errors="surrogateescape")
         if rel and rel not in seen:
             seen.add(rel)
             changed.append(rel)
 
     try:
-        status_proc = subprocess.run(  # nosec B603 B607
-            ["git", "status", "--porcelain"],
+        proc = subprocess.run(  # nosec B603 B607
+            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
             cwd=root,
             capture_output=True,
-            text=True,
             timeout=10,
             check=False,
         )
-        if status_proc.returncode == 0:
-            for line in status_proc.stdout.splitlines():
-                if len(line) >= 4:
-                    path_part = line[3:].strip()
-                    if " -> " in path_part:
-                        path_part = path_part.split(" -> ", 1)[1].strip()
-                    _add(path_part.strip('"'))
+        if proc.returncode != 0:
+            return []  # Unknown scope; caller must fall back to full scan.
+        records = iter(proc.stdout.split(b"\0"))
+        for record in records:
+            if len(record) < 4:
+                continue
+            _add(record[3:])
+            if b"R" in record[:2] or b"C" in record[:2]:
+                _add(next(records, b""))  # Include both rename sides (deleted import targets).
         if base_ref and base_ref != "HEAD":
-            diff_proc = subprocess.run(  # nosec B603 B607
-                ["git", "diff", "--name-only", base_ref],
+            proc = subprocess.run(  # nosec B603 B607
+                ["git", "diff", "--name-only", "--no-renames", "-z", base_ref, "--"],
                 cwd=root,
                 capture_output=True,
-                text=True,
                 timeout=10,
                 check=False,
             )
-            if diff_proc.returncode == 0:
-                for line in diff_proc.stdout.splitlines():
-                    _add(line)
+            if proc.returncode != 0:
+                return []
+            for record in proc.stdout.split(b"\0"):
+                _add(record)
     except (OSError, subprocess.SubprocessError):
         return []
 
@@ -343,7 +336,9 @@ def select_affected_checks(
     if changed_files is None:
         changed = get_changed_files(root, base_ref=base_ref)
     else:
-        changed = [str(item).replace("\\", "/").lstrip("./") for item in changed_files if item]
+        changed = [
+            str(item).replace("\\", "/").removeprefix("./") for item in changed_files if item
+        ]
 
     if not changed:
         return ScopeImpact(
@@ -351,8 +346,38 @@ def select_affected_checks(
         )
 
     # 配置/核心锁文件改动时回退全量建议
-    global_triggers = ("pyproject.toml", "package.json", "super-dev.yaml", "conftest.py")
-    if any(Path(path).name in global_triggers for path in changed):
+    global_triggers = {
+        "pyproject.toml",
+        "package.json",
+        "super-dev.yaml",
+        "conftest.py",
+        "go.mod",
+        "go.sum",
+        "Cargo.toml",
+        "Cargo.lock",
+        "uv.lock",
+        "poetry.lock",
+        "package-lock.json",
+        "yarn.lock",
+        "pnpm-lock.yaml",
+        "bun.lockb",
+        "bun.lock",
+        "Pipfile",
+        "Pipfile.lock",
+        "tsconfig.json",
+        "setup.cfg",
+        "pytest.ini",
+        "ruff.toml",
+        ".ruff.toml",
+    }
+    if any(
+        Path(path).name in global_triggers
+        or Path(path).name.startswith("requirements")
+        or Path(path).suffix in {".json", ".yaml", ".yml", ".toml", ".lock"}
+        or ".config." in Path(path).name
+        or not (root / path).is_file()
+        for path in changed
+    ):
         all_tests = sorted(
             path.relative_to(root).as_posix()
             for path in root.glob("tests/**/test_*.py")
@@ -371,7 +396,7 @@ def select_affected_checks(
         for edge in graph.edges:
             reverse_adj[edge.target].add(edge.source)
     except Exception:
-        reverse_adj = defaultdict(set)
+        return ScopeImpact(changed_files=changed, fallback_full=True)
 
     affected: list[str] = []
     visited: set[str] = set()
@@ -427,7 +452,9 @@ def select_affected_checks(
 def rule_matches_scope(scope_globs: Iterable[str], changed_files: Iterable[str]) -> bool:
     """判断规则声明的 ``scope_globs`` 是否命中给定变更文件集合。"""
     globs = [str(g).strip() for g in scope_globs if str(g).strip()]
-    changed = [str(f).replace("\\", "/").lstrip("./") for f in changed_files if str(f).strip()]
+    changed = [
+        str(f).replace("\\", "/").removeprefix("./") for f in changed_files if str(f).strip()
+    ]
     if not globs or not changed:
         return True
     for file_path in changed:
@@ -464,8 +491,8 @@ class MechanicalSweep:
             rel = path.relative_to(self.project_dir).as_posix()
             try:
                 content = path.read_text(encoding="utf-8", errors="ignore")
-            except OSError:
-                continue
+            except (OSError, UnicodeError) as exc:
+                raise SourceScanError(f"受阻（BLOCKED）：源码读取未完成：{rel}") from exc
 
             if path.suffix == ".py":
                 findings.extend(
@@ -507,7 +534,7 @@ class MechanicalSweep:
         if changed_files is not None:
             selected: list[Path] = []
             for raw in changed_files:
-                candidate = (self.project_dir / str(raw).lstrip("./")).resolve()
+                candidate = (self.project_dir / str(raw).removeprefix("./")).resolve()
                 try:
                     rel = candidate.relative_to(self.project_dir).as_posix()
                 except ValueError:
@@ -821,7 +848,7 @@ class MechanicalSweep:
                                 suggestion="补全实现或将该能力显式标记为抽象协议/基类方法。",
                             )
                         )
-            return
+            # Continue into the executable body for imports, including local imports.
 
         if isinstance(node, ast.ImportFrom) and not in_try_import and not in_type_checking:
             if node.level > 0:
@@ -1006,6 +1033,7 @@ class MechanicalSweep:
     ) -> list[SweepFinding]:
         findings: list[SweepFinding] = []
         lines = content.splitlines()
+        code_lines = mask_js_noncode(content)[0].splitlines()
         for lineno, line_text in enumerate(lines, start=1):
             if _JS_COMMENT_MARKER_RE.search(line_text):
                 findings.append(
@@ -1035,7 +1063,20 @@ class MechanicalSweep:
                 )
 
             for match in _JS_IMPORT_RE.finditer(line_text):
+                if not code_lines[lineno - 1][match.start() : match.start() + 6].strip():
+                    continue
                 spec = match.group(1).strip()
+                if "vite" in declared_deps and "?" in spec:
+                    base, _, query = spec.partition("?")
+                    if set(query.split("&")) <= {
+                        "worker",
+                        "sharedworker",
+                        "raw",
+                        "url",
+                        "inline",
+                        "init",
+                    }:
+                        spec = base
                 if not spec:
                     continue
                 if spec.startswith((".", "..")):
@@ -1116,28 +1157,25 @@ class MechanicalSweep:
     def _scan_secrets(*, rel: str, content: str) -> list[SweepFinding]:
         findings: list[SweepFinding] = []
         for lineno, line_text in enumerate(content.splitlines(), start=1):
-            lower = line_text.lower()
-            if any(hint in lower for hint in _SAFE_SECRET_LINE_HINTS):
-                continue
             for kind, pattern in _SECRET_PATTERNS:
-                match = pattern.search(line_text)
-                if not match:
-                    continue
-                matched_text = match.group(0)
-                if "[" in matched_text or "{" in matched_text or "xxx" in matched_text.lower():
-                    continue
-                findings.append(
-                    SweepFinding(
-                        rule_id="SWEEP-SECRET-LEAK",
-                        category="secret",
-                        severity="critical",
-                        file=rel,
-                        line=lineno,
-                        symbol=kind,
-                        message=f"源码中疑似存在内联硬编码凭据 ({kind})。",
-                        suggestion="立即移除硬编码密钥并改由环境变量或密钥管理读取。",
+                for match in pattern.finditer(line_text):
+                    matched_text = match.group(0)
+                    if matched_text in _SAFE_SECRET_VALUES or re.fullmatch(
+                        r"(?:sk-(?:proj-|live-|ant-)?|ghp_)[xX]{24,}", matched_text
+                    ):
+                        continue
+                    findings.append(
+                        SweepFinding(
+                            rule_id="SWEEP-SECRET-LEAK",
+                            category="secret",
+                            severity="critical",
+                            file=rel,
+                            line=lineno,
+                            symbol=kind,
+                            message=f"源码中疑似存在内联硬编码凭据 ({kind})。",
+                            suggestion="立即移除硬编码密钥并改由环境变量或密钥管理读取。",
+                        )
                     )
-                )
         return findings
 
     @staticmethod

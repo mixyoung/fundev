@@ -25,7 +25,11 @@ _VALID_STATUSES = {"pending", "resolved", "superseded"}
 _SELF_REFERENTIAL_FILENAMES = {"parking-lot.json", "session_brief.md"}
 _ALLOWED_DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".txt"}
 _CORE_DOC_SUFFIXES = ("-prd.md", "-architecture.md", "-uiux.md")
-_EXPLICIT_TOKEN_LEAK_RE = re.compile(r"\b(?:TBD|TBA|FIXME|TODO)\b")
+_EXPLICIT_TOKEN_LEAK_RE = re.compile(
+    r"(?:^\s*(?:[-*]\s*)?|[:：|]\s*|[\[【(（]\s*)(?:TBD|TBA|FIXME|TODO)\b"
+    r"(?=\s*(?:$|[:：|\]】)）(（]))",
+    re.IGNORECASE,
+)
 _EXPLICIT_COLON_TODO_RE = re.compile(r"\btodo\s*[:：]", re.IGNORECASE)
 _BRACKET_DEFERRAL_RE = re.compile(
     r"[\[【（(]\s*(?:待定|待评估|待确认|暂定|暂缓|TODO|TBD)\s*[\]】）)]"
@@ -61,20 +65,56 @@ def _extract_markdown_headings(text: str) -> list[str]:
     return headings
 
 
+def _allowed_resolution_docs(project_dir: Path | str) -> tuple[set[str], str]:
+    from .artifact_utils import resolve_work_item_identity
+
+    root = Path(project_dir).resolve()
+    identity = resolve_work_item_identity(root)
+    if not identity.valid or not identity.artifact_prefix:
+        return set(), ""
+    allowed = {f"output/{identity.artifact_prefix}{suffix}" for suffix in _CORE_DOC_SUFFIXES}
+    decision_dir = (
+        f".super-dev/changes/{identity.active_change_id}/decisions/"
+        if identity.active_change_id
+        else ""
+    )
+    return allowed, decision_dir
+
+
+def _target_body(content: str, anchor: str) -> str:
+    """Select actual decision prose, excluding headings and unrelated sections."""
+    lines = content.splitlines()
+    selected: list[str] = []
+    active = not anchor
+    level = 7
+    for line in lines:
+        heading = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        if heading:
+            if anchor and active and len(heading[1]) <= level:
+                break
+            if anchor and _normalize_anchor_token(anchor) == _normalize_anchor_token(heading[2]):
+                active, level = True, len(heading[1])
+            continue
+        if active:
+            selected.append(line)
+    return "\n".join(selected).strip()
+
+
 def _snapshot_core_doc_digests(project_dir: Path | str) -> dict[str, str]:
     project_root = Path(project_dir).resolve()
-    output_dir = project_root / "output"
-    if not output_dir.is_dir():
-        return {}
+    allowed, decision_dir = _allowed_resolution_docs(project_root)
+    if decision_dir:
+        allowed.update(
+            p.relative_to(project_root).as_posix()
+            for p in (project_root / decision_dir).rglob("*.md")
+        )
     digests: dict[str, str] = {}
-    for suffix in _CORE_DOC_SUFFIXES:
-        for path in sorted(output_dir.glob(f"*{suffix}")):
-            if path.is_file():
-                try:
-                    rel = path.relative_to(project_root).as_posix()
-                    digests[rel] = _sha256_file(path)
-                except OSError:
-                    continue
+    for rel in sorted(allowed):
+        path = project_root / rel
+        try:
+            digests[rel] = _sha256_file(path) if path.is_file() else "<absent>"
+        except OSError:
+            digests[rel] = "<unreadable>"
     return digests
 
 
@@ -416,9 +456,21 @@ class ParkingLotRegister:
             if not matched:
                 return [f"核心文档回写目标锚点不存在: #{anchor}（未在 {path_part} 找到对应标题）"]
 
+        allowed, decision_dir = _allowed_resolution_docs(project_dir)
+        is_decision = bool(
+            decision_dir and rel.startswith(decision_dir) and candidate.suffix == ".md"
+        )
+        if rel not in allowed and not is_decision:
+            return ["回写目标不是当前工作项明确绑定的核心文档或 decisions 决策文档"]
+        if not source_doc_digests:
+            return ["缺少当前工作项登记时的文档基线，不能证明已回写定论"]
+        if not _target_body(content, anchor):
+            return ["回写目标缺少实际定论正文"]
         if source_doc_digests and rel in source_doc_digests:
             baseline_digest = source_doc_digests[rel]
-            effective_digest = recorded_target_digest.strip() or _sha256_file(candidate)
+            effective_digest = _sha256_file(candidate)
+            if baseline_digest == "<unreadable>":
+                return ["登记时无法读取文档基线，不能证明定论已回写"]
             if effective_digest == baseline_digest:
                 return [
                     f"核心文档 {rel} 自挂起登记后未发生内容更新，请先将最终定论回写到该文档再执行 resolve"
@@ -451,6 +503,20 @@ class ParkingLotRegister:
                 recorded_target_digest=recorded_target_digest,
             )
         )
+        if not errors and project_dir is not None:
+            path, _ = cls._resolve_target_path(resolved_target, project_dir)
+            if path is not None:
+                body = _target_body(
+                    path.read_text(encoding="utf-8"), resolved_target.partition("#")[2]
+                )
+
+                def normalize(text: str) -> str:
+                    return re.sub(r"\s+", " ", text).strip()
+
+                if normalize(resolution_notes) not in normalize(body):
+                    errors.append(
+                        "最终决策说明必须引用目标正文中的实际定论；定论撤回后须重新回写并复核"
+                    )
         return errors
 
     def validate_compliance(
@@ -611,7 +677,17 @@ def summarize_parking_lot(
     )
     open_items = reg.get_open_items()
     blocking_items = reg.get_blocking_open_items()
-    resolved_count = sum(1 for it in reg.items if it.status in {"resolved", "superseded"})
+    invalid_ids = {v["id"] for v in violations}
+    invalid_closed_ids = [
+        it.id
+        for it in reg.items
+        if it.status in {"resolved", "superseded"} and it.id in invalid_ids
+    ]
+    resolved_count = sum(
+        1
+        for it in reg.items
+        if it.status in {"resolved", "superseded"} and it.id not in invalid_ids
+    )
     passed = integrity_error is None and not violations and not core_doc_leaks
     return {
         "exists": exists,
@@ -619,6 +695,7 @@ def summarize_parking_lot(
         "open_count": len(open_items),
         "blocking_open_count": len(blocking_items),
         "resolved_count": resolved_count,
+        "invalid_closed_ids": invalid_closed_ids,
         "total_count": len(reg.items),
         "integrity_error": integrity_error,
         "violations": violations,

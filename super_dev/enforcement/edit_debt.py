@@ -16,7 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..atomic_io import atomic_write_text
 from ..policy.manager import PipelinePolicyManager
+from ..state_store import StateStore
 
 _IGNORED_DEBT_PREFIXES = (
     ".super-dev/",
@@ -44,6 +46,9 @@ class EditDebtState:
     last_verified_at: str = ""
     last_verify_command: str = ""
     recent_history: list[dict[str, Any]] = field(default_factory=list)
+    integrity_error: str = ""
+    pending_verifications: dict[str, dict[str, Any]] = field(default_factory=dict)
+    last_verification: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -55,13 +60,21 @@ class EditDebtState:
             "last_verified_at": self.last_verified_at,
             "last_verify_command": self.last_verify_command,
             "recent_history": list(self.recent_history[-20:]),
+            "integrity_error": self.integrity_error,
+            "pending_verifications": self.pending_verifications,
+            "last_verification": self.last_verification,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> EditDebtState:
         raw_pending = data.get("pending_files", [])
+        if not isinstance(raw_pending, list) or not all(isinstance(p, str) for p in raw_pending):
+            raise ValueError("pending_files 必须为路径列表")
+        for key in ("pending_verifications", "last_verification"):
+            if not isinstance(data.get(key, {}), dict):
+                raise ValueError(f"{key} 必须为对象")
         pending = [
-            str(item).replace("\\", "/").lstrip("./")
+            str(item).replace("\\", "/").removeprefix("./")
             for item in (raw_pending if isinstance(raw_pending, list) else [])
             if str(item).strip()
         ]
@@ -79,6 +92,9 @@ class EditDebtState:
             last_verified_at=str(data.get("last_verified_at", "") or ""),
             last_verify_command=str(data.get("last_verify_command", "") or ""),
             recent_history=history[-20:],
+            integrity_error=str(data.get("integrity_error", "")),
+            pending_verifications=dict(data.get("pending_verifications", {})),
+            last_verification=dict(data.get("last_verification", {})),
         )
 
 
@@ -93,34 +109,35 @@ class EditDebtTracker:
         raw = str(file_path or "").strip()
         if not raw:
             return ""
-        candidate = Path(raw)
-        if candidate.is_absolute():
-            try:
-                rel = candidate.resolve().relative_to(self.project_dir).as_posix()
-            except ValueError:
-                return ""
-        else:
-            rel = raw.replace("\\", "/").lstrip("./")
+        candidate = Path(raw.replace("\\", "/"))
+        try:
+            rel = (self.project_dir / candidate).resolve().relative_to(self.project_dir).as_posix()
+        except (ValueError, OSError):
+            return ""
         if any(rel == p.rstrip("/") or rel.startswith(p) for p in _IGNORED_DEBT_PREFIXES):
             return ""
         return rel
 
     def load(self) -> EditDebtState:
-        if not self.debt_file.is_file():
-            return EditDebtState()
         try:
             payload = json.loads(self.debt_file.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            if not isinstance(payload, dict):
+                raise ValueError("编辑债务必须为对象")
+            state = EditDebtState.from_dict(payload)
+            if any(self.normalize_rel_path(p) != p for p in state.pending_files):
+                raise ValueError("编辑债务包含非法或排除路径")
+            return state
+        except FileNotFoundError:
             return EditDebtState()
-        if not isinstance(payload, dict):
-            return EditDebtState()
-        return EditDebtState.from_dict(payload)
+        except (OSError, UnicodeError, TypeError, ValueError) as exc:
+            return EditDebtState(integrity_error=f"编辑债务损坏或不可读，未验证：{exc}")
 
     def save(self, state: EditDebtState) -> Path:
         self.debt_file.parent.mkdir(parents=True, exist_ok=True)
-        self.debt_file.write_text(
-            json.dumps(state.to_dict(), ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
+        if state.integrity_error:
+            raise ValueError(state.integrity_error)
+        atomic_write_text(
+            self.debt_file, json.dumps(state.to_dict(), ensure_ascii=False, indent=2) + "\n"
         )
         return self.debt_file
 
@@ -130,6 +147,12 @@ class EditDebtTracker:
         *,
         tool_name: str = "Edit",
         drift_interval: int | None = None,
+    ) -> dict[str, Any]:
+        with StateStore(self.project_dir).exclusive_commit():
+            return self._record_edit(file_path, tool_name=tool_name, drift_interval=drift_interval)
+
+    def _record_edit(
+        self, file_path: str, *, tool_name: str, drift_interval: int | None
     ) -> dict[str, Any]:
         policy = PipelinePolicyManager(self.project_dir).load()
         interval = max(
@@ -186,15 +209,29 @@ class EditDebtTracker:
         )
         state = self.load()
         rel_target = self.normalize_rel_path(target_file) if target_file else ""
-        if mode == "off":
+        if state.integrity_error and mode != "off" and (not target_file or rel_target):
+            return {
+                "allowed": mode != "enforce",
+                "action": "block" if mode == "enforce" else "warn",
+                "mode": mode,
+                "pending_count": 0,
+                "pending_files": [],
+                "max_unverified_files": limit,
+                "message": state.integrity_error,
+            }
+        if mode == "off" or (target_file and not rel_target):
             return {
                 "allowed": True,
                 "action": "allow",
-                "mode": "off",
+                "mode": mode,
                 "pending_count": len(state.pending_files),
                 "max_unverified_files": limit,
                 "pending_files": list(state.pending_files),
-                "message": "Edit-debt policy is off.",
+                "message": (
+                    "编辑债务策略已关闭。"
+                    if mode == "off"
+                    else "目标不计入源码编辑债务。务必继续遵守项目权限边界。"
+                ),
             }
 
         target_already_dirty = bool(rel_target and rel_target in state.pending_files)
@@ -247,9 +284,15 @@ class EditDebtTracker:
         command: str = "",
         files: list[str] | None = None,
     ) -> EditDebtState:
+        with StateStore(self.project_dir).exclusive_commit():
+            return self._clear_debt(command=command, files=files)
+
+    def _clear_debt(self, *, command: str, files: list[str] | None) -> EditDebtState:
         state = self.load()
+        if state.integrity_error:
+            raise ValueError(state.integrity_error)
         now = _utc_now_iso()
-        if files:
+        if files is not None:
             cleared = {self.normalize_rel_path(item) for item in files}
             state.pending_files = [item for item in state.pending_files if item not in cleared]
         else:

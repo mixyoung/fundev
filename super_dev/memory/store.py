@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import logging
 import re
+import stat
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,6 +143,28 @@ class MemoryStore:
     # CRUD
     # ------------------------------------------------------------------
 
+    def _safe_path(self, filename: str, *, proposal: bool = False) -> Path:
+        """Validate before reading, replacing or unlinking a proposal or memory."""
+        if (
+            not re.fullmatch(r"[\w][\w. -]*\.md", filename, flags=re.UNICODE)
+            or filename.casefold() == "memory.md"
+            or ".." in filename
+        ):
+            raise ValueError("非法的记忆文件名")
+        root = self.memory_dir.absolute()
+        directory = root / "proposals" if proposal else root
+        path = directory / filename
+        for part in (path, *path.parents):
+            if part.is_symlink() or (
+                part.exists()
+                and getattr(part.lstat(), "st_file_attributes", 0)
+                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+            ):
+                raise ValueError("记忆路径不能包含链接或重解析点")
+        if path.resolve().parent != directory.resolve():
+            raise ValueError("记忆路径超出授权目录")
+        return path
+
     def save(self, entry: MemoryEntry) -> Path:
         """Save a memory entry to disk. Returns the file path."""
         self.memory_dir.mkdir(parents=True, exist_ok=True)
@@ -185,16 +209,24 @@ class MemoryStore:
 
     def propose(self, entry: MemoryEntry) -> Path:
         """写入待审核记忆提案，不直接污染已批准记忆与 MEMORY.md 索引。"""
+        path = self._safe_path(entry.filename, proposal=True)
         self.proposals_dir.mkdir(parents=True, exist_ok=True)
         entry.status = "proposed"
         entry.updated_at = datetime.now(timezone.utc).isoformat()
-        path = self.proposals_dir / entry.filename
-        path.write_text(entry.to_frontmatter_md(), encoding="utf-8")
+        original_stem = path.stem
+        while True:
+            try:
+                with path.open("x", encoding="utf-8") as stream:
+                    stream.write(entry.to_frontmatter_md())
+                break
+            except FileExistsError:
+                entry.filename = f"{original_stem}-{uuid.uuid4().hex[:12]}.md"
+                path = self._safe_path(entry.filename, proposal=True)
         _logger.info("Proposed memory '%s' -> %s", entry.name, path)
         return path
 
     def load_proposal(self, filename: str) -> MemoryEntry | None:
-        path = self.proposals_dir / filename
+        path = self._safe_path(filename, proposal=True)
         if not path.is_file():
             return None
         try:
@@ -230,15 +262,25 @@ class MemoryStore:
 
     def approve_proposal(self, filename: str) -> MemoryEntry | None:
         """批准提案：提升至正式 memory_dir 并刷新 MEMORY.md 索引。"""
+        proposal_path = self._safe_path(filename, proposal=True)
+        target = self._safe_path(filename)
+        # Check the index too, before creating the approved entry.
+        index_path = self.memory_dir / "MEMORY.md"
+        if index_path.is_symlink() or (
+            index_path.exists() and getattr(index_path.lstat(), "st_file_attributes", 0) & 0x400
+        ):
+            raise ValueError("记忆索引不能是链接")
         entry = self.load_proposal(filename)
         if entry is None:
             return None
+        if entry.status != "proposed":
+            raise ValueError("只能批准待审核提案")
         entry.status = "approved"
         entry.updated_at = datetime.now(timezone.utc).isoformat()
-        self.save(entry)
-        proposal_path = self.proposals_dir / filename
-        if proposal_path.is_file():
-            proposal_path.unlink()
+        with target.open("x", encoding="utf-8") as stream:
+            stream.write(entry.to_frontmatter_md())
+        self.update_index()
+        proposal_path.unlink()
         return entry
 
     def reject_proposal(self, filename: str, reason: str = "") -> MemoryEntry | None:
@@ -250,7 +292,7 @@ class MemoryStore:
         entry.updated_at = datetime.now(timezone.utc).isoformat()
         if reason.strip():
             entry.content = f"{entry.content.rstrip()}\n\n> Rejection Reason: {reason.strip()}"
-        path = self.proposals_dir / filename
+        path = self._safe_path(filename, proposal=True)
         path.write_text(entry.to_frontmatter_md(), encoding="utf-8")
         return entry
 

@@ -173,7 +173,30 @@ class TestEditDebtMultiHostHooksAndReorient:
         no_clear = run_hook_event(tmp_path, event="post-bash", command="echo hello", exit_code=0)
         assert no_clear["details"]["cleared"] is False
 
-        cleared = run_hook_event(tmp_path, event="post-bash", command="pytest -q", exit_code=0)
+        # A command string alone is not a tool receipt. Run the real checker and
+        # bind its pre/post events to the current work item and code version.
+        import subprocess
+        import sys
+
+        (tmp_path / ".super-dev/changes/demo").mkdir(parents=True)
+        (tmp_path / ".super-dev/workflow-state.json").write_text(
+            json.dumps({"active_change_id": "demo"}), encoding="utf-8"
+        )
+        (tmp_path / "src").mkdir()
+        for filename in ("a.py", "b.py"):
+            (tmp_path / "src" / filename).write_text("VALUE = 1\n", encoding="utf-8")
+        command = f'"{sys.executable}" -m ruff check .'
+        payload = {"tool_use_id": "synthetic-ruff", "tool_input": {"command": command}}
+        run_hook_event(tmp_path, event="pre-bash", payload=payload)
+        proc = subprocess.run(
+            [sys.executable, "-m", "ruff", "check", "."],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0
+        payload["tool_response"] = {"exit_code": proc.returncode, "stdout": proc.stdout}
+        cleared = run_hook_event(tmp_path, event="post-bash", payload=payload)
         assert cleared["details"]["cleared"] is True
         assert EditDebtTracker(tmp_path).load().pending_files == []
 
@@ -211,7 +234,9 @@ class TestEditDebtMultiHostHooksAndReorient:
         assert updated is False
         assert kept.objective == "Build billing ledger with strict audit trail"
 
-        overwritten, forced = pin_primary_objective(tmp_path, "Updated anchor", force=True)
+        overwritten, forced = pin_primary_objective(
+            tmp_path, "Updated anchor", work_item_id="c1", change_id="c1", force=True
+        )
         assert forced is True
         assert overwritten.objective == "Updated anchor"
         assert load_primary_objective(tmp_path) is not None
@@ -220,6 +245,9 @@ class TestEditDebtMultiHostHooksAndReorient:
         change_dir.mkdir(parents=True)
         (change_dir / "tasks.md").write_text(
             "- [x] Done\n- [ ] Wire billing webhook\n", encoding="utf-8"
+        )
+        (tmp_path / ".super-dev/workflow-state.json").write_text(
+            json.dumps({"active_change_id": "c1"}), encoding="utf-8"
         )
         card = build_compact_reorient_card(tmp_path, max_tokens=800)
         assert "Updated anchor" in card
@@ -239,8 +267,8 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         assert "[verification: not-run]" in card_unverified
         assert "go.mod" in card_unverified and "Cargo.toml" in card_unverified
 
-        card_verified = build_standards_card(tmp_path, verified_commands=["pytest -q"])
-        assert "[verification: verified]" in card_verified
+        card_command_only = build_standards_card(tmp_path, verified_commands=["pytest -q"])
+        assert "[verification: not-run]" in card_command_only
 
         knowledge_dir = tmp_path / "knowledge"
         knowledge_dir.mkdir()
@@ -283,7 +311,11 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         assert store.list_all() == []
 
         client = TestClient(app)
-        resp_list = client.get("/api/memory/proposals", params={"project_dir": "."})
+        resp_list = client.get(
+            "/api/memory/proposals",
+            params={"project_dir": "."},
+            headers={"X-Super-Dev-Key": "test-api-key"},
+        )
         assert resp_list.status_code == 200
         assert resp_list.json()["proposed_count"] == 1
 
@@ -382,9 +414,9 @@ class TestSurfaceIntentAndWebMarkupAPI:
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("SUPER_DEV_API_KEY", "test-api-key")
         client = TestClient(app)
-        png_1x1 = base64.b64encode(
-            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
-        ).decode("ascii")
+        from tests.support.ui_evidence_inputs import synthetic_png
+
+        png_1x1 = base64.b64encode(synthetic_png(1, 1)).decode("ascii")
         resp = client.post(
             "/api/ui-feedback/annotations",
             params={"project_dir": "."},

@@ -1264,12 +1264,12 @@ class CliParserMixin:
         enforce_subparsers.add_parser("validate", help="运行验证脚本")
         enforce_subparsers.add_parser("status", help="查看 enforcement 状态")
         enforce_debt_parser = enforce_subparsers.add_parser(
-            "check-debt", help="查看、校验或清零当前编辑债务与防漂移状态"
+            "check-debt", help="查看当前编辑债务与防漂移状态；仅真实宿主验证回执可清债"
         )
         enforce_debt_parser.add_argument(
             "--clear-verified",
             action="store_true",
-            help="显式将当前已验证文件清零并记录验证命令",
+            help="停用的兼容参数：命令说明不能替代真实宿主验证回执",
         )
         enforce_debt_parser.add_argument(
             "--command",

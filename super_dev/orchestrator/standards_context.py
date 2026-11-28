@@ -15,7 +15,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 
 @dataclass
@@ -190,35 +193,42 @@ def resolve_verification_status(
     candidate_digest: str | None = None,
 ) -> tuple[str, str]:
     """基于编辑债务与最新证据摘要判定当前技术验证标签（``verified`` 或 ``not-run``）。"""
+    from ..artifact_utils import resolve_work_item_identity
     from ..enforcement.edit_debt import EditDebtTracker
+    from ..extensions.evidence import build_candidate_identity
+    from ..reviewers.fresh_verification_evidence import inspect_current_fresh_verification
 
     root = Path(project_dir).resolve()
     debt = EditDebtTracker(root).load()
+    if debt.integrity_error:
+        return "not-run", debt.integrity_error
     if debt.pending_files:
         return "not-run", f"存在 {len(debt.pending_files)} 个未验证编辑文件"
-
-    if verified_commands:
-        return "verified", f"本次已执行验证命令（{len(verified_commands)} 项）"
-
-    evidence_path = root / ".super-dev" / "extensions" / "verification-evidence.json"
-    if evidence_path.is_file():
-        try:
-            payload = json.loads(evidence_path.read_text(encoding="utf-8"))
-            if isinstance(payload, dict) and payload.get("passed") is True:
-                recorded_digest = str(payload.get("candidate_digest", "")).strip()
-                if (
-                    not candidate_digest
-                    or not recorded_digest
-                    or recorded_digest == candidate_digest
-                ):
-                    return "verified", "已有匹配当前候选指纹的通过证据"
-        except (OSError, json.JSONDecodeError):
-            pass
-
-    if debt.last_verified_at and not debt.pending_files and not candidate_digest:
-        return "verified", f"最近验证已通过（{debt.last_verify_command or 'verified'}）"
-
-    return "not-run", "尚未观测到匹配当前改动的新鲜通过证据"
+    identity = resolve_work_item_identity(root)
+    if not identity.valid or not identity.work_item_id:
+        return "not-run", "缺少有效的当前工作项绑定"
+    current_digest = build_candidate_identity(root).candidate_digest
+    if not current_digest or (candidate_digest is not None and candidate_digest != current_digest):
+        return "not-run", "当前代码版本摘要缺失或不匹配"
+    receipt = debt.last_verification
+    if (
+        debt.last_verified_at
+        and receipt.get("full_project") is True
+        and receipt.get("candidate_digest") == current_digest
+        and receipt.get("work_item_id") == identity.work_item_id
+    ):
+        return "verified", "已有绑定当前工作项及当前代码版本的完整范围验证回执"
+    evidence = inspect_current_fresh_verification(root)
+    envelope = (evidence.payload or {}).get("evidence_envelope", {})
+    if (
+        evidence.passed
+        and evidence.candidate_digest == current_digest
+        and isinstance(envelope, dict)
+        and envelope.get("work_item_id") == identity.work_item_id
+    ):
+        return "verified", "已有绑定当前工作项和当前代码版本的真实测试证据"
+    # A list of command strings, timestamps or an unbound legacy JSON is not evidence.
+    return "not-run", "尚未观测到匹配当前工作项和代码版本的新鲜通过证据"
 
 
 def build_standards_card(

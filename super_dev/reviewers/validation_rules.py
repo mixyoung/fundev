@@ -514,13 +514,16 @@ class ValidationRuleEngine:
     def _builtin_mechanical_sweep(
         self, rule: ValidationRule, context: dict[str, Any]
     ) -> ValidationResult:
-        from .mechanical_sweep import MechanicalSweep, get_changed_files
+        from .mechanical_sweep import MechanicalSweep, get_changed_files, select_affected_checks
 
         project_dir = Path(context.get("project_dir", self.project_dir)).resolve(strict=False)
         changed_only = context.get("scope") == "changed"
         changed_files = context.get("changed_files")
         if changed_only and changed_files is None:
             changed_files = get_changed_files(project_dir)
+        if isinstance(changed_files, list):
+            impact = select_affected_checks(project_dir, changed_files)
+            changed_files = None if impact.fallback_full else impact.affected_files
         report = MechanicalSweep(project_dir).scan(
             changed_files=changed_files if isinstance(changed_files, list) else None,
             include_tests=bool(rule.check_config.get("include_tests", False)),
@@ -552,6 +555,10 @@ class ValidationRuleEngine:
         project_dir = Path(context.get("project_dir", self.project_dir)).resolve(strict=False)
         tracker = EditDebtTracker(project_dir)
         debt = tracker.load()
+        if debt.integrity_error:
+            return ValidationResult(
+                rule_id=rule.id, passed=False, message=debt.integrity_error, severity=rule.severity
+            )
         if not debt.pending_files:
             return ValidationResult(
                 rule_id=rule.id,
