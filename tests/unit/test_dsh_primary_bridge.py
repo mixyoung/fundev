@@ -45,7 +45,12 @@ def docs(project: Path, item: str) -> None:
     output = project / "output"
     output.mkdir()
     for suffix in ("research", "prd", "architecture", "uiux"):
-        (output / f"{item}-{suffix}.md").write_text(f"# Native test {suffix}\n", encoding="utf-8")
+        body = (
+            "# Native task list\n\n## 功能需求\n\n### Requirement: TASK-01\n系统必须保存新建任务。\n\n#### Scenario: 新建\n- GIVEN 清单为空\n- WHEN 用户新建任务\n- THEN 清单保存并显示该任务\n"
+            if suffix == "prd"
+            else f"# Native test {suffix}\n项目内保存任务，未知结果不算通过。\n"
+        )
+        (output / f"{item}-{suffix}.md").write_text(body, encoding="utf-8")
 
 
 @pytest.mark.parametrize("mode", ["standard", "seeai"])
@@ -191,27 +196,29 @@ def test_standard_frontend_requires_operator_evidence_and_bound_preview(project)
 
 
 def test_same_approved_spec_attempt_can_resume_without_overwriting(project, monkeypatch):
-    from super_dev.specs import SpecGenerator
+    import super_dev.integrations.dsh_primary_bridge as bridge
 
     item = call(project, "start")["item"]
     docs(project, item)
     digest = call(project, "inspect", item=item)["docs_digest"]
     call(project, "confirm-docs", item=item, digest=digest)
     change = project / ".super-dev" / "changes" / item
-    original = SpecGenerator.scaffold_change_artifacts
+    original = bridge._write_spec_file
 
-    def stop_after_proposal(self, *args, **kwargs):
-        assert (change / "proposal.md").is_file()
-        raise OSError("owned simulated interruption")
+    def stop_after_proposal(path, data, previous):
+        if path.name == "plan.md":
+            assert (change / "proposal.md").is_file()
+            raise OSError("owned simulated interruption")
+        return original(path, data, previous)
 
     with monkeypatch.context() as scoped:
-        scoped.setattr(SpecGenerator, "scaffold_change_artifacts", stop_after_proposal)
+        scoped.setattr(bridge, "_write_spec_file", stop_after_proposal)
         with pytest.raises(OSError, match="owned simulated interruption"):
             call(project, "spec", item=item)
     proposal = (change / "proposal.md").read_bytes()
     assert not (change / "plan.md").exists()
     assert load_workflow_state(project)["active_change_id"] == ""
-    assert SpecGenerator.scaffold_change_artifacts is original
+    assert bridge._write_spec_file is original
     assert call(project, "spec", item=item)["policy"] == "implement"
     assert (change / "proposal.md").read_bytes() == proposal
     assert (change / "plan.md").is_file()

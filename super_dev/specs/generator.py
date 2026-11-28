@@ -33,6 +33,175 @@ class SpecGenerator:
         self.spec_manager = SpecManager(self.project_dir)
         self.change_manager = ChangeManager(self.project_dir)
 
+    @staticmethod
+    def render_confirmed_change(
+        change_id: str,
+        documents: dict[str, str],
+        tech_stack: dict,
+        document_digest: str,
+    ) -> dict[str, str]:
+        """Render real document requirements with existing Spec/Task models.
+
+        This pure renderer grants no approval and writes nothing. The calling
+        Core entry must check the current work item and document confirmation.
+        Ambiguous prose is left for document revision rather than invented here.
+        """
+        import yaml
+
+        sections: list[tuple[str, list[str]]] = []
+        active = False
+        title = ""
+        body: list[str] = []
+        for line in documents["prd"].splitlines():
+            if line.startswith("## "):
+                if title:
+                    sections.append((title, body))
+                    title, body = "", []
+                active = bool(
+                    re.search(r"功能需求|核心功能|需求列表|requirements|features", line, re.I)
+                )
+            elif active and line.startswith("### "):
+                if title:
+                    sections.append((title, body))
+                title, body = line[4:].strip(), []
+            elif active and title:
+                body.append(line)
+        if title:
+            sections.append((title, body))
+        if not sections:
+            raise ValueError("已确认PRD缺少可核对的功能需求段；请在原文档门修订并重新确认。")
+
+        requirements: list[Requirement] = []
+        dependencies: dict[str, list[str]] = {}
+        titles: dict[str, str] = {}
+        for index, (heading, lines) in enumerate(sections, 1):
+            match = re.match(r"(?:Requirement:|需求[:：])\s*(\S+)", heading, re.I)
+            match = match or re.match(r"([A-Za-z][A-Za-z0-9_-]*-\d+)\b", heading)
+            name = match.group(1) if match else f"REQ-{index:03}"
+            if name in titles:
+                raise ValueError(f"已确认PRD存在重复需求编号：{name}")
+            scenarios: list[Scenario] = []
+            current: dict[str, str] = {}
+            deps: list[str] = []
+            descriptive: list[str] = []
+            for line in lines:
+                scenario = re.match(
+                    r"^\s*[-*]?\s*(GIVEN|WHEN|THEN|前置条件|触发条件|预期结果)(?:\s*[:：]\s*|\s+)(.+)$",
+                    line,
+                    re.I,
+                )
+                dependency = re.match(
+                    r"^\s*[-*]?\s*(?:Depends on|依赖)\s*[:：]\s*(.+)$", line, re.I
+                )
+                if dependency:
+                    deps = [
+                        part.strip(" `")
+                        for part in re.split(r"[,，、\s]+", dependency[1])
+                        if part.strip(" `").lower() not in {"", "none", "无"}
+                    ]
+                if scenario:
+                    key = {
+                        "given": "given",
+                        "when": "when",
+                        "then": "then",
+                        "前置条件": "given",
+                        "触发条件": "when",
+                        "预期结果": "then",
+                    }[scenario[1].lower()]
+                    if key == "given" and current:
+                        if set(current) != {"given", "when", "then"}:
+                            raise ValueError(f"需求{name}的场景不完整。")
+                        scenarios.append(Scenario(**current))
+                        current = {}
+                    current[key] = scenario[2].strip()
+                elif not dependency and not re.match(r"^####\s*(?:Scenario|场景)", line, re.I):
+                    descriptive.append(line)
+            if current:
+                if set(current) != {"given", "when", "then"}:
+                    raise ValueError(f"需求{name}的场景不完整。")
+                scenarios.append(Scenario(**current))
+            if not scenarios:
+                raise ValueError(f"需求{name}缺少明确GIVEN/WHEN/THEN场景；不生成空壳Spec。")
+            description = "\n".join(descriptive).strip() or heading
+            requirements.append(
+                Requirement(name=name, description=description, scenarios=scenarios)
+            )
+            titles[name], dependencies[name] = heading, deps
+        names = set(titles)
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(name: str) -> None:
+            if name in visiting:
+                raise ValueError("已确认需求的依赖存在循环。")
+            if name in visited:
+                return
+            visiting.add(name)
+            for dependency in dependencies[name]:
+                if dependency not in names:
+                    raise ValueError(f"需求{name}引用了不存在的依赖：{dependency}")
+                visit(dependency)
+            visiting.remove(name)
+            visited.add(name)
+
+        for name in titles:
+            visit(name)
+        frontend = str(tech_stack.get("frontend", "none")).lower() not in {"", "none"}
+        backend = str(tech_stack.get("backend", "none")).lower() not in {"", "none"}
+        numbers = {requirement.name: index for index, requirement in enumerate(requirements, 1)}
+        tasks: list[Task] = []
+        for requirement in requirements:
+            number = numbers[requirement.name]
+            refs = [f"{change_id}::{requirement.name}"]
+            deps = dependencies[requirement.name]
+            tasks.append(
+                Task(
+                    id=f"1.{number}",
+                    title=f"{'前端实现' if frontend else '实现'}：{titles[requirement.name]}",
+                    description=f"按output/{change_id}-prd.md的同编号需求与场景实施。",
+                    spec_refs=refs,
+                    dependencies=[f"1.{numbers[dep]}" for dep in deps],
+                )
+            )
+            last = f"1.{number}"
+            if frontend and backend:
+                last = f"2.{number}"
+                tasks.append(
+                    Task(
+                        id=last,
+                        title=f"后端实现：{titles[requirement.name]}",
+                        spec_refs=refs,
+                        dependencies=[f"1.{number}", *(f"2.{numbers[dep]}" for dep in deps)],
+                    )
+                )
+            tasks.append(
+                Task(
+                    id=f"3.{number}",
+                    title=f"验证：{titles[requirement.name]}",
+                    description="；".join(scenario.then for scenario in requirement.scenarios),
+                    spec_refs=refs,
+                    dependencies=[last],
+                )
+            )
+        proposal = Proposal(
+            title=f"{change_id} 已确认需求实施",
+            description=f"依据当前三文档版本 {document_digest} 实施，需求来源为output/{change_id}-prd.md。",
+            motivation="落实已确认的实际需求与场景。",
+            impact="；".join(titles.values()),
+        )
+        spec = SpecDelta(spec_name=change_id, delta_type=DeltaType.ADDED, requirements=requirements)
+        plan = f"# Plan: {change_id}\n\n## Context\n文档版本：{document_digest}\n\n## Architecture Impact\n参见[已确认架构](../../../output/{change_id}-architecture.md)。\n\n## Risks & Mitigations\n沿用已确认架构与UIUX中的约束；未运行的结果保持未验证。\n\n## Rollout Strategy\n参见[已确认UIUX](../../../output/{change_id}-uiux.md)，按当前工作项已有阶段、确认和权限实施，不自动发布或部署。\n"
+        return {
+            "proposal.md": proposal.to_markdown(),
+            "change.yaml": yaml.safe_dump(
+                {"id": change_id, "title": proposal.title, "status": "proposed"}, allow_unicode=True
+            ),
+            f"specs/{change_id}/spec.md": spec.to_markdown(),
+            "tasks.md": "# Tasks\n\n" + "\n\n".join(task.to_markdown() for task in tasks) + "\n",
+            "plan.md": plan,
+            "checklist.md": "# Checklist\n\n- [ ] 核对同编号需求、场景与任务依赖\n- [ ] 按适用阶段完成真实验证\n- [ ] 保留当前版本及原始结果，未知不算通过\n",
+        }
+
     def create_change(
         self, change_id: str, title: str, description: str, motivation: str = "", impact: str = ""
     ) -> Change:
