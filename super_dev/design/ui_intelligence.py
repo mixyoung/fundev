@@ -25,6 +25,41 @@ class UIIntelligenceAdvisor(
 ):
     """商业级 UI/UX 推荐引擎"""
 
+    SURFACE_INTENT_MATRIX: dict[str, dict[str, Any]] = {
+        "operate": {
+            "label": "高频操作台 (Operate)",
+            "layout_rules": [
+                "首屏直接进入核心任务区、指标/表格或操作队列，禁止用超大营销 Hero 横幅挤压工作区",
+                "工具栏紧凑对齐，必须具备清晰的空态、加载态、错误重试与权限提示",
+            ],
+            "banned_patterns": ["营销长文穿插在工作台表格上方", "无操作入口的大面积装饰留白"],
+        },
+        "persuade": {
+            "label": "叙事转化面 (Persuade)",
+            "layout_rules": [
+                "首屏建立单主价值主张、可信社会证明/实证面板与明确主 CTA",
+                "避免在未铺垫价值前直接堆叠复杂表单字段",
+            ],
+            "banned_patterns": ["多重互搏的主 CTA 按钮", "缺少实证支撑的空洞口号卡片"],
+        },
+        "read": {
+            "label": "深度阅读面 (Read)",
+            "layout_rules": [
+                "正文行宽控制在 60–72ch，保持明确排版层级与目录大纲导航",
+                "避免遮挡正文的悬浮营销弹窗或过强动效干扰",
+            ],
+            "banned_patterns": ["正文过宽导致扫视疲劳", "高频闪烁提示打断阅读"],
+        },
+        "experience": {
+            "label": "沉浸画布面 (Experience)",
+            "layout_rules": [
+                "主交互画布/媒体视口占 >=65% 空间，工具栏轻量浮停不抢主画布重心",
+                "直接提供可撤销的空间/时间轴或状态反馈操控",
+            ],
+            "banned_patterns": ["重型管理后台侧栏挤占画布超过 40% 宽度"],
+        },
+    }
+
     # 向后兼容：旧测试和外部调用仍可能使用 COMPONENT_LIBRARIES 这个名字。
 
     @staticmethod
@@ -269,11 +304,19 @@ class UIIntelligenceAdvisor(
             art_direction_candidates=art_direction_candidates,
             density=density,
         )
+        surface_intent_plan = self._build_surface_intent_plan(
+            description=description,
+            product_type=product_type,
+            page_blueprints=list(profile["page_blueprints"]),
+        )
 
         return {
             "frontend_variant": raw_frontend,
             "normalized_frontend": normalized_frontend,
             "surface": profile["surface"],
+            "surface_intent": surface_intent_plan["primary_surface_intent"],
+            "surface_intent_profile": surface_intent_plan["primary_profile"],
+            "page_surface_intents": surface_intent_plan["page_surface_intents"],
             "information_density": density,
             "experience_goals": list(profile["experience_goals"]),
             "page_blueprints": list(profile["page_blueprints"]),
@@ -309,6 +352,98 @@ class UIIntelligenceAdvisor(
             ),
             "framework_playbook": framework_playbook.to_dict() if framework_playbook else None,
             "pre_delivery_checklist": list(self.PRE_DELIVERY_CHECKLIST),
+        }
+
+    def _build_surface_intent_plan(
+        self,
+        *,
+        description: str,
+        product_type: str,
+        page_blueprints: list[Any],
+    ) -> dict[str, Any]:
+        """为产品及各页面骨架分配正交的 ``surface_intent`` (operate|persuade|read|experience)。"""
+        lowered = f"{product_type} {description}".lower()
+        if any(
+            kw in lowered
+            for kw in (
+                "studio",
+                "canvas",
+                "editor",
+                "whiteboard",
+                "graph",
+                "player",
+                "game",
+                "画布",
+            )
+        ):
+            primary = "experience"
+        elif any(
+            kw in lowered
+            for kw in ("docs", "blog", "wiki", "knowledge", "article", "editorial", "阅读", "文档")
+        ):
+            primary = "read"
+        elif any(
+            kw in lowered
+            for kw in ("landing", "marketing", "showcase", "website", "官网", "转化", "pricing")
+        ):
+            primary = "persuade"
+        else:
+            primary = "operate"
+
+        page_intents: list[dict[str, Any]] = []
+        for page in page_blueprints:
+            if isinstance(page, dict):
+                page_label = str(
+                    page.get("title")
+                    or page.get("name")
+                    or page.get("page")
+                    or page.get("id")
+                    or ""
+                ).strip()
+                page_lower = " ".join(
+                    str(v).lower() for v in page.values() if isinstance(v, (str, int, float))
+                )
+            else:
+                page_label = str(page).strip()
+                page_lower = page_label.lower()
+            if any(
+                k in page_lower
+                for k in ("landing", "pricing", "home", "官网", "落地页", "首页介绍")
+            ):
+                intent = "persuade"
+            elif any(
+                k in page_lower
+                for k in ("doc", "detail", "article", "help", "文档", "指南", "详情")
+            ):
+                intent = "read"
+            elif any(
+                k in page_lower for k in ("canvas", "studio", "preview", "editor", "画布", "编辑")
+            ):
+                intent = "experience"
+            elif any(
+                k in page_lower
+                for k in ("dashboard", "table", "admin", "console", "setting", "work", "台", "列表")
+            ):
+                intent = "operate"
+            else:
+                intent = primary
+            meta = self.SURFACE_INTENT_MATRIX[intent]
+            page_intents.append(
+                {
+                    "page": page_label or primary,
+                    "surface_intent": intent,
+                    "label": meta["label"],
+                    "layout_rules": list(meta["layout_rules"]),
+                }
+            )
+
+        return {
+            "primary_surface_intent": primary,
+            "primary_profile": {
+                "id": primary,
+                **self.SURFACE_INTENT_MATRIX[primary],
+            },
+            "page_surface_intents": page_intents,
         }
 
     def _select_art_direction_candidates(

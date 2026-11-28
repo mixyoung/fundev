@@ -3,11 +3,16 @@
 
 支持的宿主:
 - claude-code: 通过 .claude/settings.local.json 的 hooks 配置
+- codex-cli: 通过 .codex/super-dev-hooks.json 的 hooks 配置
+- cursor: 通过 .cursor/hooks.json 的 hooks 配置
+- gemini-cli: 通过 .gemini/settings.json 的 hooks 配置
+- opencode: 通过 .opencode/super-dev-hooks.json 的 hooks 配置
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +20,14 @@ from typing import Any
 class HostHooksConfigurator:
     """为 AI coding host 生成和安装执行 hooks。"""
 
-    SUPPORTED_HOSTS = ("claude-code",)
+    SUPPORTED_HOSTS = ("claude-code", "codex-cli", "cursor", "gemini-cli", "opencode")
+    HOST_HOOK_PATHS: dict[str, tuple[str, str]] = {
+        "claude-code": (".claude", "settings.local.json"),
+        "codex-cli": (".codex", "super-dev-hooks.json"),
+        "cursor": (".cursor", "hooks.json"),
+        "gemini-cli": (".gemini", "settings.json"),
+        "opencode": (".opencode", "super-dev-hooks.json"),
+    }
     SENSITIVE_READ_MATCHER = (
         "Read|Grep|Glob|LS|mcp__acp__Read|mcp__acp__Grep|mcp__acp__Glob|mcp__acp__LS"
     )
@@ -28,29 +40,19 @@ class HostHooksConfigurator:
     # ------------------------------------------------------------------
 
     def generate_hooks_config(self, host: str = "claude-code") -> dict[str, Any]:
-        """生成宿主 hooks 配置。
-
-        For Claude Code, this generates settings.json hooks:
-        - PreToolUse for Write/Edit: validate no emoji, correct imports
-        - PostToolUse for Bash: remind architecture conformance
-        """
+        """生成宿主 hooks 配置。"""
         if host == "claude-code":
             return self._claude_code_hooks()
+        if host in self.SUPPORTED_HOSTS:
+            return self._generic_host_hooks(host)
         return {}
 
     def install_hooks(self, host: str = "claude-code") -> Path:
-        """安装 hooks 到宿主配置文件。
-
-        For Claude Code:
-        - Reads existing .claude/settings.local.json
-        - Merges Super Dev hooks into the hooks section
-        - Does NOT overwrite user's existing hooks
-
-        Returns:
-            Path to the updated settings file.
-        """
+        """安装 hooks 到宿主配置文件。"""
         if host == "claude-code":
             return self._install_claude_code_hooks()
+        if host in self.SUPPORTED_HOSTS:
+            return self._install_generic_host_hooks(host)
         raise ValueError(f"Unsupported host: {host}")
 
     def generate_validation_script(self) -> Path:
@@ -88,8 +90,9 @@ class HostHooksConfigurator:
             "pre_code_checklist_exists": False,
         }
         try:
-            if host == "claude-code":
-                settings_path = self.project_dir / ".claude" / "settings.local.json"
+            if host in self.HOST_HOOK_PATHS:
+                dir_name, file_name = self.HOST_HOOK_PATHS[host]
+                settings_path = self.project_dir / dir_name / file_name
                 if settings_path.exists():
                     data = json.loads(settings_path.read_text(encoding="utf-8"))
                     hooks = data.get("hooks", {})
@@ -333,6 +336,14 @@ else:
 PY
 )" """
 
+        py_exe = sys.executable or "python3"
+        pre_edit_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event pre-edit'
+        post_edit_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-edit'
+        post_bash_debt_cmd = f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-bash'
+        compact_reorient_cmd = (
+            f'"{py_exe}" -m super_dev.enforcement.hook_runner --event session-compact'
+        )
+
         return {
             "PreToolUse": [
                 {
@@ -342,7 +353,12 @@ PY
                             "type": "command",
                             "command": emoji_check_cmd,
                             "timeout": 5,
-                        }
+                        },
+                        {
+                            "type": "command",
+                            "command": pre_edit_debt_cmd,
+                            "timeout": 5,
+                        },
                     ],
                 },
                 {
@@ -376,11 +392,117 @@ PY
                             "type": "command",
                             "command": bash_remind_cmd,
                             "timeout": 5,
+                        },
+                        {
+                            "type": "command",
+                            "command": post_bash_debt_cmd,
+                            "timeout": 5,
+                        },
+                    ],
+                },
+                {
+                    "matcher": "Write|Edit",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": post_edit_debt_cmd,
+                            "timeout": 5,
+                        }
+                    ],
+                },
+            ],
+            "SessionStart": [
+                {
+                    "matcher": "compact",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": compact_reorient_cmd,
+                            "timeout": 5,
                         }
                     ],
                 }
             ],
         }
+
+    def _generic_host_hooks(self, host: str) -> dict[str, Any]:
+        """为 Codex CLI / Cursor / Gemini CLI / OpenCode 生成统一的编辑债务与压缩重定位 hooks。"""
+        py_exe = sys.executable or "python3"
+        base = {
+            "host": host,
+            "PreToolUse": [
+                {
+                    "matcher": "Write|Edit|write_to_file|replace_file_content",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event pre-edit',
+                            "timeout": 5,
+                        }
+                    ],
+                }
+            ],
+            "PostToolUse": [
+                {
+                    "matcher": "Write|Edit|write_to_file|replace_file_content",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-edit',
+                            "timeout": 5,
+                        }
+                    ],
+                },
+                {
+                    "matcher": "Bash|run_command|Shell",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event post-bash',
+                            "timeout": 5,
+                        }
+                    ],
+                },
+            ],
+            "SessionStart": [
+                {
+                    "matcher": "compact",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": f'"{py_exe}" -m super_dev.enforcement.hook_runner --event session-compact',
+                            "timeout": 5,
+                        }
+                    ],
+                }
+            ],
+        }
+        return base
+
+    def _install_generic_host_hooks(self, host: str) -> Path:
+        dir_name, file_name = self.HOST_HOOK_PATHS[host]
+        target_dir = self.project_dir / dir_name
+        target_dir.mkdir(parents=True, exist_ok=True)
+        settings_path = target_dir / file_name
+
+        existing: dict[str, Any] = {}
+        if settings_path.exists():
+            try:
+                existing = json.loads(settings_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                existing = {}
+
+        incoming = self._generic_host_hooks(host)
+        merged_hooks = self._merge_hooks(
+            existing.get("hooks", {}),
+            {k: v for k, v in incoming.items() if k != "host"},
+        )
+        existing["hooks"] = merged_hooks
+        settings_path.write_text(
+            json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        return settings_path
 
     def _install_claude_code_hooks(self) -> Path:
         """Merge Super Dev hooks into .claude/settings.local.json."""

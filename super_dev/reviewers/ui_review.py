@@ -56,6 +56,107 @@ class UIReviewReviewer(UIReviewExecutionMixin):
         re.IGNORECASE,
     )
 
+    def review(self) -> UIReviewReport:
+        """执行商业级 UI 审查并叠加正交 ``surface_intent`` 页面意图一致性检查。"""
+        report = super().review()
+        self._apply_surface_intent_checks(report)
+        return report
+
+    def _apply_surface_intent_checks(self, report: UIReviewReport) -> None:
+        config = self._load_project_config()
+        description = str(config.get("description") or self.name)
+        frontend = str(config.get("frontend") or self.tech_stack.get("frontend") or "react")
+        advisor = UIIntelligenceAdvisor()
+        profile = advisor.recommend(
+            description=description,
+            frontend=frontend,
+            product_type=self._infer_product_type(description),
+            industry=self._infer_industry(description),
+            style=self._infer_style(description),
+        )
+        ui_contract = self._load_ui_contract()
+        expected_intent = str(
+            ui_contract.get("surface_intent") or profile.get("surface_intent") or "operate"
+        ).strip()
+        if expected_intent not in {"operate", "persuade", "read", "experience"}:
+            expected_intent = "operate"
+
+        preview_path = self._find_preview_file()
+        preview_html = ""
+        if preview_path and preview_path.is_file():
+            try:
+                preview_html = preview_path.read_text(encoding="utf-8", errors="ignore").lower()
+            except OSError:
+                preview_html = ""
+        source_blob = ""
+        try:
+            source_blob = "\n".join(
+                file_path.read_text(encoding="utf-8", errors="ignore").lower()
+                for file_path in self._collect_frontend_files()[:80]
+            )
+        except Exception:
+            source_blob = ""
+        combined = f"{preview_html}\n{source_blob}".strip()
+
+        intent_checks: dict[str, bool] = {}
+        if combined:
+            if expected_intent == "operate":
+                has_workspace = any(
+                    tok in combined
+                    for tok in (
+                        "<table",
+                        "dashboard",
+                        "toolbar",
+                        "filter",
+                        "sidebar",
+                        'role="grid"',
+                    )
+                )
+                marketing_hero_bloat = (
+                    "hero" in combined
+                    and "testimonial" in combined
+                    and "pricing" in combined
+                    and not has_workspace
+                )
+                intent_checks["operate_workspace_present"] = has_workspace
+                intent_checks["no_marketing_hero_bloat"] = not marketing_hero_bloat
+                if marketing_hero_bloat:
+                    report.findings.append(
+                        UIReviewFinding(
+                            level="high",
+                            title="Operate 工作台页面出现营销落地页结构膨胀",
+                            description="当前目标表面意图为 operate（操作台），但源码呈现营销 Hero/Pricing 堆叠且缺少高密度数据工作区。",
+                            recommendation="收窄顶部信息条，首屏优先呈现核心任务列表/表格/状态栏，移除冗余营销区块。",
+                        )
+                    )
+                    report.score = max(0, report.score - 8)
+            elif expected_intent == "persuade":
+                has_cta = any(
+                    tok in combined for tok in ("<button", "cta", "get started", "立即", "开始")
+                )
+                intent_checks["persuade_cta_present"] = has_cta
+            elif expected_intent == "read":
+                has_semantic_reading = any(
+                    tok in combined for tok in ("<article", "<main", "<h1", "<h2", "toc")
+                )
+                intent_checks["read_typography_structure"] = has_semantic_reading
+            elif expected_intent == "experience":
+                has_canvas_surface = any(
+                    tok in combined
+                    for tok in ("<canvas", "<svg", "viewport", "workspace", "editor")
+                )
+                intent_checks["experience_canvas_present"] = has_canvas_surface
+
+        passed = all(intent_checks.values()) if intent_checks else True
+        report.alignment_summary["surface_intent"] = {
+            "expected_intent": expected_intent,
+            "page_surface_intents": profile.get("page_surface_intents", []),
+            "checks": intent_checks,
+            "passed": passed,
+        }
+        if passed:
+            report.strengths.append(f"页面结构与正交 surface_intent={expected_intent} 一致。")
+
     TRUST_TERMS = (
         "testimonial",
         "case study",

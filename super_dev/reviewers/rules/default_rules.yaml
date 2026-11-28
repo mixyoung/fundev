@@ -219,3 +219,45 @@ rules:
       file_pattern: "super_dev/**/*.py"
       pattern: "def \\w+\\(.*\\)\\s*->"
       description: "公共函数应包含返回值类型提示"
+
+  - id: MECH-001
+    name: 机械静态清扫（损坏导入与硬编码密钥）
+    category: code_quality
+    severity: critical
+    phase: quality
+    description: 静态清扫跨语言损坏相对/本地导入与高置信度硬编码密钥，命中即阻断质量门禁
+    check_type: custom
+    check_config:
+      checker: mechanical_sweep
+      block_severities:
+        - critical
+    tags:
+      - cleanup
+      - sweep
+
+  - id: MECH-002
+    name: 机械静态清扫（未声明依赖与占位存根）
+    category: code_quality
+    severity: high
+    phase: quality
+    description: 静态清扫清单未声明的第三方导入及非抽象类中的 NotImplementedError 占位存根
+    check_type: custom
+    check_config:
+      checker: mechanical_sweep
+      block_severities:
+        - high
+    tags:
+      - cleanup
+      - sweep
+
+  - id: REPO-MAP-001
+    name: RepoMap 源码锚点新鲜度
+    category: architecture
+    severity: medium
+    phase: quality
+    description: 当已记录的 RepoMap 源码 SHA256 锚点过期时提示重建架构地图
+    check_type: custom
+    check_config:
+      checker: repo_map_freshness
+    tags:
+      - repomap

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,11 @@ class CliGovernanceMixin:
             return self._cmd_enforce_validate(args)
         if action == "status":
             return self._cmd_enforce_status(args)
-        self.console.print("[yellow]请指定 enforce 子命令: install / validate / status[/yellow]")
+        if action == "check-debt":
+            return self._cmd_enforce_check_debt(args)
+        self.console.print(
+            "[yellow]请指定 enforce 子命令: install / validate / status / check-debt[/yellow]"
+        )
         return 1
 
     def _cmd_enforce_install(self, args: Any) -> int:
@@ -171,6 +176,234 @@ class CliGovernanceMixin:
             pass
 
         return 0
+
+    def _cmd_enforce_check_debt(self, args: Any) -> int:
+        """Inspect or clear edit-debt ledger (.super-dev/edit-debt.json)."""
+        from .enforcement.edit_debt import EditDebtTracker
+
+        project_dir = Path.cwd()
+        tracker = EditDebtTracker(project_dir)
+        cleared = bool(getattr(args, "clear_verified", False))
+        if cleared:
+            state = tracker.clear_debt(command=str(getattr(args, "command", "manual-verified")))
+        else:
+            state = tracker.load()
+        decision = tracker.evaluate_policy()
+        payload = {
+            "cleared": cleared,
+            "state": state.to_dict(),
+            "policy": decision,
+        }
+        if getattr(args, "json", False):
+            self.console.print(json.dumps(payload, ensure_ascii=False, indent=2), markup=False)
+        else:
+            if cleared:
+                self.console.print("[green]已清零编辑债务账本。[/green]")
+            self.console.print(
+                f"待验证文件数: {len(state.pending_files)} | 自上次验证后编辑步数: {state.edits_since_verify}"
+            )
+            for item in state.pending_files[:10]:
+                self.console.print(f"  - {item}")
+            self.console.print(f"策略评估: {decision['message']}")
+
+        if getattr(args, "strict", False) and state.pending_files:
+            return 1
+        return 0
+
+    def _cmd_session(self, args: Any) -> int:
+        """Route session subcommands: reorient / pin-objective."""
+        from .session.brief import (
+            build_compact_reorient_card,
+            load_primary_objective,
+            pin_primary_objective,
+        )
+
+        project_dir = Path.cwd()
+        action = getattr(args, "session_action", None)
+        if action == "reorient":
+            max_tokens = max(120, int(getattr(args, "max_tokens", 800) or 800))
+            card = build_compact_reorient_card(project_dir, max_tokens=max_tokens)
+            anchor = load_primary_objective(project_dir)
+            if getattr(args, "json", False):
+                payload = {
+                    "max_tokens": max_tokens,
+                    "primary_objective": anchor.to_dict() if anchor else None,
+                    "card": card,
+                }
+                self.console.print(json.dumps(payload, ensure_ascii=False, indent=2), markup=False)
+            else:
+                self.console.print(card, markup=False)
+            return 0
+
+        if action == "pin-objective":
+            objective = str(getattr(args, "objective", "") or "").strip()
+            if not objective:
+                existing = load_primary_objective(project_dir)
+                if getattr(args, "json", False):
+                    self.console.print(
+                        json.dumps(
+                            existing.to_dict() if existing else {"pinned": False},
+                            ensure_ascii=False,
+                            indent=2,
+                        ),
+                        markup=False,
+                    )
+                elif existing:
+                    self.console.print(f"已锁定主目标: {existing.objective}", markup=False)
+                else:
+                    self.console.print("[yellow]尚未锁定主目标；请传入 objective 参数。[/yellow]")
+                return 0
+            anchor, updated = pin_primary_objective(
+                project_dir,
+                objective,
+                constraints=list(getattr(args, "constraint", []) or []),
+                force=bool(getattr(args, "force", False)),
+            )
+            if getattr(args, "json", False):
+                self.console.print(
+                    json.dumps(
+                        {"updated": updated, "anchor": anchor.to_dict()},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    markup=False,
+                )
+            elif updated:
+                self.console.print(
+                    f"[green]已锁定不可变主目标:[/green] {anchor.objective}", markup=False
+                )
+            else:
+                self.console.print(
+                    f"[yellow]主目标已不可变锁定（如需覆盖请使用 --force）:[/yellow] {anchor.objective}",
+                    markup=False,
+                )
+            return 0
+
+        self.console.print("[yellow]请指定 session 子命令: reorient / pin-objective[/yellow]")
+        return 1
+
+    def _cmd_memory(self, args: Any) -> int:
+        """Route memory subcommands: list / propose / approve / reject / recall."""
+        import re
+
+        from .memory.store import MemoryEntry, MemoryStore, format_untrusted_recall
+
+        project_dir = Path.cwd()
+        store = MemoryStore(project_dir / ".super-dev" / "memory")
+        action = getattr(args, "memory_action", None)
+
+        if action == "list":
+            if getattr(args, "proposals", False):
+                items = store.list_proposals(status=getattr(args, "status", "proposed"))
+            else:
+                items = store.list_all()
+            payload = [
+                {
+                    "name": item.name,
+                    "description": item.description,
+                    "type": item.type,
+                    "status": item.status,
+                    "kind": item.kind,
+                    "filename": item.filename,
+                }
+                for item in items
+            ]
+            if getattr(args, "json", False):
+                self.console.print(json.dumps(payload, ensure_ascii=False, indent=2), markup=False)
+            else:
+                for row in payload:
+                    self.console.print(
+                        f"- [{row['status']}/{row['type']}] {row['filename']}: {row['description']}",
+                        markup=False,
+                    )
+                if not payload:
+                    self.console.print("暂无记忆条目。")
+            return 0
+
+        if action == "propose":
+            slug = re.sub(r"[^a-z0-9]+", "_", args.name.lower()).strip("_") or "proposal"
+            entry = MemoryEntry(
+                name=args.name,
+                description=args.description,
+                type=args.type,
+                filename=f"{slug}.md",
+                content=args.content,
+                status="proposed",
+            )
+            path = store.propose(entry)
+            if getattr(args, "json", False):
+                self.console.print(
+                    json.dumps(
+                        {"proposed": True, "filename": entry.filename, "path": str(path)},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    markup=False,
+                )
+            else:
+                self.console.print(f"[green]已提交记忆提案:[/green] {path}", markup=False)
+            return 0
+
+        if action == "approve":
+            approved = store.approve_proposal(args.filename)
+            if approved is None:
+                self.console.print(f"[red]未找到提案: {args.filename}[/red]", markup=False)
+                return 1
+            if getattr(args, "json", False):
+                self.console.print(
+                    json.dumps(
+                        {"approved": True, "filename": approved.filename, "name": approved.name},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    markup=False,
+                )
+            else:
+                self.console.print(
+                    f"[green]已批准记忆提案:[/green] {approved.filename}", markup=False
+                )
+            return 0
+
+        if action == "reject":
+            rejected = store.reject_proposal(args.filename, reason=getattr(args, "reason", ""))
+            if rejected is None:
+                self.console.print(f"[red]未找到提案: {args.filename}[/red]", markup=False)
+                return 1
+            if getattr(args, "json", False):
+                self.console.print(
+                    json.dumps(
+                        {"rejected": True, "filename": rejected.filename},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    markup=False,
+                )
+            else:
+                self.console.print(
+                    f"[yellow]已拒绝记忆提案:[/yellow] {rejected.filename}", markup=False
+                )
+            return 0
+
+        if action == "recall":
+            entries = store.list_all()[: max(1, int(getattr(args, "limit", 8) or 8))]
+            wrapped = format_untrusted_recall(entries)
+            if getattr(args, "json", False):
+                self.console.print(
+                    json.dumps(
+                        {"count": len(entries), "wrapped_context": wrapped},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    markup=False,
+                )
+            else:
+                self.console.print(wrapped or "暂无已批准历史记忆。", markup=False)
+            return 0
+
+        self.console.print(
+            "[yellow]请指定 memory 子命令: list / propose / approve / reject / recall[/yellow]"
+        )
+        return 1
 
     # ------------------------------------------------------------------
     # generate commands

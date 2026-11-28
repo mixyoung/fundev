@@ -24,6 +24,12 @@ __all__ = [
     "ValidationRule",
     "ValidationResult",
     "ValidationReport",
+    "MechanicalSweep",
+    "SweepFinding",
+    "SweepReport",
+    "ScopeImpact",
+    "run_mechanical_sweep",
+    "select_affected_checks",
     "ExternalReviewCollector",
     "ExternalReviewResult",
 ]
@@ -40,6 +46,15 @@ def __getattr__(name: str) -> Any:
         return getattr(import_module(".quality_gate", __name__), name)
     if name in {"ValidationRuleEngine", "ValidationRule", "ValidationResult", "ValidationReport"}:
         return getattr(import_module(".validation_rules", __name__), name)
+    if name in {
+        "MechanicalSweep",
+        "SweepFinding",
+        "SweepReport",
+        "ScopeImpact",
+        "run_mechanical_sweep",
+        "select_affected_checks",
+    }:
+        return getattr(import_module(".mechanical_sweep", __name__), name)
     if name in {"QualityAdvisor", "QualityAdvisorReport", "QualityAdvice"}:
         return getattr(import_module(".quality_advisor", __name__), name)
     if name in {"ExternalReviewCollector", "ExternalReviewResult"}:

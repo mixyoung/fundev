@@ -268,6 +268,7 @@ class KnowledgePush:
     antipatterns: list[str] = field(default_factory=list)
     focus_summary: str = ""
     tech_stack_filter: str = ""
+    manifest_standards: str = ""
 
     # ------------------------------------------------------------------
     # 序列化
@@ -282,6 +283,7 @@ class KnowledgePush:
             "antipatterns": self.antipatterns,
             "focus_summary": self.focus_summary,
             "tech_stack_filter": self.tech_stack_filter,
+            "manifest_standards": self.manifest_standards,
             "file_count": len(self.files),
             "constraint_count": len(self.constraints),
             "antipattern_count": len(self.antipatterns),
@@ -296,7 +298,12 @@ class KnowledgePush:
 
         返回结构化的 Markdown 片段，宿主可直接读取并遵守。
         """
-        if not self.files and not self.constraints and not self.antipatterns:
+        if (
+            not self.files
+            and not self.constraints
+            and not self.antipatterns
+            and not self.manifest_standards
+        ):
             return ""
 
         lines: list[str] = []
@@ -400,6 +407,10 @@ class KnowledgePush:
                 if len(excerpt) > 120:
                     short += "..."
                 lines.extend(_render_enveloped_content(f, content=short, phase=self.phase))
+            lines.append("")
+
+        if self.manifest_standards:
+            lines.append(self.manifest_standards)
             lines.append("")
 
         lines.append("---")
@@ -679,6 +690,15 @@ class KnowledgePusher:
                 if len(antipatterns) >= 10:
                     break
 
+        manifest_standards = ""
+        if self.knowledge_dir.parent.is_dir():
+            try:
+                from .standards_context import build_standards_card
+
+                manifest_standards = build_standards_card(self.knowledge_dir.parent)
+            except Exception:
+                manifest_standards = ""
+
         result = KnowledgePush(
             phase=phase,
             files=file_dicts,
@@ -686,6 +706,7 @@ class KnowledgePusher:
             antipatterns=antipatterns,
             focus_summary=config["focus"],
             tech_stack_filter=tech_filter_desc,
+            manifest_standards=manifest_standards,
         )
 
         self._push_cache[phase] = result
