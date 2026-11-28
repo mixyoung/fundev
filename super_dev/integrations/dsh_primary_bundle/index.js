@@ -315,8 +315,11 @@ export function apply(ctx, config = {}) {
       async handler(invocation) {
         const { agent, rawInput, signal } = invocation;
         const raw = rawInput.trim();
+        if (signal?.aborted) { closeRevision(agent); return error('本次命令已取消，未投递。'); }
         if (activating.has(agent.id)) return error('当前会话正在处理另一条 Super Dev 命令。');
         activating.add(agent.id);
+        const onCancel = () => closeRevision(agent);
+        signal?.addEventListener('abort', onCancel, { once: true });
         let startDispatched = false;
         try {
           const root = await workspace(ctx, agent);
@@ -328,6 +331,7 @@ export function apply(ctx, config = {}) {
           let reply;
           if (action === 'review') {
             reply = await core('review', root, agent, mode, '', '', signal);
+            if (signal?.aborted) return error('本次命令已取消，未投递。');
             cache(agent, root, reply);
             agent.followup(message(`本轮仅做项目内只读审查，不激活实施或变更流程状态。${raw}`));
             return success(describe(reply));
@@ -338,6 +342,7 @@ export function apply(ctx, config = {}) {
           } else {
             reply = await core('inspect', root, agent, mode, existing?.item ?? '', '', signal);
           }
+          if (signal?.aborted) return error(startDispatched ? START_UNCERTAIN : '本次命令已取消，未投递。');
           if (action === 'status') return success(describe(reply));
           if (action === 'revise' && !reply.revision) return error('没有绑定当前版本的 Core 返工请求；命令文本不能创建返工授权。');
           if (action === 'continue' || action === 'revise') {
@@ -345,17 +350,21 @@ export function apply(ctx, config = {}) {
             cache(agent, root, reply);
             reply = revisionScope(agent, reply, true);
           }
-          if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
           if (signal?.aborted) {
             closeRevision(agent);
             return error(action === 'start' ? START_UNCERTAIN : '本次命令已取消，未投递。');
           }
+          if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
           agent.followup(message(action === 'continue' || action === 'revise' ? '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。' : raw));
           return success(`${OWNER}${reply.item}。需求已交给当前 DSH 智能体；实际启动以会话回合为准。`);
         } catch (cause) {
           if (startDispatched && !cause?.bindingUnowned) return error(START_UNCERTAIN);
           return error('无法完整核对当前项目、会话或门禁；未私自继续。');
-        } finally { activating.delete(agent.id); }
+        } finally {
+          if (signal?.aborted) closeRevision(agent);
+          signal?.removeEventListener('abort', onCancel);
+          activating.delete(agent.id);
+        }
       },
     });
   }
