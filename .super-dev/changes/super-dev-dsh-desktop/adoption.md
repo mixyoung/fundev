@@ -17,6 +17,8 @@
 - .gitattributes
 - .claude/launch.json
 - tests/support/frozen_skill_template.py
+- tests/unit/test_dsh_native_scope.py
+- tests/integration/dsh_native_scope.mjs
 - .dsh/skills/super-dev-seeai/SKILL.md
 - .dsh/skills/super-dev/SKILL.md
 - .super-dev/changes/super-dev-dsh-desktop/adoption.md
@@ -74,6 +76,16 @@
 - tests/unit/test_host_diagnostics.py
 
 ## 验证与未验证
+
+### 2026-11-29 原生只读与既有返工消费
+
+基线为本轮组合保存点 `7e807fa`。协调者回复 `msg_152db1306ced` 明确：只消费既有 Core 操作者入口实际保存、同工作项/版本/阶段的 `revision_requested`；命令文本、可写会话事件及 `source.kind=user` 不能授权确认或返工；不存在已核实的受保护宿主入口，真实桌面来源链路继续受阻，S04 B 不进入本项。冻结官方 rc.3 `dsh-commands` 的类型与实现显示，handler取得commandId/agent/rawInput等，服务自行标记user；本批没有将其包装为认证。
+
+`review` 是原 Core 桥内的只读投影，不创建持久工作项或新阶段；已有/损坏状态均不恢复或替换。插件只准项目读取，确认文本不再调用写确认，返工文本不创建请求；原 Core 确认API语义保留。返工消费者核对实际记录与阶段账本、工作项和当前版本；短期范围只附着于原会话，Core撤销/版本不符/回合空闲即关闭，冷恢复不从会话文本重建部分修订的权限。它不是第二状态机或来源认证。预览返工先限定UIUX/契约，当前文档另经Core确认才允许既有前端范围；跨空闲后的部分返工不能重绑时继续受阻，不伪造批准。
+
+Python首轮19项通过；新增损坏状态只读案例后为19通过/1内部异常文字预期失败，改为核对拒绝类型且再次断言字节未变，未改产品拒绝条件。冻结rc.3真实命令服务、实际隔离Core与脚本化agent/文件适配器的4项非Git工程检查通过：空工程只读、确认/返工文本无授权、Core请求的限定修订/撤销/冷恢复、UIUX优先与独立文档批准及回到预览门。它不是AgentLoop或真实桌面/模型验收，全部“操作者确认”只在合成工程产生。
+
+同一真实组件链路在Git目录内的预览正例实际失败，日志 `native-command-preview` 保留：桥禁止子进程，Git身份重算降为文件快照，不能匹配操作者的Git回执。没有放开Git/终端、隐藏真实仓库或重写回执；另用真实独立非Git临时工程验证原有文件快照路径，不能据此覆盖Git限制。`native-command-frozen-fs` 为4通过；Source输入摘要及前后不变检查留在本轮JSON。全生产Ruff与两模块Mypy通过，包与只读同步另按本批代码复核。回退只撤本批差异，保留组合保存点及原记录。
 
 ### 2026-11-28 公开代码一次合流与历史恢复索引
 
