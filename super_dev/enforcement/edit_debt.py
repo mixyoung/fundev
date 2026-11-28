@@ -1,0 +1,313 @@
+"""Edit-Debt 追踪器与防漂移提醒生成。
+
+借鉴 DeepSeek Harness / UMA Studio 的编辑债务账本思路：
+- 记录自上次验证通过后新增/修改的待验证源码文件清单与连续编辑步数；
+- 当 ``PostToolUse`` 检测到测试/构建/lint/quality 命令通过时自动清零债务；
+- 每隔 N 次编辑（默认 10 步）输出一次结合 ``AGENTS.md``、主目标锚点与变更摘要的防漂移提醒；
+- 严格作为绑定主工作区与门禁下的轻量账本，不竞争 9 阶段主流程所有权。
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess  # nosec B404
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from ..policy.manager import PipelinePolicyManager
+
+_IGNORED_DEBT_PREFIXES = (
+    ".super-dev/",
+    "output/",
+    ".git/",
+    "__pycache__/",
+    ".pytest_cache/",
+    ".mypy_cache/",
+    ".ruff_cache/",
+)
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+@dataclass
+class EditDebtState:
+    """`.super-dev/edit-debt.json` 的持久化状态模型。"""
+
+    pending_files: list[str] = field(default_factory=list)
+    edits_since_verify: int = 0
+    total_edits: int = 0
+    last_edit_at: str = ""
+    last_verified_at: str = ""
+    last_verify_command: str = ""
+    recent_history: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "pending_files": list(self.pending_files),
+            "pending_count": len(self.pending_files),
+            "edits_since_verify": self.edits_since_verify,
+            "total_edits": self.total_edits,
+            "last_edit_at": self.last_edit_at,
+            "last_verified_at": self.last_verified_at,
+            "last_verify_command": self.last_verify_command,
+            "recent_history": list(self.recent_history[-20:]),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> EditDebtState:
+        raw_pending = data.get("pending_files", [])
+        pending = [
+            str(item).replace("\\", "/").lstrip("./")
+            for item in (raw_pending if isinstance(raw_pending, list) else [])
+            if str(item).strip()
+        ]
+        raw_history = data.get("recent_history", [])
+        history = (
+            [dict(entry) for entry in raw_history if isinstance(entry, dict)]
+            if isinstance(raw_history, list)
+            else []
+        )
+        return cls(
+            pending_files=list(dict.fromkeys(pending)),
+            edits_since_verify=max(0, int(data.get("edits_since_verify", 0) or 0)),
+            total_edits=max(0, int(data.get("total_edits", 0) or 0)),
+            last_edit_at=str(data.get("last_edit_at", "") or ""),
+            last_verified_at=str(data.get("last_verified_at", "") or ""),
+            last_verify_command=str(data.get("last_verify_command", "") or ""),
+            recent_history=history[-20:],
+        )
+
+
+class EditDebtTracker:
+    """追踪 `.super-dev/edit-debt.json` 的轻量编辑债务与防漂移检查。"""
+
+    def __init__(self, project_dir: Path) -> None:
+        self.project_dir = Path(project_dir).resolve()
+        self.debt_file = self.project_dir / ".super-dev" / "edit-debt.json"
+
+    def normalize_rel_path(self, file_path: str) -> str:
+        raw = str(file_path or "").strip()
+        if not raw:
+            return ""
+        candidate = Path(raw)
+        if candidate.is_absolute():
+            try:
+                rel = candidate.resolve().relative_to(self.project_dir).as_posix()
+            except ValueError:
+                return ""
+        else:
+            rel = raw.replace("\\", "/").lstrip("./")
+        if any(rel == p.rstrip("/") or rel.startswith(p) for p in _IGNORED_DEBT_PREFIXES):
+            return ""
+        return rel
+
+    def load(self) -> EditDebtState:
+        if not self.debt_file.is_file():
+            return EditDebtState()
+        try:
+            payload = json.loads(self.debt_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            return EditDebtState()
+        if not isinstance(payload, dict):
+            return EditDebtState()
+        return EditDebtState.from_dict(payload)
+
+    def save(self, state: EditDebtState) -> Path:
+        self.debt_file.parent.mkdir(parents=True, exist_ok=True)
+        self.debt_file.write_text(
+            json.dumps(state.to_dict(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return self.debt_file
+
+    def record_edit(
+        self,
+        file_path: str,
+        *,
+        tool_name: str = "Edit",
+        drift_interval: int | None = None,
+    ) -> dict[str, Any]:
+        policy = PipelinePolicyManager(self.project_dir).load()
+        interval = max(
+            1, drift_interval if drift_interval is not None else policy.drift_reminder_interval
+        )
+        rel = self.normalize_rel_path(file_path)
+        state = self.load()
+        if not rel:
+            return {
+                "recorded": False,
+                "file": "",
+                "pending_count": len(state.pending_files),
+                "edits_since_verify": state.edits_since_verify,
+                "drift_reminder_due": False,
+                "pending_files": list(state.pending_files),
+            }
+
+        now = _utc_now_iso()
+        if rel not in state.pending_files:
+            state.pending_files.append(rel)
+        state.edits_since_verify += 1
+        state.total_edits += 1
+        state.last_edit_at = now
+        state.recent_history.append({"action": "edit", "tool": tool_name, "file": rel, "at": now})
+        state.recent_history = state.recent_history[-20:]
+        self.save(state)
+
+        drift_due = state.edits_since_verify > 0 and (state.edits_since_verify % interval == 0)
+        return {
+            "recorded": True,
+            "file": rel,
+            "pending_count": len(state.pending_files),
+            "edits_since_verify": state.edits_since_verify,
+            "drift_reminder_due": drift_due,
+            "pending_files": list(state.pending_files),
+        }
+
+    def evaluate_policy(
+        self,
+        *,
+        policy_mode: str | None = None,
+        max_unverified_files: int | None = None,
+        target_file: str = "",
+    ) -> dict[str, Any]:
+        policy = PipelinePolicyManager(self.project_dir).load()
+        mode = (policy_mode or policy.edit_check_policy or "advise").strip().lower()
+        limit = max(
+            1,
+            (
+                max_unverified_files
+                if max_unverified_files is not None
+                else policy.max_unverified_files
+            ),
+        )
+        state = self.load()
+        rel_target = self.normalize_rel_path(target_file) if target_file else ""
+        if mode == "off":
+            return {
+                "allowed": True,
+                "action": "allow",
+                "mode": "off",
+                "pending_count": len(state.pending_files),
+                "max_unverified_files": limit,
+                "pending_files": list(state.pending_files),
+                "message": "Edit-debt policy is off.",
+            }
+
+        target_already_dirty = bool(rel_target and rel_target in state.pending_files)
+        exceeded = len(state.pending_files) >= limit and not target_already_dirty
+        if not exceeded:
+            return {
+                "allowed": True,
+                "action": "allow",
+                "mode": mode,
+                "pending_count": len(state.pending_files),
+                "max_unverified_files": limit,
+                "pending_files": list(state.pending_files),
+                "message": (
+                    f"未验证编辑债务在阈值内 ({len(state.pending_files)}/{limit})。"
+                    if state.pending_files
+                    else "当前无未验证编辑债务。"
+                ),
+            }
+
+        if mode == "enforce":
+            return {
+                "allowed": False,
+                "action": "block",
+                "mode": "enforce",
+                "pending_count": len(state.pending_files),
+                "max_unverified_files": limit,
+                "pending_files": list(state.pending_files),
+                "message": (
+                    f"Edit-debt blocked: 已有 {len(state.pending_files)} 个未验证修改文件达到上限 {limit} "
+                    f"({', '.join(state.pending_files[:5])})。请先运行测试/lint/quality 验证再修改新文件。"
+                ),
+            }
+
+        return {
+            "allowed": True,
+            "action": "warn",
+            "mode": "advise",
+            "pending_count": len(state.pending_files),
+            "max_unverified_files": limit,
+            "pending_files": list(state.pending_files),
+            "message": (
+                f"Edit-debt advise: 当前累计 {len(state.pending_files)} 个未验证修改文件 "
+                f"(阈值 {limit}: {', '.join(state.pending_files[:5])})，建议尽快运行测试或 lint。"
+            ),
+        }
+
+    def clear_debt(
+        self,
+        *,
+        command: str = "",
+        files: list[str] | None = None,
+    ) -> EditDebtState:
+        state = self.load()
+        now = _utc_now_iso()
+        if files:
+            cleared = {self.normalize_rel_path(item) for item in files}
+            state.pending_files = [item for item in state.pending_files if item not in cleared]
+        else:
+            state.pending_files = []
+        state.edits_since_verify = 0 if not state.pending_files else state.edits_since_verify
+        state.last_verified_at = now
+        state.last_verify_command = str(command or "").strip()[:240]
+        state.recent_history.append(
+            {"action": "verify_clear", "command": state.last_verify_command, "at": now}
+        )
+        state.recent_history = state.recent_history[-20:]
+        self.save(state)
+        return state
+
+
+def build_drift_reminder(
+    project_dir: Path,
+    *,
+    edits_since_verify: int,
+    pending_files: list[str],
+) -> str:
+    """生成每 N 步编辑后的周期防漂移提醒（结合主目标锚点、AGENTS 规范与 diff 摘要）。"""
+    root = Path(project_dir).resolve()
+    objective = ""
+    primary_file = root / ".super-dev" / "primary-task.json"
+    if primary_file.is_file():
+        try:
+            payload = json.loads(primary_file.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                objective = str(payload.get("objective", "")).strip()
+        except (OSError, json.JSONDecodeError):
+            objective = ""
+
+    diff_stat = ""
+    try:
+        proc = subprocess.run(  # nosec B603 B607
+            ["git", "diff", "--stat"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            diff_lines = proc.stdout.strip().splitlines()
+            diff_stat = diff_lines[-1].strip() if diff_lines else ""
+    except (OSError, subprocess.SubprocessError):
+        diff_stat = ""
+
+    agents_hint = "AGENTS.md" if (root / "AGENTS.md").is_file() else "工作区规范"
+    lines = [
+        f"[Super Dev Drift Guard] 已连续编辑 {edits_since_verify} 步未完成验证（未验证文件 {len(pending_files)} 个）。",
+    ]
+    if objective:
+        lines.append(f"- 原始主目标: {objective[:180]}")
+    if pending_files:
+        lines.append(f"- 待验证文件: {', '.join(pending_files[:6])}")
+    if diff_stat:
+        lines.append(f"- Git diff 摘要: {diff_stat}")
+    lines.append(f"- 自检动作: 对照 {agents_hint} 与当前变更运行相关测试/静态检查以清零编辑债务。")
+    return "\n".join(lines)

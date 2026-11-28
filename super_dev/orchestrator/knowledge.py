@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import urllib.parse
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -567,20 +568,190 @@ class KnowledgeAugmenter:
             files.extend(self.builtin_data_dir.rglob("*.csv"))
         return files
 
+    @staticmethod
+    def _fts_tokenize_text(text: str) -> str:
+        """生成面向 SQLite FTS5 unicode61 的中英文混合检索文本（含汉字二元切分）。"""
+        lowered = text.lower()
+        tokens = re.findall(r"[a-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", lowered)
+        expanded: list[str] = []
+        for token in tokens:
+            expanded.append(token)
+            if len(token) >= 3 and re.fullmatch(r"[\u4e00-\u9fff]+", token):
+                for idx in range(len(token) - 1):
+                    expanded.append(token[idx : idx + 2])
+        return " ".join(expanded)
+
+    def _fts_db_path(self) -> Path | None:
+        state_dir = self.project_dir / ".super-dev"
+        if not self.project_dir.exists():
+            return None
+        try:
+            state_dir.mkdir(parents=True, exist_ok=True)
+            return state_dir / "knowledge-index.db"
+        except OSError:
+            return None
+
+    def sync_local_fts_index(self, files: list[Path] | None = None) -> dict[str, int]:
+        """增量同步 `.super-dev/knowledge-index.db` 中的 SQLite FTS5 本地知识索引。"""
+        db_path = self._fts_db_path()
+        if db_path is None:
+            return {"indexed": 0, "updated": 0, "deleted": 0, "fts_enabled": 0}
+        target_files = files if files is not None else self._iter_local_files()
+        try:
+            conn = sqlite3.connect(str(db_path))
+        except sqlite3.Error:
+            return {"indexed": 0, "updated": 0, "deleted": 0, "fts_enabled": 0}
+
+        updated_count = 0
+        deleted_count = 0
+        try:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS kb_docs (
+                    path TEXT PRIMARY KEY,
+                    mtime_ns INTEGER NOT NULL,
+                    size INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    body TEXT NOT NULL
+                )
+                """)
+            conn.execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS kb_fts USING fts5(
+                    path UNINDEXED,
+                    title,
+                    search_text,
+                    tokenize='unicode61'
+                )
+                """)
+            existing_meta: dict[str, tuple[int, int]] = {
+                row[0]: (int(row[1]), int(row[2]))
+                for row in conn.execute("SELECT path, mtime_ns, size FROM kb_docs").fetchall()
+            }
+            current_paths: dict[str, Path] = {}
+            for file_path in target_files:
+                try:
+                    resolved_str = str(file_path.resolve())
+                except OSError:
+                    resolved_str = str(file_path)
+                current_paths[resolved_str] = file_path
+
+            stale_paths = set(existing_meta) - set(current_paths)
+            for stale in stale_paths:
+                conn.execute("DELETE FROM kb_docs WHERE path = ?", (stale,))
+                conn.execute("DELETE FROM kb_fts WHERE path = ?", (stale,))
+                deleted_count += 1
+
+            for path_key, file_path in current_paths.items():
+                try:
+                    stat = file_path.stat()
+                except OSError:
+                    continue
+                prev = existing_meta.get(path_key)
+                if prev == (int(stat.st_mtime_ns), int(stat.st_size)):
+                    continue
+                try:
+                    body = file_path.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                search_text = self._fts_tokenize_text(f"{file_path.stem}\n{body}")
+                conn.execute(
+                    "INSERT OR REPLACE INTO kb_docs (path, mtime_ns, size, title, body) VALUES (?, ?, ?, ?, ?)",
+                    (path_key, int(stat.st_mtime_ns), int(stat.st_size), file_path.stem, body),
+                )
+                conn.execute("DELETE FROM kb_fts WHERE path = ?", (path_key,))
+                conn.execute(
+                    "INSERT INTO kb_fts (path, title, search_text) VALUES (?, ?, ?)",
+                    (path_key, file_path.stem, search_text),
+                )
+                updated_count += 1
+
+            conn.commit()
+            total = conn.execute("SELECT COUNT(*) FROM kb_docs").fetchone()[0]
+            return {
+                "indexed": int(total),
+                "updated": updated_count,
+                "deleted": deleted_count,
+                "fts_enabled": 1,
+            }
+        except sqlite3.Error as exc:
+            self.logger.debug(f"SQLite FTS5 索引更新降级: {exc}")
+            return {"indexed": 0, "updated": 0, "deleted": 0, "fts_enabled": 0}
+        finally:
+            conn.close()
+
+    def _query_fts_scores(
+        self, files: list[Path], keywords: list[str]
+    ) -> tuple[dict[Path, float], dict[Path, str]]:
+        """利用增量 FTS5 + BM25 做初筛与语义相关度重排，失败时优雅回退为空。"""
+        stats = self.sync_local_fts_index(files)
+        if not stats.get("fts_enabled") or not keywords:
+            return {}, {}
+        db_path = self._fts_db_path()
+        if db_path is None:
+            return {}, {}
+
+        fts_terms: list[str] = []
+        for kw in keywords[:12]:
+            clean = re.sub(r'["\'*():^{}]', " ", kw).strip()
+            for part in clean.split():
+                if len(part) >= 2:
+                    fts_terms.append(f'"{part}"')
+                    if len(part) >= 3 and re.fullmatch(r"[\u4e00-\u9fff]+", part):
+                        for i in range(len(part) - 1):
+                            fts_terms.append(f'"{part[i : i + 2]}"')
+        if not fts_terms:
+            return {}, {}
+        match_expr = " OR ".join(list(dict.fromkeys(fts_terms))[:20])
+
+        bm25_scores: dict[Path, float] = {}
+        cached_bodies: dict[Path, str] = {}
+        try:
+            conn = sqlite3.connect(str(db_path))
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT kb_fts.path, kb_docs.body, bm25(kb_fts) AS rank_score
+                    FROM kb_fts
+                    JOIN kb_docs ON kb_docs.path = kb_fts.path
+                    WHERE kb_fts MATCH ?
+                    ORDER BY rank_score ASC
+                    LIMIT 64
+                    """,
+                    (match_expr,),
+                ).fetchall()
+                for raw_path, body, rank_score in rows:
+                    resolved = Path(raw_path)
+                    # SQLite bm25() 越小越相关（通常为负值），转为正增益分数 [0, 1)
+                    raw_bm25 = abs(float(rank_score or 0.0))
+                    bm25_bonus = round(raw_bm25 / (1.0 + raw_bm25), 4)
+                    bm25_scores[resolved] = bm25_bonus
+                    cached_bodies[resolved] = str(body or "")
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return {}, {}
+        return bm25_scores, cached_bodies
+
     def _collect_local_items(
         self, keywords: list[str], max_results: int, current_stage: str = "research"
     ) -> list[KnowledgeItem]:
         if not keywords:
             return []
 
+        local_files = self._iter_local_files()
+        bm25_bonuses, cached_bodies = self._query_fts_scores(local_files, keywords)
         items: list[KnowledgeItem] = []
-        for file_path in self._iter_local_files():
-            content = ""
+        for file_path in local_files:
             try:
-                content = file_path.read_text(encoding="utf-8", errors="ignore")
-            except Exception as e:
-                self.logger.warning(f"无法读取文件 {file_path}: {e}")
-                content = ""
+                resolved_path = file_path.resolve()
+            except OSError:
+                resolved_path = file_path
+            content = cached_bodies.get(resolved_path, "")
+            if not content:
+                try:
+                    content = file_path.read_text(encoding="utf-8", errors="ignore")
+                except Exception as e:
+                    self.logger.warning(f"无法读取文件 {file_path}: {e}")
+                    content = ""
             if not content:
                 continue
 
@@ -591,6 +762,7 @@ class KnowledgeAugmenter:
                     score += 1.0
             if score <= 0:
                 continue
+            score += bm25_bonuses.get(resolved_path, 0.0) * 0.25
             score += self._local_source_boost(file_path)
 
             snippet = self._first_matching_snippet(content, keywords)

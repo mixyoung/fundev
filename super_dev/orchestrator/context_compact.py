@@ -339,6 +339,12 @@ class CompactEngine:
 
         return context
 
+    def build_reorient_context(self, *, max_tokens: int = 800) -> str:
+        """构建压缩后重定位卡片（融合不可变主目标锚点、阶段门禁、编辑债务与未完成任务）。"""
+        from ..session.brief import build_compact_reorient_card
+
+        return build_compact_reorient_card(self.project_dir, max_tokens=max_tokens)
+
     def _truncate_context(self, context: str, budget: int) -> str:
         """逐级压缩上下文直到 token 预算内。
 
