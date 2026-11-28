@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -28,12 +29,13 @@ from ..workflow_guard import (
     save_bound_preview_confirmation,
 )
 from ..workflow_state import detect_pipeline_summary
-from .dsh_plugin_snapshot import _local_project, _read_file
+from .dsh_plugin_snapshot import _committed_workflow, _local_project, _read_file
 
 PROTOCOL = "dsh-primary-v1"
 OPS = {
     "start",
     "inspect",
+    "review",
     "instructions",
     "spec",
     "confirm-baseline",
@@ -134,6 +136,62 @@ def _digest(gate: dict[str, Any]) -> str:
     return str(binding.get(key) or "")
 
 
+def _revision_scope(project: Path, item: str, summary: dict[str, Any]) -> dict[str, Any] | None:
+    """Consume a bound Core request; this is not authentication of its author."""
+    state_dir = project / ".super-dev" / "review-state"
+    ledger_raw = _read_file(state_dir / "stage-ledger.json")
+    ledger = json.loads(ledger_raw) if ledger_raw else {}
+    if not isinstance(ledger, dict):
+        return None
+    for gate, filename, stage in (
+        ("docs", "document-confirmation.json", "docs_confirm"),
+        ("preview", "preview-confirmation.json", "preview_confirm"),
+    ):
+        if gate == "preview" and not summary["preview_gate"].get("required"):
+            continue
+        raw = _read_file(state_dir / filename)
+        request = json.loads(raw) if raw else {}
+        entry = ledger.get(stage, {})
+        if not isinstance(request, dict) or not isinstance(entry, dict):
+            continue
+        binding = request.get("artifact_binding")
+        if (
+            request.get("status") != "revision_requested"
+            or request.get("work_item_id") != item
+            or not isinstance(binding, dict)
+            or binding.get("stage") != gate
+            or binding.get("work_item_id") != item
+            or binding.get("artifact_prefix") != item
+            or binding.get("active_change_id", "") != summary.get("active_change_id", "")
+            or entry.get("status") != "revision_requested"
+            or entry.get("artifact_binding") != binding
+        ):
+            continue
+        current = summary["docs_gate" if gate == "docs" else "preview_gate"]
+        key = (
+            "preview_target_digest"
+            if binding.get("preview_target_schema_version") == 1
+            else "digest"
+        )
+        same_version = bool(binding.get(key)) and binding.get(key) == _digest(current)
+        at_gate = summary["current_stage_canonical_id"] == stage
+        suffixes = DOC_SUFFIXES if gate == "docs" else ("uiux.md", "ui-contract.json")
+        if gate == "docs" and summary.get("frontend_required"):
+            suffixes = (*suffixes, "ui-contract.json")
+        uiux = _read_file(project / "output" / f"{item}-uiux.md") or b""
+        assert raw is not None
+        return {
+            "gate": gate,
+            "token": hashlib.sha256(raw + json.dumps(entry, sort_keys=True).encode()).hexdigest(),
+            "ready": same_version and at_gate,
+            "docs_confirmed": summary["docs_gate"].get("confirmed") is True,
+            "uiux_digest": hashlib.sha256(uiux).hexdigest(),
+            "artifacts": [f"output/{item}-{suffix}" for suffix in suffixes],
+            "comment": str(request.get("comment") or "")[:4000],
+        }
+    return None
+
+
 def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dict[str, Any]:
     stage = summary["current_stage_canonical_id"]
     docs = summary["docs_gate"]
@@ -167,6 +225,10 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
                 require_context=False,
             )
             policy = "implement"
+    revision = _revision_scope(project, item, summary)
+    if revision and revision["ready"]:
+        policy = "draft"
+        artifact_suffixes = ()
     return {
         "ok": True,
         "protocol": PROTOCOL,
@@ -183,7 +245,12 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
             and summary["artifacts"]["frontend_runtime_state"].get("passed") is True
             else ""
         ),
-        "artifacts": [f"output/{item}-{name}" for name in artifact_suffixes],
+        "artifacts": (
+            revision["artifacts"]
+            if revision and revision["ready"]
+            else [f"output/{item}-{name}" for name in artifact_suffixes]
+        ),
+        "revision": revision,
     }
 
 
@@ -274,6 +341,25 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
     ):
         ensure_plain_path(project / relative)
 
+    if op == "review":
+        observed = _committed_workflow(project)
+        return {
+            "ok": True,
+            "protocol": PROTOCOL,
+            "item": "",
+            "mode": mode,
+            "stage": observed.get("stage", ""),
+            "policy": "read_only",
+            "baseline_digest": "",
+            "docs_digest": "",
+            "preview_digest": "",
+            "artifacts": [],
+            "instructions": (
+                "本轮仅在当前项目做只读解释、分析或审查。不得创建或改动文件、工作项、"
+                "流程状态、确认、Spec或代码；不得执行终端、子任务或外部写入。"
+                "已有工作项只提供背景，不取得其所有权，也不把审查当成实施授权。"
+            ),
+        }
     state = _state(project)
     if state is None:
         if op != "start" or expected_item:

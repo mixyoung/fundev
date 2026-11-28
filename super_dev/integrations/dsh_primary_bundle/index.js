@@ -9,6 +9,7 @@ const run = promisify(execFile);
 const PROTOCOL = 'dsh-primary-v1';
 const MODULE = 'super_dev.integrations.dsh_primary_bridge';
 const OWNER = 'Super Dev 已绑定 DSH 工作项 ';
+const READ_ONLY = 'Super Dev 本轮只读';
 const START_UNCERTAIN = 'Core 已收到启动请求，但未核对到完整回执。';
 const MODES = { 'super-dev': 'standard', 'super-dev-seeai': 'seeai' };
 const ITEM = /^dsh-[0-9a-f]{20}$/;
@@ -80,8 +81,10 @@ async function fileWithin(project, cwd, value, { writing = false } = {}) {
 
 function commandKind(raw) {
   if (!raw) return 'status';
+  if (/^(?:只读(?:解释|分析|审查|评审)?|read[ -]?only\b)/i.test(raw)) return 'review';
   if (CONTINUE.has(raw)) return 'continue';
   if (/^确认(?:基线|文档|预览)(?:\s|$)/.test(raw)) return 'confirm';
+  if (/^(?:修改|补充|返工|拒绝)(?:文档|预览|当前)/.test(raw)) return 'revise';
   return 'start';
 }
 
@@ -102,7 +105,9 @@ function activationFromHistory(session) {
       starts.delete(data.commandId);
       if (data.kind === 'success' && typeof data.text === 'string' && data.text.startsWith(OWNER)) {
         const item = data.text.slice(OWNER.length).split(/[。\s]/, 1)[0];
-        if (ITEM.test(item)) bound = { mode: command.mode, item };
+        if (ITEM.test(item)) bound = { mode: command.mode, item, readOnly: false };
+      } else if (data.kind === 'success' && typeof data.text === 'string' && data.text.startsWith(READ_ONLY)) {
+        bound = { ...bound, mode: command.mode, readOnly: true };
       } else if (command.starting && data.kind === 'error' && data.text === `受阻（BLOCKED）：${START_UNCERTAIN}`) {
         uncertain = { mode: command.mode, item: '' };
       }
@@ -159,33 +164,72 @@ export function apply(ctx, config = {}) {
       throw failure;
     }
     if (reply.protocol !== PROTOCOL || reply.ok !== true) throw new Error('Core 拒绝当前会话、操作或产物版本。');
-    if (reply.mode !== mode || !ITEM.test(reply.item) || (item && reply.item !== item)
-        || !['draft', 'wait', 'frontend', 'implement'].includes(reply.policy) || typeof reply.stage !== 'string'
+    const readOnly = reply.policy === 'read_only';
+    if (reply.mode !== mode || (readOnly ? reply.item !== '' : !ITEM.test(reply.item)) || (!readOnly && item && reply.item !== item)
+        || !['draft', 'wait', 'frontend', 'implement', 'read_only'].includes(reply.policy) || typeof reply.stage !== 'string'
         || !Array.isArray(reply.artifacts) || reply.artifacts.length > 16
         || reply.artifacts.some(name => typeof name !== 'string' || !name.startsWith(`output/${reply.item}-`))
         || ![reply.baseline_digest, reply.docs_digest, reply.preview_digest].every(value => value === '' || (typeof value === 'string' && DIGEST.test(value)))) {
       throw new Error('Core 返回的绑定或门禁信息无效。');
+    }
+    if (reply.revision != null) {
+      const revision = reply.revision;
+      const suffixes = revision.gate === 'docs'
+        ? ['prd.md', 'architecture.md', 'uiux.md', 'ui-contract.json'] : ['uiux.md', 'ui-contract.json'];
+      if (!['docs', 'preview'].includes(revision.gate) || !DIGEST.test(revision.token)
+          || typeof revision.ready !== 'boolean' || typeof revision.docs_confirmed !== 'boolean'
+          || !DIGEST.test(revision.uiux_digest) || !Array.isArray(revision.artifacts)
+          || revision.artifacts.length > 4
+          || revision.artifacts.some(file => !suffixes.some(suffix => file === `output/${reply.item}-${suffix}`))) {
+        throw new Error('Core 的返工范围不可验证。');
+      }
     }
     return reply;
   }
 
   function cache(agent, root, reply) {
     if (typeof reply.instructions !== 'string' || !reply.instructions.trim()) throw new Error('当前任务的流程正文未加载。');
-    sessions.set(agent.id, { item: reply.item, mode: reply.mode, root, instructions: reply.instructions });
+    const previous = sessions.get(agent.id);
+    sessions.set(agent.id, { item: reply.item || previous?.item || '', mode: reply.mode, root,
+      instructions: reply.instructions, readOnly: reply.policy === 'read_only',
+      revision: reply.policy === 'read_only' ? undefined : previous?.revision });
+  }
+
+  function revisionScope(agent, reply, open = false) {
+    const binding = sessions.get(agent.id);
+    if (!binding) return reply;
+    const current = reply.revision;
+    if (!current) { delete binding.revision; return reply; }
+    if (open && current.ready && binding.revision?.token !== current.token) {
+      // Cache only a Core grant checked against the exact version at entry.
+      // It is revoked by any changed/removed Core request, and is never restored
+      // from session text after partial edits or a process restart.
+      binding.revision = { token: current.token, gate: current.gate, uiux: current.uiux_digest };
+    }
+    const grant = binding.revision;
+    if (!grant || grant.token !== current.token || grant.gate !== current.gate) {
+      delete binding.revision;
+      return { ...reply, policy: 'wait', artifacts: [] };
+    }
+    if (current.gate === 'preview' && current.docs_confirmed && current.uiux_digest !== grant.uiux) {
+      return { ...reply, policy: 'frontend', artifacts: [] };
+    }
+    return { ...reply, policy: 'draft', artifacts: current.artifacts };
   }
 
   function describe(reply) {
+    if (reply.policy === 'read_only') return `${READ_ONLY}。不创建任务、不改文件或流程状态。`;
     const stage = Object.hasOwn(LABELS, reply.stage) ? LABELS[reply.stage] : '待核对阶段';
     const command = reply.mode === 'seeai' ? '/super-dev-seeai' : '/super-dev';
     const headline = `当前任务 ${reply.item}：${stage}`;
     if (reply.stage === 'baseline' && reply.baseline_digest) {
-      return `${headline}。核对当前基线后确认此版本：${command} 确认基线 ${reply.baseline_digest}`;
+      return `${headline}。基线摘要 ${reply.baseline_digest}；请通过既有 Core 操作者入口处理，原生命令不写批准。`;
     }
     if (reply.stage === 'docs_confirm' && reply.docs_digest) {
-      return `${headline}。先核对三份核心文档；确认此版本：${command} 确认文档 ${reply.docs_digest}`;
+      return `${headline}。文档摘要 ${reply.docs_digest}；请通过既有 Core 操作者入口处理，原生命令不写批准。`;
     }
     if (reply.stage === 'preview_confirm' && reply.preview_digest) {
-      return `${headline}。先核对已验证的预览；确认此版本：${command} 确认预览 ${reply.preview_digest}`;
+      return `${headline}。预览摘要 ${reply.preview_digest}；请通过既有 Core 操作者入口处理，原生命令不写批准。`;
     }
     if (reply.policy === 'wait' && reply.stage !== 'spec') return `${headline}。当前没有可放行的执行范围。`;
     return `${headline}。如需推进，请使用 ${command} 继续当前流程。`;
@@ -194,23 +238,31 @@ export function apply(ctx, config = {}) {
   ctx.systemPrompt.section({ name: 'super-dev:dsh-primary', order: 120, interpolate: false,
     text: context => sessions.get(context.agent?.id)?.instructions ?? '' });
   ctx.on('agent/disposed', ({ agent }) => { sessions.delete(agent.id); });
+  ctx.on('agent/status', ({ agent, status }) => {
+    if (status === 'idle') {
+      const binding = sessions.get(agent.id);
+      if (binding) delete binding.revision;
+    }
+  });
   ctx.on('agent/created', async ({ agent, source }) => {
     if (source !== 'resume') return;
     const binding = scope(agent);
     if (!binding?.mode || binding.child) return;
     try {
       const root = await workspace(ctx, agent);
-      if (root) cache(agent, root, await core('instructions', root, agent, binding.mode, binding.item ?? ''));
+      if (root) cache(agent, root, await core(binding.readOnly ? 'review' : 'instructions', root, agent, binding.mode, binding.readOnly ? '' : binding.item ?? ''));
     } catch { /* The persisted command identity keeps this session fail-closed. */ }
   });
 
   async function gated(agent, binding, signal) {
-    if (binding.child || !binding.item || !binding.instructions) return null;
+    if (binding.child || (!binding.item && !binding.readOnly) || !binding.instructions) return null;
+    if (signal?.aborted) { delete binding.revision; return null; }
     try {
       const root = await workspace(ctx, agent);
       if (!root || root !== binding.root) return null;
-      return await core('inspect', root, agent, binding.mode, binding.item, '', signal);
-    } catch { return null; }
+      const reply = await core(binding.readOnly ? 'review' : 'inspect', root, agent, binding.mode, binding.readOnly ? '' : binding.item, '', signal);
+      return binding.readOnly ? reply : revisionScope(agent, reply);
+    } catch { if (signal?.aborted) delete binding.revision; return null; }
   }
 
   ctx.on('agent/pre-step', async ({ agent, signal }, next) => {
@@ -227,6 +279,7 @@ export function apply(ctx, config = {}) {
     if (!reply) return deny();
     const cwd = ctx.workingDirectory.get(exec.agent.session);
     if (['read', 'read_image'].includes(exec.name)) return await fileWithin(binding.root, cwd, exec.arguments?.file_path) ? next() : deny();
+    if (reply.policy === 'read_only') return deny();
     if (reply.policy === 'wait') return deny();
     if (exec.name === 'skill') {
       const name = exec.arguments?.name;
@@ -252,7 +305,7 @@ export function apply(ctx, config = {}) {
 
   for (const [name, mode] of Object.entries(MODES)) {
     ctx.commands.register({ name, description: '在当前 DSH 会话运行 Super Dev 的开发流程',
-      input: { hint: '<需求> | 继续当前流程 | 确认基线 <摘要> | 确认文档 <摘要> | 确认预览 <摘要>' },
+      input: { hint: '<需求> | 只读审查 <范围> | 继续当前流程（确认/返工由既有 Core 操作者入口处理）' },
       async handler(invocation) {
         const { agent, rawInput, signal } = invocation;
         const raw = rawInput.trim();
@@ -265,8 +318,14 @@ export function apply(ctx, config = {}) {
           const action = commandKind(raw);
           const existing = scope(agent);
           if (existing?.mode && existing.mode !== mode) return error('不能在同一任务中切换模式。');
+          if (action === 'confirm') return error('当前原生入口无法核实真实用户批准来源；请通过既有 Core 操作者入口确认，本命令没有写入批准。');
           let reply;
-          if (action === 'start') {
+          if (action === 'review') {
+            reply = await core('review', root, agent, mode, '', '', signal);
+            cache(agent, root, reply);
+            agent.followup(message(`本轮仅做项目内只读审查，不激活实施或变更流程状态。${raw}`));
+            return success(describe(reply));
+          } else if (action === 'start') {
             startDispatched = true;
             reply = await core('start', root, agent, mode, existing?.item ?? '', '', signal);
             cache(agent, root, reply);
@@ -274,20 +333,19 @@ export function apply(ctx, config = {}) {
             reply = await core('inspect', root, agent, mode, existing?.item ?? '', '', signal);
           }
           if (action === 'status') return success(describe(reply));
-          if (action === 'confirm') {
-            const parsed = /^(确认基线|确认文档|确认预览)\s+(\S+)$/.exec(raw);
-            if (!parsed || !DIGEST.test(parsed[2])) return error('请在原生命令中提供刚核对过的完整摘要。');
-            const operation = { 确认基线: 'confirm-baseline', 确认文档: 'confirm-docs', 确认预览: 'confirm-preview' }[parsed[1]];
-            reply = await core(operation, root, agent, mode, reply.item, parsed[2], signal);
-            return success(`已记录当前版本的确认。${describe(reply)}`);
-          }
-          if (action === 'continue') {
+          if (action === 'revise' && !reply.revision) return error('没有绑定当前版本的 Core 返工请求；命令文本不能创建返工授权。');
+          if (action === 'continue' || action === 'revise') {
             reply = await core(reply.stage === 'spec' ? 'spec' : 'instructions', root, agent, mode, reply.item, '', signal);
             cache(agent, root, reply);
+            reply = revisionScope(agent, reply, true);
           }
           if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
-          if (signal?.aborted) return error(action === 'start' ? START_UNCERTAIN : '本次命令已取消，未投递。');
-          agent.followup(message(action === 'continue' ? '继续当前已绑定的 Super Dev 工作项，遵循当前 Core 门禁。' : raw));
+          if (signal?.aborted) {
+            const binding = sessions.get(agent.id);
+            if (binding) delete binding.revision;
+            return error(action === 'start' ? START_UNCERTAIN : '本次命令已取消，未投递。');
+          }
+          agent.followup(message(action === 'continue' || action === 'revise' ? '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。' : raw));
           return success(`${OWNER}${reply.item}。需求已交给当前 DSH 智能体；实际启动以会话回合为准。`);
         } catch (cause) {
           if (startDispatched && !cause?.bindingUnowned) return error(START_UNCERTAIN);

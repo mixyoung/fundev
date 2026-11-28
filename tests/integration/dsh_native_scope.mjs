@@ -1,0 +1,176 @@
+// Real frozen command registry + real Core; scripted agent/file adapter, no model.
+// This does not claim AgentLoop, protected confirmation provenance or desktop acceptance.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+import { apply } from '../../super_dev/integrations/dsh_primary_bundle/index.js';
+
+const python = process.env.SUPER_DEV_DSH_TEST_PYTHON;
+const frozen = process.env.SUPER_DEV_DSH_TEST_RUNTIME;
+const base = process.env.SUPER_DEV_DSH_TEST_ROOT;
+assert.ok(python && frozen && base, 'Explicit isolated runtime inputs are required');
+assert.equal(JSON.parse(await readFile(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8')).version, '0.2.2-rc.3');
+const require = createRequire(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'));
+const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href);
+const { CommandRuntime } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-commands')).href);
+const run = promisify(execFile);
+let serial = 0;
+
+async function snapshot(root, prefix = '') {
+  const result = {};
+  for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
+    const relative = path.join(prefix, entry.name);
+    if (entry.isDirectory()) Object.assign(result, await snapshot(root, relative));
+    else result[relative] = (await readFile(path.join(root, relative))).toString('base64');
+  }
+  return result;
+}
+
+async function fixture() {
+  await mkdir(base, { recursive: true });
+  const root = await mkdtemp(path.join(base, 'project-'));
+  const events = [];
+  const id = `native-scope-${++serial}`;
+  const agent = {
+    id, messages: [], followup(message) { this.messages.push(message); },
+    session: { header: { id, cwd: root }, snapshotEvents: () => [...events],
+      append(type, data) { const event = { type, data, seq: events.length }; events.push(event); return event; } },
+  };
+  function adapter() {
+    const context = new Context();
+    const commands = new CommandRuntime(context);
+    const hooks = new Map();
+    const ctx = { commands, tools: {}, agents: { get: () => undefined },
+      workingDirectory: { get: () => root }, systemPrompt: { section() {} },
+      on(name, handler) { hooks.set(name, handler); } };
+    apply(ctx, { pythonExecutable: python });
+    return {
+      hooks,
+      async command(input) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], AbortSignal.timeout(15000))).result; },
+      async tool(name, file, content = '') {
+        let executed = false;
+        const result = await hooks.get('tools/pre-execute')({ agent, name, arguments: { file_path: file }, signal: AbortSignal.timeout(15000) }, async () => {
+          executed = true;
+          if (name === 'read') return readFile(path.join(root, file), 'utf8');
+          await writeFile(path.join(root, file), content);
+          return 'written';
+        });
+        return { result, executed };
+      },
+    };
+  }
+  const host = adapter();
+  async function operator(status) {
+    const script = 'import sys; from super_dev.workflow_guard import save_bound_docs_confirmation; save_bound_docs_confirmation(__import__("pathlib").Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator","comment":"补充失败路径"})';
+    await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+  }
+  async function documents() {
+    const state = JSON.parse(await readFile(path.join(root, '.super-dev/workflow-state.json'), 'utf8'));
+    const item = state.work_item_id;
+    await mkdir(path.join(root, 'output'), { recursive: true });
+    for (const suffix of ['research', 'prd', 'architecture', 'uiux']) {
+      const body = suffix === 'prd'
+        ? '# Native task list\n\n## 功能需求\n\n### Requirement: TASK-01\n系统必须保存新建的任务。\n\n#### Scenario: 新建任务\n- GIVEN 任务清单为空\n- WHEN 用户新建任务\n- THEN 清单显示并保存该任务\n'
+        : `# Fixture ${suffix}\n项目内保存任务；未验证的结果保持未验证。\n`;
+      await writeFile(path.join(root, `output/${item}-${suffix}.md`), body);
+    }
+    return item;
+  }
+  async function ui(operation) {
+    const helper = fileURLToPath(new URL('../support/ui_evidence_inputs.py', import.meta.url));
+    const script = `import importlib.util,json,pathlib,sys
+from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+from super_dev.workflow_guard import save_bound_preview_confirmation
+p=pathlib.Path(sys.argv[1]); action=sys.argv[2]
+item=json.loads((p/'.super-dev/workflow-state.json').read_text())['work_item_id']
+spec=importlib.util.spec_from_file_location('synthetic_ui',sys.argv[3]); helper=importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
+if action=='contract':
+ helper.dump(p/'output'/f'{item}-ui-contract.json',{'screen_recipes':[{'id':'home','required_states':['saved']}],'verification_handoff':{'runtime_targets':helper.synthetic_runtime_targets()}})
+else:
+ helper.publish_browser(UIReviewEvidence(p,item))
+ save_bound_preview_confirmation(p,{'status':action,'actor':'synthetic-Core-operator'})
+`;
+    await run(python, ['-I', '-B', '-c', script, root, operation, helper], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+  }
+  return { root, agent, host, adapter, operator, documents, ui };
+}
+
+test('native explicit review keeps an empty project unchanged and only permits reads', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'existing.md'), '# Read-only fixture');
+  const before = await snapshot(f.root);
+  assert.equal((await f.host.command('只读审查当前项目')).kind, 'success');
+  assert.equal((await f.host.tool('read', 'existing.md')).executed, true);
+  assert.equal((await f.host.tool('write', 'new.md', 'must not write')).executed, false);
+  assert.deepEqual(await snapshot(f.root), before);
+  assert.equal(f.agent.messages.length, 1);
+  assert.match(f.agent.messages[0].content[0].text, /只读/);
+  const resumed = f.adapter();
+  await resumed.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  assert.equal((await resumed.tool('write', 'new.md', 'must not write')).executed, false);
+  assert.deepEqual(await snapshot(f.root), before);
+});
+
+test('native command text neither confirms nor requests document revision', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  assert.equal((await f.host.command('开发合成任务清单')).kind, 'success');
+  await f.documents();
+  const before = await snapshot(f.root);
+  assert.equal((await f.host.command('确认文档 ' + '0'.repeat(64))).kind, 'error');
+  assert.equal((await f.host.command('修改文档')).kind, 'error');
+  assert.deepEqual(await snapshot(f.root), before);
+});
+
+test('only a current Core grant permits bounded edits; cancellation and cold recovery close it', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await f.host.command('开发合成任务清单');
+  const item = await f.documents();
+  await f.operator('revision_requested');
+  assert.equal((await f.host.command('继续当前流程')).kind, 'success');
+  const stateBeforeEdits = await snapshot(path.join(f.root, '.super-dev'));
+  assert.equal((await f.host.tool('write', `output/${item}-prd.md`, '# Revised requirement')).executed, true);
+  assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, '# Revised architecture')).executed, true);
+  assert.equal((await f.host.tool('write', 'source.py', 'must not write')).executed, false);
+  assert.deepEqual(await snapshot(path.join(f.root, '.super-dev')), stateBeforeEdits);
+  f.host.hooks.get('agent/status')({ agent: f.agent, status: 'idle' });
+  assert.equal((await f.host.tool('write', `output/${item}-uiux.md`, 'must wait after the turn')).executed, false);
+  const resumed = f.adapter();
+  await resumed.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  assert.equal((await resumed.tool('write', `output/${item}-uiux.md`, 'not a renewed grant')).executed, false);
+  await f.operator('pending_review');
+  assert.equal((await f.host.tool('write', `output/${item}-uiux.md`, 'not allowed after cancellation')).executed, false);
+  assert.equal((await f.host.command('继续当前流程')).kind, 'success');
+  assert.equal((await f.host.tool('write', 'source.py', 'must remain blocked')).executed, false);
+});
+
+test('preview rework updates UIUX first, keeps document approval separate and returns to the preview gate', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await f.host.command('开发合成任务清单');
+  const item = await f.documents();
+  await f.ui('contract');
+  await f.operator('confirmed');
+  await f.host.command('继续当前流程');
+  await mkdir(path.join(f.root, 'frontend'));
+  assert.equal((await f.host.tool('write', 'frontend/index.html', '<title>Initial fixture</title>')).executed, true);
+  await f.ui('revision_requested');
+  await f.host.command('继续当前流程');
+  assert.equal((await f.host.tool('write', 'frontend/index.html', 'too early')).executed, false);
+  assert.equal((await f.host.tool('write', `output/${item}-uiux.md`, '# Revised UIUX')).executed, true);
+  assert.equal((await f.host.tool('write', 'frontend/index.html', 'still needs document approval')).executed, false);
+  await f.operator('confirmed');
+  await f.host.command('继续当前流程');
+  assert.equal((await f.host.tool('write', 'frontend/index.html', '<title>Revised fixture</title>')).executed, true);
+  await f.ui('pending_review');
+  const before = await snapshot(f.root);
+  assert.equal((await f.host.tool('write', 'frontend/index.html', 'review must wait')).executed, false);
+  assert.equal((await f.host.command('确认预览 ' + '0'.repeat(64))).kind, 'error');
+  assert.deepEqual(await snapshot(f.root), before);
+});
