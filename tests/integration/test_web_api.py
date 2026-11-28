@@ -1504,6 +1504,9 @@ class TestWebAPI:
         save_bound_preview_confirmation(
             temp_project_dir, {"status": "confirmed", "actor": "test", "run_id": "delivery01"}
         )
+        save_bound_preview_confirmation(
+            temp_project_dir, {"status": "confirmed", "actor": "test", "run_id": "delivery01"}
+        )
 
         web_api._store_run_state(
             "delivery01",

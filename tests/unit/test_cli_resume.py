@@ -22,6 +22,14 @@ def _write_passed_frontend_runtime(project_dir: Path) -> None:
     )
 
 
+def _write_passed_frontend_runtime(project_dir: Path) -> None:
+    output = project_dir / "output"
+    output.mkdir(exist_ok=True)
+    (output / f"{project_dir.name}-frontend-runtime.json").write_text(
+        '{"passed": true}', encoding="utf-8"
+    )
+
+
 def test_resume_stage_resolution_matrix() -> None:
     cli = SuperDevCLI()
 
