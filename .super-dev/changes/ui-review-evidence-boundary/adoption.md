@@ -54,7 +54,6 @@
 - super_dev/reviewers/ui_review_execution_mixin.py
 - super_dev/reviewers/ui_review_models.py
 - super_dev/reviewers/ui_review_output.py
-- super_dev/skills/skill_template.py
 - super_dev/templates/ui-review-evidence.md
 - super_dev/ui_contract_governance.py
 - tests/integration/test_cli.py
@@ -72,6 +71,8 @@
 - tests/unit/test_workflow_reliability_regressions.py
 
 ## 验证与未验证
+
+2026-11-29 DSH 公开代码组合：唯一模板文件的最终归属移交 `super-dev-dsh-desktop/adoption.md`，保留本项已确认的 UI 证据指导及其历史验证，不重复认领最终文件。仅整合既有模板方向，不撤销本项来源、确认权或验收边界。
 
 ### 2026-11-28 宿主隔离运行补验
 
