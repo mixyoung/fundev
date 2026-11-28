@@ -310,6 +310,8 @@ class ChangeManager:
 
         This is not crash recovery. A rollback that encounters later bytes retains
         its original backups and blocks retries instead of overwriting those bytes.
+        A successful Change may carry _archive_cleanup_pending for callers to report;
+        cleanup failures never turn an already committed archive into a failed save.
         """
         from ..integrations.dsh_primary_bridge import _bound_progress_context, _progress_bytes
 
@@ -321,12 +323,15 @@ class ChangeManager:
             ensure_plain_path(destination)
             if destination.exists():
                 raise ValueError("归档目标已存在，不能重复合并。")
-            if list(destination.parent.glob(f".archive-rollback-{change_id}-*")):
-                raise ValueError("归档回退尚未完成，保留备份并阻断重试。")
+            pending = list(destination.parent.glob(f".archive-rollback-{change_id}-*"))
+            if pending:
+                raise ValueError(
+                    f"归档回退尚未完成或备份清理状态未核清，保留备份并阻断重试：{pending}"
+                )
             change = self.load_change(change_id)
             if change is None:
                 raise FileNotFoundError(f"变更不存在: {change_id}")
-            _bound_progress_context(self, change)
+            bound = _bound_progress_context(self, change)
             original = self._change_snapshot(change_id)
             if self._fingerprints(original) != getattr(change, "_loaded_files", None):
                 raise ValueError("归档保护检查后变更已改变，请重新加载。")
@@ -368,36 +373,67 @@ class ChangeManager:
             before[meta_path] = original.get("change.yaml")
             now = datetime.now(timezone.utc).isoformat()
             original_meta = before[meta_path]
-            if original_meta is not None:
+            metadata = (yaml.safe_load(original_meta) or {}) if original_meta else {}
+            if not isinstance(metadata, dict):
+                raise ValueError("归档元数据必须是可解析的 YAML 映射。")
+            expected_metadata = {**metadata, "status": "archived", "updated_at": now}
+            if bound is not None and original_meta is not None:
                 targets[meta_path] = _progress_bytes(
                     "change.yaml", original_meta, {"status": "archived", "updated_at": now}
                 )
             else:
-                targets[meta_path] = yaml.safe_dump(
-                    {
-                        "id": change.id,
-                        "title": change.title,
-                        "status": "archived",
-                        "created_at": change.created_at.isoformat(),
-                        "updated_at": now,
-                    },
-                    allow_unicode=True,
-                ).encode("utf-8")
+                expected_metadata.update(
+                    id=change.id,
+                    title=change.title,
+                    created_at=metadata.get("created_at", change.created_at.isoformat()),
+                )
+                targets[meta_path] = yaml.safe_dump(expected_metadata, allow_unicode=True).encode(
+                    "utf-8"
+                )
+            parsed_target = yaml.safe_load(targets[meta_path])
+            if (
+                not isinstance(parsed_target, dict)
+                or parsed_target.get("id") != change.id
+                or parsed_target.get("status") != "archived"
+                or yaml.safe_dump(parsed_target) != yaml.safe_dump(expected_metadata)
+            ):
+                raise ValueError("归档元数据目标未通过语义校验，不写入主规范。")
             if self._change_snapshot(change_id) != original:
                 raise ValueError("归档预检期间变更已改变，请重新加载。")
             for path, data in before.items():
                 if (path.read_bytes() if path.exists() else None) != data:
                     raise ValueError("归档预检期间主规范已改变，请重试。")
             destination.parent.mkdir(parents=True, exist_ok=True)
-            backup = Path(
-                tempfile.mkdtemp(prefix=f".archive-rollback-{change_id}-", dir=destination.parent)
+            prepared = Path(
+                tempfile.mkdtemp(prefix=f".archive-preparing-{change_id}-", dir=destination.parent)
             )
-            # Original bytes only, with their project-relative paths; not a new intent/state.
-            for path, data in before.items():
-                if data is not None:
-                    saved = backup / path.relative_to(self.project_dir)
+            backup = prepared.with_name(
+                prepared.name.replace(".archive-preparing-", ".archive-rollback-", 1)
+            )
+            originals = {
+                path.relative_to(self.project_dir).as_posix(): data
+                for path, data in before.items()
+                if data is not None
+            }
+            # Preparation leftovers have never contained pending business writes.
+            # Only a complete, verified backup becomes a rollback blocker.
+            try:
+                for name, data in originals.items():
+                    saved = prepared / name
                     saved.parent.mkdir(parents=True, exist_ok=True)
                     saved.write_bytes(data)
+                self._check_archive_backup(prepared, originals)
+                if backup.exists():
+                    raise ValueError("本次归档备份目标已存在，保留现场。")
+                os.rename(prepared, backup)
+            except Exception as failure:
+                owned = backup if not prepared.exists() and backup.exists() else prepared
+                cleanup = self._cleanup_archive_backup(owned, prepared, originals, partial=True)
+                if cleanup:
+                    raise RuntimeError(
+                        f"归档未开始，业务文件未改；准备备份清理待做：{cleanup}"
+                    ) from failure
+                raise
             attempted: list[Path] = []
             expected_change = {**original, "change.yaml": targets[meta_path]}
             try:
@@ -449,17 +485,82 @@ class ChangeManager:
                     raise RuntimeError(
                         f"归档回退受阻，备份保留于 {backup}: {'; '.join(rollback_errors)}"
                     ) from failure
-                ensure_plain_path(backup)
-                if backup.resolve().parent != destination.parent.resolve():
-                    raise RuntimeError("归档备份位置变化，保留现场。") from failure
-                shutil.rmtree(backup)
+                cleanup = self._cleanup_archive_backup(backup, prepared, originals)
+                if cleanup:
+                    raise RuntimeError(
+                        f"归档未提交，业务文件已回退；备份清理待做：{cleanup}"
+                    ) from failure
                 raise
-            ensure_plain_path(backup)
-            if backup.resolve().parent != destination.parent.resolve():
-                raise RuntimeError("归档备份位置变化，保留现场。")
-            shutil.rmtree(backup)
             change.status = ChangeStatus.ARCHIVED
+            cleanup = self._cleanup_archive_backup(backup, prepared, originals)
+            if cleanup:
+                setattr(change, "_archive_cleanup_pending", cleanup)
             return change
+
+    def _check_archive_backup(
+        self, backup: Path, originals: dict[str, bytes], *, partial: bool = False
+    ) -> None:
+        """Verify this call's exact temporary path and bytes before touching it."""
+        ensure_plain_path(backup)
+        archive = self.changes_dir.parent / "archive"
+        if backup.resolve().parent != archive.resolve():
+            raise ValueError("归档备份位置变化，保留现场。")
+        allowed_dirs = {p.as_posix() for name in originals for p in Path(name).parents}
+        actual = {}
+        for path in backup.rglob("*"):
+            ensure_plain_path(path)
+            name = path.relative_to(backup).as_posix()
+            if path.is_file():
+                actual[name] = path.read_bytes()
+            elif name not in allowed_dirs:
+                raise ValueError("归档备份出现后来目录，保留现场。")
+        if partial:
+            valid = all(
+                name in originals and originals[name].startswith(data)
+                for name, data in actual.items()
+            )
+        else:
+            valid = actual == originals
+        if not valid:
+            raise ValueError("归档备份出现后来内容，保留现场。")
+
+    def _cleanup_archive_backup(
+        self, backup: Path, prepared: Path, originals: dict[str, bytes], *, partial: bool = False
+    ) -> str:
+        """Retire only a verified, no-longer-needed backup; return cleanup information."""
+        current = backup
+        removal_started = False
+        try:
+            self._check_archive_backup(current, originals, partial=partial)
+            if current != prepared:
+                ensure_plain_path(prepared)
+                if prepared.exists():
+                    raise ValueError("原准备路径出现后来内容，保留备份。")
+                os.rename(current, prepared)
+                current = prepared
+            self._check_archive_backup(current, originals, partial=partial)
+            removal_started = True
+            shutil.rmtree(current)
+        except Exception as exc:
+            # A rename/removal can have completed before a caught I/O error.
+            try:
+                if not current.exists() and current == backup and prepared.exists():
+                    current = prepared
+                if not current.exists():
+                    return ""
+            except Exception as check_error:
+                return f"{current} / {prepared}（{exc}；清理位置未能核实：{check_error}）"
+            if not removal_started:
+                try:
+                    # A failed retirement need not leave a false rollback blocker.
+                    # This call knows the business is safe; verify again before removal.
+                    self._check_archive_backup(current, originals, partial=partial)
+                    shutil.rmtree(current)
+                    return ""
+                except Exception as cleanup_error:
+                    return f"{current}（{exc}；清理仍失败：{cleanup_error}）"
+            return f"{current}（{exc}）"
+        return ""
 
     def _parse_proposal(self, content: str) -> Proposal:
         """解析提案"""
