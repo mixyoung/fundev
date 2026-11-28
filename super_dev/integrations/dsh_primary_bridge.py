@@ -351,7 +351,9 @@ def _bound_progress_context(
     project = manager.project_dir
     try:
         raw = _read_file(project / ".super-dev/workflow-state.json")
-        observed = json.loads(raw) if raw else {}
+        if raw is None:
+            _state(project)  # Existing history requires explicit Core recovery.
+        observed = json.loads(raw) if raw is not None else {}
     except (OSError, ValueError) as exc:
         raise ValueError("当前工作流状态不可读取，保留规格文件。") from exc
     if not isinstance(observed, dict):
