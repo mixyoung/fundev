@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from ..config import ConfigManager
 from ..review_state import save_workflow_state
 from ..skills.skill_template import SkillTemplate
 from ..specs import ChangeManager, SpecGenerator, SpecValidator
-from ..specs.models import Change
+from ..specs.models import Change, ChangeStatus, TaskStatus
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from ..work_item_identity import bind_dsh_primary_work_item, start_dsh_primary_work_item
@@ -288,6 +289,7 @@ def _spec_intent_matches(project: Path, item: str, session: str, summary: dict[s
     intent = (current or {}).get(SPEC_INTENT)
     return (
         isinstance(intent, dict)
+        and intent.get("kind") in (None, "spec")
         and all(
             intent.get(key) == value
             for key, value in _spec_identity(item, session, summary).items()
@@ -342,55 +344,204 @@ def _change_definition(change: Change) -> dict[str, Any]:
     return definition
 
 
-def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
-    """Refresh the existing binding only for a normal, definition-preserving Core save."""
+def _bound_progress_context(
+    manager: ChangeManager, change: Change
+) -> tuple[dict[str, Any], dict[str, Any], str] | None:
+    """Called under the project lock, before either progress or archive writes."""
     project = manager.project_dir
     try:
         raw = _read_file(project / ".super-dev/workflow-state.json")
         observed = json.loads(raw) if raw else {}
-    except (OSError, ValueError):
-        return False
-    if not isinstance(observed, dict) or observed.get("work_item_id") != change.id:
-        return False
+    except (OSError, ValueError) as exc:
+        raise ValueError("当前工作流状态不可读取，保留规格文件。") from exc
+    if not isinstance(observed, dict):
+        raise ValueError("当前工作流状态无效，保留规格文件。")
+    if observed.get("work_item_id") != change.id:
+        return None
     if not isinstance(observed.get(SPEC_BINDING), dict):
+        return None
+    state = _state(project)
+    if state is None:
+        raise ValueError("当前任务状态缺失，不能更新规格进度绑定。")
+    owner = state.get("dsh_primary_binding", {})
+    session = owner.get("session_id", "") if isinstance(owner, dict) else ""
+    _bound(project, state, str(state.get("flow_variant")), session, change.id)
+    binding = state.get(SPEC_BINDING)
+    if (
+        not isinstance(binding, dict)
+        or binding.get("item") != change.id
+        or binding.get("session") != session
+    ):
+        raise ValueError("当前任务的规格绑定不匹配，保留原文。")
+    if state.get(SPEC_INTENT) is not None:
+        raise ValueError("当前规格有未收尾意图，请通过同版本续补后重新加载。")
+    if not _spec_files_match(project, change.id, binding.get("files")):
+        raise ValueError("规格已有独立编辑或缺件，不能按任务进度覆盖。")
+    if getattr(change, "_loaded_files", None) != binding["files"]:
+        raise ValueError("加载快照已经过期，请重新加载任务进度。")
+    summary = _summary(project, change.id, str(state["flow_variant"]))
+    require_spec_work_item_binding(project, change.id)
+    if binding.get("docs_digest") != _digest(summary["docs_gate"]):
+        raise ValueError("规格绑定不是当前已确认文档版本。")
+    return state, binding, session
+
+
+def _progress_bytes(name: str, data: bytes, intent: dict[str, Any]) -> bytes:
+    """Patch only the predetermined fields, preserving all surrounding bytes."""
+    text = data.decode("utf-8")
+    if name == "tasks.md":
+        for task_id, status in intent["task_statuses"].items():
+            marker = {"pending": " ", "in_progress": "~", "completed": "x", "skipped": "_"}[status]
+            pattern = rf"(?m)^(\s*-\s*\[)[ xX~_](\]\s+(?:\*\*)?{re.escape(task_id)}(?=[:\s]))"
+
+            def replace_marker(match: re.Match[str]) -> str:
+                return match[1] + marker + match[2]
+
+            text, count = re.subn(pattern, replace_marker, text)
+            if count != 1:
+                raise ValueError("任务进度字段不唯一，保留原文。")
+    elif name == "change.yaml":
+        fields = {"updated_at": intent["updated_at"]}
+        if intent.get("status") is not None:
+            fields["status"] = intent["status"]
+        for key, value in fields.items():
+            text, count = re.subn(
+                rf"(?m)^{key}:[^\r\n]*", lambda _: f"{key}: {json.dumps(value)}", text
+            )
+            if count == 0:
+                newline = "\r\n" if "\r\n" in text else "\n"
+                text += (
+                    "" if text.endswith("\n") else newline
+                ) + f"{key}: {json.dumps(value)}{newline}"
+            elif count != 1:
+                raise ValueError("任务元数据字段不唯一，保留原文。")
+    return text.encode("utf-8")
+
+
+def _progress_intent_matches(
+    state: dict[str, Any], item: str, session: str, summary: dict[str, Any]
+) -> bool:
+    intent = state.get(SPEC_INTENT)
+    binding = state.get(SPEC_BINDING)
+    if (
+        not isinstance(intent, dict)
+        or intent.get("kind") != "task-progress"
+        or not isinstance(binding, dict)
+    ):
         return False
+    identity = _spec_identity(item, session, summary)
+    return bool(
+        summary["docs_gate"].get("confirmed")
+        and all(intent.get(key) == value == binding.get(key) for key, value in identity.items())
+        and intent.get("previous_files") == binding.get("files")
+        and _valid_spec_files(item, intent.get("files"))
+        and _valid_spec_files(item, intent.get("previous_files"))
+        and isinstance(intent.get("task_statuses"), dict)
+        and all(
+            isinstance(key, str) and value in {s.value for s in TaskStatus}
+            for key, value in intent["task_statuses"].items()
+        )
+        and intent.get("status") in (None, *(s.value for s in ChangeStatus))
+        and isinstance(intent.get("updated_at"), str)
+        and all(
+            intent["files"][name] == digest
+            for name, digest in binding["files"].items()
+            if name not in {"tasks.md", "change.yaml"}
+        )
+    )
+
+
+def _resume_task_progress(project: Path, item: str, session: str) -> None:
+    # State CAS always occurs outside this non-reentrant project lock.
     with StateStore(project).exclusive_commit():
-        state = _state(project)
-        if state is None:
-            raise ValueError("当前任务状态缺失，不能更新规格进度绑定。")
-        owner = state.get("dsh_primary_binding", {})
-        session = owner.get("session_id", "") if isinstance(owner, dict) else ""
-        _bound(project, state, str(state.get("flow_variant")), session, change.id)
-        binding = state.get(SPEC_BINDING)
-        if (
-            not isinstance(binding, dict)
-            or binding.get("item") != change.id
-            or binding.get("session") != session
-        ):
-            raise ValueError("当前任务的规格绑定不匹配，保留原文。")
-        if not _spec_files_match(project, change.id, binding.get("files")):
-            raise ValueError("规格已有独立编辑或缺件，不能按任务进度覆盖。")
-        previous = manager.load_change(change.id)
-        if previous is None or _change_definition(previous) != _change_definition(change):
-            return False
-        definition = _change_definition(change)
-        manager._save_change_files(change, task_progress_only=True)
-        saved = manager.load_change(change.id)
-        if saved is None or _change_definition(saved) != definition:
-            raise ValueError("任务保存改变了规格正文，不更新执行绑定。")
-        files = {
-            name: hashlib.sha256(
-                _read_file(project / ".super-dev/changes" / change.id / name) or b""
-            ).hexdigest()
-            for name in binding["files"]
-        }
-        if not _spec_files_match(project, change.id, files):
-            raise ValueError("任务保存后的规格范围不完整，不更新执行绑定。")
+        state = _state(project) or {}
+        _bound(project, state, str(state.get("flow_variant")), session, item)
+        summary = _summary(project, item, str(state["flow_variant"]))
+        require_spec_work_item_binding(project, item)
+        if not _progress_intent_matches(state, item, session, summary):
+            raise ValueError("进度续补的工作项、文档版本或原始绑定已失效。")
+        intent = state[SPEC_INTENT]
+        manager = ChangeManager(project)
+        original = manager._change_snapshot(item)
+        if set(original) != set(intent["files"]):
+            raise ValueError("进度续补范围变化，保留现场。")
+        targets = {}
+        for name, data in original.items():
+            digest = hashlib.sha256(data).hexdigest()
+            if digest == intent["files"][name]:
+                targets[name] = data
+            elif digest == intent["previous_files"][name]:
+                targets[name] = _progress_bytes(name, data, intent)
+            else:
+                raise ValueError("进度续补遇到后来内容，不能覆盖。")
+            if hashlib.sha256(targets[name]).hexdigest() != intent["files"][name]:
+                raise ValueError("进度续补目标不匹配，保留现场。")
+        for name in ("tasks.md", "change.yaml"):
+            # Recheck the entire original scope before each individual replacement.
+            if manager._change_snapshot(item) != original:
+                raise ValueError("进度写入期间文件变化，保留现场。")
+            if original[name] != targets[name]:
+                atomic_write(
+                    manager.get_change_path(item) / name,
+                    targets[name],
+                    expected=original[name],
+                    check_current=True,
+                )
+                original[name] = targets[name]
+        if not _spec_files_match(project, item, intent["files"]):
+            raise ValueError("进度未完整落盘，必须同版本续补。")
     save_workflow_state(
         project,
-        {**state, SPEC_BINDING: {**binding, "files": files}},
+        {
+            **{key: value for key, value in state.items() if key != SPEC_INTENT},
+            SPEC_BINDING: {**state[SPEC_BINDING], "files": intent["files"]},
+        },
         expected_revision=state["revision"],
     )
+
+
+def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
+    """Save only a current Core read version; interrupted writes retain their one intent."""
+    project = manager.project_dir
+    with StateStore(project).exclusive_commit():
+        context = _bound_progress_context(manager, change)
+        if context is None:
+            return False
+        state, binding, session = context
+        previous = manager.load_change(change.id)
+        original = manager._change_snapshot(change.id)
+        if manager._fingerprints(original) != binding["files"]:
+            raise ValueError("进度意图写入前规格已有独立编辑，保留原文。")
+        if previous is None or _change_definition(previous) != _change_definition(change):
+            # Explicit Core definition edits keep the existing serializer, but may
+            # never refresh this execution binding as if they were task progress.
+            return False
+        old_statuses = {task.id: task.status for task in previous.tasks}
+        statuses = {
+            task.id: task.status.value
+            for task in change.tasks
+            if task.status != old_statuses[task.id]
+        }
+        status = change.status.value if change.status != previous.status else None
+        if not statuses and status is None:
+            return True
+        intent = {
+            **binding,
+            "kind": "task-progress",
+            "previous_files": binding["files"],
+            "task_statuses": statuses,
+            "status": status,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        intent["files"] = {
+            name: hashlib.sha256(_progress_bytes(name, data, intent)).hexdigest()
+            for name, data in original.items()
+        }
+    save_workflow_state(
+        project, {**state, SPEC_INTENT: intent}, expected_revision=state["revision"]
+    )
+    _resume_task_progress(project, change.id, session)
+    setattr(change, "_loaded_files", intent["files"])
     return True
 
 
@@ -399,7 +550,10 @@ def _task_context(project: Path, item: str, stage: str) -> str:
     if change is None:
         return ""
     completed = {task.id for task in change.tasks if task.status.value == "completed"}
-    for task in change.tasks:
+    for task in sorted(
+        change.tasks,
+        key=lambda task: tuple(int(part) if part.isdigit() else 999 for part in task.id.split(".")),
+    ):
         if task.status.value == "completed" or any(
             dep not in completed for dep in task.dependencies
         ):
@@ -423,10 +577,18 @@ def _spec_status(project: Path, item: str, summary: dict[str, Any]) -> tuple[boo
         and binding.get("session") == session
         and _spec_files_match(project, item, binding.get("files"))
     )
-    complete = bool(owns_files and binding.get("docs_digest") == _digest(summary["docs_gate"]))
+    complete = bool(
+        owns_files
+        and not state.get(SPEC_INTENT)
+        and binding.get("docs_digest") == _digest(summary["docs_gate"])
+    )
     refresh = bool(
         summary["docs_gate"].get("confirmed")
-        and ((owns_files and not complete) or _spec_intent_matches(project, item, session, summary))
+        and (
+            (owns_files and not complete)
+            or _spec_intent_matches(project, item, session, summary)
+            or _progress_intent_matches(state, item, session, summary)
+        )
     )
     return complete, refresh
 
@@ -639,7 +801,10 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
             and not _spec_status(project, item, summary)[1]
         ):
             raise ValueError("当前任务已存在变更目录；不会自动覆盖或接管。")
-        _create_or_resume_spec(project, item, session, summary, resume=owns_attempt)
+        if _progress_intent_matches(state, item, session, summary):
+            _resume_task_progress(project, item, session)
+        else:
+            _create_or_resume_spec(project, item, session, summary, resume=owns_attempt)
         summary = _summary(project, item, mode)
 
     result = _result(project, item, mode, summary)

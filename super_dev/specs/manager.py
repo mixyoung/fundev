@@ -7,13 +7,20 @@ Spec-Driven Development 管理器
 创建时间：2025-12-30
 """
 
+import hashlib
+import os
 import re
+import shutil
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
 
 import yaml  # type: ignore[import-untyped]
 
+from ..integrations.managed_content import atomic_write
+from ..state_store import StateStore
+from ..user_directories import ensure_plain_path
 from .models import (
     Change,
     ChangeStatus,
@@ -154,6 +161,7 @@ class ChangeManager:
         change_path = self.get_change_path(change_id)
         if not change_path.exists():
             return None
+        original = self._change_snapshot(change_id)
 
         change = Change(id=change_id, title=change_id.replace("-", " ").title())
 
@@ -205,7 +213,25 @@ class ChangeManager:
         if specs_deltas_dir.exists():
             change.spec_deltas = self._parse_spec_deltas(specs_deltas_dir)
 
+        if self._change_snapshot(change_id) != original:
+            raise ValueError("读取期间规格发生变化，请重新加载。")
+        # In-memory read version only; never serialized as another progress ledger.
+        setattr(change, "_loaded_files", self._fingerprints(original))
         return change
+
+    @staticmethod
+    def _fingerprints(files: dict[str, bytes]) -> dict[str, str]:
+        return {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+
+    def _change_snapshot(self, change_id: str) -> dict[str, bytes]:
+        root = self.get_change_path(change_id)
+        ensure_plain_path(root)
+        files = {}
+        for path in root.rglob("*"):
+            ensure_plain_path(path)
+            if path.is_file():
+                files[path.relative_to(root).as_posix()] = path.read_bytes()
+        return files
 
     def save_change(self, change: Change):
         """保存变更"""
@@ -280,49 +306,160 @@ class ChangeManager:
             shutil.rmtree(change_path)
 
     def archive_change(self, change_id: str, spec_manager: SpecManager):
-        """归档变更 - 将规范增量合并到主规范"""
-        change = self.load_change(change_id)
-        if not change:
-            raise FileNotFoundError(f"变更不存在: {change_id}")
+        """Preflight, then merge/move with guarded rollback for caught failures.
 
-        # 合并规范增量
-        for delta in change.spec_deltas:
-            spec = spec_manager.load_spec(delta.spec_name)
-            if not spec:
-                spec = Spec(name=delta.spec_name, title=delta.spec_name.replace("-", " ").title())
+        This is not crash recovery. A rollback that encounters later bytes retains
+        its original backups and blocks retries instead of overwriting those bytes.
+        """
+        from ..integrations.dsh_primary_bridge import _bound_progress_context, _progress_bytes
 
-            if delta.delta_type == DeltaType.ADDED:
-                spec.requirements.extend(delta.requirements)
-            elif delta.delta_type == DeltaType.MODIFIED:
-                # 替换同名需求
-                for new_req in delta.requirements:
-                    for i, existing_req in enumerate(spec.requirements):
-                        if existing_req.name == new_req.name:
-                            spec.requirements[i] = new_req
-                            break
-                    else:
-                        spec.requirements.append(new_req)
-            elif delta.delta_type == DeltaType.REMOVED:
-                # 移除指定需求
-                spec.requirements = [
-                    r
-                    for r in spec.requirements
-                    if r.name not in {req.name for req in delta.requirements}
-                ]
-
-            spec_manager.save_spec(spec)
-
-        # 更新状态并保存，然后移动到归档
-        change.status = ChangeStatus.ARCHIVED
-        self.save_change(change)
-
-        archive_dir = self.changes_dir.parent / "archive" / change_id
-        archive_dir.parent.mkdir(parents=True, exist_ok=True)
-        import shutil
-
-        shutil.move(str(self.get_change_path(change_id)), str(archive_dir))
-
-        return change
+        if spec_manager.project_dir != self.project_dir:
+            raise ValueError("归档规范与变更必须属于同一项目。")
+        source = self.get_change_path(change_id)
+        destination = self.changes_dir.parent / "archive" / change_id
+        with StateStore(self.project_dir).exclusive_commit():
+            ensure_plain_path(destination)
+            if destination.exists():
+                raise ValueError("归档目标已存在，不能重复合并。")
+            if list(destination.parent.glob(f".archive-rollback-{change_id}-*")):
+                raise ValueError("归档回退尚未完成，保留备份并阻断重试。")
+            change = self.load_change(change_id)
+            if change is None:
+                raise FileNotFoundError(f"变更不存在: {change_id}")
+            _bound_progress_context(self, change)
+            original = self._change_snapshot(change_id)
+            if self._fingerprints(original) != getattr(change, "_loaded_files", None):
+                raise ValueError("归档保护检查后变更已改变，请重新加载。")
+            before: dict[Path, bytes | None] = {}
+            targets: dict[Path, bytes] = {}
+            specs: dict[str, Spec] = {}
+            for delta in change.spec_deltas:
+                path = spec_manager.get_spec_path(delta.spec_name)
+                ensure_plain_path(path)
+                if path not in before:
+                    before[path] = path.read_bytes() if path.exists() else None
+                    original_spec = before[path]
+                    specs[delta.spec_name] = (
+                        spec_manager._parse_spec(delta.spec_name, original_spec.decode("utf-8"))
+                        if original_spec is not None
+                        else Spec(
+                            name=delta.spec_name, title=delta.spec_name.replace("-", " ").title()
+                        )
+                    )
+                spec = specs[delta.spec_name]
+                if delta.delta_type == DeltaType.ADDED:
+                    spec.requirements.extend(delta.requirements)
+                elif delta.delta_type == DeltaType.MODIFIED:
+                    for new_req in delta.requirements:
+                        for i, existing in enumerate(spec.requirements):
+                            if existing.name == new_req.name:
+                                spec.requirements[i] = new_req
+                                break
+                        else:
+                            spec.requirements.append(new_req)
+                elif delta.delta_type == DeltaType.REMOVED:
+                    spec.requirements = [
+                        req
+                        for req in spec.requirements
+                        if req.name not in {r.name for r in delta.requirements}
+                    ]
+                targets[path] = spec.to_markdown().encode("utf-8")
+            meta_path = source / "change.yaml"
+            before[meta_path] = original.get("change.yaml")
+            now = datetime.now(timezone.utc).isoformat()
+            original_meta = before[meta_path]
+            if original_meta is not None:
+                targets[meta_path] = _progress_bytes(
+                    "change.yaml", original_meta, {"status": "archived", "updated_at": now}
+                )
+            else:
+                targets[meta_path] = yaml.safe_dump(
+                    {
+                        "id": change.id,
+                        "title": change.title,
+                        "status": "archived",
+                        "created_at": change.created_at.isoformat(),
+                        "updated_at": now,
+                    },
+                    allow_unicode=True,
+                ).encode("utf-8")
+            if self._change_snapshot(change_id) != original:
+                raise ValueError("归档预检期间变更已改变，请重新加载。")
+            for path, data in before.items():
+                if (path.read_bytes() if path.exists() else None) != data:
+                    raise ValueError("归档预检期间主规范已改变，请重试。")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            backup = Path(
+                tempfile.mkdtemp(prefix=f".archive-rollback-{change_id}-", dir=destination.parent)
+            )
+            # Original bytes only, with their project-relative paths; not a new intent/state.
+            for path, data in before.items():
+                if data is not None:
+                    saved = backup / path.relative_to(self.project_dir)
+                    saved.parent.mkdir(parents=True, exist_ok=True)
+                    saved.write_bytes(data)
+            attempted: list[Path] = []
+            expected_change = {**original, "change.yaml": targets[meta_path]}
+            try:
+                for path, data in targets.items():
+                    if self._change_snapshot(change_id) != original:
+                        raise ValueError("归档期间变更已改变，不能继续合并。")
+                    attempted.append(path)
+                    atomic_write(path, data, expected=before[path], check_current=True)
+                    if path == meta_path:
+                        original = expected_change
+                if self._change_snapshot(change_id) != expected_change:
+                    raise ValueError("归档移动前变更已改变。")
+                for path, data in targets.items():
+                    if path.read_bytes() != data:
+                        raise ValueError("归档移动前主规范已改变。")
+                os.rename(source, destination)
+            except Exception as failure:
+                rollback_errors = []
+                try:
+                    if not source.exists() and destination.exists():
+                        archived = {
+                            p.relative_to(destination).as_posix(): p.read_bytes()
+                            for p in destination.rglob("*")
+                            if p.is_file()
+                        }
+                        if archived != expected_change:
+                            raise ValueError("归档目录出现后来内容。")
+                        os.rename(destination, source)
+                    if not source.exists():
+                        raise ValueError("变更目录位置不确定。")
+                except Exception as exc:
+                    rollback_errors.append(str(exc))
+                for path in reversed(attempted):
+                    try:
+                        actual = path.read_bytes() if path.exists() else None
+                        if actual == before[path]:
+                            continue
+                        if actual != targets[path] or (path == meta_path and not source.exists()):
+                            raise ValueError(f"保留后来内容: {path}")
+                        if before[path] is None:
+                            path.unlink()
+                        else:
+                            previous_bytes = before[path]
+                            assert previous_bytes is not None
+                            atomic_write(path, previous_bytes, expected=actual, check_current=True)
+                    except Exception as exc:
+                        rollback_errors.append(str(exc))
+                if rollback_errors:
+                    raise RuntimeError(
+                        f"归档回退受阻，备份保留于 {backup}: {'; '.join(rollback_errors)}"
+                    ) from failure
+                ensure_plain_path(backup)
+                if backup.resolve().parent != destination.parent.resolve():
+                    raise RuntimeError("归档备份位置变化，保留现场。") from failure
+                shutil.rmtree(backup)
+                raise
+            ensure_plain_path(backup)
+            if backup.resolve().parent != destination.parent.resolve():
+                raise RuntimeError("归档备份位置变化，保留现场。")
+            shutil.rmtree(backup)
+            change.status = ChangeStatus.ARCHIVED
+            return change
 
     def _parse_proposal(self, content: str) -> Proposal:
         """解析提案"""

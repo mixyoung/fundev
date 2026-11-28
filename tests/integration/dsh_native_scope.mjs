@@ -51,7 +51,7 @@ async function fixture() {
     apply(ctx, { pythonExecutable: python });
     return {
       hooks,
-      async command(input) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], AbortSignal.timeout(15000))).result; },
+      async command(input, signal = AbortSignal.timeout(15000)) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], signal)).result; },
       async tool(name, file, content = '', signal = AbortSignal.timeout(15000)) {
         let executed = false;
         const result = await hooks.get('tools/pre-execute')({ agent, name, arguments: { file_path: file }, signal }, async () => {
@@ -214,6 +214,30 @@ for (const timing of ['before-query', 'during-query']) {
     await f.operator('revision_requested');
     await f.host.command('继续当前流程');
     assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, '# Rebound normal revision')).executed, true);
+  });
+}
+
+for (const input of ['', '继续当前流程']) {
+  test(`normal command cancellation revokes the cached range without a new followup: ${input || 'status'}`, async () => {
+    const f = await fixture();
+    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    await f.host.command('开发合成任务清单');
+    const item = await f.documents();
+    await f.operator('revision_requested');
+    await f.host.command('继续当前流程');
+    await f.host.tool('write', `output/${item}-prd.md`, '# Partial revision before command cancellation');
+    const before = await snapshot(f.root);
+    const count = f.agent.messages.length;
+    const cancellation = new AbortController();
+    const timer = setTimeout(() => cancellation.abort(), 10);
+    try { await f.host.command(input, cancellation.signal); } catch (error) { assert.equal(error.name, 'AbortError'); }
+    clearTimeout(timer);
+    assert.equal(f.agent.messages.length, count);
+    assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, 'must not reuse command-cancelled scope')).executed, false);
+    assert.deepEqual(await snapshot(f.root), before);
+    await f.operator('revision_requested');
+    await f.host.command('继续当前流程');
+    assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, '# Normal rebound revision')).executed, true);
   });
 }
 
