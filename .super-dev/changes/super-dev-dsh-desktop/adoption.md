@@ -21,6 +21,7 @@
 - tests/integration/dsh_native_scope.mjs
 - tests/unit/test_dsh_spec_documents.py
 - super_dev/specs/generator.py
+- super_dev/specs/manager.py
 - .dsh/skills/super-dev-seeai/SKILL.md
 - .dsh/skills/super-dev/SKILL.md
 - .super-dev/changes/super-dev-dsh-desktop/adoption.md
@@ -78,6 +79,20 @@
 - tests/unit/test_host_diagnostics.py
 
 ## 验证与未验证
+
+### 2026-11-29 候选复审的三项有界修复
+
+基线 `f6635ae8f8ab39c6776f160c796bb5bb9424eea3`。范围为任务 `task_d68711902f7a` 和独立复审 §影响合入1–3；原维护状态修订175、后端阶段不动，S04 B和A12不进入生产修改。
+
+正常任务进度使用原 `ChangeManager.save_change` / 任务执行器路径。只在六文件原绑定完整且传入模型的需求、场景、正文、依赖、引用及其他定义均未变时识别为进度保存，任务分组顺序按原Core格式化器的稳定ID比较。此路径仅重写tasks.md与change.yaml进度/时间字段，其他四文件保持字节；在既有项目锁内核对和保存，再用原CAS刷新同一规格绑定。没有忽略整个文件、创建进度账本或把任务状态当执行认证；独立正文编辑或缺件不会更新有效绑定，也不会被进度写覆盖。
+
+取消统一通过会话表收回真实缓存中的临时返工范围，修复对浅拷贝删除无效的问题。正常的查询前与查询中AbortSignal取消均拒绝本次操作，并在新信号下继续拒绝旧范围；既有Core重新绑定后仍能正常修订，空闲/撤销/冷恢复规则不变。未在旧版本构造或重放绕过。
+
+普通和返工前端都消费Core `_spec_status` 的当前工作项/文档版本/六文件核对；回执增加明确的 `spec_ready` 布尔结果，JS只在其为true时开启前端，不把needs_spec=false或内存记录当有效规格。合法完整预览流程明确检查新文档批准、当前Spec及文档摘要一致；规格随后缺件时只断言前端不执行，不运行失效证据。
+
+相邻能力按现有权限核对：部分文档在空闲/冷恢复后，可由原Core文档返工入口按当前版本重新保存请求继续剩余范围；已完成UIUX、尚余前端的跨回合流程，可在新文档确认/当前Spec后，由原Core预览入口保持pending_review，回到已有普通前端范围再重验，未持久化旧令牌或产生预览批准。Git身份仍无等价能力：桥禁止子进程而现有Git身份函数需要Git查询，未放开权限或改写回执；保留旧失败，受保护的只读身份能力仍待单独决定。真实确认来源和桌面链路不因此变为已认证。
+
+本批最终112项DSH/Spec/任务执行器回归与59项相邻守卫/贡献回归通过；冻结rc.3真实命令服务、实际隔离Core及脚本化agent/文件适配器9项通过，包含两种即时取消、文档/预览跨回合正常重绑及当前规格缺件不执行。全生产Ruff、250模块Mypy、Black和只读Skill同步通过，构建成功；最终制品/命令/源码输入及前后不变记录在 `output/dsh-candidate-fixes-2026-11-29/`。这些无模型、非Git组件结果不是真实桌面、AgentLoop、标准/SEEAI全流程、总质量或main合入验收。回退仅撤本批差异，三笔已验收保存点及历史失败原样保留。
 
 ### 2026-11-29 实质Spec与当前版本绑定
 

@@ -186,6 +186,7 @@ export function apply(ctx, config = {}) {
       }
     }
     if (reply.needs_spec !== undefined && typeof reply.needs_spec !== 'boolean') throw new Error('Core 的 Spec 绑定状态无效。');
+    if (typeof reply.spec_ready !== 'boolean') throw new Error('Core 未正向核对当前规格。');
     return reply;
   }
 
@@ -215,6 +216,7 @@ export function apply(ctx, config = {}) {
       return { ...reply, policy: 'wait', artifacts: [] };
     }
     if (current.gate === 'preview' && current.docs_confirmed && current.uiux_digest !== grant.uiux) {
+      if (reply.spec_ready !== true) return { ...reply, policy: 'wait', artifacts: [] };
       return { ...reply, policy: 'frontend', artifacts: [] };
     }
     return { ...reply, policy: 'draft', artifacts: current.artifacts };
@@ -241,11 +243,12 @@ export function apply(ctx, config = {}) {
   ctx.systemPrompt.section({ name: 'super-dev:dsh-primary', order: 120, interpolate: false,
     text: context => sessions.get(context.agent?.id)?.instructions ?? '' });
   ctx.on('agent/disposed', ({ agent }) => { sessions.delete(agent.id); });
+  function closeRevision(agent) {
+    const binding = sessions.get(agent.id);
+    if (binding) delete binding.revision;
+  }
   ctx.on('agent/status', ({ agent, status }) => {
-    if (status === 'idle') {
-      const binding = sessions.get(agent.id);
-      if (binding) delete binding.revision;
-    }
+    if (status === 'idle') closeRevision(agent);
   });
   ctx.on('agent/created', async ({ agent, source }) => {
     if (source !== 'resume') return;
@@ -259,13 +262,13 @@ export function apply(ctx, config = {}) {
 
   async function gated(agent, binding, signal) {
     if (binding.child || (!binding.item && !binding.readOnly) || !binding.instructions) return null;
-    if (signal?.aborted) { delete binding.revision; return null; }
+    if (signal?.aborted) { closeRevision(agent); return null; }
     try {
       const root = await workspace(ctx, agent);
       if (!root || root !== binding.root) return null;
       const reply = await core(binding.readOnly ? 'review' : 'inspect', root, agent, binding.mode, binding.readOnly ? '' : binding.item, '', signal);
       return binding.readOnly ? reply : revisionScope(agent, reply);
-    } catch { if (signal?.aborted) delete binding.revision; return null; }
+    } catch { if (signal?.aborted) closeRevision(agent); return null; }
   }
 
   ctx.on('agent/pre-step', async ({ agent, signal }, next) => {
@@ -344,8 +347,7 @@ export function apply(ctx, config = {}) {
           }
           if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
           if (signal?.aborted) {
-            const binding = sessions.get(agent.id);
-            if (binding) delete binding.revision;
+            closeRevision(agent);
             return error(action === 'start' ? START_UNCERTAIN : '本次命令已取消，未投递。');
           }
           agent.followup(message(action === 'continue' || action === 'revise' ? '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。' : raw));

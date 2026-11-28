@@ -209,12 +209,20 @@ class ChangeManager:
 
     def save_change(self, change: Change):
         """保存变更"""
+        from ..integrations.dsh_primary_bridge import _save_bound_task_progress
+
+        if _save_bound_task_progress(self, change):
+            return
+        self._save_change_files(change)
+
+    def _save_change_files(self, change: Change, *, task_progress_only: bool = False):
+        """Serialize through the existing Core path; progress keeps other bytes intact."""
         change_path = self.get_change_path(change.id)
         change_path.mkdir(parents=True, exist_ok=True)
         change.updated_at = datetime.now(timezone.utc)
 
         # 保存提案
-        if change.proposal:
+        if change.proposal and not task_progress_only:
             proposal_path = change_path / "proposal.md"
             proposal_path.write_text(change.proposal.to_markdown(), encoding="utf-8")
 
@@ -223,12 +231,12 @@ class ChangeManager:
         tasks_path.write_text(self._format_tasks(change.tasks), encoding="utf-8")
 
         # 保存设计笔记
-        if change.design_notes:
+        if change.design_notes and not task_progress_only:
             design_path = change_path / "design.md"
             design_path.write_text(change.design_notes, encoding="utf-8")
 
         # 保存规范增量
-        if change.spec_deltas:
+        if change.spec_deltas and not task_progress_only:
             for delta in change.spec_deltas:
                 delta_path = change_path / "specs" / delta.spec_name / "spec.md"
                 delta_path.parent.mkdir(parents=True, exist_ok=True)

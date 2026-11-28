@@ -16,6 +16,7 @@ from ..config import ConfigManager
 from ..review_state import save_workflow_state
 from ..skills.skill_template import SkillTemplate
 from ..specs import ChangeManager, SpecGenerator, SpecValidator
+from ..specs.models import Change
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from ..work_item_identity import bind_dsh_primary_work_item, start_dsh_primary_work_item
@@ -244,9 +245,10 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
         policy = "draft"
         artifact_suffixes = ()
     needs_spec = stage == "spec"
+    complete, refresh = _spec_status(project, item, summary)
+    spec_ready = complete and docs.get("confirmed") is True
     if policy in {"frontend", "implement"}:
-        complete, refresh = _spec_status(project, item, summary)
-        if not complete:
+        if not spec_ready:
             policy = "wait"
             needs_spec = refresh
     return {
@@ -273,6 +275,7 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
         ),
         "revision": revision,
         "needs_spec": needs_spec,
+        "spec_ready": spec_ready,
     }
 
 
@@ -325,6 +328,69 @@ def _spec_files_match(project: Path, item: str, files: Any) -> bool:
         data = _read_file(project / ".super-dev" / "changes" / item / relative)
         if data is None or hashlib.sha256(data).hexdigest() != digest:
             return False
+    return True
+
+
+def _change_definition(change: Change) -> dict[str, Any]:
+    """Everything except existing Core progress fields remains part of the definition."""
+    definition = change.to_dict()
+    for key in ("status", "created_at", "updated_at", "is_completed", "completion_rate"):
+        definition.pop(key, None)
+    for task in definition["tasks"]:
+        task.pop("status", None)
+    definition["tasks"].sort(key=lambda task: task["id"])
+    return definition
+
+
+def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
+    """Refresh the existing binding only for a normal, definition-preserving Core save."""
+    project = manager.project_dir
+    try:
+        raw = _read_file(project / ".super-dev/workflow-state.json")
+        observed = json.loads(raw) if raw else {}
+    except (OSError, ValueError):
+        return False
+    if not isinstance(observed, dict) or observed.get("work_item_id") != change.id:
+        return False
+    if not isinstance(observed.get(SPEC_BINDING), dict):
+        return False
+    with StateStore(project).exclusive_commit():
+        state = _state(project)
+        if state is None:
+            raise ValueError("当前任务状态缺失，不能更新规格进度绑定。")
+        owner = state.get("dsh_primary_binding", {})
+        session = owner.get("session_id", "") if isinstance(owner, dict) else ""
+        _bound(project, state, str(state.get("flow_variant")), session, change.id)
+        binding = state.get(SPEC_BINDING)
+        if (
+            not isinstance(binding, dict)
+            or binding.get("item") != change.id
+            or binding.get("session") != session
+        ):
+            raise ValueError("当前任务的规格绑定不匹配，保留原文。")
+        if not _spec_files_match(project, change.id, binding.get("files")):
+            raise ValueError("规格已有独立编辑或缺件，不能按任务进度覆盖。")
+        previous = manager.load_change(change.id)
+        if previous is None or _change_definition(previous) != _change_definition(change):
+            return False
+        definition = _change_definition(change)
+        manager._save_change_files(change, task_progress_only=True)
+        saved = manager.load_change(change.id)
+        if saved is None or _change_definition(saved) != definition:
+            raise ValueError("任务保存改变了规格正文，不更新执行绑定。")
+        files = {
+            name: hashlib.sha256(
+                _read_file(project / ".super-dev/changes" / change.id / name) or b""
+            ).hexdigest()
+            for name in binding["files"]
+        }
+        if not _spec_files_match(project, change.id, files):
+            raise ValueError("任务保存后的规格范围不完整，不更新执行绑定。")
+    save_workflow_state(
+        project,
+        {**state, SPEC_BINDING: {**binding, "files": files}},
+        expected_revision=state["revision"],
+    )
     return True
 
 
@@ -508,6 +574,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
             "mode": mode,
             "stage": observed.get("stage", ""),
             "policy": "read_only",
+            "spec_ready": False,
             "baseline_digest": "",
             "docs_digest": "",
             "preview_digest": "",

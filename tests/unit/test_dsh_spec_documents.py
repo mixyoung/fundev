@@ -5,6 +5,7 @@ import pytest
 from super_dev.integrations import dsh_primary_bridge as bridge
 from super_dev.review_state import load_workflow_state
 from super_dev.specs import ChangeManager, SpecValidator
+from super_dev.specs.models import ChangeStatus, TaskStatus
 from super_dev.workflow_guard import save_bound_docs_confirmation
 
 PRD = """# 任务清单
@@ -122,6 +123,66 @@ def test_independent_task_edit_is_preserved_and_cannot_substitute_for_current_sp
     with pytest.raises(ValueError):
         call(tmp_path, "spec", item=item)
     assert files(tmp_path) == before
+
+
+@pytest.mark.parametrize("mode", ["standard", "seeai"])
+def test_core_task_progress_keeps_current_spec_and_next_dependency_bound(tmp_path, mode):
+    item = prepare(tmp_path, mode)
+    call(tmp_path, "spec", mode, item=item)
+    original = load_workflow_state(tmp_path)[bridge.SPEC_BINDING]
+    preserved = {
+        name: (tmp_path / ".super-dev/changes" / item / name).read_bytes()
+        for name in original["files"]
+        if name not in {"tasks.md", "change.yaml"}
+    }
+    manager = ChangeManager(tmp_path)
+    change = manager.load_change(item)
+    change.get_task_by_id("1.1").status = TaskStatus.COMPLETED
+    change.status = ChangeStatus.IN_PROGRESS
+    manager.save_change(change)
+    reply = call(tmp_path, "instructions", mode, item=item)
+    assert reply["spec_ready"] is True and reply["policy"] == "implement"
+    assert "下一项未完成任务：1.2" in reply["instructions"]
+    saved = manager.load_change(item)
+    assert saved.get_task_by_id("1.2").dependencies == ["1.1"]
+    binding = load_workflow_state(tmp_path)[bridge.SPEC_BINDING]
+    assert binding["docs_digest"] == original["docs_digest"]
+    assert all(
+        (tmp_path / ".super-dev/changes" / item / name).read_bytes() == data
+        for name, data in preserved.items()
+    )
+    assert binding["files"]["tasks.md"] != original["files"]["tasks.md"]
+
+
+def test_progress_does_not_overwrite_independent_task_body(tmp_path):
+    item = prepare(tmp_path)
+    call(tmp_path, "spec", item=item)
+    manager = ChangeManager(tmp_path)
+    loaded = manager.load_change(item)
+    loaded.get_task_by_id("1.1").status = TaskStatus.COMPLETED
+    task_file = tmp_path / ".super-dev/changes" / item / "tasks.md"
+    task_file.write_text(
+        task_file.read_text(encoding="utf-8") + "\n独立业务说明\n", encoding="utf-8"
+    )
+    before = files(tmp_path)
+    with pytest.raises(ValueError, match="独立编辑"):
+        manager.save_change(loaded)
+    assert files(tmp_path) == before
+    assert call(tmp_path, "inspect", item=item)["spec_ready"] is False
+
+
+def test_existing_task_executor_progress_save_keeps_native_resume_valid(tmp_path, monkeypatch):
+    from super_dev.creators.task_executor import SpecTaskExecutor
+
+    item = prepare(tmp_path)
+    call(tmp_path, "spec", item=item)
+    executor = SpecTaskExecutor(tmp_path, "fixture")
+    monkeypatch.setattr(executor, "_execute_task", lambda task, *args: task.id == "1.1")
+    summary = executor.execute(item, {"frontend": "none", "backend": "python"})
+    assert summary.completed_tasks == 1
+    reply = call(tmp_path, "instructions", item=item)
+    assert reply["spec_ready"] is True
+    assert "下一项未完成任务：1.2" in reply["instructions"]
 
 
 @pytest.mark.parametrize("kind", ["prd", "research"])

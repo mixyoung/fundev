@@ -52,9 +52,9 @@ async function fixture() {
     return {
       hooks,
       async command(input) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], AbortSignal.timeout(15000))).result; },
-      async tool(name, file, content = '') {
+      async tool(name, file, content = '', signal = AbortSignal.timeout(15000)) {
         let executed = false;
-        const result = await hooks.get('tools/pre-execute')({ agent, name, arguments: { file_path: file }, signal: AbortSignal.timeout(15000) }, async () => {
+        const result = await hooks.get('tools/pre-execute')({ agent, name, arguments: { file_path: file }, signal }, async () => {
           executed = true;
           if (name === 'read') return readFile(path.join(root, file), 'utf8');
           await writeFile(path.join(root, file), content);
@@ -97,7 +97,17 @@ else:
 `;
     await run(python, ['-I', '-B', '-c', script, root, operation, helper], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
-  return { root, agent, host, adapter, operator, documents, ui };
+  async function inspect() {
+    const state = JSON.parse(await readFile(path.join(root, '.super-dev/workflow-state.json'), 'utf8'));
+    const request = { op: 'inspect', project: root, session: id, mode: 'standard', item: state.work_item_id };
+    const result = await run(python, ['-I', '-B', '-m', 'super_dev.integrations.dsh_primary_bridge', JSON.stringify(request)], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+    return JSON.parse(result.stdout);
+  }
+  async function previewStatus(status) {
+    const script = 'import sys; from pathlib import Path; from super_dev.workflow_guard import save_bound_preview_confirmation; save_bound_preview_confirmation(Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator"})';
+    await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+  }
+  return { root, agent, host, adapter, operator, documents, ui, inspect, previewStatus };
 }
 
 test('native explicit review keeps an empty project unchanged and only permits reads', async () => {
@@ -166,11 +176,116 @@ test('preview rework updates UIUX first, keeps document approval separate and re
   assert.equal((await f.host.tool('write', `output/${item}-uiux.md`, '# Revised UIUX')).executed, true);
   assert.equal((await f.host.tool('write', 'frontend/index.html', 'still needs document approval')).executed, false);
   await f.operator('confirmed');
+  assert.equal((await f.inspect()).spec_ready, false);
+  const beforeSpec = await readFile(path.join(f.root, 'frontend/index.html'), 'utf8');
+  assert.equal((await f.host.tool('write', 'frontend/index.html', 'must wait for the current spec')).executed, false);
+  assert.equal(await readFile(path.join(f.root, 'frontend/index.html'), 'utf8'), beforeSpec);
   await f.host.command('继续当前流程');
+  assert.equal((await f.inspect()).spec_ready, true);
+  const binding = JSON.parse(await readFile(path.join(f.root, '.super-dev/workflow-state.json'), 'utf8')).dsh_primary_spec_binding;
+  const docs = JSON.parse(await readFile(path.join(f.root, '.super-dev/review-state/document-confirmation.json'), 'utf8'));
+  assert.equal(binding.docs_digest, docs.artifact_binding.digest);
   assert.equal((await f.host.tool('write', 'frontend/index.html', '<title>Revised fixture</title>')).executed, true);
   await f.ui('pending_review');
   const before = await snapshot(f.root);
   assert.equal((await f.host.tool('write', 'frontend/index.html', 'review must wait')).executed, false);
   assert.equal((await f.host.command('确认预览 ' + '0'.repeat(64))).kind, 'error');
   assert.deepEqual(await snapshot(f.root), before);
+});
+
+for (const timing of ['before-query', 'during-query']) {
+  test(`normal cancellation closes the actual revision scope: ${timing}`, async () => {
+    const f = await fixture();
+    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    await f.host.command('开发合成任务清单');
+    const item = await f.documents();
+    await f.operator('revision_requested');
+    await f.host.command('继续当前流程');
+    assert.equal((await f.host.tool('write', `output/${item}-prd.md`, '# Current revision')).executed, true);
+    const before = await snapshot(f.root);
+    const cancellation = new AbortController();
+    let timer;
+    if (timing === 'before-query') cancellation.abort();
+    else timer = setTimeout(() => cancellation.abort(), 10);
+    assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, 'cancelled', cancellation.signal)).executed, false);
+    clearTimeout(timer);
+    assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, 'old range must be gone')).executed, false);
+    assert.deepEqual(await snapshot(f.root), before);
+    await f.operator('revision_requested');
+    await f.host.command('继续当前流程');
+    assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, '# Rebound normal revision')).executed, true);
+  });
+}
+
+test('partial document revision resumes only after the existing Core entry rebinds its current version', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await f.host.command('开发合成任务清单');
+  const item = await f.documents();
+  await f.operator('revision_requested');
+  await f.host.command('继续当前流程');
+  await f.host.tool('write', `output/${item}-prd.md`, '# Partial current document');
+  f.host.hooks.get('agent/status')({ agent: f.agent, status: 'idle' });
+  const cold = f.adapter();
+  await cold.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  assert.equal((await cold.tool('write', `output/${item}-architecture.md`, 'not rebound')).executed, false);
+  await f.operator('revision_requested');
+  await cold.command('继续当前流程');
+  assert.equal((await cold.tool('write', `output/${item}-architecture.md`, '# Remaining approved revision')).executed, true);
+  await f.operator('pending_review');
+  assert.equal((await cold.tool('write', `output/${item}-uiux.md`, 'must wait again')).executed, false);
+});
+
+test('remaining preview work across idle uses current Core documents/spec and pending review without reusing the old range', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await f.host.command('开发合成任务清单');
+  const item = await f.documents();
+  await f.ui('contract');
+  await f.operator('confirmed');
+  await f.host.command('继续当前流程');
+  await mkdir(path.join(f.root, 'frontend'));
+  await f.host.tool('write', 'frontend/index.html', '<title>Initial fixture</title>');
+  await f.ui('revision_requested');
+  await f.host.command('继续当前流程');
+  await f.host.tool('write', `output/${item}-uiux.md`, '# Finished UIUX revision');
+  f.host.hooks.get('agent/status')({ agent: f.agent, status: 'idle' });
+  const cold = f.adapter();
+  await cold.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  assert.equal((await cold.tool('write', 'frontend/index.html', 'not rebound')).executed, false);
+  await f.operator('confirmed');
+  await cold.command('继续当前流程');
+  assert.equal((await f.inspect()).spec_ready, true);
+  assert.equal((await cold.tool('write', 'frontend/index.html', 'old preview range is not reused')).executed, false);
+  await f.previewStatus('pending_review');
+  await cold.command('继续当前流程');
+  assert.equal((await cold.tool('write', 'frontend/index.html', '<title>Current approved revision</title>')).executed, true);
+  await f.ui('pending_review');
+  assert.equal((await cold.tool('write', 'frontend/index.html', 'must wait at preview again')).executed, false);
+});
+
+test('a missing current specification never executes the remaining frontend write', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await f.host.command('开发合成任务清单');
+  const item = await f.documents();
+  await f.ui('contract');
+  await f.operator('confirmed');
+  await f.host.command('继续当前流程');
+  await mkdir(path.join(f.root, 'frontend'));
+  await f.host.tool('write', 'frontend/index.html', '<title>Initial fixture</title>');
+  await f.ui('revision_requested');
+  await f.host.command('继续当前流程');
+  await f.host.tool('write', `output/${item}-uiux.md`, '# Current UIUX');
+  await f.operator('confirmed');
+  await f.host.command('继续当前流程');
+  assert.equal((await f.inspect()).spec_ready, true);
+  const { unlink } = await import('node:fs/promises');
+  await unlink(path.join(f.root, `.super-dev/changes/${item}/plan.md`));
+  const current = await f.inspect();
+  assert.equal(current.spec_ready, false);
+  assert.equal(current.needs_spec, false);
+  const before = await readFile(path.join(f.root, 'frontend/index.html'), 'utf8');
+  assert.equal((await f.host.tool('write', 'frontend/index.html', 'must not execute stale specification')).executed, false);
+  assert.equal(await readFile(path.join(f.root, 'frontend/index.html'), 'utf8'), before);
 });
