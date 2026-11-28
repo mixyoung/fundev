@@ -22,7 +22,7 @@ docs/references/
 
 ## 2. 外部来源全景看板 (Master Dashboard)
 
-以下为本项目完整登记的 **22 项外部参考来源与技术依据**（14 个主项目，8 项官方标准），已全部完成三层资产化整理：
+以下为本项目完整登记的 **23 项外部参考来源与技术依据**（15 个主项目，8 项官方标准），已全部完成三层资产化整理：
 
 | 来源 ID | 名称 | 类别 | 当前状态 | 固定基线 | 可读精读 (reader_wiki) | 决策与取舍 (decisions) | 原始剪藏 (raw) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -36,10 +36,11 @@ docs/references/
 | **REF-008** | [GitHub Agentic Workflows](https://github.com/github/gh-aw) | 开发框架与流程 | 🟡 已参考·待吸收 | `00ab1b7` | [📖 实体精读](./reader_wiki/REF-008-gh-aw.md) | *保持观察/不导入* | [📄 原始快照](./raw_sources/REF-008-gh-aw/README.md) |
 | **REF-009** | [SDLC Studio](https://github.com/DarrenBenson/sdlc-studio) | 开发框架与流程 | 🟡 已参考·待吸收 | `28682ce` | [📖 实体精读](./reader_wiki/REF-009-sdlc-studio.md) | *版本存在历史差异* | [📄 原始快照](./raw_sources/REF-009-sdlc-studio/README.md) |
 | **REF-010** | [Agentic Workflow Skills](https://github.com/gtrabanco/agentic-workflow) | 技能与角色库 | 🟡 已参考·待吸收 | `af84fe8` | [📖 实体精读](./reader_wiki/REF-010-agentic-workflow.md) | *跨宿主观察* | [📄 原始快照](./raw_sources/REF-010-agentic-workflow/README.md) |
-| **REF-011** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 宿主与运行平台 | 🟡 已参考·待吸收 | `rc.5` | [📖 实体精读](./reader_wiki/REF-011-deepseek-harness.md) | [⚖️ ADR 适配边界](./decisions/ADR-REF-011-deepseek-harness-adapter.md) | [📄 原始快照](./raw_sources/REF-011-deepseek-harness/README.md) |
+| **REF-011** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 宿主与运行平台 | 🟢 已参考·部分吸收 | `0.2.2-rc.5` | [📖 实体精读](./reader_wiki/REF-011-deepseek-harness.md) | [⚖️ ADR 适配边界](./decisions/ADR-REF-011-deepseek-harness-adapter.md) | [📄 原始快照](./raw_sources/REF-011-deepseek-harness/README.md) |
 | **REF-012** | [ZSL / Grill with Docs](https://superpowers.zsl.dev/skills/grill-with-docs/) | 技能与流程 | 🟢 已参考·部分吸收 | 2026-09-06 | [📖 实体精读](./reader_wiki/REF-012-grill-with-docs.md) | [⚖️ ADR 决策](./decisions/ADR-REF-012-grill-with-docs-absorption.md) | [📄 原始快照](./raw_sources/REF-012-grill-with-docs/README.md) |
 | **REF-013** | skill-creator | 技能与角色库 | 🟢 已参考·部分吸收 | 身份待核实 | [📖 实体精读](./reader_wiki/REF-013-skill-creator.md) | [⚖️ ADR 盲测决议](./decisions/ADR-REF-013-skill-creator-identity-and-verification.md) | [📄 原始快照](./raw_sources/REF-013-skill-creator/README.md) |
 | **REF-014** | [oil-tone](https://github.com/oil-oil/oil-tone) | 技能与角色库 | 🟢 已参考·部分吸收 | `39cbf92` | [📖 实体精读](./reader_wiki/REF-014-oil-tone.md) | [⚖️ ADR 决策](./decisions/ADR-REF-014-oil-tone-adoption.md) | [📄 原始快照](./raw_sources/REF-014-oil-tone/README.md) |
+| **REF-X15** | **LocalHarness**（本地 `1.0.1-beta.4`） | AI 编程工作台 / Harness | 🟢 已参考·部分吸收 | `1.0.1-beta.4` (`5bb558e3`) | [📖 实体精读](./reader_wiki/REF-X15-local-harness.md) | [⚖️ ADR 决策](./decisions/ADR-REF-X15-local-harness-harness-adoption.md) | *本地安装核实包（无独立公开镜像）* |
 | **DOC-001 ~ DOC-008** | PostgreSQL, W3C APG, MCP, SLSA 等 | 规范与技术文档 | 🔵 已参考·依据引用 | 官方基线 | [📖 规范总览](./reader_wiki/DOC-standards.md) | [⚖️ 依据决议](./decisions/ADR-DOC-001-to-008-standards-basis.md) | [📄 原始依据](./raw_sources/DOC-standards/README.md) |
 
 ---
@@ -63,7 +64,7 @@ docs/references/
 
 最宝贵的知识资产是“**为什么拒绝（Negative Results & Boundaries）**”，防止后续团队成员或 AI 随意引入已被证实行不通的方案：
 
-- ⚖️ [ADR-REF-X01: UpstreamKnowledge 吸收边界](./decisions/ADR-REF-X01-upstream-soft-content-boundaries.md)：*采纳 EARS 与测试反作弊；拒绝 Rust 二进制与第二状态机。*
+- ⚖️ [ADR-REF-X01: UpstreamKnowledge 吸收边界](./decisions/ADR-REF-X01-upstream-soft-content-boundaries.md)：*采纳 EARS 与测试反作弊；拒绝 Rust 二进制与平行第二套主生命周期状态机，仅保留主门禁绑定的 `.super-dev/parking-lot.json` 第二账本。*
 - ⚖️ [ADR-REF-002: Superpowers 流程边界](./decisions/ADR-REF-002-superpowers-boundaries.md)：*采纳假设调试与证据绑定；拒绝整套技能全量安装与过度仪式化。*
 - ⚖️ [ADR-REF-003: BMAD Method 边界](./decisions/ADR-REF-003-bmad-method-boundaries.md)：*采纳 Forge Idea 反证思想；拒绝多 Agent 调度状态机。*
 - ⚖️ [ADR-REF-004: Agency Agents 角色契约](./decisions/ADR-REF-004-agency-agents-contracts.md)：*将角色叙事重构为权限与输入输出契约；拒绝虚构人设。*
@@ -73,6 +74,7 @@ docs/references/
 - ⚖️ [ADR-REF-012: Grill with Docs 吸收决策](./decisions/ADR-REF-012-grill-with-docs-absorption.md)：*固化极端追问与写回闭环；严禁无边界过度推演。*
 - ⚖️ [ADR-REF-013: skill-creator 盲测决议](./decisions/ADR-REF-013-skill-creator-identity-and-verification.md)：*采纳前向盲测；严守来源严谨性，不臆测厂商。*
 - ⚖️ [ADR-REF-014: oil-tone 表达规范决策](./decisions/ADR-REF-014-oil-tone-adoption.md)：*采纳读者认知顺序；拒绝安装整套技能、拒绝正则打分阻断 CI。*
+- ⚖️ [ADR-REF-X15: LocalHarness 工程机制边界](./decisions/ADR-REF-X15-local-harness-harness-adoption.md)：*纯 Python 吸收 7 项 Harness 机制；拒绝独立 Node/Electron 运行时与平行第二套主生命周期状态机。*
 - ⚖️ [ADR-DOC-001~008: 官方工程依据采纳](./decisions/ADR-DOC-001-to-008-standards-basis.md)：*以 W3C、PostgreSQL、SLSA、MCP 等官方标准为审查基石。*
 
 ---

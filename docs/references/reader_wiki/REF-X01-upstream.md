@@ -26,7 +26,7 @@ tags: ["standards", "delivery", "testing", "product-management"]
 | :--- | :--- |
 | **官方地址** | [github.com/example/upstream-knowledge](https://github.com/example/upstream-knowledge)（历史记录存在 `example/upstream-knowledge`） |
 | **固定基线** | [`5852627`](https://github.com/example/upstream-knowledge/tree/585262706174ad4a958cd054f0948509e84ad610)（对比 v1.1.1 发布提交 `87c3411`，知识库内容无差异） |
-| **参考状态** | 🟢 **已参考·部分吸收**（吸收 U1–U14 核心软内容规范，坚决不引入其外部二进制执行器或第二状态机） |
+| **参考状态** | 🟢 **已参考·部分吸收**（吸收 U1–U14 核心软内容规范；仅以主门禁绑定的 `.super-dev/parking-lot.json` 承接未决事项第二账本，坚决不引入外部二进制执行器或平行第二套主开发生命周期状态机） |
 | **原始剪藏** | [raw_sources/REF-X01-upstream/README.md](../raw_sources/REF-X01-upstream/README.md) |
 | **决策记录** | [decisions/ADR-REF-X01-upstream-soft-content-boundaries.md](../decisions/ADR-REF-X01-upstream-soft-content-boundaries.md) |
 
@@ -52,8 +52,8 @@ tags: ["standards", "delivery", "testing", "product-management"]
 
 ## 3. 关键技术取舍速查 (Trade-off Summary)
 
-- ✅ **已吸收**：EARS 需求表达逻辑、测试完整性反作弊规则、未决决策显式停泊、交付评审证据分离。
+- ✅ **已吸收**：EARS 需求表达逻辑、测试完整性反作弊规则、未决决策显式停泊（以主门禁绑定的 `.super-dev/parking-lot.json` 第二账本落地）、交付评审证据分离。
 - 🛑 **坚决拒绝**：
   1. 不移植其 Rust 二进制模块（`crates/upstream-agent`）或外部可执行程序；
-  2. 不引入其专有的 `upstream continue`、`.upstream/coach` 状态机；
+  2. 不引入其专有的 `upstream continue`、`.upstream/coach` 独立第二套主开发生命周期状态机或平行主入口（与附庸性的未决事项第二账本明确区分）；
   3. 不照搬其固定的 API 数量限制或强行规定的云端 Kubernetes 部署模板。

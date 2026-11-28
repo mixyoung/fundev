@@ -2362,6 +2362,223 @@ async def resolve_parking_lot_item(
     return payload
 
 
+# ==================== 记忆审核门与 UI 截图标注端点 ====================
+
+
+class MemoryRejectRequest(BaseModel):
+    """拒绝记忆提案请求体"""
+
+    reason: str = ""
+
+
+class UIFeedbackAnnotationRequest(BaseModel):
+    """UI 视觉圈改与截图标注请求体"""
+
+    run_id: str = ""
+    page_url: str = ""
+    surface_intent: str = "operate"
+    note: str = ""
+    image_data_url: str = ""
+    shapes: list[dict[str, Any]] = Field(default_factory=list)
+
+
+def _safe_memory_filename(raw_name: str) -> str:
+    cleaned = Path(str(raw_name or "").strip()).name
+    if not cleaned or not cleaned.endswith(".md") or cleaned in {".", ".."}:
+        raise HTTPException(status_code=400, detail="非法的记忆文件名")
+    return cleaned
+
+
+def _build_memory_payload(project_dir_path: Path) -> dict[str, Any]:
+    from ..memory.store import MemoryStore, format_untrusted_recall
+
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    approved = store.list_all()
+    proposed = store.list_proposals(status="proposed")
+    rejected = store.list_proposals(status="rejected")
+    return {
+        "approved_count": len(approved),
+        "proposed_count": len(proposed),
+        "rejected_count": len(rejected),
+        "approved": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "updated_at": e.updated_at,
+            }
+            for e in approved
+        ],
+        "proposed": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "content": e.content,
+                "updated_at": e.updated_at,
+            }
+            for e in proposed
+        ],
+        "rejected": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "updated_at": e.updated_at,
+            }
+            for e in rejected
+        ],
+        "untrusted_recall": format_untrusted_recall(approved[:8]),
+    }
+
+
+@app.get("/api/memory/proposals")
+@v1_router.get("/memory/proposals")
+async def get_memory_proposals(project_dir: str = ".") -> dict[str, Any]:
+    """查看待审核与已批准记忆状态"""
+    project_dir_path = _validate_project_dir(project_dir)
+    return _build_memory_payload(project_dir_path)
+
+
+@app.post("/api/memory/proposals/{filename}/approve", dependencies=[Depends(get_api_key)])
+@v1_router.post("/memory/proposals/{filename}/approve", dependencies=[Depends(get_api_key)])
+async def approve_memory_proposal(filename: str, project_dir: str = ".") -> dict[str, Any]:
+    """批准一条待审核记忆提案（含 Repair Capsule）"""
+    from ..memory.store import MemoryStore
+
+    project_dir_path = _validate_project_dir(project_dir)
+    safe_name = _safe_memory_filename(filename)
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    approved = store.approve_proposal(safe_name)
+    if approved is None:
+        raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
+    payload = _build_memory_payload(project_dir_path)
+    payload["approved_item"] = {"filename": approved.filename, "name": approved.name}
+    return payload
+
+
+@app.post("/api/memory/proposals/{filename}/reject", dependencies=[Depends(get_api_key)])
+@v1_router.post("/memory/proposals/{filename}/reject", dependencies=[Depends(get_api_key)])
+async def reject_memory_proposal(
+    filename: str,
+    request: MemoryRejectRequest,
+    project_dir: str = ".",
+) -> dict[str, Any]:
+    """拒绝一条记忆提案并保留原因"""
+    from ..memory.store import MemoryStore
+
+    project_dir_path = _validate_project_dir(project_dir)
+    safe_name = _safe_memory_filename(filename)
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    rejected = store.reject_proposal(safe_name, reason=request.reason)
+    if rejected is None:
+        raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
+    return _build_memory_payload(project_dir_path)
+
+
+def _ui_feedback_dir(project_dir_path: Path) -> Path:
+    return project_dir_path / ".super-dev" / "ui-feedback"
+
+
+def _load_ui_feedback_annotations(project_dir_path: Path) -> list[dict[str, Any]]:
+    feedback_dir = _ui_feedback_dir(project_dir_path)
+    index_path = feedback_dir / "annotations.json"
+    if not index_path.is_file():
+        return []
+    try:
+        data = json.loads(index_path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return [dict(item) for item in data if isinstance(item, dict)]
+    except (OSError, json.JSONDecodeError):
+        return []
+    return []
+
+
+@app.get("/api/ui-feedback/annotations")
+@v1_router.get("/ui-feedback/annotations")
+async def get_ui_feedback_annotations(project_dir: str = ".") -> dict[str, Any]:
+    """获取已保存的 UI 截图标注列表"""
+    project_dir_path = _validate_project_dir(project_dir)
+    items = _load_ui_feedback_annotations(project_dir_path)
+    return {
+        "count": len(items),
+        "items": items,
+    }
+
+
+@app.post("/api/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+@v1_router.post("/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+async def save_ui_feedback_annotation(
+    request: UIFeedbackAnnotationRequest,
+    project_dir: str = ".",
+) -> dict[str, Any]:
+    """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .super-dev/ui-feedback/"""
+    import base64
+    from datetime import datetime, timezone
+
+    project_dir_path = _validate_project_dir(project_dir)
+    feedback_dir = _ui_feedback_dir(project_dir_path)
+    feedback_dir.mkdir(parents=True, exist_ok=True)
+
+    surface_intent = str(request.surface_intent or "operate").strip().lower()
+    if surface_intent not in {"operate", "persuade", "read", "experience"}:
+        surface_intent = "operate"
+
+    if not request.note.strip() and not request.shapes and not request.image_data_url.strip():
+        raise HTTPException(status_code=400, detail="请至少提供标注说明、矢量图形或截图图像")
+
+    now = datetime.now(timezone.utc)
+    annotation_id = f"ui-fb-{now.strftime('%Y%m%d%H%M%S-%f')}"
+    image_rel_path = ""
+    raw_url = str(request.image_data_url or "").strip()
+    if raw_url:
+        if not raw_url.startswith("data:image/png;base64,"):
+            raise HTTPException(status_code=400, detail="仅支持 PNG Base64 DataURL 截图提交")
+        encoded = raw_url.split(",", 1)[1]
+        if len(encoded) > 7 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="截图标注图像体积超过限制 (5MB)")
+        try:
+            image_bytes = base64.b64decode(encoded, validate=True)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Base64 截图数据无效") from exc
+        image_file = feedback_dir / f"{annotation_id}.png"
+        image_file.write_bytes(image_bytes)
+        image_rel_path = image_file.relative_to(project_dir_path).as_posix()
+
+    existing = _load_ui_feedback_annotations(project_dir_path)
+    record = {
+        "id": annotation_id,
+        "run_id": str(request.run_id or "").strip(),
+        "page_url": str(request.page_url or "").strip(),
+        "surface_intent": surface_intent,
+        "note": str(request.note or "").strip(),
+        "shapes": list(request.shapes[:50]),
+        "image_path": image_rel_path,
+        "created_at": now.isoformat(),
+    }
+    existing.insert(0, record)
+    existing = existing[:50]
+    (feedback_dir / "annotations.json").write_text(
+        json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {
+        "saved": True,
+        "annotation": record,
+        "count": len(existing),
+        "items": existing,
+    }
+
+
 # ==================== Hooks 端点 ====================
 
 

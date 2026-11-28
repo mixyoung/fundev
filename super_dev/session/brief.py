@@ -8,9 +8,13 @@ Session Brief Manager -- 10 段标准格式的会话状态管理。
 
 from __future__ import annotations
 
+import json
 import logging
 import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 _logger = logging.getLogger("super_dev.session.brief")
 
@@ -292,3 +296,207 @@ class SessionBrief:
             sections[current_name] = "\n".join(buffer).strip()
 
         return sections
+
+
+# ---------------------------------------------------------------------------
+# Immutable Primary Task Anchor & Post-Compaction Re-Orientation Card
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class PrimaryObjectiveAnchor:
+    """不可变主任务锚点（防止长会话/压缩后任务目标漂移）。"""
+
+    objective: str
+    constraints: list[str] = field(default_factory=list)
+    work_item_id: str = ""
+    change_id: str = ""
+    pinned_at: str = ""
+    immutable: bool = True
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "objective": self.objective,
+            "constraints": list(self.constraints),
+            "work_item_id": self.work_item_id,
+            "change_id": self.change_id,
+            "pinned_at": self.pinned_at,
+            "immutable": self.immutable,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PrimaryObjectiveAnchor:
+        raw_constraints = data.get("constraints", [])
+        constraints = [
+            str(item).strip()
+            for item in (raw_constraints if isinstance(raw_constraints, list) else [])
+            if str(item).strip()
+        ]
+        return cls(
+            objective=str(data.get("objective", "")).strip(),
+            constraints=constraints,
+            work_item_id=str(data.get("work_item_id", "")).strip(),
+            change_id=str(data.get("change_id", "")).strip(),
+            pinned_at=str(data.get("pinned_at", "")).strip(),
+            immutable=bool(data.get("immutable", True)),
+        )
+
+
+def primary_task_path(project_dir: Path) -> Path:
+    return Path(project_dir).resolve() / ".super-dev" / "primary-task.json"
+
+
+def load_primary_objective(project_dir: Path) -> PrimaryObjectiveAnchor | None:
+    path = primary_task_path(project_dir)
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(payload, dict) or not str(payload.get("objective", "")).strip():
+        return None
+    return PrimaryObjectiveAnchor.from_dict(payload)
+
+
+def pin_primary_objective(
+    project_dir: Path,
+    objective: str,
+    *,
+    constraints: list[str] | None = None,
+    work_item_id: str = "",
+    change_id: str = "",
+    force: bool = False,
+) -> tuple[PrimaryObjectiveAnchor, bool]:
+    """锁定主任务锚点；若已存在且未传 ``force=True``，保持不可变原值返回。"""
+    cleaned = str(objective or "").strip()
+    if not cleaned:
+        raise ValueError("Primary objective cannot be empty.")
+    existing = load_primary_objective(project_dir)
+    if existing is not None and not force:
+        return existing, False
+    anchor = PrimaryObjectiveAnchor(
+        objective=cleaned,
+        constraints=[str(item).strip() for item in (constraints or []) if str(item).strip()],
+        work_item_id=str(work_item_id or "").strip(),
+        change_id=str(change_id or "").strip(),
+        pinned_at=datetime.now(timezone.utc).isoformat(),
+        immutable=True,
+    )
+    target = primary_task_path(project_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(anchor.to_dict(), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return anchor, True
+
+
+def _collect_open_spec_tasks(project_dir: Path, limit: int = 5) -> list[str]:
+    changes_dir = Path(project_dir).resolve() / ".super-dev" / "changes"
+    if not changes_dir.is_dir():
+        return []
+    candidates = sorted(
+        changes_dir.glob("*/tasks.md"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if not candidates:
+        return []
+    try:
+        content = candidates[0].read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+    unchecked: list[str] = []
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- [ ]"):
+            unchecked.append(stripped[5:].strip())
+            if len(unchecked) >= limit:
+                break
+    return unchecked
+
+
+def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> str:
+    """构建压缩/重开后专用的紧凑重定位卡片（预算严格控制在 max_tokens 内）。"""
+    from ..enforcement.edit_debt import EditDebtTracker
+    from ..parking_lot import ParkingLotRegister
+    from ..workflow_state import load_workflow_state
+
+    root = Path(project_dir).resolve()
+    anchor = load_primary_objective(root)
+    workflow_state = load_workflow_state(root) or {}
+    debt = EditDebtTracker(root).load()
+    parking_reg = ParkingLotRegister.load(root)
+    parking_open = [item for item in parking_reg.items if item.status == "pending"]
+
+    brief_path = root / ".super-dev" / "SESSION_BRIEF.md"
+    brief_sections: dict[str, str] = {}
+    if brief_path.is_file():
+        try:
+            brief_sections = SessionBrief._parse_sections(brief_path.read_text(encoding="utf-8"))
+        except OSError:
+            brief_sections = {}
+
+    objective = (
+        anchor.objective
+        if anchor is not None
+        else str(
+            workflow_state.get("goal") or brief_sections.get("Session Title") or "未固定主目标"
+        ).strip()
+    )
+    phase = str(
+        workflow_state.get("current_stage_canonical_id")
+        or workflow_state.get("status")
+        or "research"
+    ).strip()
+    work_item = str(
+        workflow_state.get("work_item_id") or (anchor.work_item_id if anchor else "") or "-"
+    ).strip()
+    open_tasks = _collect_open_spec_tasks(root, limit=5)
+
+    lines: list[str] = [
+        "## Super Dev Post-Compaction Re-Orientation",
+        f"- **Immutable Primary Objective**: {objective}",
+    ]
+    if anchor and anchor.constraints:
+        lines.append(f"- **Frozen Constraints**: {'; '.join(anchor.constraints[:4])}")
+    lines.append(f"- **Active Phase**: `{phase}` | **Work Item**: `{work_item}`")
+
+    if parking_open:
+        blocking_count = sum(1 for item in parking_open if item.blocks_delivery)
+        lines.append(
+            f"- **Open Parking Lot**: {len(parking_open)} 项未决（阻断交付 {blocking_count} 项）"
+        )
+    if debt.pending_files:
+        lines.append(
+            f"- **Edit Debt**: {len(debt.pending_files)} 个待验证文件 ({', '.join(debt.pending_files[:5])})"
+        )
+    else:
+        lines.append("- **Edit Debt**: 0 待验证文件")
+
+    if open_tasks:
+        lines.append("- **Next Unchecked Tasks**:")
+        for task in open_tasks[:4]:
+            lines.append(f"  - [ ] {task}")
+
+    current_state_note = brief_sections.get("Current State", "").strip()
+    if current_state_note and current_state_note != "_(empty)_":
+        compact_note = " ".join(current_state_note.splitlines()[:2]).strip()
+        if compact_note:
+            lines.append(f"- **Brief State**: {compact_note[:220]}")
+
+    errors_note = brief_sections.get("Errors & Corrections", "").strip()
+    if errors_note and errors_note != "_(empty)_":
+        compact_err = " ".join(errors_note.splitlines()[:2]).strip()
+        if compact_err:
+            lines.append(f"- **Open Corrections**: {compact_err[:180]}")
+
+    text = "\n".join(lines).strip()
+    while _estimate_tokens(text) > max_tokens and len(lines) > 3:
+        lines.pop()
+        text = "\n".join(lines).strip()
+    if _estimate_tokens(text) > max_tokens:
+        char_limit = max(60, max_tokens * _CHARS_PER_TOKEN - 20)
+        text = text[:char_limit].rstrip() + " ...[truncated]"
+    return text
