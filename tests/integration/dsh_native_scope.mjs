@@ -31,7 +31,7 @@ async function snapshot(root, prefix = '') {
   return result;
 }
 
-async function fixture() {
+async function fixture({ pythonExecutable = python } = {}) {
   await mkdir(base, { recursive: true });
   const root = await mkdtemp(path.join(base, 'project-'));
   const events = [];
@@ -41,16 +41,18 @@ async function fixture() {
     session: { header: { id, cwd: root }, snapshotEvents: () => [...events],
       append(type, data) { const event = { type, data, seq: events.length }; events.push(event); return event; } },
   };
-  function adapter() {
+  function adapter({ pythonExecutable: executable = pythonExecutable } = {}) {
     const context = new Context();
     const commands = new CommandRuntime(context);
     const hooks = new Map();
+    let prompt;
     const ctx = { commands, tools: {}, agents: { get: () => undefined },
-      workingDirectory: { get: () => root }, systemPrompt: { section() {} },
+      workingDirectory: { get: () => root }, systemPrompt: { section(value) { prompt = value; } },
       on(name, handler) { hooks.set(name, handler); } };
-    apply(ctx, { pythonExecutable: python });
+    apply(ctx, { pythonExecutable: executable });
     return {
       hooks,
+      instructions() { return prompt?.text({ agent }) ?? ''; },
       async command(input, signal = AbortSignal.timeout(15000)) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], signal)).result; },
       async tool(name, file, content = '', signal = AbortSignal.timeout(15000)) {
         let executed = false;
@@ -109,6 +111,51 @@ else:
   }
   return { root, agent, host, adapter, operator, documents, ui, inspect, previewStatus };
 }
+
+test('start configuration failure reports an unverified result and cold resume stays blocked', async () => {
+  const missing = path.join(base, 'not-installed-super-dev-python.exe');
+  await assert.rejects(readFile(missing), { code: 'ENOENT' });
+  const f = await fixture({ pythonExecutable: missing });
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  const before = await snapshot(f.root);
+  const result = await f.host.command('开发合成任务清单');
+  assert.equal(result.kind, 'error');
+  assert.match(result.text, /尚未核对到启动结果/);
+  assert.match(result.text, /先查看当前工作项状态，再决定是否重试/);
+  assert.doesNotMatch(result.text, /已收到|已写入|一定未写入/);
+  assert.equal(f.agent.messages.length, 0);
+  assert.deepEqual(await snapshot(f.root), before);
+  const cold = f.adapter({ pythonExecutable: python });
+  await cold.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  let continued = false;
+  const step = await cold.hooks.get('agent/pre-step')({ agent: f.agent, signal: AbortSignal.timeout(15000) }, async () => { continued = true; });
+  assert.equal(step.kind, 'reject');
+  assert.equal(continued, false);
+  assert.equal(cold.instructions(), '');
+  assert.equal(f.agent.messages.length, 0);
+  assert.deepEqual(await snapshot(f.root), before);
+});
+
+test('normal start success and cold resume verify the existing Core work item', async () => {
+  const f = await fixture();
+  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  const started = await f.host.command('开发合成任务清单');
+  assert.equal(started.kind, 'success');
+  const state = JSON.parse(await readFile(path.join(f.root, '.super-dev/workflow-state.json'), 'utf8'));
+  assert.equal(state.dsh_primary_binding.session_id, f.agent.id);
+  assert.ok(f.host.instructions().includes(state.work_item_id));
+  assert.equal(f.agent.messages.length, 1);
+  const before = await snapshot(f.root);
+  const cold = f.adapter();
+  assert.equal(cold.instructions(), '');
+  await cold.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
+  assert.ok(cold.instructions().includes(state.work_item_id));
+  const status = await cold.command('');
+  assert.equal(status.kind, 'success');
+  assert.ok(status.text.includes(state.work_item_id));
+  assert.equal(f.agent.messages.length, 1);
+  assert.deepEqual(await snapshot(f.root), before);
+});
 
 test('native explicit review keeps an empty project unchanged and only permits reads', async () => {
   const f = await fixture();
