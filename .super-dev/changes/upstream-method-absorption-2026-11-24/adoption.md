@@ -159,7 +159,6 @@
 - super_dev/orchestrator/experts.py
 - super_dev/reviewers/code_review.py
 - super_dev/reviewers/test_integrity.py
-- super_dev/specs/generator.py
 - super_dev/deployers/delivery.py
 - super_dev/enforcement/pre_code_gate.py
 - super_dev/host_workflow_context.py
@@ -190,6 +189,8 @@
 - .super-dev/changes/upstream-method-absorption-2026-11-24/adoption.md
 
 ## 验证与未验证
+
+2026-11-29 DSH限定续工：`super_dev/specs/generator.py` 最终组合文件移交同工作项 `super-dev-dsh-desktop/adoption.md` 唯一登记。这里的既有模板/方法贡献、来源和历史验证保留；DSH只增量接入已确认文档的实际需求与场景渲染，没有删改本批原接口或采用新的全局流程。
 
 ### 2026-11-28 宿主全仓扫描补修
 
