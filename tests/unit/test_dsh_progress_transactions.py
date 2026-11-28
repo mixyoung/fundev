@@ -125,10 +125,17 @@ def test_failed_initial_state_cas_does_not_write_progress_files(current, monkeyp
     assert bridge.SPEC_INTENT not in load_workflow_state(project)
 
 
-def test_unreadable_workflow_does_not_fall_back_to_an_unbound_save(current):
+@pytest.mark.parametrize("failure", ["unreadable", "empty", "missing_current"])
+def test_unreadable_workflow_does_not_fall_back_to_an_unbound_save(current, failure):
     project, item, manager = current
     change = pending(manager, item)
-    (project / ".super-dev/workflow-state.json").write_bytes(b"{incomplete fixture state")
+    state = project / ".super-dev/workflow-state.json"
+    if failure == "unreadable":
+        state.write_bytes(b"{incomplete fixture state")
+    elif failure == "empty":
+        state.write_bytes(b"")
+    else:
+        state.unlink()
     before = files(project)
     with pytest.raises(ValueError, match="不可读取"):
         manager.save_change(change)
