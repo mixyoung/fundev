@@ -111,6 +111,34 @@ def test_new_approved_version_refreshes_only_untouched_generated_spec(tmp_path):
     assert "完成时间" in change.spec_deltas[0].requirements[1].scenarios[0].then
 
 
+@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("kind", ["uiux", "prd"])
+@pytest.mark.parametrize("progress", ["task", "change"])
+def test_document_refresh_does_not_reset_existing_progress(tmp_path, mode, kind, progress):
+    item = prepare(tmp_path, mode)
+    call(tmp_path, "spec", mode, item=item)
+    manager = ChangeManager(tmp_path)
+    change = manager.load_change(item)
+    if progress == "task":
+        change.get_task_by_id("1.1").status = TaskStatus.COMPLETED
+    else:
+        change.status = ChangeStatus.IN_PROGRESS
+    manager.save_change(change)
+    document = tmp_path / "output" / f"{item}-{kind}.md"
+    document.write_text(document.read_text(encoding="utf-8") + "\n补充说明。\n", encoding="utf-8")
+    save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "synthetic-operator"})
+    before = files(tmp_path)
+
+    with pytest.raises(ValueError, match="已有执行进度"):
+        call(tmp_path, "spec", mode, item=item)
+
+    assert files(tmp_path) == before
+    saved = manager.load_change(item)
+    assert saved.status == change.status
+    assert saved.get_task_by_id("1.1").status == change.get_task_by_id("1.1").status
+    assert call(tmp_path, "inspect", mode, item=item)["spec_ready"] is False
+
+
 def test_independent_task_edit_is_preserved_and_cannot_substitute_for_current_spec(tmp_path):
     item = prepare(tmp_path)
     call(tmp_path, "spec", item=item)

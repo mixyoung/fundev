@@ -25,6 +25,9 @@ permissions:
 jobs:
   inspect-upstream:
     name: Inspect Upstream Reference Sources
+    # Absorbing this feature must not enable recurring external writes by itself.
+    # A maintainer can run it manually, or explicitly opt in with this repository variable.
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_REFERENCE_WATCH == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout mixyoung/reference-updates

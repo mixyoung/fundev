@@ -655,6 +655,16 @@ def _create_or_resume_spec(
             complete, refresh = _spec_status(project, item, summary)
             if complete or not refresh or not isinstance(old, dict):
                 raise ValueError("当前任务已有独立变更目录，不会自动覆盖或接管。")
+            existing = ChangeManager(project).load_change(item)
+            if (
+                existing is None
+                or existing.status != ChangeStatus.PROPOSED
+                or any(task.status != TaskStatus.PENDING for task in existing.tasks)
+            ):
+                raise ValueError(
+                    "当前Spec已有执行进度；请在Core中核对文档变更与任务修订，"
+                    "不会自动重建或清空已有进度。"
+                )
             previous = old["files"]
         save_workflow_state(
             project,
