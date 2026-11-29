@@ -75,10 +75,13 @@
 - super_dev/web/frontend/dist/index.html
 - tests/unit/test_uma_harness_adoption.py
 - tests/unit/test_uma_integration_regressions.py
+- tests/unit/test_session_brief_paths.py
 - tests/unit/test_integration_acceptance_edges.py
 - tests/unit/test_enforcement.py
 
 ## 验证与未验证
+
+2026-11-30 分支吸纳安全补修：推送复核发现 `SessionBrief` 的直接写入可跟随 `.super-dev` 或叶文件链接，`primary-task.json` 同类写入也缺少保护。本机在一次性合成目录通过4个真实 Windows junction 路径、一个硬链接覆盖案例及一个重解析属性检查复现6项失败；4个叶符号链接案例因本机权限限制跳过，未提升权限。现在解析前逐层拒绝符号链接/重解析点并核对项目归属，简报、未决事项同步和锚点改用既有原子替换器，写入前重查路径，不直接截断目标 inode。覆盖已存在硬链接的项目内名称只替换本地目录项，不改外部硬链接内容；这不是对同 OS 用户恶意并发替换任意父目录的完整隔离证明。修复后的正常会话、未决事项及 UMA 相邻回归为156通过、4跳过（本机无叶符号链接创建权限）；真实目录junction和硬链接案例已执行通过。Ruff、Black及该模块Mypy通过，原始红绿记录保存在 `output/branch-convergence-2026-11-30/`。未操作真实用户目录、活动工作流或参考区 S04 文件；回退只撤本段所述安全差异与直接回归。
 
 ### 2026-11-28 宿主组合验收补充
 
