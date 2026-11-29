@@ -13,7 +13,7 @@ import yaml
 
 from super_dev import __version__ as _super_dev_version
 from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix
+from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
 from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
 from super_dev.cli import SuperDevCLI
 from super_dev.evidence_identity import build_evidence_identity
@@ -70,20 +70,17 @@ def _write_fake_command(bin_dir: Path, name: str) -> Path:
 
 
 def _prepare_workflow_context(project_dir: Path) -> None:
+    prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
     (project_dir / "super-dev.yaml").write_text(
-        "name: demo\ndescription: 商业级官网\n", encoding="utf-8"
+        f"name: {prefix}\ndescription: 商业级官网\n", encoding="utf-8"
     )
     (project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-prd.md").write_text("# prd\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-architecture.md").write_text(
-        "# arch\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-uiux.md").write_text(
-        "# uiux\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-ui-contract.json").write_text(
+    (project_dir / "output" / f"{prefix}-prd.md").write_text("# prd\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-architecture.md").write_text("# arch\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-uiux.md").write_text("# uiux\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-ui-contract.json").write_text(
         json.dumps(
             {
                 "framework_playbook": {
@@ -125,6 +122,31 @@ def _prepare_workflow_context(project_dir: Path) -> None:
         )
         + "\n",
         encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("surface", ["cli", "web"])
+def test_workflow_context_fixture_binds_normalized_directory_names(tmp_path, surface):
+    from super_dev.framework_harness import FrameworkHarnessBuilder
+
+    project = tmp_path / "fixture_with_underscores"
+    project.mkdir()
+    if surface == "web":
+        from tests.integration.test_web_api import _prepare_workflow_context as prepare
+    else:
+        prepare = _prepare_workflow_context
+    prepare(project)
+
+    report = FrameworkHarnessBuilder(project).build()
+
+    assert report.enabled is True
+    assert report.passed is False
+    assert (
+        Path(report.source_files["ui_contract"]).name == "fixture-with-underscores-ui-contract.json"
+    )
+    assert all(
+        (project / "output" / f"fixture-with-underscores-{kind}.md").is_file()
+        for kind in ("prd", "architecture", "uiux")
     )
 
 
