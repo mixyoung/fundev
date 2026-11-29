@@ -56,8 +56,28 @@ def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // _CHARS_PER_TOKEN)
 
 
+def _state_file_path(project_dir: str | Path, filename: str) -> Path:
+    from ..user_directories import ensure_plain_path
+
+    root = Path(project_dir).absolute()
+    path = root / BRIEF_DIR / filename
+    # Check before resolving: resolution alone hides directory junctions and symlinks.
+    ensure_plain_path(path)
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("会话文件不在当前项目内，保留原文件。")
+    return path
+
+
 def _brief_path(project_dir: str | Path) -> Path:
-    return Path(project_dir) / BRIEF_DIR / BRIEF_FILENAME
+    return _state_file_path(project_dir, BRIEF_FILENAME)
+
+
+def _write_session_file(path: Path, content: str) -> None:
+    from ..integrations.managed_content import atomic_write
+
+    # Recheck ancestors before replacement; never truncate the destination inode.
+    # os.replace also replaces a last-moment leaf link instead of following it.
+    atomic_write(path, content.encode("utf-8"))
 
 
 def _section_header(name: str) -> str:
@@ -130,7 +150,7 @@ class SessionBrief:
             lines.append("")
 
         text = "\n".join(lines)
-        path.write_text(text, encoding="utf-8")
+        _write_session_file(path, text)
         _logger.info("SESSION_BRIEF.md saved to %s (%d chars)", path, len(text))
         return path
 
@@ -190,7 +210,7 @@ class SessionBrief:
                 updated = SessionBrief._replace_section_preserving_header(
                     raw, "Open Decisions", table_md
                 )
-                brief_path.write_text(updated, encoding="utf-8")
+                _write_session_file(brief_path, updated)
                 return
 
         SessionBrief.update_section(project_path, "Open Decisions", table_md)
@@ -343,7 +363,7 @@ class PrimaryObjectiveAnchor:
 
 
 def primary_task_path(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "primary-task.json"
+    return _state_file_path(project_dir, "primary-task.json")
 
 
 def load_primary_objective(project_dir: Path) -> PrimaryObjectiveAnchor | None:
@@ -385,10 +405,7 @@ def pin_primary_objective(
     )
     target = primary_task_path(project_dir)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        json.dumps(anchor.to_dict(), ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    _write_session_file(target, json.dumps(anchor.to_dict(), ensure_ascii=False, indent=2) + "\n")
     return anchor, True
 
 
