@@ -3001,6 +3001,9 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            from super_dev.config import ConfigManager
+
+            ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             bin_dir = temp_project_dir / "bin"
             bin_dir.mkdir(parents=True, exist_ok=True)
             _write_fake_command(bin_dir, "codex")
@@ -3458,6 +3461,9 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            from super_dev.config import ConfigManager
+
+            ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             save_workflow_state(
                 temp_project_dir,
                 {

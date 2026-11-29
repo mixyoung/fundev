@@ -173,8 +173,8 @@ class TestEditDebtMultiHostHooksAndReorient:
         no_clear = run_hook_event(tmp_path, event="post-bash", command="echo hello", exit_code=0)
         assert no_clear["details"]["cleared"] is False
 
-        # A command string alone is not a tool receipt. Run the real checker and
-        # bind its pre/post events to the current work item and code version.
+        # Even a genuinely successful ordinary checker is only a notification.
+        # It must not clear debt or make the next new edit pass strict policy.
         import subprocess
         import sys
 
@@ -197,8 +197,9 @@ class TestEditDebtMultiHostHooksAndReorient:
         assert proc.returncode == 0
         payload["tool_response"] = {"exit_code": proc.returncode, "stdout": proc.stdout}
         cleared = run_hook_event(tmp_path, event="post-bash", payload=payload)
-        assert cleared["details"]["cleared"] is True
-        assert EditDebtTracker(tmp_path).load().pending_files == []
+        assert cleared["details"]["cleared"] is False
+        assert EditDebtTracker(tmp_path).load().pending_files == ["src/a.py", "src/b.py"]
+        assert run_hook_event(tmp_path, event="pre-edit", file_path="src/c.py")["exit_code"] == 2
 
         run_hook_event(tmp_path, event="post-edit", file_path="src/d.py")
         cli = SuperDevCLI()

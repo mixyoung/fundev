@@ -210,14 +210,8 @@ def resolve_verification_status(
     current_digest = build_candidate_identity(root).candidate_digest
     if not current_digest or (candidate_digest is not None and candidate_digest != current_digest):
         return "not-run", "当前代码版本摘要缺失或不匹配"
-    receipt = debt.last_verification
-    if (
-        debt.last_verified_at
-        and receipt.get("full_project") is True
-        and receipt.get("candidate_digest") == current_digest
-        and receipt.get("work_item_id") == identity.work_item_id
-    ):
-        return "verified", "已有绑定当前工作项及当前代码版本的完整范围验证回执"
+    # Legacy Hook history and development-only results never grant this label.
+    # An empty debt ledger is not evidence of a verified project either.
     evidence = inspect_current_fresh_verification(root)
     envelope = (evidence.payload or {}).get("evidence_envelope", {})
     if (
