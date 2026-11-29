@@ -178,7 +178,7 @@ class CliGovernanceMixin:
         return 0
 
     def _cmd_enforce_check_debt(self, args: Any) -> int:
-        """Inspect or clear edit-debt ledger (.super-dev/edit-debt.json)."""
+        """Inspect edit debt; command descriptions cannot clear verification records."""
         from .enforcement.edit_debt import EditDebtTracker
 
         project_dir = Path.cwd()
@@ -193,6 +193,7 @@ class CliGovernanceMixin:
                     else message
                 ),
                 markup=False,
+                soft_wrap=bool(getattr(args, "json", False)),
             )
             return 1
         state = tracker.load()
@@ -203,7 +204,9 @@ class CliGovernanceMixin:
             "policy": decision,
         }
         if getattr(args, "json", False):
-            self.console.print(json.dumps(payload, ensure_ascii=False, indent=2), markup=False)
+            self.console.print(
+                json.dumps(payload, ensure_ascii=False, indent=2), markup=False, soft_wrap=True
+            )
         else:
             if cleared:
                 self.console.print("[green]已清零编辑债务账本。[/green]")

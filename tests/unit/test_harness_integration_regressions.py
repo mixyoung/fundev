@@ -196,8 +196,8 @@ def test_u04_real_scoped_ruff_receipt_and_stale_version(tmp_path):
         "stderr": proc.stderr,
     }
     result = run_hook_event(tmp_path, event="post-bash", payload=payload)
-    assert result["details"]["cleared"] is True
-    assert tracker.load().pending_files == ["src/b.py"]
+    assert result["details"]["cleared"] is False
+    assert tracker.load().pending_files == ["src/a.py", "src/b.py"]
     run_hook_event(tmp_path, event="pre-bash", payload=payload)
     (tmp_path / "src/a.py").write_text("VALUE = 2\n", encoding="utf-8")
     assert (
@@ -248,8 +248,9 @@ def test_u04_u06_real_pytest_receipt_and_work_item_invalidation(tmp_path):
     )
     assert result.returncode == 0
     payload["tool_response"] = {"exit_code": result.returncode, "stdout": result.stdout}
-    assert run_hook_event(tmp_path, event="post-bash", payload=payload)["details"]["cleared"]
-    assert resolve_verification_status(tmp_path)[0] == "verified"
+    assert not run_hook_event(tmp_path, event="post-bash", payload=payload)["details"]["cleared"]
+    assert tracker.load().pending_files == ["test_local.py"]
+    assert resolve_verification_status(tmp_path)[0] == "not-run"
     bind_work(tmp_path, "other")
     assert resolve_verification_status(tmp_path)[0] == "not-run"
 

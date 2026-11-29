@@ -2,7 +2,7 @@
 
 借鉴 DeepSeek Harness / LocalHarness 的编辑债务账本思路：
 - 记录自上次验证通过后新增/修改的待验证源码文件清单与连续编辑步数；
-- 当 ``PostToolUse`` 检测到测试/构建/lint/quality 命令通过时自动清零债务；
+- 普通宿主事件仅记账和提醒，不把命令说明或工具通知当作验证和清账证明；
 - 每隔 N 次编辑（默认 10 步）输出一次结合 ``AGENTS.md``、主目标锚点与变更摘要的防漂移提醒；
 - 严格作为绑定主工作区与门禁下的轻量账本，不竞争 9 阶段主流程所有权。
 """
@@ -261,7 +261,7 @@ class EditDebtTracker:
                 "pending_files": list(state.pending_files),
                 "message": (
                     f"Edit-debt blocked: 已有 {len(state.pending_files)} 个未验证修改文件达到上限 {limit} "
-                    f"({', '.join(state.pending_files[:5])})。请先运行测试/lint/quality 验证再修改新文件。"
+                    f"({', '.join(state.pending_files[:5])})。请核对待验证项和既有策略；当前入口不提供自动清账。"
                 ),
             }
 
@@ -274,7 +274,7 @@ class EditDebtTracker:
             "pending_files": list(state.pending_files),
             "message": (
                 f"Edit-debt advise: 当前累计 {len(state.pending_files)} 个未验证修改文件 "
-                f"(阈值 {limit}: {', '.join(state.pending_files[:5])})，建议尽快运行测试或 lint。"
+                f"(阈值 {limit}: {', '.join(state.pending_files[:5])})，请运行相关测试并保留证据；工具通知不会自动清账。"
             ),
         }
 
@@ -352,5 +352,8 @@ def build_drift_reminder(
         lines.append(f"- 待验证文件: {', '.join(pending_files[:6])}")
     if diff_stat:
         lines.append(f"- Git diff 摘要: {diff_stat}")
-    lines.append(f"- 自检动作: 对照 {agents_hint} 与当前变更运行相关测试/静态检查以清零编辑债务。")
+    lines.append(
+        f"- 自检动作: 对照 {agents_hint} 与当前变更，运行相关测试并保留当前版本的执行证据；"
+        "普通工具通知不清除记录，当前入口仅记录和查询。"
+    )
     return "\n".join(lines)

@@ -572,7 +572,7 @@ class ValidationRuleEngine:
             passed=False,
             message=f"{rule.name}: 尚有 {len(debt.pending_files)} 个已修改文件未通过验证 ({preview})",
             severity=rule.severity,
-            fix_suggestion="运行构建/测试或 `super-dev enforce check-debt --clear-verified` 清除已验证编辑债务。",
+            fix_suggestion="查看待验证项并通过正式验证核对结果；当前入口仅记录和查询，普通通知或命令说明不能清除记录。",
         )
 
     def _builtin_repo_map_freshness(

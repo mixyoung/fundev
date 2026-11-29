@@ -3,7 +3,7 @@
 面向 Claude Code / Codex CLI / Cursor / Gemini CLI / OpenCode 的统一轻量 CLI 桥接：
 - ``pre-edit``: 在写入/编辑源码前检查 Edit-Debt 策略（``off | advise | enforce``）；
 - ``post-edit``: 在编辑后记录待验证文件并在每 N 步输出防漂移提醒；
-- ``post-bash``: 在测试/构建/lint/quality 命令成功退出后自动清零编辑债务；
+- ``pre-bash`` / ``post-bash``: 兼容宿主通知，但不将通知用作执行或清除凭证；
 - ``session-compact``: 在上下文压缩/恢复后输出 <=800 tokens 的紧凑重定位卡片。
 """
 
@@ -22,9 +22,9 @@ from .edit_debt import EditDebtTracker, build_drift_reminder
 
 
 def _verification_scope(command: str) -> tuple[str, list[str]] | None:
-    """Accept only bounded simple invocations with known coverage semantics.
+    """Recognize simple verification commands for notification wording only.
 
-    Other commands may still run normally, but are not proof of cleared debt.
+    Neither these names nor their arguments establish execution or coverage.
     """
     if re.search(r"[;&|<>`$\n\r()]", command):
         return None
@@ -95,83 +95,6 @@ def _extract_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _verification_event(
-    root: Path,
-    tracker: EditDebtTracker,
-    event: str,
-    command: str,
-    parsed: dict[str, Any],
-    exit_code: int | None,
-) -> bool:
-    from ..artifact_utils import resolve_work_item_identity
-    from ..extensions.evidence import build_candidate_identity
-    from ..state_store import StateStore
-
-    scope = _verification_scope(command)
-    call_id = parsed["tool_use_id"]
-    if not scope or not call_id:
-        return False
-    identity = resolve_work_item_identity(root)
-    if not identity.valid or not identity.work_item_id:
-        return False
-    candidate = build_candidate_identity(root).candidate_digest
-    tool, targets = scope
-    with StateStore(root).exclusive_commit():
-        state = tracker.load()
-        if state.integrity_error:
-            return False
-        if event == "pre-bash":
-            state.pending_verifications[call_id] = {
-                "command": command,
-                "candidate_digest": candidate,
-                "work_item_id": identity.work_item_id,
-                "total_edits": state.total_edits,
-            }
-            state.pending_verifications = dict(list(state.pending_verifications.items())[-20:])
-            tracker.save(state)
-            return False
-        receipt = state.pending_verifications.pop(call_id, None)
-        tracker.save(state)
-        if not isinstance(receipt, dict) or any(
-            (
-                exit_code != 0,
-                parsed["interrupted"],
-                receipt.get("command") != command,
-                receipt.get("candidate_digest") != candidate,
-                receipt.get("work_item_id") != identity.work_item_id,
-                receipt.get("total_edits") != state.total_edits,
-            )
-        ):
-            return False
-        stdout = parsed["stdout"]
-        if tool == "pytest" and not re.search(r"\b[1-9]\d* passed\b", stdout):
-            return False
-        if tool == "ruff" and "All checks passed!" not in stdout:
-            return False
-        covered: list[str] = []
-        full_project = False
-        for target in targets:
-            path = (root / target).resolve()
-            if not path.is_relative_to(root) or not path.exists():
-                return False
-            full_project |= path == root
-            covered.extend(
-                p
-                for p in state.pending_files
-                if (root / p) == path or (path.is_dir() and (root / p).is_relative_to(path))
-            )
-        if not covered:
-            return False
-        state = tracker._clear_debt(command=command, files=covered)
-        state.last_verification = {
-            **receipt,
-            "full_project": full_project,
-            "files": sorted(set(covered)),
-        }
-        tracker.save(state)
-        return True
-
-
 def run_hook_event(
     project_dir: Path,
     *,
@@ -227,12 +150,24 @@ def run_hook_event(
         }
 
     if event in {"pre-bash", "post-bash"}:
-        cleared = _verification_event(root, tracker, event, resolved_cmd, parsed, resolved_exit)
+        # A host notification does not observe the Core-owned test process.
+        # Even a real successful command cannot establish source-file coverage here.
+        notify = event == "post-bash" and is_verification_command(resolved_cmd)
         return {
             "event": event,
             "exit_code": 0,
-            "output": "验证回执通过，已清除实际覆盖文件的编辑债务。" if cleared else "",
-            "details": {"cleared": cleared, "command": resolved_cmd, "exit_code": resolved_exit},
+            "output": (
+                "普通工具通知不作为验证证明，待验证项未清除。"
+                "请通过当前工作项的正式验证核对结果；当前通知入口只记录，不自动清账。"
+                if notify
+                else ""
+            ),
+            "details": {
+                "cleared": False,
+                "command": resolved_cmd,
+                "exit_code": resolved_exit,
+                "notification_only": True,
+            },
         }
 
     if event == "session-compact":
