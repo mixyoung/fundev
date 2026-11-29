@@ -18,6 +18,8 @@
 - .github/workflows/ci.yml
 - .claude/launch.json
 - tests/support/frozen_skill_template.py
+- tests/support/run_update_acceptance.py
+- tests/unit/test_update_acceptance_runner.py
 - tests/unit/test_dsh_native_scope.py
 - tests/integration/dsh_native_scope.mjs
 - tests/unit/test_dsh_spec_documents.py
@@ -95,6 +97,14 @@
 本轮命令、退出码、输入摘要、跳过项与构建记录保存在本地 `output/branch-convergence-2026-11-30/`。后续测试结果以该目录实际报告为准；历史定向结果不充当本轮全量结论。回退只撤此处进度保护、直接测试和 CI 历史检出差异，原版本/会话/文档确认及文件归属保护保持。
 
 组合 CI 补修：Python3.11远端全套得到4243通过、30跳过、1失败，失败为旧CLI探针夹具把配置项目名设为demo却以临时目录名发布框架契约。当前真源限定前缀后，不应再把另一个名称的契约当当前证据。对这项及本机同类恢复卡用例只对齐夹具配置名，原“需要处理”、探针失败、禁止交付及下一步提示断言全部保留；三项相关CLI用例复测通过。未修改探针放行逻辑或放宽产品边界。后续全套又暴露临时目录随机下划线的同类问题：仅对齐配置名仍不足以匹配规范化的证据前缀。CLI与Web两份上下文夹具现统一使用已有 `sanitize_artifact_name` 命名配置和全部核心产物，并增加固定含下划线目录的双通道回归；不依赖随机目录名偶然通过。Web测试的最终归属仍见UI证据边界记录。
+
+### 2026-11-30 组合验收环境补修
+
+PR `mixyoung/super-dev#32` 的运行 `46292393440` 中，Windows Python 3.11/3.12 在合成旧版安装阶段失败：解析到 `lxml 6.2.1` 源码包后缺少 `libxml/xmlversion.h`，尚未执行新旧进程交接。两份失败日志保留在本地本轮证据目录；不能称升级行为已经失败或通过。本批只在既有 `completion-verification` 升级夹具上做组合环境补修，历史归属保留，当前差异由本条记录登记，不重开其旧变更或重复认领历史生产范围。
+
+仅对一次性验收的子进程环境设置 `PIP_ONLY_BINARY=:all:`，避免把原生依赖编译链混入升级验收；版本要求、依赖解析、隔离 venv、真实 pip 安装、新旧进程断言及用户目录零变化断言全部保留。没有固定低版本、忽略依赖或共享全局安装；缺少兼容 wheel 仍明确失败。三项命令/失败传播回归先全部复现缺少该策略；修复后与原更新器、Hook 测试共62项通过，输入摘要前后不变。单测使用合成子进程，不冒充真实升级。随后 Windows Python 3.13.12 使用当前300成员逐字节核对过的wheel完成真实隔离pip升级，保留已加载的合成旧版进程并由新进程刷新项目副本，用户目录快照变化为0，源码输入前后不变（`isolated-upgrade-evidence/result.json`、`isolated-upgrade-rerun/result.json`）。之前一次包装命令因相对解释器路径未能启动，保留原错误，不计作升级执行。后续跨平台 CI 另以本轮原日志为准。回退只撤该测试环境设置和直接回归，不修改生产安装器或远端保护。
+
+本机全单元分区曾为3671通过、17跳过、2失败，两项失败均为本轮安全 PATH 中没有 `python3`。仅在临时测试工具目录提供指向现有虚拟环境解释器的 shell 入口，保持真实AI宿主不可发现，原断言不改；两项原失败已包含在上述62项通过中。不把这些重叠分组相加或改写成一次本地全量通过。
 
 ### 2026-11-29 启动结果提示的有界修正
 
