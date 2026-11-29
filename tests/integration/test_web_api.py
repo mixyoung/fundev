@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 import super_dev.web.api as web_api
 from super_dev import __version__ as _super_dev_version
 from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix
+from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
 from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
 from super_dev.cli import SuperDevCLI
 from super_dev.config import ConfigManager
@@ -82,20 +82,17 @@ def clear_run_store():
 
 
 def _prepare_workflow_context(project_dir: Path) -> None:
+    prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
     (project_dir / "super-dev.yaml").write_text(
-        "name: demo\ndescription: 商业级官网\n", encoding="utf-8"
+        f"name: {prefix}\ndescription: 商业级官网\n", encoding="utf-8"
     )
     (project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-prd.md").write_text("# prd\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-architecture.md").write_text(
-        "# arch\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-uiux.md").write_text(
-        "# uiux\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-ui-contract.json").write_text(
+    (project_dir / "output" / f"{prefix}-prd.md").write_text("# prd\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-architecture.md").write_text("# arch\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-uiux.md").write_text("# uiux\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-ui-contract.json").write_text(
         json.dumps(
             {
                 "framework_playbook": {
