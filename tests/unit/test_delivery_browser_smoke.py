@@ -97,7 +97,22 @@ def test_fixture_install_rejects_unmarked_projects(tmp_path):
     assert sorted(tmp_path.iterdir()) == before
 
 
-def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path):
+def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path, monkeypatch):
+    from super_dev.user_directories import UserDirectoryContext
+
+    real_browser = browser_smoke.verify_in_browser
+
+    def verify_then_write_user_cache(project, prefix):
+        home = UserDirectoryContext.current().home.resolve()
+        assert not home.is_relative_to(project.resolve()), "runtime home must not be project source"
+        result = real_browser(project, prefix)
+        cache = home / ".cache" / "after-browser-runtime-cache"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text("runtime data, not source", encoding="utf-8")
+        assert UIReviewEvidence(project, prefix).result(RUNTIME).status == EvidenceStatus.PASS
+        return result
+
+    monkeypatch.setattr(browser_smoke, "verify_in_browser", verify_then_write_user_cache)
     state = tmp_path / ".super-dev/workflow-state.json"
     state.parent.mkdir()
     original = b'{"sentinel":"real caller state must remain unchanged"}'

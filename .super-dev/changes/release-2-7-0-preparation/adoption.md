@@ -54,6 +54,7 @@
 - uv.lock
 - super-dev.yaml
 - super_dev/__init__.py
+- super_dev/cli.py
 - super_dev/branding.py
 - super_dev/cli_governance_mixin.py
 - super_dev/cli_parser_mixin.py
@@ -75,6 +76,7 @@
 - tests/unit/test_release_version.py
 - tests/support/skill_version_comparison.py
 - tests/unit/test_skill_version_comparison.py
+- tests/unit/test_offline_version_notifications.py
 - tests/unit/test_dsh_integration.py
 - tests/unit/test_dsh_primary_bridge.py
 
@@ -96,6 +98,7 @@
 - 核对 GitHub 官方上下文可用性后，CI 作业级浏览器路径改用 github.workspace，避免在不支持 runner 上下文的位置阻止工作流启动；对应回归保留。
 - 首轮完整 CI（57afc54）中，三个 Linux 全量任务均为 4362 通过/5 失败/30 跳过，三个 Windows 完整单元任务均为 3800 通过/5 失败/2 跳过，安全快照无变化。五个失败全部是当前模板被要求仍输出 2.6.0；历史渲染器与原始哈希自身通过。保留所有历史代码、大小、哈希和正文比较，仅在当前版本已正确输出的前提下，允许两个精确发布元数据位置在比较时映射为历史版本，并增加正文篡改/版本错误反例；`historical-version-comparison/` 21 通过。没有用当前模板生产旧安装夹具。
 - 本机额外 Python 3.13 整组单元运行达到 1800 秒上限，证据不完整；没有计为通过，也没有改变原 CI 的时限或覆盖范围。后续若使用本地分组，必须明确其口径并核对完整收集集合。
+- 后续 CI 的独立 Linux 冒烟在预览确认后检测到版本变化。本地诊断确认临时用户目录位于源码范围，且包含运行时版本缓存；`offline-cache-boundary-red/` 复现 3 个离线命令仍查询版本的反例及用户目录位于源码内的反例。维护冒烟改为独立的临时用户目录，离线 CLI 只关闭非必要的联网更新提示；真实浏览器、输入摘要和预览门不放宽。原始浏览器记录补充贡献文件摘要，测试制品保留不含凭据的隐藏状态以便诊断。`offline-cache-boundary-green/` 11 项通过，包括浏览器完成后继续写入用户缓存仍保持运行证据有效，原源码变更失效反例仍保留。
 - 当前尚未执行正式发布、部署、DSH 实机或真实模型测试。无法在授权内取得的必要宿主证据必须保留为受阻，不能使用合成输入替代。
 
 ## 决定与回退

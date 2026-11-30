@@ -114,11 +114,14 @@ def _run_smoke(project_root: Path) -> Path:
     report_dir.mkdir(parents=True, exist_ok=False)
     browser_runs: list[dict[str, Any]] = []
     completed = False
-    with tempfile.TemporaryDirectory(prefix="super-dev-delivery-smoke-") as tmp:
+    with (
+        tempfile.TemporaryDirectory(prefix="super-dev-delivery-smoke-") as tmp,
+        tempfile.TemporaryDirectory(prefix="super-dev-delivery-home-") as home,
+    ):
         smoke_dir = Path(tmp)
         old_cwd = Path.cwd()
         old_environment = dict(os.environ)
-        environment = UserDirectoryContext.from_home(smoke_dir / "isolated-home").environment()
+        environment = UserDirectoryContext.from_home(Path(home)).environment()
         for key in list(environment):
             if any(
                 part in key.upper() for part in ("API_KEY", "AUTH_TOKEN", "ACCESS_TOKEN")
