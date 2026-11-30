@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from . import __description__, __version__
+from .artifact_utils import resolve_active_change_id
 from .catalogs import (
     CICD_PLATFORM_IDS,
     DOMAIN_IDS,
@@ -60,13 +61,17 @@ from .review_state import (
     quality_revision_file,
     ui_revision_file,
 )
+from .reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence, ui_result_details, ui_status_ok
 from .terminal import (
     create_console,
 )
 from .utils import get_logger
 from .workflow_guard import (
+    WorkflowGateError,
     docs_gate_status,
     preview_gate_status,
+    require_docs_confirmation,
+    require_preview_confirmation,
 )
 
 fcntl: Any = None
@@ -168,7 +173,7 @@ class SuperDevCLI(
         argv = list(args) if args is not None else sys.argv[1:]
 
         # P1-8: 启动版本检查（非阻塞，缓存 24h，仅在有子命令时检查）
-        if argv and not argv[0].startswith("-"):
+        if argv and not argv[0].startswith("-") and "--json" not in argv:
             try:
                 from .version_check import check_for_update
 
@@ -389,6 +394,10 @@ class SuperDevCLI(
         "feedback",
         "migrate",
         "compliance",
+        "web",
+        "parking",
+        "session",
+        "memory",
     }
 
     _SUGGESTIBLE_COMMANDS = {
@@ -643,13 +652,18 @@ class SuperDevCLI(
     def _ensure_docs_confirmation_for_execution(
         self, project_dir: Path, *, action_label: str
     ) -> bool:
-        if not self._has_core_docs(project_dir):
+        try:
+            require_docs_confirmation(project_dir, action=action_label, require_context=True)
             return True
-        if self._docs_confirmation_is_confirmed(project_dir):
-            return True
+        except WorkflowGateError as exc:
+            if exc.gate != "docs_confirmation":
+                self.console.print(f"[red]{action_label}被流程门禁阻止: {exc}[/red]")
+                return False
+            reason = str(exc)
 
         current = self._get_docs_confirmation_state(project_dir)
         self.console.print(f"[red]{action_label}前，必须先完成三文档确认[/red]")
+        self.console.print(f"[dim]原因: {reason}[/dim]")
         self.console.print(
             f"[dim]当前状态: {self._docs_confirmation_label(current['status'])}[/dim]"
         )
@@ -679,20 +693,21 @@ class SuperDevCLI(
         return False
 
     def _ensure_preview_confirmation_for_execution(
-        self, project_dir: Path, *, action_label: str
+        self,
+        project_dir: Path,
+        *,
+        action_label: str,
+        tech_stack: dict[str, Any] | None = None,
     ) -> bool:
-        output_dir = project_dir / "output"
-        frontend_ready = any(output_dir.glob("*-frontend-runtime.json"))
-        if not frontend_ready:
+        try:
+            require_preview_confirmation(project_dir, action=action_label, tech_stack=tech_stack)
             return True
-        if self._preview_confirmation_is_confirmed(project_dir):
-            return True
+        except WorkflowGateError as exc:
+            reason = str(exc)
 
         current = self._get_preview_confirmation_state(project_dir)
         self.console.print(f"[red]{action_label}前，必须先完成前端预览确认[/red]")
-        self.console.print(
-            f"[dim]当前状态: {self._review_status_label(current['status'], review_type='preview')}[/dim]"
-        )
+        self.console.print(f"[dim]原因: {reason}[/dim]")
         if current["comment"]:
             self.console.print(f"[dim]备注: {current['comment']}[/dim]")
         self.console.print(
@@ -737,11 +752,21 @@ class SuperDevCLI(
         self.console.print("[dim]完成后回到宿主里明确回复：“质量整改已完成，继续当前流程”[/dim]")
         return False
 
-    def _ensure_execution_gates(self, project_dir: Path, *, action_label: str) -> bool:
+    def _ensure_execution_gates(
+        self,
+        project_dir: Path,
+        *,
+        action_label: str,
+        preview_required: bool = True,
+        tech_stack: dict[str, Any] | None = None,
+    ) -> bool:
         return (
             self._ensure_docs_confirmation_for_execution(project_dir, action_label=action_label)
-            and self._ensure_preview_confirmation_for_execution(
-                project_dir, action_label=action_label
+            and (
+                not preview_required
+                or self._ensure_preview_confirmation_for_execution(
+                    project_dir, action_label=action_label, tech_stack=tech_stack
+                )
             )
             and self._ensure_ui_revision_clear_for_execution(project_dir, action_label=action_label)
             and self._ensure_architecture_revision_clear_for_execution(
@@ -822,7 +847,13 @@ class SuperDevCLI(
             config.name if config_exists and config.name else args.change_id
         )
 
-        if not self._ensure_execution_gates(project_dir, action_label="执行 Spec 任务"):
+        # 前端任务可先执行；后端/质量/交付由执行器在每项任务分发前检查预览门。
+        if not self._ensure_execution_gates(
+            project_dir,
+            action_label="执行 Spec 任务",
+            preview_required=False,
+            tech_stack=tech_stack,
+        ):
             return 1
 
         executor = SpecTaskExecutor(project_dir=project_dir, project_name=project_name)
@@ -841,6 +872,245 @@ class SuperDevCLI(
         if summary.failed_tasks:
             self.console.print(f"  [yellow]未完成任务: {', '.join(summary.failed_tasks)}[/yellow]")
             return 1
+        return 0
+
+    def _cmd_web(self, args: Any) -> int:
+        """启动本地 Web 可视化控制台与 API 服务"""
+        import os
+
+        import uvicorn
+
+        from .web.api import find_available_port
+
+        raw_host = getattr(args, "host", None)
+        host = str(raw_host) if raw_host else (os.getenv("SUPER_DEV_API_HOST") or "127.0.0.1")
+        raw_port = getattr(args, "port", None) or os.getenv("SUPER_DEV_API_PORT") or "7890"
+        target_port = raw_port if isinstance(raw_port, int) else int(str(raw_port))
+        port = find_available_port(host, target_port)
+
+        self.console.print("[bold cyan]启动 Super Dev 本地可视化控制台与 API 服务...[/bold cyan]")
+        if port != target_port:
+            self.console.print(
+                f"[yellow]提示: 目标端口 {target_port} 已被占用，已自动递增切换到可用端口 {port}。[/yellow]"
+            )
+        self.console.print(f"本地访问地址: [bold green]http://{host}:{port}[/bold green]")
+        self.console.print(
+            "[dim]提示: 服务在当前终端前台运行，保持窗口开启即可持续查看；按 Ctrl+C 或关闭窗口将停止服务。[/dim]"
+        )
+
+        try:
+            uvicorn.run("super_dev.web.api:app", host=host, port=port, log_level="info")
+            return 0
+        except KeyboardInterrupt:
+            self.console.print("\n[yellow]已停止 Web 可视化服务[/yellow]")
+            return 0
+        except Exception as e:
+            self.console.print(f"[red]启动 Web 服务失败: {e}[/red]")
+            return 1
+
+    def _cmd_parking(self, args: Any) -> int:
+        """管理跨会话未决事项登记簿 (.super-dev/parking-lot.json)"""
+        import json
+
+        from .parking_lot import ParkingLotRegister
+        from .session.brief import SessionBrief
+
+        project_dir = Path.cwd()
+        action = getattr(args, "parking_action", None) or "list"
+        as_json = bool(getattr(args, "json", False))
+        reg, integrity_error = ParkingLotRegister.inspect_integrity(project_dir)
+        if integrity_error and action != "add":
+            if as_json:
+                print(
+                    json.dumps(
+                        {"ok": False, "passed": False, "errors": [integrity_error]},
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                self.console.print(f"[red]✗ {integrity_error}[/red]")
+            return 1
+
+        if action == "add":
+            if integrity_error:
+                if as_json:
+                    print(
+                        json.dumps({"ok": False, "errors": [integrity_error]}, ensure_ascii=False)
+                    )
+                else:
+                    self.console.print(f"[red]✗ {integrity_error}[/red]")
+                return 1
+            title = str(getattr(args, "title", "")).strip()
+            reason = str(getattr(args, "reason", "")).strip()
+            trigger = str(getattr(args, "trigger", "")).strip()
+            compromise = str(getattr(args, "compromise", "")).strip()
+            blocks_delivery = bool(getattr(args, "blocks_delivery", False))
+            errors = ParkingLotRegister.validate_item_fields(title, reason, trigger, compromise)
+            if errors:
+                if as_json:
+                    print(json.dumps({"ok": False, "errors": errors}, ensure_ascii=False))
+                else:
+                    for err in errors:
+                        self.console.print(f"[red]✗ {err}[/red]")
+                return 1
+            raw_components = str(getattr(args, "components", "") or "")
+            components = [c.strip() for c in raw_components.split(",") if c.strip()]
+            item = reg.add_item(
+                title=title,
+                reason_for_deferral=reason,
+                revisit_trigger=trigger,
+                current_compromise=compromise,
+                affected_components=components,
+                blocks_delivery=blocks_delivery,
+                project_dir=project_dir,
+            )
+            saved_path = reg.save(project_dir)
+            SessionBrief.sync_parking_lot(project_dir)
+            if as_json:
+                print(
+                    json.dumps(
+                        {"ok": True, "item": item.to_dict(), "file_path": str(saved_path)},
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                gate_tag = " [阻塞交付]" if blocks_delivery else ""
+                self.console.print(
+                    f"[green]✓ 已登记未决事项 {item.id}{gate_tag}: {item.title}[/green] ({saved_path})"
+                )
+                self.console.print("[dim]已自动同步至 .super-dev/SESSION_BRIEF.md[/dim]")
+            return 0
+
+        if action == "resolve":
+            item_id = str(getattr(args, "item_id", "")).strip()
+            notes = str(getattr(args, "notes", "")).strip()
+            target = str(getattr(args, "target", "") or "").strip()
+            status = str(getattr(args, "status", "resolved") or "resolved").strip()
+            existing_item = reg.get_item(item_id)
+            if existing_item is None:
+                if as_json:
+                    print(
+                        json.dumps(
+                            {"ok": False, "errors": [f"未找到条目: {item_id}"]}, ensure_ascii=False
+                        )
+                    )
+                else:
+                    self.console.print(f"[red]✗ 未找到条目: {item_id}[/red]")
+                return 1
+            errors = ParkingLotRegister.validate_resolution_fields(
+                notes,
+                target,
+                project_dir=project_dir,
+                status=status,
+                source_doc_digests=existing_item.source_doc_digests,
+            )
+            if errors:
+                if as_json:
+                    print(json.dumps({"ok": False, "errors": errors}, ensure_ascii=False))
+                else:
+                    for err in errors:
+                        self.console.print(f"[red]✗ {err}[/red]")
+                return 1
+            reg.resolve_item(
+                item_id,
+                resolution_notes=notes,
+                resolved_target=target,
+                status=status,
+                project_dir=project_dir,
+            )
+            saved_path = reg.save(project_dir)
+            SessionBrief.sync_parking_lot(project_dir)
+            resolved_item = reg.get_item(item_id)
+            if as_json:
+                print(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "item": resolved_item.to_dict() if resolved_item else None,
+                            "file_path": str(saved_path),
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                self.console.print(f"[green]✓ 已解除未决事项 {item_id} ({status})[/green]")
+                self.console.print(f"  定论已核验回写目标: {target}")
+            return 0
+
+        if action == "check":
+            from .parking_lot import summarize_parking_lot
+
+            strict_delivery = bool(getattr(args, "strict_delivery", False))
+            if ParkingLotRegister.get_file_path(project_dir).exists():
+                SessionBrief.sync_parking_lot(project_dir)
+            summary = summarize_parking_lot(
+                project_dir,
+                require_no_blocking_open=strict_delivery,
+            )
+            passed = bool(summary["passed"])
+            violations = summary["violations"]
+            core_doc_leaks = summary["core_doc_leaks"]
+            if as_json:
+                print(
+                    json.dumps(
+                        {
+                            "passed": passed,
+                            "open_count": summary["open_count"],
+                            "blocking_open_count": summary["blocking_open_count"],
+                            "violations": violations,
+                            "core_doc_leaks": core_doc_leaks,
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+            elif passed:
+                self.console.print(
+                    f"[green]✓ 未决事项登记簿与核心文档均合规（{summary['open_count']} 项挂起中）[/green]"
+                )
+            else:
+                for v in violations:
+                    self.console.print(f"[red]✗ {v['id']}: {v['error']}[/red]")
+                for leak in core_doc_leaks:
+                    self.console.print(
+                        f"[red]✗ {leak['file']}:{leak['line']}: {leak['reason']}[/red]"
+                    )
+            return 0 if passed else 1
+
+        # default: list
+        from .parking_lot import summarize_parking_lot
+
+        show_all = bool(getattr(args, "all", False))
+        items = reg.items if show_all else reg.get_open_items()
+        summary = summarize_parking_lot(project_dir)
+        violations = summary["violations"]
+        core_doc_leaks = summary["core_doc_leaks"]
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "items": [it.to_dict() for it in items],
+                        "open_count": summary["open_count"],
+                        "blocking_open_count": summary["blocking_open_count"],
+                        "total_count": len(reg.items),
+                        "violations": violations,
+                        "core_doc_leaks": core_doc_leaks,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return 0
+
+        if not items:
+            self.console.print("[dim]当前无未决事项记录。[/dim]")
+            return 0
+        for it in items:
+            comps = ", ".join(it.affected_components) if it.affected_components else "全局"
+            gate_flag = " | [yellow]阻塞交付[/yellow]" if it.blocks_delivery else ""
+            self.console.print(
+                f"[cyan]{it.id}[/cyan] [{it.status}] {it.title}{gate_flag} | "
+                f"原因: {it.reason_for_deferral} | 触发: {it.revisit_trigger} | "
+                f"折衷: {it.current_compromise} | 组件: {comps}"
+            )
         return 0
 
     def _normalize_pipeline_frontend(self, frontend: str) -> str:
@@ -1149,6 +1419,7 @@ class SuperDevCLI(
         output_dir: Path,
         project_name: str,
         resume_from_stage: int | None,
+        frontend_required: bool = True,
     ) -> tuple[int | None, list[str]]:
         if resume_from_stage is None:
             return None, []
@@ -1170,23 +1441,16 @@ class SuperDevCLI(
             adjusted = 2
             reasons.append("未检测到可用 Spec 变更目录")
 
-        if adjusted in {4, 5, 6, 7, 8}:
-            frontend_runtime_report = output_dir / f"{project_name}-frontend-runtime.json"
-            if not frontend_runtime_report.exists():
+        if frontend_required and adjusted in {4, 5, 6, 7, 8}:
+            runtime = UIReviewEvidence(project_dir, project_name).result(RUNTIME)
+            if not ui_status_ok(runtime.status):
                 adjusted = 3
-                reasons.append("缺少前端运行验证报告")
+                reasons.append(ui_result_details([runtime]))
 
         return adjusted, reasons
 
     def _detect_latest_change_id(self, project_dir: Path) -> str:
-        changes_dir = project_dir / ".super-dev" / "changes"
-        if not changes_dir.exists():
-            return ""
-        change_dirs = [item for item in changes_dir.iterdir() if item.is_dir()]
-        if not change_dirs:
-            return ""
-        latest = max(change_dirs, key=lambda item: item.stat().st_mtime)
-        return latest.name
+        return resolve_active_change_id(project_dir)
 
     def _extract_resume_context(
         self,

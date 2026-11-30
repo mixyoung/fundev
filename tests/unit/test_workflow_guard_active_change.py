@@ -3,8 +3,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from super_dev.review_state import load_docs_confirmation
+import pytest
+
+from super_dev.review_state import load_docs_confirmation, save_docs_confirmation
 from super_dev.workflow_guard import (
+    WorkflowGateError,
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
     docs_gate_status,
@@ -43,7 +46,8 @@ def test_docs_and_preview_bindings_include_only_active_change_artifacts(
     preview_binding = collect_preview_artifact_binding(temp_project_dir)
 
     assert docs_binding["active_change_id"] == "active-change"
-    assert docs_binding["file_count"] == 4
+    # Applicable UI contracts now share the existing document-confirmation seal.
+    assert docs_binding["file_count"] == 5
     assert docs_binding["core_file_count"] == 3
     assert docs_binding["core_complete"] is True
     assert {Path(path).name for path in docs_binding["files"]} == {
@@ -51,6 +55,7 @@ def test_docs_and_preview_bindings_include_only_active_change_artifacts(
         "active-change-prd.md",
         "active-change-architecture.md",
         "active-change-uiux.md",
+        "active-change-ui-contract.json",
     }
     assert {Path(path).name for path in preview_binding["files"]} == {
         "active-change-frontend-runtime.json",
@@ -84,9 +89,17 @@ def test_active_docs_gate_requires_all_three_core_documents(temp_project_dir: Pa
     (output_dir / f"{change_id}-architecture.md").write_text("architecture", encoding="utf-8")
     _write_active_change(temp_project_dir, change_id)
 
-    save_bound_docs_confirmation(
+    with pytest.raises(WorkflowGateError):
+        save_bound_docs_confirmation(
+            temp_project_dir,
+            {"status": "confirmed", "actor": "pytest"},
+        )
+    save_docs_confirmation(
         temp_project_dir,
-        {"status": "confirmed", "actor": "pytest"},
+        {
+            "status": "confirmed",
+            "artifact_binding": collect_docs_artifact_binding(temp_project_dir),
+        },
     )
     gate = docs_gate_status(temp_project_dir)
 

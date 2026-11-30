@@ -52,7 +52,6 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "setuptools>=68.0",
-    "pillow>=12.3.0",
     # Security floors for pip-audit's existing transitive dependencies.
     "pip>=26.2",
     "msgpack>=1.2.1",
@@ -74,7 +73,6 @@ dev = [
 [dependency-groups]
 dev = [
     "setuptools>=68.0",
-    "pillow>=12.3.0",
     # Keep the editable-install extra and uv development group aligned.
     "pip>=26.2",
     "msgpack>=1.2.1",
@@ -111,6 +109,7 @@ include = ["super_dev*"]
 "super_dev.experts" = ["builtin/*.md", "playbooks/*.md"]
 "super_dev.reviewers" = ["rules/*.yaml"]
 "super_dev.extensions" = ["*.yaml", "builtins/*.yaml"]
+"super_dev.integrations" = ["dsh_primary_bundle/package.json", "dsh_primary_bundle/index.js", "dsh_primary_bundle/cordis.patch.yml", "dsh_primary_bundle/README.md"]
 
 [tool.black]
 line-length = 100

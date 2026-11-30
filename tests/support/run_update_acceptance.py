@@ -123,6 +123,9 @@ def main() -> int:
             root = Path(temporary)
             env = UserDirectoryContext.from_home(root / "home").environment(os.environ)
             env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+            # This checks upgrade handoff, not native dependency compilation.
+            # Keep dependency/version checks; fail if compatible wheels are unavailable.
+            env["PIP_ONLY_BINARY"] = ":all:"
             env["PYTHONIOENCODING"] = "utf-8"
             old = _old_fixture(wheels[0], root)
             python = root / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

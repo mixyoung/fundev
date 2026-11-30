@@ -27,6 +27,7 @@ _CANDIDATE_EXCLUDED_PATHS = (
     ".claude/settings.local.json",
     ".super-dev/SESSION_BRIEF.md",
     ".super-dev/hook-history.jsonl",
+    ".super-dev/edit-debt.json",  # Verification receipts must not invalidate their own code identity.
     ".super-dev/install-manifest.json",
     ".super-dev/pipeline-state.json",
     ".super-dev/policy.yaml",

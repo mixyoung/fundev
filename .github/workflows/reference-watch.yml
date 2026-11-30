@@ -1,0 +1,102 @@
+name: Reference Sources Watcher
+
+on:
+  schedule:
+    # 每周一上午 09:00 (UTC 01:00) 定时巡检
+    - cron: '0 1 * * 1'
+  push:
+    branches:
+      - mixyoung/reference-updates
+  workflow_dispatch:
+    inputs:
+      update_baseline:
+        description: '是否将本次检测到的新提交写入基线配置文件'
+        type: boolean
+        default: false
+      source_id:
+        description: '仅检查特定来源 ID (留空表示全量检查，如 REF-014)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  inspect-upstream:
+    name: Inspect Upstream Reference Sources
+    # Absorbing this feature must not enable recurring external writes by itself.
+    # A maintainer can run it manually, or explicitly opt in with this repository variable.
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_REFERENCE_WATCH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mixyoung/reference-updates
+        uses: actions/checkout@v4
+        with:
+          ref: mixyoung/reference-updates
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Reference Update Checker
+        id: checker
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATE_BASELINE: ${{ inputs.update_baseline }}
+          SOURCE_ID: ${{ inputs.source_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$UPDATE_BASELINE" = "true" ]; then
+            EXTRA_ARGS+=(--update-baseline)
+          fi
+          case "$SOURCE_ID" in
+            '') ;;
+            REF-001|REF-002|REF-003|REF-004|REF-005|REF-006|REF-007|REF-008|REF-009|REF-010|REF-011|REF-012|REF-013|REF-014)
+              EXTRA_ARGS+=(--source "$SOURCE_ID") ;;
+            *) printf '%s\n' '不支持的来源 ID' >&2; exit 2 ;;
+          esac
+          python scripts/check_reference_updates.py --output-report output/reference-scan-latest.md "${EXTRA_ARGS[@]}"
+
+      - name: Publish Online Report to Job Summary
+        if: always()
+        run: |
+          if [ -f output/reference-scan-latest.md ]; then
+            cat output/reference-scan-latest.md >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload Scan Report as Artifact (Archive)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-scan-report
+          path: output/reference-scan-latest.md
+
+      - name: Notify Maintainer via Issue if Actionable
+        if: steps.checker.outputs.has_actionable == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = 'output/reference-scan-latest.md';
+            if (fs.existsSync(reportPath)) {
+              const body = fs.readFileSync(reportPath, 'utf8');
+              const now = new Date().toISOString().slice(0, 10);
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: `📢 [参考源更新提醒] 发现上游存在建议跟进项 (${now})`,
+                body: body,
+                labels: ['documentation', 'reference-update']
+              });
+            }
+
+      - name: Commit Updated Baseline if Requested
+        if: inputs.update_baseline == true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/references/.upstream_tracking.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore(references): auto-update upstream tracking baseline" && git push origin mixyoung/reference-updates)

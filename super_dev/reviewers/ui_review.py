@@ -9,25 +9,22 @@ UI 审查器 - 审查商业级 UI/UX 完成度
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
-import os
 import re
-import subprocess
 from pathlib import Path
 from typing import Any, cast
-
-from PIL import Image
 
 from super_dev.artifact_utils import ui_contract_filename
 
 from ..design import UIIntelligenceAdvisor
+from .ui_review_evidence import UIReviewEvidence
 from .ui_review_execution_mixin import UIReviewExecutionMixin
 from .ui_review_models import (
     UIReviewFinding,
     UIReviewReport,
     _HTMLSurfaceParser,
-    shutil_which,
 )
 
 _logger = logging.getLogger("super_dev.reviewers.ui_review")
@@ -55,6 +52,100 @@ class UIReviewReviewer(UIReviewExecutionMixin):
         r"(anthropic|claude|chat-sidebar|conversation-list|thread-list|assistant-message|model-selector|conversation-shell|chat-shell)",
         re.IGNORECASE,
     )
+
+    def _apply_surface_intent_checks(self, report: UIReviewReport) -> None:
+        config = self._load_project_config()
+        description = str(config.get("description") or self.name)
+        frontend = str(config.get("frontend") or self.tech_stack.get("frontend") or "react")
+        advisor = UIIntelligenceAdvisor()
+        profile = advisor.recommend(
+            description=description,
+            frontend=frontend,
+            product_type=self._infer_product_type(description),
+            industry=self._infer_industry(description),
+            style=self._infer_style(description),
+        )
+        ui_contract = self._load_ui_contract()
+        expected_intent = str(
+            ui_contract.get("surface_intent") or profile.get("surface_intent") or "operate"
+        ).strip()
+        if expected_intent not in {"operate", "persuade", "read", "experience"}:
+            expected_intent = "operate"
+
+        preview_path = self._find_preview_file()
+        preview_html = ""
+        if preview_path and preview_path.is_file():
+            try:
+                preview_html = self._source_text(preview_path).lower()
+            except OSError:
+                preview_html = ""
+        source_blob = ""
+        try:
+            source_blob = "\n".join(
+                self._source_text(file_path).lower() for file_path in self._collect_frontend_files()
+            )
+        except Exception:
+            source_blob = ""
+        combined = f"{preview_html}\n{source_blob}".strip()
+
+        intent_checks: dict[str, bool] = {}
+        if combined:
+            if expected_intent == "operate":
+                has_workspace = any(
+                    tok in combined
+                    for tok in (
+                        "<table",
+                        "dashboard",
+                        "toolbar",
+                        "filter",
+                        "sidebar",
+                        'role="grid"',
+                    )
+                )
+                marketing_hero_bloat = (
+                    "hero" in combined
+                    and "testimonial" in combined
+                    and "pricing" in combined
+                    and not has_workspace
+                )
+                intent_checks["operate_workspace_present"] = has_workspace
+                intent_checks["no_marketing_hero_bloat"] = not marketing_hero_bloat
+                if marketing_hero_bloat:
+                    report.findings.append(
+                        UIReviewFinding(
+                            level="high",
+                            title="Operate 工作台页面出现营销落地页结构膨胀",
+                            description="当前目标表面意图为 operate（操作台），但源码呈现营销 Hero/Pricing 堆叠且缺少高密度数据工作区。",
+                            recommendation="收窄顶部信息条，首屏优先呈现核心任务列表/表格/状态栏，移除冗余营销区块。",
+                        )
+                    )
+                    report.score = max(0, report.score - 8)
+            elif expected_intent == "persuade":
+                has_cta = any(
+                    tok in combined for tok in ("<button", "cta", "get started", "立即", "开始")
+                )
+                intent_checks["persuade_cta_present"] = has_cta
+            elif expected_intent == "read":
+                has_semantic_reading = any(
+                    tok in combined for tok in ("<article", "<main", "<h1", "<h2", "toc")
+                )
+                intent_checks["read_typography_structure"] = has_semantic_reading
+            elif expected_intent == "experience":
+                has_canvas_surface = any(
+                    tok in combined
+                    for tok in ("<canvas", "<svg", "viewport", "workspace", "editor")
+                )
+                intent_checks["experience_canvas_present"] = has_canvas_surface
+
+        passed = all(intent_checks.values()) if intent_checks else None
+        report.alignment_summary["surface_intent"] = {
+            "expected_intent": expected_intent,
+            "page_surface_intents": profile.get("page_surface_intents", []),
+            "checks": intent_checks,
+            "passed": passed,
+        }
+        if passed:
+            report.strengths.append(f"页面结构与正交 surface_intent={expected_intent} 一致。")
 
     TRUST_TERMS = (
         "testimonial",
@@ -86,8 +177,9 @@ class UIReviewReviewer(UIReviewExecutionMixin):
 
     def __init__(self, project_dir: Path, name: str, tech_stack: dict[str, Any]):
         self.project_dir = Path(project_dir).resolve()
-        self.name = name
+        self.name = UIReviewEvidence(self.project_dir, name).prefix
         self.tech_stack = tech_stack
+        self._source_reads: dict[Path, bytes] = {}
 
         # 加载 UI / UX 专家工具箱
         try:
@@ -99,6 +191,51 @@ class UIReviewReviewer(UIReviewExecutionMixin):
         except Exception:
             self._ui_toolkit = None
             self._ux_toolkit = None
+
+    def evidence(self) -> UIReviewEvidence:
+        frontend = self.tech_stack.get("frontend") or self._load_project_config().get("frontend")
+        return UIReviewEvidence(
+            self.project_dir, self.name, required=str(frontend).strip().lower() != "none"
+        )
+
+    def _source_text(self, path: Path) -> str:
+        """Every rule reads the same frozen bytes, including metadata and root previews."""
+        if path not in self._source_reads:
+            evidence = self.evidence()
+            safe = evidence._source_file(path.relative_to(self.project_dir).as_posix())
+            self._source_reads[path] = evidence._bytes(safe, allow_empty=True)
+        return self._source_reads[path].decode("utf-8", errors="replace")
+
+    def review(self) -> UIReviewReport:
+        self._source_reads = {}
+        evidence = self.evidence()
+        if not evidence.required:
+            return UIReviewReport(self.name, 100, results=evidence.results())
+        try:
+            evidence.capture_binding()
+        except (ValueError, OSError, RuntimeError):
+            pass  # Unbound projects can still receive non-authoritative source diagnostics.
+        report = super().review()
+        self._apply_surface_intent_checks(report)
+        report.source_input_sha256 = {
+            path.relative_to(self.project_dir).as_posix(): hashlib.sha256(data).hexdigest()
+            for path, data in self._source_reads.items()
+        }
+        source = evidence.source_result(
+            status=report.source_status,
+            detail=(
+                "已按文档与工程约束检查源码。"
+                if report.source_complete
+                else "源码、UI/UX、契约或扫描范围不完整。"
+            ),
+            score=report.score,
+            findings=[finding.to_dict() for finding in report.findings],
+            alignment=report.alignment_summary,
+            files=report.source_inputs,
+            input_sha256=report.source_input_sha256,
+        )
+        report.results = evidence.results(source=source)
+        return report
 
     # ------------------------------------------------------------------
     # UI/UX 专家视角
@@ -343,6 +480,9 @@ class UIReviewReviewer(UIReviewExecutionMixin):
             "coverage",
         }
         candidate_roots = [
+            self.project_dir / "preview.html",
+            self.project_dir / "index.html",
+            self.project_dir / "super-dev-website" / "out" / "index.html",
             self.project_dir / "output" / "frontend",
             self.project_dir / "frontend",
             self.project_dir / "src",
@@ -370,7 +510,7 @@ class UIReviewReviewer(UIReviewExecutionMixin):
                 if path not in seen:
                     seen.add(path)
                     files.append(path)
-        return files
+        return sorted(files)
 
     def _find_preview_file(self) -> Path | None:
         candidates = [
@@ -385,125 +525,37 @@ class UIReviewReviewer(UIReviewExecutionMixin):
                 return candidate
         return None
 
-    def _capture_preview_screenshot(self, preview_path: Path) -> Path | None:
-        if os.getenv("SUPER_DEV_DISABLE_VISUAL_CAPTURE") == "1" or os.getenv("PYTEST_CURRENT_TEST"):
-            return None
-        if not shutil_which("npx"):
-            return None
-
-        artifact_dir = self.project_dir / "output" / "ui-review"
-        artifact_dir.mkdir(parents=True, exist_ok=True)
-        screenshot_path = artifact_dir / f"{self.name}-preview-desktop.png"
-        url = preview_path.resolve().as_uri()
-
-        cmd = [
-            "npx",
-            "-y",
-            "playwright",
-            "screenshot",
-            "--device=Desktop Chrome",
-            url,
-            str(screenshot_path),
-        ]
-
-        try:
-            subprocess.run(  # nosec B603
-                cmd,
-                cwd=str(self.project_dir),
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=45,
-            )
-        except Exception as e:
-            _logger.debug(f"Failed to capture preview screenshot: {e}")
-            return None
-
-        return screenshot_path if screenshot_path.exists() else None
-
-    def _analyze_screenshot(
-        self, screenshot_path: Path | None
-    ) -> dict[str, float] | dict[str, int]:
-        if not screenshot_path or not screenshot_path.exists():
-            return {}
-        try:
-            with Image.open(screenshot_path) as image:
-                rgb = image.convert("RGB")
-                width, height = rgb.size
-                sample = rgb.resize((min(220, width), min(220, height)))
-                pixels = cast(
-                    list[tuple[int, int, int]],
-                    list(sample.get_flattened_data()),
+    def _package_json_path(self) -> Path | None:
+        return next(
+            (
+                path
+                for path in (
+                    self.project_dir / "package.json",
+                    self.project_dir / "frontend" / "package.json",
                 )
-        except Exception as e:
-            _logger.debug(f"Failed to analyze screenshot: {e}")
-            return {}
-
-        if not pixels:
-            return {}
-
-        blank_pixels = 0
-        accent_pixels = 0
-        reduced = []
-        brightness_values: list[float] = []
-        for r, g, b in pixels:
-            brightness = (r + g + b) / 3
-            spread = max(r, g, b) - min(r, g, b)
-            brightness_values.append(brightness)
-            if brightness > 235 and spread < 16:
-                blank_pixels += 1
-            if spread > 60 and 35 < brightness < 220:
-                accent_pixels += 1
-            reduced.append((r // 32, g // 32, b // 32))
-
-        total = len(pixels)
-        color_histogram: dict[tuple[int, int, int], int] = {}
-        for color in reduced:
-            color_histogram[color] = color_histogram.get(color, 0) + 1
-        dominant_color_ratio = (max(color_histogram.values()) / total) if color_histogram else 1.0
-        contrast_span = (
-            (max(brightness_values) - min(brightness_values)) / 255 if brightness_values else 0.0
+                if path.is_file()
+            ),
+            None,
         )
-        return {
-            "blank_ratio": blank_pixels / total,
-            "accent_ratio": accent_pixels / total,
-            "unique_colors": len(set(reduced)),
-            "dominant_color_ratio": dominant_color_ratio,
-            "contrast_span": contrast_span,
-        }
 
     def _read_package_json(self) -> dict[str, Any] | None:
-        for candidate in (
-            self.project_dir / "package.json",
-            self.project_dir / "frontend" / "package.json",
-        ):
-            if candidate.exists():
-                try:
-                    payload: object = json.loads(candidate.read_text(encoding="utf-8"))
-                    return cast(dict[str, Any], payload) if isinstance(payload, dict) else None
-                except (json.JSONDecodeError, OSError):
-                    return None
-        return None
+        path = self._package_json_path()
+        if path is None:
+            return None
+        try:
+            payload: object = json.loads(self._source_text(path))
+            return cast(dict[str, Any], payload) if isinstance(payload, dict) else None
+        except (ValueError, OSError):
+            return None
 
     def _load_ui_contract(self) -> dict[str, Any]:
         contract_path = self.project_dir / "output" / ui_contract_filename(self.name)
         if not contract_path.exists():
             return {}
         try:
-            payload: object = json.loads(contract_path.read_text(encoding="utf-8"))
+            payload: object = json.loads(self._source_text(contract_path))
         except Exception as e:
             _logger.debug(f"Failed to parse UI contract: {e}")
-            return {}
-        return cast(dict[str, Any], payload) if isinstance(payload, dict) else {}
-
-    def _load_frontend_runtime_report(self) -> dict[str, Any]:
-        runtime_path = self.project_dir / "output" / f"{self.name}-frontend-runtime.json"
-        if not runtime_path.exists():
-            return {}
-        try:
-            payload: object = json.loads(runtime_path.read_text(encoding="utf-8"))
-        except Exception as e:
-            _logger.debug(f"Failed to parse frontend runtime report: {e}")
             return {}
         return cast(dict[str, Any], payload) if isinstance(payload, dict) else {}
 

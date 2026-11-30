@@ -181,9 +181,25 @@ class CliParserMixin:
         quality_parser.add_argument(
             "-t",
             "--type",
-            choices=["prd", "architecture", "ui", "ux", "ui-review", "redteam", "code", "all"],
+            choices=[
+                "prd",
+                "architecture",
+                "ui",
+                "ux",
+                "ui-review",
+                "redteam",
+                "code",
+                "sweep",
+                "all",
+            ],
             default="all",
             help="检查类型",
+        )
+        quality_parser.add_argument(
+            "--scope",
+            choices=["all", "changed"],
+            default="all",
+            help="检查范围（all 为全量，changed 为基于变更与反向依赖图的影响面路由）",
         )
         quality_parser.add_argument(
             "--attest-review",
@@ -1232,7 +1248,7 @@ class CliParserMixin:
         )
         enforce_install_parser.add_argument(
             "--host",
-            choices=["claude-code"],
+            choices=["claude-code", "codex-cli", "cursor", "gemini-cli", "opencode"],
             default="claude-code",
             help="目标宿主 (默认 claude-code)",
         )
@@ -1247,6 +1263,26 @@ class CliParserMixin:
         )
         enforce_subparsers.add_parser("validate", help="运行验证脚本")
         enforce_subparsers.add_parser("status", help="查看 enforcement 状态")
+        enforce_debt_parser = enforce_subparsers.add_parser(
+            "check-debt", help="只读查看当前待验证项与防漂移状态"
+        )
+        enforce_debt_parser.add_argument(
+            "--clear-verified",
+            action="store_true",
+            help="停用的兼容参数：命令说明不能替代真实宿主验证回执",
+        )
+        enforce_debt_parser.add_argument(
+            "--command",
+            dest="verification_command",
+            default="manual-verified",
+            help="仅保留旧接口兼容；命令说明不作为执行或清除证明",
+        )
+        enforce_debt_parser.add_argument(
+            "--strict",
+            action="store_true",
+            help="存在未验证编辑债务时返回非零退出码",
+        )
+        enforce_debt_parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
         # generate 命令 - 项目脚手架生成
         generate_parser = subparsers.add_parser(
@@ -1321,5 +1357,148 @@ class CliParserMixin:
         )
         compliance_parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
         compliance_parser.add_argument("--save", action="store_true", help="保存报告到 output/")
+
+        # web 命令 — 启动本地可视化控制台
+        web_parser = subparsers.add_parser(
+            "web",
+            help="启动本地 Web 可视化控制台与 API 服务",
+            description="启动本地 FastAPI 服务并在 127.0.0.1:7890 提供可视化控制台（遇端口冲突自动加 1）",
+        )
+        web_parser.add_argument(
+            "--host", default="127.0.0.1", help="监听主机地址 (默认: 127.0.0.1)"
+        )
+        web_parser.add_argument(
+            "-p", "--port", type=int, default=7890, help="监听端口 (默认: 7890，遇冲突自动递增)"
+        )
+
+        # parking 命令 — 管理跨会话未决事项登记簿 (.super-dev/parking-lot.json)
+        parking_parser = subparsers.add_parser(
+            "parking",
+            help="管理未决事项登记簿 (Parking Lot)",
+            description="登记、查看和解除跨会话架构妥协与挂起决策，保持核心文档纯净并自动同步简报",
+        )
+        parking_subparsers = parking_parser.add_subparsers(
+            dest="parking_action",
+            title="未决事项操作",
+            description="使用 'super-dev parking <action> -h' 查看详情",
+        )
+
+        parking_list = parking_subparsers.add_parser("list", help="查看未决事项列表")
+        parking_list.add_argument("--all", action="store_true", help="包含已解决与已替代条目")
+        parking_list.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        parking_add = parking_subparsers.add_parser("add", help="新增一条挂起决策或架构妥协")
+        parking_add.add_argument("--title", required=True, help="挂起主题标题")
+        parking_add.add_argument("--reason", required=True, help="暂缓原因")
+        parking_add.add_argument("--trigger", required=True, help="重启评估触发条件")
+        parking_add.add_argument("--compromise", required=True, help="当前临时折衷方案")
+        parking_add.add_argument("--components", default="", help="受影响组件列表，多个用逗号分隔")
+        parking_add.add_argument(
+            "--blocks-delivery",
+            action="store_true",
+            help="标记为交付前必须拍板回写并解除的阻断项",
+        )
+        parking_add.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        parking_resolve = parking_subparsers.add_parser("resolve", help="解除未决事项并记录定论")
+        parking_resolve.add_argument("item_id", help="未决事项编号，例如 PARK-001")
+        parking_resolve.add_argument(
+            "--notes", required=True, help="最终拍板决策说明（须同时回写核心文档）"
+        )
+        parking_resolve.add_argument(
+            "--target",
+            default="",
+            help="最终定论回写的核心文档或 Spec 路径（必填，例如 output/<project>-architecture.md）",
+        )
+        parking_resolve.add_argument(
+            "--status",
+            choices=["resolved", "superseded"],
+            default="resolved",
+            help="解除状态 (默认: resolved)",
+        )
+        parking_resolve.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        parking_check = parking_subparsers.add_parser("check", help="校验登记簿合规性并同步简报")
+        parking_check.add_argument(
+            "--strict-delivery",
+            action="store_true",
+            help="严格交付校验：若存在标记为阻塞交付的挂起项则返回失败",
+        )
+        parking_check.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        # session 命令 — 压缩重定位与主目标锚点
+        session_parser = subparsers.add_parser(
+            "session",
+            help="会话锚点与压缩重定位",
+            description="锁定不可变主任务锚点，并输出 <=800 tokens 的压缩后紧凑重定位卡片",
+        )
+        session_subparsers = session_parser.add_subparsers(
+            dest="session_action",
+            title="Session 命令",
+        )
+        session_reorient = session_subparsers.add_parser(
+            "reorient", help="生成当前项目 <=800 tokens 紧凑重定位卡片"
+        )
+        session_reorient.add_argument(
+            "--max-tokens", type=int, default=800, help="最大 token 预算 (默认 800)"
+        )
+        session_reorient.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        session_pin = session_subparsers.add_parser(
+            "pin-objective", help="写入/查看不可变主目标锚点 (.super-dev/primary-task.json)"
+        )
+        session_pin.add_argument("objective", nargs="?", default="", help="用户原始核心目标")
+        session_pin.add_argument(
+            "--constraint", action="append", default=[], help="追加不可变硬约束，可重复"
+        )
+        session_pin.add_argument("--force", action="store_true", help="强制覆盖已有主目标锚点")
+        session_pin.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        # memory 命令 — 记忆提案审核门与修复胶囊
+        memory_parser = subparsers.add_parser(
+            "memory",
+            help="记忆提案审核与历史召回管理",
+            description="管理 propose -> approve 记忆工作流、FAIL->PASS 修复胶囊与不可信参考召回标签",
+        )
+        memory_subparsers = memory_parser.add_subparsers(
+            dest="memory_action",
+            title="Memory 命令",
+        )
+        mem_list = memory_subparsers.add_parser("list", help="列出已批准记忆或待审核提案")
+        mem_list.add_argument("--proposals", action="store_true", help="仅列待审/已拒绝提案")
+        mem_list.add_argument(
+            "--status",
+            choices=["proposed", "rejected", "all"],
+            default="proposed",
+            help="提案状态过滤 (默认 proposed)",
+        )
+        mem_list.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        mem_propose = memory_subparsers.add_parser("propose", help="新增一条待审核记忆提案")
+        mem_propose.add_argument("--name", required=True, help="记忆标题")
+        mem_propose.add_argument("--description", required=True, help="一句话简介")
+        mem_propose.add_argument(
+            "--type",
+            choices=["user", "feedback", "project", "reference"],
+            default="feedback",
+            help="记忆类型",
+        )
+        mem_propose.add_argument("--content", required=True, help="记忆正文")
+        mem_propose.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        mem_approve = memory_subparsers.add_parser("approve", help="批准提案并纳入正式记忆")
+        mem_approve.add_argument("filename", help="提案文件名（例如 repair_xxx.md）")
+        mem_approve.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        mem_reject = memory_subparsers.add_parser("reject", help="拒绝提案并记录理由")
+        mem_reject.add_argument("filename", help="提案文件名")
+        mem_reject.add_argument("--reason", default="", help="拒绝原因")
+        mem_reject.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        mem_recall = memory_subparsers.add_parser(
+            "recall", help="以不可信历史参考包裹形式导出已批准记忆"
+        )
+        mem_recall.add_argument("--limit", type=int, default=8, help="最大召回条数")
+        mem_recall.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
         return parser

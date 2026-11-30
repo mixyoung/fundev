@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from collections import Counter, defaultdict
@@ -78,6 +79,7 @@ class RepoMapReport:
     design_patterns: list[RepoMapItem] = field(default_factory=list)
     risk_points: list[RepoMapItem] = field(default_factory=list)
     recommended_reading_order: list[RepoMapItem] = field(default_factory=list)
+    source_anchors: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -94,6 +96,7 @@ class RepoMapReport:
             "recommended_reading_order": [
                 item.to_dict() for item in self.recommended_reading_order
             ],
+            "source_anchors": dict(self.source_anchors),
         }
 
     def to_markdown(self) -> str:
@@ -161,6 +164,7 @@ class RepoMapBuilder:
         recommended_reading_order = self._build_reading_order(
             entry_points, top_modules, integration_surfaces
         )
+        source_anchors = self._compute_source_anchors(entry_points, integration_surfaces)
 
         summary = (
             f"This repository is a `{report.category.value}` codebase built primarily with "
@@ -181,7 +185,89 @@ class RepoMapBuilder:
             design_patterns=design_patterns,
             risk_points=risk_points,
             recommended_reading_order=recommended_reading_order,
+            source_anchors=source_anchors,
         )
+
+    @staticmethod
+    def _file_sha256(path: Path) -> str:
+        try:
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            return ""
+
+    def _compute_source_anchors(
+        self,
+        entry_points: list[RepoMapItem],
+        integration_surfaces: list[RepoMapItem],
+    ) -> dict[str, str]:
+        anchors: dict[str, str] = {}
+        candidates: list[Path] = []
+        for item in entry_points:
+            candidate = self.project_dir / item.path
+            if candidate.is_file():
+                candidates.append(candidate)
+        for item in integration_surfaces:
+            surface_dir = self.project_dir / item.path
+            if surface_dir.is_dir():
+                for child in sorted(surface_dir.iterdir())[:6]:
+                    if child.is_file():
+                        candidates.append(child)
+        for candidate in candidates[:40]:
+            try:
+                rel = candidate.resolve().relative_to(self.project_dir).as_posix()
+            except ValueError:
+                continue
+            digest = self._file_sha256(candidate)
+            if digest:
+                anchors[rel] = digest
+        return anchors
+
+    @classmethod
+    def detect_stale_anchors(
+        cls,
+        project_dir: Path,
+        repo_map_json: Path | None = None,
+    ) -> list[str]:
+        """比对已落盘 repo-map.json 中的 SHA256 源码锚点与当前磁盘哈希，返回已过期的文件列表。"""
+        root = Path(project_dir).resolve()
+        if repo_map_json is None:
+            output_dir = root / "output"
+            if not output_dir.is_dir():
+                return []
+            candidates = sorted(
+                output_dir.glob("*-repo-map.json"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            if not candidates:
+                return []
+            repo_map_json = candidates[0]
+        if not repo_map_json.is_file():
+            return []
+        try:
+            payload = json.loads(repo_map_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return []
+        anchors = payload.get("source_anchors") if isinstance(payload, dict) else None
+        if not isinstance(anchors, dict) or not anchors:
+            return []
+        stale: list[str] = []
+        for rel_path, expected_sha in anchors.items():
+            if not isinstance(rel_path, str) or not isinstance(expected_sha, str):
+                continue
+            target = (root / rel_path).resolve()
+            try:
+                target.relative_to(root)
+            except ValueError:
+                stale.append(rel_path)
+                continue
+            if not target.is_file():
+                stale.append(rel_path)
+                continue
+            actual_sha = cls._file_sha256(target)
+            if not actual_sha or actual_sha != expected_sha:
+                stale.append(rel_path)
+        return sorted(stale)
 
     def write(self, report: RepoMapReport) -> dict[str, Path]:
         md_path = self.output_dir / f"{self.project_name}-repo-map.md"
