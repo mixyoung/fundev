@@ -1348,7 +1348,7 @@ class CliParserMixin:
         subparsers.add_parser(
             "migrate",
             help=argparse.SUPPRESS,
-            description="将 2.2.0+ 项目配置迁移到 2.6.0（更新配置、规则文件与 hooks）",
+            description=f"将 2.2.0+ 项目配置迁移到 {__version__}（更新配置、规则文件与 hooks）",
         )
 
         # compliance 命令 — 规格合规检查

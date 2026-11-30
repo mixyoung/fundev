@@ -1,128 +1,110 @@
-# Release Runbook
+# 发布作战手册
 
-面向生产发布的标准流程（商业级），用于降低发布失败和回滚风险。
+维护者专用。发布准备、正式发布、部署是不同动作，分别需要相应授权。
 
-> 维护者专用。普通用户不需要进入这份文档。
+## 发布目标与不可变边界
 
-## 本 fork 的 GitHub-only 发布补充
+- 本 fork 仅发布到 [`mixyoung/super-dev` 的 GitHub Release](https://github.com/mixyoung/super-dev/releases)。不向原作者 PyPI 包或 TestPyPI 上传，也不执行 PyPI yank。
+- 新版本从干净、已经合入远端 `main` 的提交构建。标签、版本元数据、wheel、源码分发包、校验和与验证记录必须对应同一提交。
+- 不覆盖已有标签、Release 或附件，不强推标签，不以管理员方式绕过主线保护。
+- 项目旧开发任务的应用质量报告不能冒充包发布证据；本次包发布准备不得改写旧任务的确认状态。
+- DSH 当前仍为实验性，桌面实机验收待完成。源码和离线自动化通过不等于真实宿主、真实模型或业务部署通过。
+- 未取得证据的既有必过项必须标为受阻（`BLOCKED`），不能靠改阈值、伪造回执或跳过检查放行。
 
-`mixyoung/super-dev` 自 2.5.0 起按维护者明确授权只发布 GitHub Release，不向原作者 PyPI 包上传。下面原发布检查仍适用，但不需要 PyPI Token，也不能执行默认 PyPI 上传步骤。
+## 发布前检查
 
-- 从干净、已合并的版本提交构建 wheel/sdist；标签必须绑定该提交，附件附校验值与实际验证记录。
-- Windows 按已确认整改计划使用安全的原生命令执行同一检查清单；完整 pytest 取当前提交的干净 Linux CI，Windows 单元矩阵单列，不把本机超时或旧提交当通过。不能使用 skip 参数伪造预检成功。
-- 包发布记录不与仓库内旧开发任务的应用 quality/readiness/proof-pack 混用，不改写那些任务的确认状态。`scripts/preflight.sh` 列出的包检查及宿主兼容检查必须逐项有真实结果。
-- 正常 PR 经八项必过检查后合并；手动创建并推送 `v<version>` 标签，再用 `gh release create --verify-tag` 发布明确的附件和说明。不使用管理员绕过或覆盖已有标签/附件。
-- 安装验证使用该 Release 的 wheel 或本 fork 标签。回退到可信旧制品时保留漏洞与兼容风险提示；不对原作者 PyPI 执行上传、删除或 yank。
+完整维护预检使用 Python 3.11+。产品运行和兼容测试仍支持 Python 3.10，但已修复的审计工具缓存锁要求 3.11，因此不能在 3.10 环境保留旧漏洞版本来运行审计。应切换维护解释器完成相同检查，不使用跳过参数。
 
-下文 PyPI 命令保留为上游历史发布方式，不是本 fork 当前的执行目标。
+先确认版本号、版本说明、Git 状态和授权范围。所有检查均针对本次最终版本，不能直接复用其他提交的通过结果。
 
-## 发布标准
+| 项目 | 要求 |
+| --- | --- |
+| 版本与说明 | 当前有效版本源一致；更新 CHANGELOG 和对应版本说明；未发布时明确写“待发布” |
+| 源码与测试规范 | 生产代码和测试目录 Ruff，严格格式检查，发布类型门；完整 Mypy 结果单列 |
+| 自动化测试 | 当前提交的完整 pytest、Windows 基线、核心协议和隔离升级验证 |
+| 知识 | 知识库审计、知识门禁 |
+| 交付链路 | `scripts/check_delivery_ready.py --smoke`，真实浏览器验证临时夹具后经过原预览门 |
+| 宿主兼容 | 当前适用范围的兼容性结果；评分至少 80、至少一个 ready 宿主，沿用已配置的范围规则 |
+| 安全 | 依赖漏洞审计；Bandit 中高危阻断检查，低级别提示如实保留 |
+| 性能 | `tests/benchmark.py` 的原有阈值 |
+| 制品 | wheel/sdist 构建、严格 Twine 检查、包资源完整性、隔离安装和适用的运行/升级检查 |
+| 绑定 | `scripts/check_release_artifacts.py` 校验元数据、包内容、当前输入、提交和附件摘要 |
 
-一版只有在下面条件同时成立时，才算真正可发布：
+Windows 可使用安全的原生命令逐项执行同一清单；完整 pytest 可引用当前提交的干净 Linux CI，Windows 单元矩阵单列。不能把旧提交、本机超时或环境跳过记成通过。正式签发就绪结论前必须收齐全部适用结果。
 
-- 版本号与 release notes 已更新
-- 工作树干净
-- `./scripts/preflight.sh` 正式通过，且没有使用 `--allow-dirty`
-- 发布、Tag、GitHub Release、回滚策略都已按 runbook 走完
+### 浏览器测试依赖
 
-## 1. 发布前准备
+Playwright 仅是项目开发依赖，不进入普通用户的运行时依赖。浏览器缓存应使用项目或 CI 的临时目录，不安装到用户宿主中。
 
-- 确认版本号已更新：`pyproject.toml`
-- 确认更新日志或 Release Notes 已准备：`CHANGELOG.md` / `docs/releases/*.md`
-- 确认主分支状态与发布分支策略（建议从 `main` 发布）
-- 确认 PyPI Token 可用（`PYPI_API_TOKEN`）
+在项目虚拟环境安装开发依赖：
 
-## 2. 预检（必须通过）
-
-运行非交互预检：
-
-```bash
-./scripts/preflight.sh
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-调试模式（工作区有未提交内容时）：
+为当前终端设置绝对缓存路径：
 
-```bash
-./scripts/preflight.sh --allow-dirty --skip-package
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) 'output/browser-cache'
 ```
 
-注意：
+下载测试用 Chromium：
 
-- `--allow-dirty` 只用于本地调试、并行改动阶段或临时验收。
-- 正式发版前必须整理工作树，并在干净状态下重新跑一次不带 `--allow-dirty` 的预检。
-- 只有干净工作树上的正式预检通过，才算真正达到发布标准。
-
-如需临时跳过交付门禁烟雾验证（仅本地调试）：
-
-```bash
-./scripts/preflight.sh --skip-delivery-smoke
+```powershell
+.\.venv\Scripts\python.exe -m playwright install chromium
 ```
 
-预检覆盖项：
+Linux CI 还需 Playwright 的 Chromium 系统依赖；工作流使用 `playwright install --with-deps chromium`。缺少浏览器时应失败，不静默跳过。
 
-- `ruff`
-- `type-gates`（release 核心类型门）
-- `mypy-full`（advisory）
-- `pytest`
-- `knowledge-audit`
-- `knowledge-gates`
-- `scripts/check_delivery_ready.py --smoke`（交付门禁烟雾验证）
-- `bandit`（`-ll`，仅阻断 medium/high）
-- `pip-audit --local`
-- `tests/benchmark.py`
-- `python -m build`
-- `twine check dist/*`
+交付冒烟只在自建临时项目中执行。它保留声明的页面/状态/视口矩阵，实际导航、交互、截图并核对加载资源；不会伪造图片理解或产品视觉验收。临时确认不写入调用者项目。每次证据保存在独立的 `output/release/delivery-smoke-<run-id>/` 目录，失败证据同样保留。
 
-报告输出目录：
+### 正式预检与本地调试
 
-- `output/release/preflight-<timestamp>/summary.txt`
-- 对应步骤日志和安全扫描 JSON 文件
+在确认 `bash` 指向实际 Git Bash（Windows）或系统 Bash（Linux），而不是 Windows 的 WSL 启动器之后，可运行完整预检：
 
-## 3. 正式发布步骤
-
-1. 运行预检并确保通过。
-2. 确认工作树干净，并且这次通过的是不带 `--allow-dirty` 的正式预检。
-3. 执行发布脚本（非交互）：
-   - `export PYPI_API_TOKEN="<your-token>"`
-   - `./scripts/release.sh --repository pypi --yes`
-4. 如需自动打 Tag 并推送：
-   - `./scripts/release.sh --repository pypi --push-tag --yes`
-5. 手动打 Tag 并推送（可选）：
-   - `git tag v<version>`
-   - `git push origin v<version>`
-6. 自动创建 GitHub Release（附变更说明和风险提示）：
-   - `./scripts/release.sh --repository pypi --push-tag --github-release --generate-notes --yes`
-7. 如果 tag 已存在、只缺 GitHub Release：
-   - `./scripts/release.sh --skip-publish --github-release --generate-notes --yes`
-
-当前仓库不依赖 GitHub Actions 自动发布，发布链路以本地预检 + 本地脚本发布为准。
-
-## 4. 发布后验证
-
-- `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v<version>" super-dev`
-- 核心命令冒烟：
-  - `super-dev --help`
-  - `super-dev`
-  - 宿主内 `/super-dev 构建一个包含登录和订单的系统`
-
-## 5. 回滚策略（必须预案）
-
-注意：PyPI 不允许删除已发布版本，推荐以下流程：
-
-1. 若发现严重问题，先在 PyPI 对问题版本执行 `yank`。
-2. 立即发布修复补丁版本（`x.y.(z+1)`）。
-3. 在 GitHub Release 和 CHANGELOG 明确标注受影响版本和规避方案。
-
-示例：
-
-```bash
-# 发布补丁版本（非交互）
-export PYPI_API_TOKEN="<your-token>"
-./scripts/publish.sh --repository pypi --yes
+```powershell
+bash ./scripts/preflight.sh
 ```
 
-## 6. 紧急处理
+该命令包含实际宿主探测和构建步骤；没有相应权限时不要启动，用原生命令完成获准项目并如实记录剩余阻断。不能将局部检查称为整份正式预检通过。
 
-- 发现安全问题：优先发补丁版本并在 CHANGELOG 增加 `Security` 分类。
-- 发现安装失败：先做 yanked，再发布修复版本并验证干净环境安装。
-- 发现 CLI 关键命令回归：先阻断对外公告，修复后再发布。
+`--allow-dirty`、`--skip-preflight`、`--skip-benchmark` 和 `--skip-publish` 仅供本地调试或检查。发布脚本拒绝把这些参数与标签/Release 写入组合。发布脚本内部可先检查非打包项目，再紧接着完成实际构建、Twine 和制品绑定校验；该拆分不是免除打包检查。
+
+## 入口行为与正式发布
+
+- `scripts/release.sh` 默认仅准备和校验本地制品。
+- `scripts/publish.sh` 是兼容别名，转交相同的 GitHub-only 入口；不再保留 PyPI 上传语义。
+- `--repository` 只接受 `github`；其他值在执行工具或读取发布凭据前被拒绝。
+- `--github-release` 必须同时指定 `--push-tag`，用于创建一个全新版本。普通路径拒绝复用现有标签。
+- 外部写入前核对当前分支、远端主线、origin 目标、本地与远端标签及已有 Release；长时间验证之后再核对一次。
+- 创建标签前和上传前再次验证构建回执、当前源码及附件摘要。检查失败就停止，不自动重试外部写入。
+
+只有获得正式发布授权、准备结果已通过并确认新版本身份后，才使用以下形式。2.7.0 准备任务本身不授权执行此命令：
+
+```powershell
+bash ./scripts/release.sh --repository github --push-tag --github-release --notes-file docs/releases/2.7.0.md --yes
+```
+
+正式附件为：
+
+- `super_dev-<version>-py3-none-any.whl`
+- `super_dev-<version>.tar.gz`
+- `SHA256SUMS.txt`
+- `release-artifacts.json`：提交、版本、源码输入摘要及制品摘要的本地构建检查回执
+
+回执是可复核记录，不是加密签名，也不能替代实际测试和发布授权。
+
+## 发布后验证
+
+1. 只读核对新标签实际提交、Release 状态、附件列表和校验值。
+2. 在隔离环境使用该 Release 的 wheel 或本 fork 对应标签验证安装、CLI 及升级。
+3. 对版本实际声明的宿主范围记录相应运行证据。没有执行的平台或模型仍标为未验证。
+4. 发布成功与部署成功分别记录；不因上传完成而宣布已部署或已投入运行。
+
+## 部分失败与回退
+
+- 若标签已推送但 Release 创建失败，先只读核对远端状态、标签提交和已验证的附件。普通脚本再次运行会因标签已存在而拒绝，这是保护行为。
+- 由维护者单独授权后处理未完成的发布步骤，或采用新的版本号；不能盲目重发、移动标签或覆盖附件。
+- 若 Release 已成功但本地事实记录失败，先核对实际发布状态，不重跑发布来修补本地记录。
+- 已发布版本发生问题时，保留原制品和可追溯性，补充已知问题说明并发布新的修复版本。安装回退只使用经过核对的旧 GitHub 制品，并保留其兼容性/漏洞提示。
+- 不执行 PyPI 上传、删除或 yank；不将回退等同于删除历史发布事实。

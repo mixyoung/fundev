@@ -13,7 +13,7 @@ else:
 
 from super_dev import __version__
 from super_dev.branding import VERSION
-from super_dev.config.manager import ProjectConfig
+from super_dev.config.manager import ConfigManager, ProjectConfig
 from super_dev.skills.skill_template import SUPER_DEV_VERSION
 
 
@@ -32,6 +32,98 @@ def test_runtime_version_surfaces_agree_with_pyproject(capsys):
         SuperDevCLI().run(["--version"])
     assert result.value.code == 0
     assert f"super-dev {__version__}" in capsys.readouterr().out
+
+
+def test_current_configuration_and_generated_documents_use_runtime_version(tmp_path):
+    import inspect
+
+    from super_dev.creators.document_generator import DocumentGenerator
+    from super_dev.deployers.delivery import DeliveryPackager
+
+    root = Path(__file__).resolve().parents[2]
+    configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
+    locked = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    package = next(item for item in locked["package"] if item["name"] == "super-dev")
+    assert configured["version"] == package["version"] == __version__
+    assert ConfigManager.DEFAULT_CONFIG["version"] == __version__
+    assert (
+        inspect.signature(ConfigManager.migrate_config).parameters["target_version"].default
+        == __version__
+    )
+    assert DeliveryPackager(tmp_path, "release-version").version == __version__
+    generator = DocumentGenerator(
+        "release-version", "版本字段检查", platform="cli", frontend="none"
+    )
+    for document in (
+        generator.generate_prd(),
+        generator.generate_architecture(),
+        generator.generate_uiux(),
+    ):
+        assert f"> **版本**: v{__version__}" in document
+        assert "v{__version__}" not in document
+
+
+def test_browser_library_is_development_only():
+    root = Path(__file__).resolve().parents[2]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert not any(item.startswith("playwright") for item in metadata["project"]["dependencies"])
+    for dependencies in (
+        metadata["project"]["optional-dependencies"]["dev"],
+        metadata["dependency-groups"]["dev"],
+    ):
+        assert any(item.startswith("playwright") for item in dependencies)
+
+
+def test_security_tool_floor_preserves_python310_runtime_support():
+    from packaging.requirements import Requirement
+    from packaging.specifiers import SpecifierSet
+
+    root = Path(__file__).resolve().parents[2]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "3.10" in SpecifierSet(metadata["project"]["requires-python"])
+    runtime = {Requirement(item).name for item in metadata["project"]["dependencies"]}
+    assert not {"pip-audit", "filelock", "pillow"} & runtime
+    for dependencies in (
+        metadata["project"]["optional-dependencies"]["dev"],
+        metadata["dependency-groups"]["dev"],
+    ):
+        for version, expected in (("3.10", set()), ("3.11", {"pip-audit", "filelock"})):
+            selected = {
+                requirement.name
+                for item in dependencies
+                if (requirement := Requirement(item)).name in {"pip-audit", "filelock"}
+                and (
+                    requirement.marker is None
+                    or requirement.marker.evaluate({"python_version": version})
+                )
+            }
+            assert selected == expected
+
+
+def test_legacy_dependency_pins_and_container_inputs_match_current_metadata():
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    root = Path(__file__).resolve().parents[2]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    pins = {
+        canonicalize_name(requirement.name): requirement
+        for line in (root / "requirements.lock").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#") and (requirement := Requirement(line))
+    }
+    for raw in metadata["project"]["dependencies"]:
+        requirement = Requirement(raw)
+        pinned = pins[canonicalize_name(requirement.name)]
+        versions = list(pinned.specifier)
+        assert len(versions) == 1 and versions[0].operator == "=="
+        assert versions[0].version in requirement.specifier
+        assert pinned.marker == requirement.marker
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    build_inputs = next(
+        line for line in dockerfile.splitlines() if line.startswith("COPY pyproject.toml")
+    )
+    assert metadata["project"]["readme"] in build_inputs.split()
+    assert "LICENSE" in build_inputs.split()
 
 
 def test_generated_skill_versions_match_runtime():

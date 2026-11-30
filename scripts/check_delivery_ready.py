@@ -12,8 +12,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 import tempfile
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -87,7 +89,9 @@ def _auto_confirm_review(cli: Any, review_type: str) -> None:
             "--status",
             "confirmed",
             "--comment",
-            "smoke auto confirm",
+            "隔离发布冒烟夹具确认，不代表真实用户批准",
+            "--actor",
+            "release-smoke-fixture",
         ]
     )
     if result != 0:
@@ -96,18 +100,36 @@ def _auto_confirm_review(cli: Any, review_type: str) -> None:
 
 def _run_smoke(project_root: Path) -> Path:
     # 延迟导入，避免仅校验 manifest 时引入额外依赖
+    from scripts.delivery_smoke_browser import (
+        FIXTURE_MARKER,
+        describe_fixture,
+        install_fixture,
+        verify_in_browser,
+    )
     from super_dev.cli import SuperDevCLI
+    from super_dev.user_directories import UserDirectoryContext
     from super_dev.workflow_guard import docs_gate_status, preview_gate_status
 
+    report_dir = project_root / "output" / "release" / ("delivery-smoke-" + uuid.uuid4().hex)
+    report_dir.mkdir(parents=True, exist_ok=False)
+    browser_runs: list[dict[str, Any]] = []
+    completed = False
     with tempfile.TemporaryDirectory(prefix="super-dev-delivery-smoke-") as tmp:
         smoke_dir = Path(tmp)
         old_cwd = Path.cwd()
-        old_disable_web = os.environ.get("SUPER_DEV_DISABLE_WEB")
-        old_allow_no_host = os.environ.get("SUPER_DEV_ALLOW_NO_HOST")
+        old_environment = dict(os.environ)
+        environment = UserDirectoryContext.from_home(smoke_dir / "isolated-home").environment()
+        for key in list(environment):
+            if any(
+                part in key.upper() for part in ("API_KEY", "AUTH_TOKEN", "ACCESS_TOKEN")
+            ) or key in {"GH_TOKEN", "GITHUB_TOKEN"}:
+                environment.pop(key)
+        environment.update(SUPER_DEV_DISABLE_WEB="1", SUPER_DEV_ALLOW_NO_HOST="1")
         try:
+            os.environ.clear()
+            os.environ.update(environment)
             os.chdir(smoke_dir)
-            os.environ["SUPER_DEV_DISABLE_WEB"] = "1"
-            os.environ["SUPER_DEV_ALLOW_NO_HOST"] = "1"
+            (smoke_dir / ".release-smoke-fixture").write_text(FIXTURE_MARKER, encoding="utf-8")
             policy_dir = smoke_dir / ".super-dev"
             policy_dir.mkdir(parents=True, exist_ok=True)
             (policy_dir / "policy.yaml").write_text(
@@ -125,7 +147,7 @@ def _run_smoke(project_root: Path) -> Path:
             result = cli.run(
                 [
                     "pipeline",
-                    "构建一个最小登录系统",
+                    "构建一个用于发布交付冒烟的最小登录系统测试夹具；不代表真实业务或视觉验收",
                     "--offline",
                     "--name",
                     "release-smoke",
@@ -148,12 +170,18 @@ def _run_smoke(project_root: Path) -> Path:
             manifest = smoke_dir / "output" / "delivery" / "release-smoke-delivery-manifest.json"
             if not manifest.exists():
                 resume_result = 0
+                described = False
                 for _ in range(8):
                     docs_status = docs_gate_status(smoke_dir)
                     preview_status = preview_gate_status(smoke_dir)
                     if docs_status.get("has_context") and not docs_status.get("confirmed"):
+                        if not described:
+                            describe_fixture(smoke_dir, "release-smoke")
+                            described = True
                         _auto_confirm_review(cli, "docs")
                     elif preview_status.get("has_context") and not preview_status.get("confirmed"):
+                        install_fixture(smoke_dir, "release-smoke")
+                        browser_runs.append(verify_in_browser(smoke_dir, "release-smoke"))
                         _auto_confirm_review(cli, "preview")
                     resume_result = cli.run(["run", "--resume"])
                     if manifest.exists():
@@ -193,22 +221,36 @@ def _run_smoke(project_root: Path) -> Path:
             if not ok:
                 raise RuntimeError(f"pipeline smoke 交付门禁失败: {message}")
 
-            # 复制清单到项目 output/release，便于发布留痕
-            report_dir = project_root / "output" / "release"
-            report_dir.mkdir(parents=True, exist_ok=True)
+            if not browser_runs or any(run["status"] != "PASS" for run in browser_runs):
+                raise RuntimeError("交付冒烟没有完整的实际浏览器运行记录")
             smoke_manifest = report_dir / "delivery-smoke-manifest.json"
             smoke_manifest.write_text(manifest.read_text(encoding="utf-8"), encoding="utf-8")
+            completed = True
             return smoke_manifest
         finally:
             os.chdir(old_cwd)
-            if old_disable_web is None:
-                os.environ.pop("SUPER_DEV_DISABLE_WEB", None)
-            else:
-                os.environ["SUPER_DEV_DISABLE_WEB"] = old_disable_web
-            if old_allow_no_host is None:
-                os.environ.pop("SUPER_DEV_ALLOW_NO_HOST", None)
-            else:
-                os.environ["SUPER_DEV_ALLOW_NO_HOST"] = old_allow_no_host
+            os.environ.clear()
+            os.environ.update(old_environment)
+            # Preserve this run's actual screenshots and partial failures; never
+            # overwrite an older report or put test confirmations in the real project.
+            shutil.copytree(
+                smoke_dir,
+                report_dir / "fixture",
+                ignore=shutil.ignore_patterns("isolated-home", "__pycache__"),
+            )
+            (report_dir / "smoke-result.json").write_text(
+                json.dumps(
+                    {
+                        "status": "PASS" if completed else "FAIL",
+                        "scope": "disposable delivery fixture; not product visual or host-model acceptance",
+                        "browser_runs": browser_runs,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            print(f"交付冒烟证据：{report_dir}")
 
 
 def main() -> int:
