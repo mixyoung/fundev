@@ -1283,6 +1283,14 @@ class CliParserMixin:
             help="存在未验证编辑债务时返回非零退出码",
         )
         enforce_debt_parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+        enforce_verify_debt_parser = enforce_subparsers.add_parser(
+            "verify-debt",
+            help="显式执行项目已有的限定测试计划，仅结算有覆盖依据的待验证项",
+            description="内部维护动作：沿用当前项目已允许的固定计划，不接受命令、目标或报告输入，不代替正式验收。",
+        )
+        enforce_verify_debt_parser.add_argument(
+            "--json", action="store_true", help="以 JSON 格式输出"
+        )
 
         # generate 命令 - 项目脚手架生成
         generate_parser = subparsers.add_parser(
