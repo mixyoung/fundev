@@ -172,8 +172,11 @@ class SuperDevCLI(
         """
         argv = list(args) if args is not None else sys.argv[1:]
 
-        # P1-8: 启动版本检查（非阻塞，缓存 24h，仅在有子命令时检查）
-        if argv and not argv[0].startswith("-") and "--json" not in argv:
+        # 启动更新提示缓存 24h；离线运行不能隐式联网或写入版本查询缓存。
+        offline_notice = "--offline" in argv or os.getenv(
+            "SUPER_DEV_DISABLE_WEB", ""
+        ).strip().lower() in {"1", "true", "yes", "on"}
+        if argv and not argv[0].startswith("-") and "--json" not in argv and not offline_notice:
             try:
                 from .version_check import check_for_update
 

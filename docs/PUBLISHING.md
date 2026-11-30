@@ -1,45 +1,34 @@
 # 发布指南（入口页）
 
-> 维护者专用。普通用户不需要阅读这份文档。
+> 维护者专用。本 fork 只向 [`mixyoung/super-dev`](https://github.com/mixyoung/super-dev/releases) 发布 GitHub Release，不上传 PyPI 或 TestPyPI，不需要它们的凭据。
 >
-> 这份文档只保留最短发布路径。完整步骤、回滚策略和紧急处理统一以 [`docs/RELEASE_RUNBOOK.md`](./RELEASE_RUNBOOK.md) 为准。
+> 完整检查、操作边界和恢复办法见 [发布作战手册](RELEASE_RUNBOOK.md)。
 
 ## 正式发布标准
 
-只有同时满足下面 4 条，才算真正达到发布标准：
+只有同时满足以下条件，才可以执行已单独获准的发布动作：
 
-1. 版本号和本次版本说明已更新
-2. 工作树干净
-3. `./scripts/preflight.sh` 在不带 `--allow-dirty` 的情况下通过
-4. 再执行正式发布动作
+1. 新版本号、当前有效版本源和本次说明一致；不能复用已经发布的版本。
+2. 所有修改已合入远端 `main`，工作树干净。
+3. 当前提交的发布预检逐项通过，没有用调试或跳过参数冒充正式通过。
+4. wheel、源码分发包、校验和及构建回执绑定同一份当前源码和提交。
+5. 适用的宿主证据已取得；实验性或未验证部分在说明中如实列出。
+6. 已获得正式发布授权。完成发布准备不等于获得上传、打标签或部署权限。
 
-## 最短发布路径
+## 正常路径
 
-1. 更新版本号：
-   - `pyproject.toml`
-   - `super_dev/__init__.py`
-2. 更新本次版本说明：
-   - `docs/releases/<version>.md`
-3. 在干净工作树下运行正式预检：
+1. 更新 `pyproject.toml`、运行时版本、配置及必要的仓库生成副本；保留旧版文档和迁移夹具。
+2. 更新 [CHANGELOG](../CHANGELOG.md) 和 `docs/releases/<version>.md`，发布前明确标为“待发布”。
+3. 安装项目开发依赖及本地 Chromium，执行 [发布预检清单](RELEASE_RUNBOOK.md#发布前检查)。
+4. 通过 PR 合入 `main` 后，在最终提交上重新核对制品、验证证据和宿主适用范围。
+5. 获得正式发布授权后，按作战手册创建全新标签和 GitHub Release；不得更新旧 Release 或覆盖旧附件。
 
-```bash
-./scripts/preflight.sh
-```
+## 入口行为
 
-4. 预检通过后执行发布：
+- `scripts/release.sh`：默认只准备并检查本地制品，不创建标签，也不创建 Release。
+- `scripts/publish.sh`：保留为兼容入口，转交同一个 GitHub-only 流程；默认同样不发布。
+- `--repository pypi`、`--repository testpypi`：在调用构建、凭据或远端操作前直接拒绝。
+- `--allow-dirty`、`--skip-preflight`、`--skip-benchmark`、`--skip-publish`：仅供本地调试/检查，不能与 `--push-tag` 或 `--github-release` 组合。
+- 已存在的标签、版本或 Release：发布入口直接拒绝，不提供自动覆盖路径。
 
-```bash
-export PYPI_API_TOKEN="<your-token>"
-./scripts/release.sh --repository pypi --yes
-```
-
-## 重要规则
-
-- `./scripts/preflight.sh --allow-dirty` 只用于本地调试或并行改动阶段的验收，不作为正式发版凭据。
-- 正式发版前必须整理工作树，并在干净状态下重新跑一次预检。
-- GitHub Release、Tag、回滚和补丁发布都统一看 [`docs/RELEASE_RUNBOOK.md`](./RELEASE_RUNBOOK.md)。
-
-## 详细文档
-
-- 发布作战手册：[`docs/RELEASE_RUNBOOK.md`](./RELEASE_RUNBOOK.md)
-- 当前版本说明：[`docs/releases/2.6.0.md`](./releases/2.6.0.md)
+当前准备中的版本说明：[2.7.0（待发布）](releases/2.7.0.md)。已经发布的 [2.6.0](releases/2.6.0.md) 仍是独立历史版本，不能用本次构建替换其附件。

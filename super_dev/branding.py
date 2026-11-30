@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from . import __version__
+
 LOGO_COMPACT = "Super Dev"
-VERSION = "2.6.0"
+VERSION = __version__
 
 # 阶段编号和名称映射
 PHASE_NAMES: dict[str, str] = {

@@ -13,6 +13,7 @@ from typing import Any, cast
 
 import yaml  # type: ignore[import-untyped]
 
+from super_dev import __version__
 from super_dev.catalogs import (
     FULL_FRONTEND_TEMPLATE_IDS,
     HOST_TOOL_IDS,
@@ -27,7 +28,7 @@ class ProjectConfig:
 
     name: str
     description: str = ""
-    version: str = "2.6.0"
+    version: str = __version__
     author: str = ""
     license: str = "MIT"
 
@@ -137,7 +138,7 @@ class ConfigManager:
     DEFAULT_CONFIG: dict[str, Any] = {
         "name": "my-project",
         "description": "A Super Dev project",
-        "version": "2.6.0",
+        "version": __version__,
         "platform": "web",
         "frontend": "next",  # 默认使用 Next.js
         "backend": "node",
@@ -765,7 +766,7 @@ class ConfigManager:
         },
     ]
 
-    def migrate_config(self, target_version: str = "2.6.0") -> tuple[bool, list[str]]:
+    def migrate_config(self, target_version: str = __version__) -> tuple[bool, list[str]]:
         """
         将配置文件从当前版本迁移到目标版本。
 
