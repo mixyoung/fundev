@@ -73,6 +73,10 @@
 - tests/unit/test_release_artifact_binding.py
 - tests/unit/test_release_script_routing.py
 - tests/unit/test_release_version.py
+- tests/support/skill_version_comparison.py
+- tests/unit/test_skill_version_comparison.py
+- tests/unit/test_dsh_integration.py
+- tests/unit/test_dsh_primary_bridge.py
 
 ## 验证与未验证
 
@@ -90,6 +94,8 @@
 - 阶段性绿色结果不作为修改后代码的完整发布验证。全量、最终提交上的构建/安装升级和 Windows/Linux CI 仍须收齐；旧的 provisional 制品在依赖下限变化后不得作为最终包。
 - 提交后自动安全复核指出生成的 setup.cfg 未核对内容。`generated-setup-config-red/` 三个反例复现；现仅允许生成的空 tag_build/tag_date=0，受跟踪配置则逐字节匹配源文件。`generated-setup-config-green/` 65 项发布/制品/版本回归通过，包含正常配置兼容和被篡改配置拒绝。
 - 核对 GitHub 官方上下文可用性后，CI 作业级浏览器路径改用 github.workspace，避免在不支持 runner 上下文的位置阻止工作流启动；对应回归保留。
+- 首轮完整 CI（57afc54）中，三个 Linux 全量任务均为 4362 通过/5 失败/30 跳过，三个 Windows 完整单元任务均为 3800 通过/5 失败/2 跳过，安全快照无变化。五个失败全部是当前模板被要求仍输出 2.6.0；历史渲染器与原始哈希自身通过。保留所有历史代码、大小、哈希和正文比较，仅在当前版本已正确输出的前提下，允许两个精确发布元数据位置在比较时映射为历史版本，并增加正文篡改/版本错误反例；`historical-version-comparison/` 21 通过。没有用当前模板生产旧安装夹具。
+- 本机额外 Python 3.13 整组单元运行达到 1800 秒上限，证据不完整；没有计为通过，也没有改变原 CI 的时限或覆盖范围。后续若使用本地分组，必须明确其口径并核对完整收集集合。
 - 当前尚未执行正式发布、部署、DSH 实机或真实模型测试。无法在授权内取得的必要宿主证据必须保留为受阻，不能使用合成输入替代。
 
 ## 决定与回退

@@ -14,6 +14,7 @@ from super_dev.review_state import (
 from super_dev.skills.skill_template import SkillTemplate
 from super_dev.workflow_guard import WorkflowGateError
 from tests.support.frozen_skill_template import frozen_skill_template
+from tests.support.skill_version_comparison import version_only_comparison
 
 
 @pytest.fixture
@@ -276,10 +277,14 @@ def test_existing_skill_templates_are_byte_stable(host, standard, seeai):
         "deepseek-harness": "c43f97a997a660d3cdd4a5302a048f1616406c5128a6bbee29dfb922b750250c",
     }
     for name, expected in (("super-dev", standard), ("super-dev-seeai", seeai)):
-        historical = frozen_skill_template("3565e92").for_builtin(name, host).render(host)
+        historical_template = frozen_skill_template("3565e92").for_builtin(name, host)
+        historical = historical_template.render(host)
         assert sha256(historical.encode("utf-8")).hexdigest() == expected
         text = SkillTemplate.for_builtin(name, host).render(host)
+        comparable = version_only_comparison(text, historical_template.frontmatter.version)
         combined = combined_standard[host] if name == "super-dev" else expected
-        assert sha256(text.encode("utf-8")).hexdigest() == combined
+        assert sha256(comparable.encode("utf-8")).hexdigest() == combined
         if host != "deepseek-harness":
-            assert text == frozen_skill_template("56c9e46").for_builtin(name, host).render(host)
+            assert comparable == frozen_skill_template("56c9e46").for_builtin(name, host).render(
+                host
+            )

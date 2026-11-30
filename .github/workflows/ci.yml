@@ -124,13 +124,14 @@ jobs:
         run: pytest tests/ -q --timeout=120
 
       - name: Run release delivery smoke with real browser evidence
+        id: release_delivery_smoke
         if: matrix.python-version == '3.12'
         run: |
           mkdir -p artifacts/release-delivery
           python scripts/check_delivery_ready.py --smoke --project-dir artifacts/release-delivery > artifacts/release-delivery/console.log 2>&1
 
       - name: Upload release delivery browser evidence
-        if: always() && matrix.python-version == '3.12'
+        if: always() && matrix.python-version == '3.12' && steps.release_delivery_smoke.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: release-delivery-browser
