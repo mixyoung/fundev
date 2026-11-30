@@ -261,7 +261,7 @@ class EditDebtTracker:
                 "pending_files": list(state.pending_files),
                 "message": (
                     f"Edit-debt blocked: 已有 {len(state.pending_files)} 个未验证修改文件达到上限 {limit} "
-                    f"({', '.join(state.pending_files[:5])})。请核对待验证项和既有策略；当前入口不提供自动清账。"
+                    f"({', '.join(state.pending_files[:5])})。请在当前阶段允许测试时显式运行限定验证，再修改新文件。"
                 ),
             }
 
@@ -274,7 +274,7 @@ class EditDebtTracker:
             "pending_files": list(state.pending_files),
             "message": (
                 f"Edit-debt advise: 当前累计 {len(state.pending_files)} 个未验证修改文件 "
-                f"(阈值 {limit}: {', '.join(state.pending_files[:5])})，请运行相关测试并保留证据；工具通知不会自动清账。"
+                f"(阈值 {limit}: {', '.join(state.pending_files[:5])})，建议在当前阶段允许时显式运行限定验证。"
             ),
         }
 
@@ -353,7 +353,7 @@ def build_drift_reminder(
     if diff_stat:
         lines.append(f"- Git diff 摘要: {diff_stat}")
     lines.append(
-        f"- 自检动作: 对照 {agents_hint} 与当前变更，运行相关测试并保留当前版本的执行证据；"
-        "普通工具通知不清除记录，当前入口仅记录和查询。"
+        f"- 自检动作: 对照 {agents_hint} 与当前变更，在当前阶段允许时显式运行限定验证；"
+        "仅清除有覆盖依据且版本仍匹配的项，普通工具通知不清除记录。"
     )
     return "\n".join(lines)
