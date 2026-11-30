@@ -14,6 +14,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..user_directories import ensure_plain_path
 from .models import CommandExecution, CommandSpec, ExtensionStatus
 
 _BLOCKED_SUFFIXES = {".bat", ".cmd", ".ps1", ".sh", ".bash", ".zsh"}
@@ -306,7 +307,9 @@ class StructuredExecutor:
         stderr_capture = None
         try:
             capture_dir = self.project_dir / ".super-dev" / "extensions" / "command-captures"
+            ensure_plain_path(capture_dir)
             capture_dir.mkdir(parents=True, exist_ok=True)
+            ensure_plain_path(capture_dir)
             stdout_capture = tempfile.TemporaryFile(mode="w+b", dir=capture_dir)
             stderr_capture = tempfile.TemporaryFile(mode="w+b", dir=capture_dir)
             if os.name == "nt":
@@ -399,10 +402,16 @@ class StructuredExecutor:
             elif job is None:
                 process_tree_clean = _terminate_process_group(process.pid)
             exit_code = process.returncode
-        except (OSError, ValueError) as exc:
-            error = str(exc)
-            process_tree_clean = process is None or process.poll() is not None
-            if process is not None and process.poll() is None:
+        except (OSError, ValueError, KeyboardInterrupt) as exc:
+            if isinstance(exc, KeyboardInterrupt):
+                cancelled = True
+                if spec.cancel_event is not None:
+                    spec.cancel_event.set()
+            else:
+                error = str(exc)
+            process_tree_clean = process is None
+            # The parent may already have exited while its descendants still run.
+            if process is not None:
                 try:
                     if job is not None:
                         try:

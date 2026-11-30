@@ -33,8 +33,10 @@ class CliGovernanceMixin:
             return self._cmd_enforce_status(args)
         if action == "check-debt":
             return self._cmd_enforce_check_debt(args)
+        if action == "verify-debt":
+            return self._cmd_enforce_verify_debt(args)
         self.console.print(
-            "[yellow]请指定 enforce 子命令: install / validate / status / check-debt[/yellow]"
+            "[yellow]请指定 enforce 子命令: install / validate / status / check-debt / verify-debt[/yellow]"
         )
         return 1
 
@@ -177,6 +179,71 @@ class CliGovernanceMixin:
 
         return 0
 
+    def _cmd_enforce_verify_debt(self, args: Any) -> int:
+        """Explicitly run the project's fixed development verification plan."""
+        import signal
+        from threading import Event, current_thread, main_thread
+
+        from .enforcement.debt_verification import DebtVerificationService
+        from .extensions.models import ExtensionStatus, PytestVerificationPlan
+
+        as_json = bool(getattr(args, "json", False))
+
+        def describe_plan(plan: PytestVerificationPlan) -> None:
+            if not as_json:
+                self.console.print(
+                    f"限定验证计划：{plan.plan_id} | 范围：{' '.join(plan.args)} | "
+                    f"总时限：{plan.timeout_seconds} 秒\n"
+                    "仅清除有明确覆盖依据且版本仍匹配的待验证项，不代替正式质量或交付验收。",
+                    markup=False,
+                )
+
+        cancel_event = Event()
+        handle_sigint = current_thread() is main_thread()
+        previous_handler = signal.getsignal(signal.SIGINT)
+
+        def request_cancel(_signum: int, _frame: Any) -> None:
+            cancel_event.set()
+
+        if handle_sigint:
+            signal.signal(signal.SIGINT, request_cancel)
+        try:
+            outcome = DebtVerificationService(Path.cwd()).run(
+                cancel_event=cancel_event, on_started=describe_plan
+            )
+        finally:
+            if handle_sigint:
+                signal.signal(signal.SIGINT, previous_handler)
+        if as_json:
+            self.console.print(
+                json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2),
+                markup=False,
+                soft_wrap=True,
+            )
+        else:
+            labels = {
+                ExtensionStatus.PASS: "通过（PASS）",
+                ExtensionStatus.FAIL: "失败（FAIL）",
+                ExtensionStatus.BLOCKED: "受阻（BLOCKED）",
+            }
+            self.console.print(
+                f"限定验证：{labels[outcome.status]}\n{outcome.message}", markup=False
+            )
+            test_label = labels[outcome.test_status] if outcome.test_status else "未执行"
+            self.console.print(f"实际测试结果：{test_label}", markup=False)
+            if outcome.cleared_files is None or outcome.pending_files is None:
+                self.console.print("无法确认当前账本结果，请只读查看待验证项。", markup=False)
+            else:
+                self.console.print(
+                    f"本次清除：{len(outcome.cleared_files)} 项；待验证：{len(outcome.pending_files)} 项。",
+                    markup=False,
+                )
+                for path in outcome.pending_files[:10]:
+                    self.console.print(f"  - {path}", markup=False)
+            if outcome.report:
+                self.console.print(f"本次开发测试记录：{outcome.report}", markup=False)
+        return 0 if outcome.status == ExtensionStatus.PASS else 1
+
     def _cmd_enforce_check_debt(self, args: Any) -> int:
         """Inspect edit debt; command descriptions cannot clear verification records."""
         from .enforcement.edit_debt import EditDebtTracker
@@ -185,7 +252,7 @@ class CliGovernanceMixin:
         tracker = EditDebtTracker(project_dir)
         cleared = bool(getattr(args, "clear_verified", False))
         if cleared:
-            message = "受阻（BLOCKED）：命令说明不是执行回执；请由宿主完成绑定当前工作项与代码版本的验证，不能手工宣称已验证。"
+            message = "受阻（BLOCKED）：命令说明或普通工具通知不能清除记录；请在当前阶段和权限允许时显式运行限定验证，不能手工宣称已验证。"
             self.console.print(
                 (
                     json.dumps({"cleared": False, "error": message}, ensure_ascii=False)
