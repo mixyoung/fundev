@@ -19,6 +19,7 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 
 from super_dev.evidence_contract import EvidenceStatus
+from super_dev.extensions.evidence import build_candidate_identity
 from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
 from super_dev.user_directories import UserDirectoryContext
 
@@ -183,6 +184,9 @@ def verify_in_browser(project: Path, prefix: str) -> dict[str, Any]:
     )
     targets = evidence._runtime_targets()
     binding = evidence.capture_binding()
+    source_inputs: dict[str, str] = {}
+    current = build_candidate_identity(project, file_manifest=source_inputs)
+    _require(current.candidate_digest == binding["candidate_digest"], "浏览器启动前输入已变化")
     store = project / "output/ui-review"
     store.mkdir(parents=True, exist_ok=True)
     frontend = project / "output/frontend"
@@ -202,6 +206,7 @@ def verify_in_browser(project: Path, prefix: str) -> dict[str, Any]:
     record: dict[str, Any] = {
         "format": "super-dev-browser-run/v1",
         "binding": binding,
+        "source_inputs": source_inputs,
         "run_id": run_id,
         "observed_at": _time(),
         "pages": [],
