@@ -3,7 +3,7 @@ name: super-dev-seeai
 description: Super Dev SEEAI competition mode for fast, high-quality showcase delivery under tight time limits
 whenToUse: Use when the user says /super-dev-seeai, super-dev-seeai:, or super-dev-seeai： followed by a requirement. Activate the competition fast mode.
 metadata:
-  version: "2.6.0"
+  version: "2.7.0"
 user-invocable: true
 disable-model-invocation: false
 ---

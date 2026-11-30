@@ -79,6 +79,8 @@ jobs:
   quality:
     name: Quality (Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/super-dev-playwright
     strategy:
       fail-fast: false
       matrix:
@@ -106,17 +108,34 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
+      - name: Install browser for real delivery smoke tests
+        run: python -m playwright install --with-deps chromium
+
       - name: Lint
-        run: ruff check super_dev/
+        run: ruff check super_dev/ tests/
 
       - name: Release type gate
         run: python scripts/check_type_gates.py --project-dir . --json
 
       - name: Format check
-        run: black super_dev/ --check --quiet || true
+        run: black super_dev/ --check --quiet
 
       - name: Run tests
         run: pytest tests/ -q --timeout=120
+
+      - name: Run release delivery smoke with real browser evidence
+        if: matrix.python-version == '3.12'
+        run: |
+          mkdir -p artifacts/release-delivery
+          python scripts/check_delivery_ready.py --smoke --project-dir artifacts/release-delivery > artifacts/release-delivery/console.log 2>&1
+
+      - name: Upload release delivery browser evidence
+        if: always() && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-delivery-browser
+          path: artifacts/release-delivery
+          if-no-files-found: error
 
   security:
     name: Security Scan
@@ -141,6 +160,8 @@ jobs:
   windows-baseline:
     name: Windows baseline evidence (Python ${{ matrix.python-version }})
     runs-on: windows-latest
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/super-dev-playwright
     strategy:
       fail-fast: false
       matrix:
@@ -158,6 +179,9 @@ jobs:
 
       - name: Install dependencies
         run: pip install -e ".[dev]"
+
+      - name: Install browser for real delivery smoke tests
+        run: python -m playwright install chromium
 
       - name: Verify isolated user directory
         run: >-

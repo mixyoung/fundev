@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交付链路浏览器测试夹具</title>
+  <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">本地自动化测试夹具 · 不代表业务界面或视觉验收</p>
+    <h1 id="screen-title"></h1>
+    <p>对当前契约中的页面、桌面与移动视口，以及声明状态执行真实交互。</p>
+    <nav id="screens" aria-label="测试页面"></nav>
+    <section aria-label="测试交互">
+      <label for="fixture-state">运行状态</label>
+      <select id="fixture-state">
+        <option value="normal">正常</option>
+        <option value="loading">加载中</option>
+        <option value="empty">空内容</option>
+        <option value="error">错误</option>
+        <option value="disabled">禁用</option>
+        <option value="success-feedback">成功反馈</option>
+        <option value="success">成功</option>
+        <option value="permission-limited">权限受限</option>
+      </select>
+      <div class="actions">
+        <button id="action" type="button">执行测试动作</button>
+        <button id="reset" type="button">重置</button>
+      </div>
+      <div id="result" data-state="normal" aria-busy="false">
+        <p id="status" role="status">就绪</p>
+        <p id="error" role="alert" hidden>测试错误：请重试</p>
+        <ul id="items"><li>测试内容</li></ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
