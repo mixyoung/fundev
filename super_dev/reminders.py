@@ -313,7 +313,15 @@ def build_full_reminders(
     if backend_knowledge:
         parts.append(backend_knowledge)
 
-    # 4. 项目自定义提醒
+    # 4. 清单驱动紧凑标准与验证标签
+    if project_dir is not None:
+        from .orchestrator.standards_context import build_standards_card
+
+        standards_card = build_standards_card(project_dir)
+        if standards_card:
+            parts.append(standards_card)
+
+    # 5. 项目自定义提醒
     project_reminders = load_project_reminders(project_dir)
     if project_reminders:
         parts.append(project_reminders)

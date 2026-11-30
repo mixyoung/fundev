@@ -13,7 +13,7 @@ import yaml
 
 from super_dev import __version__ as _super_dev_version
 from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix
+from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
 from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
 from super_dev.cli import SuperDevCLI
 from super_dev.evidence_identity import build_evidence_identity
@@ -27,6 +27,7 @@ from super_dev.review_state import (
     save_workflow_state,
 )
 from super_dev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
 from super_dev.skills import SkillManager
 from super_dev.specs.generator import SpecGenerator
 from super_dev.workflow_guard import (
@@ -37,6 +38,12 @@ from super_dev.workflow_guard import (
 from tests.support.release_ready_inputs import (
     record_release_ready_acceptance,
     write_release_ready_docs,
+)
+from tests.support.ui_evidence_inputs import (
+    bind_synthetic_quality,
+    create_ui_project,
+    publish_browser,
+    publish_synthetic_ui_bundle,
 )
 
 
@@ -63,20 +70,17 @@ def _write_fake_command(bin_dir: Path, name: str) -> Path:
 
 
 def _prepare_workflow_context(project_dir: Path) -> None:
+    prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
     (project_dir / "super-dev.yaml").write_text(
-        "name: demo\ndescription: 商业级官网\n", encoding="utf-8"
+        f"name: {prefix}\ndescription: 商业级官网\n", encoding="utf-8"
     )
     (project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-prd.md").write_text("# prd\n", encoding="utf-8")
-    (project_dir / "output" / f"{project_dir.name}-architecture.md").write_text(
-        "# arch\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-uiux.md").write_text(
-        "# uiux\n", encoding="utf-8"
-    )
-    (project_dir / "output" / f"{project_dir.name}-ui-contract.json").write_text(
+    (project_dir / "output" / f"{prefix}-prd.md").write_text("# prd\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-architecture.md").write_text("# arch\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-uiux.md").write_text("# uiux\n", encoding="utf-8")
+    (project_dir / "output" / f"{prefix}-ui-contract.json").write_text(
         json.dumps(
             {
                 "framework_playbook": {
@@ -118,6 +122,31 @@ def _prepare_workflow_context(project_dir: Path) -> None:
         )
         + "\n",
         encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("surface", ["cli", "web"])
+def test_workflow_context_fixture_binds_normalized_directory_names(tmp_path, surface):
+    from super_dev.framework_harness import FrameworkHarnessBuilder
+
+    project = tmp_path / "fixture_with_underscores"
+    project.mkdir()
+    if surface == "web":
+        from tests.integration.test_web_api import _prepare_workflow_context as prepare
+    else:
+        prepare = _prepare_workflow_context
+    prepare(project)
+
+    report = FrameworkHarnessBuilder(project).build()
+
+    assert report.enabled is True
+    assert report.passed is False
+    assert (
+        Path(report.source_files["ui_contract"]).name == "fixture-with-underscores-ui-contract.json"
+    )
+    assert all(
+        (project / "output" / f"fixture-with-underscores-{kind}.md").is_file()
+        for kind in ("prd", "architecture", "uiux")
     )
 
 
@@ -381,6 +410,14 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         ),
         encoding="utf-8",
     )
+    evidence = publish_synthetic_ui_bundle(project_dir, project_name)
+    bind_synthetic_quality(evidence)
+    # The new actual fixture source also needs current compliance artifacts.
+    from super_dev.reviewers.architecture_drift import run_architecture_drift
+    from super_dev.reviewers.uiux_compliance import run_uiux_compliance
+
+    run_architecture_drift(project_dir)
+    run_uiux_compliance(project_dir)
     (output_dir / f"{project_name}-spec-compliance.json").write_text(
         json.dumps(
             {
@@ -1014,6 +1051,10 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
+            output_dir = temp_project_dir / "output"
+            output_dir.mkdir()
+            for suffix in ("prd", "architecture", "uiux"):
+                (output_dir / f"review-{suffix}.md").write_text(suffix, encoding="utf-8")
             cli = SuperDevCLI()
             result = cli.run(
                 [
@@ -2982,6 +3023,9 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            from super_dev.config import ConfigManager
+
+            ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             bin_dir = temp_project_dir / "bin"
             bin_dir.mkdir(parents=True, exist_ok=True)
             _write_fake_command(bin_dir, "codex")
@@ -3236,7 +3280,7 @@ class TestCLISkillAndIntegrate:
         finally:
             os.chdir(original_cwd)
 
-    def test_integrate_audit_repair_refreshes_stale_contract_content(
+    def test_integrate_audit_repair_preserves_modified_contract_content(
         self, temp_project_dir: Path, monkeypatch, capsys
     ):
         fake_home = temp_project_dir / "fake-home"
@@ -3253,17 +3297,17 @@ class TestCLISkillAndIntegrate:
 
             agents_file = temp_project_dir / "AGENTS.md"
             agents_file.write_text("# stale\nsuper-dev:\n", encoding="utf-8")
+            modified_bytes = agents_file.read_bytes()
 
             result = cli.run(
                 ["integrate", "audit", "--target", "codex-cli", "--repair", "--force", "--json"]
             )
-            assert result == 0
+            assert result == 1
 
             payload = json.loads(capsys.readouterr().out)
-            assert payload["report"]["hosts"]["codex-cli"]["ready"] is True
-            refreshed = agents_file.read_text(encoding="utf-8")
-            assert "research" in refreshed
-            assert "output/*-prd.md" in refreshed
+            assert payload["report"]["hosts"]["codex-cli"]["ready"] is False
+            assert "contract" in payload["report"]["hosts"]["codex-cli"]["missing"]
+            assert agents_file.read_bytes() == modified_bytes
         finally:
             os.chdir(original_cwd)
 
@@ -3439,6 +3483,9 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            from super_dev.config import ConfigManager
+
+            ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             save_workflow_state(
                 temp_project_dir,
                 {
@@ -4089,6 +4136,14 @@ class TestCLITask:
                 encoding="utf-8",
             )
 
+            output_dir = temp_project_dir / "output"
+            output_dir.mkdir()
+            (output_dir / "demo-change-frontend-runtime.json").write_text(
+                '{"passed": true}', encoding="utf-8"
+            )
+            save_bound_preview_confirmation(
+                temp_project_dir, {"status": "confirmed", "actor": "pytest"}
+            )
             cli = SuperDevCLI()
             run_result = cli.run(["task", "run", "demo-change", "--backend", "python"])
             assert run_result == 0
@@ -4714,6 +4769,10 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            # The framework contract must belong to the configured current prefix.
+            from super_dev.config import ConfigManager
+
+            ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             cli = SuperDevCLI()
             assert cli.run(["run", "--status", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
@@ -4738,17 +4797,11 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            _prepare_workflow_context(temp_project_dir)
-            _confirm_docs(temp_project_dir)
-            change_dir = temp_project_dir / ".super-dev" / "changes" / "preview-demo"
-            change_dir.mkdir(parents=True, exist_ok=True)
+            evidence = create_ui_project(temp_project_dir)
+            change_dir = temp_project_dir / ".super-dev" / "changes" / evidence.prefix
             (change_dir / "proposal.md").write_text("# proposal\n", encoding="utf-8")
             (change_dir / "tasks.md").write_text("- [ ] frontend\n", encoding="utf-8")
-            output_dir = temp_project_dir / "output"
-            (output_dir / f"{temp_project_dir.name}-frontend-runtime.json").write_text(
-                json.dumps({"passed": True, "summary": "frontend ready"}, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            publish_browser(evidence)
 
             cli = SuperDevCLI()
             monkeypatch.setattr(
@@ -5007,7 +5060,7 @@ class TestCLIPipeline:
         )
 
         cli = SuperDevCLI()
-        payload = cli._write_frontend_runtime_validation(
+        payload = cli._write_frontend_source_checks(
             project_dir=temp_project_dir,
             output_dir=output_dir,
             project_name="emoji-demo",
@@ -5093,7 +5146,7 @@ class TestCLIPipeline:
         )
 
         cli = SuperDevCLI()
-        payload = cli._write_frontend_runtime_validation(
+        payload = cli._write_frontend_source_checks(
             project_dir=temp_project_dir,
             output_dir=output_dir,
             project_name="recipe-demo",
@@ -5332,8 +5385,9 @@ class TestCLIPipeline:
         finally:
             os.chdir(original_cwd)
 
+    @pytest.mark.parametrize("skip_scaffold", [False, True])
     def test_pipeline_resume_pauses_at_preview_confirmation_gate(
-        self, temp_project_dir: Path, monkeypatch
+        self, temp_project_dir: Path, monkeypatch, capsys, skip_scaffold: bool
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
@@ -5341,25 +5395,35 @@ class TestCLIPipeline:
 
         try:
             cli = SuperDevCLI()
-            assert cli.run(["pipeline", "构建一个支持登录和看板的平台", "--offline"]) == 0
+            args = ["pipeline", "构建一个支持登录和看板的平台", "--offline"]
+            if skip_scaffold:
+                args.append("--skip-scaffold")
+            assert cli.run(args) == 0
             save_bound_docs_confirmation(
-                temp_project_dir,
-                {
-                    "status": "confirmed",
-                    "comment": "测试中预先确认三文档",
-                    "actor": "pytest",
-                    "run_id": "test-run",
-                },
+                temp_project_dir, {"status": "confirmed", "actor": "pytest"}
             )
 
-            result = cli.run(["run", "--resume"])
-            assert result == 0
-
-            output_dir = temp_project_dir / "output"
-            assert any(output_dir.glob("*-frontend-runtime.json"))
-            assert (temp_project_dir / "preview.html").exists()
-
+            assert cli.run(["run", "--resume"]) == 1
+            assert "受阻（BLOCKED）" in capsys.readouterr().out
+            evidence = UIReviewEvidence(temp_project_dir, temp_project_dir.name)
+            assert not evidence.path(RUNTIME).exists()
+            assert not (temp_project_dir / "backend").exists()
             run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            payload = json.loads(run_state_file.read_text(encoding="utf-8"))
+            assert payload["failed_stage"] == "3"
+            assert payload["failure_reason"] == "frontend_runtime_blocked"
+
+            asset = evidence.output / "frontend/index.html"
+            if skip_scaffold:
+                assert not asset.exists()
+                asset.parent.mkdir(exist_ok=True)
+                asset.write_text(
+                    "<!doctype html><title>Synthetic fixture</title>", encoding="utf-8"
+                )
+            publish_browser(evidence, asset=asset)
+            assert cli.run(["run", "--resume"]) == 0
+            assert not (temp_project_dir / "backend").exists()
+
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_preview_confirmation"
             assert payload["resume_from_stage"] == "4"

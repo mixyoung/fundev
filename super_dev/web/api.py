@@ -27,7 +27,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from super_dev import __description__, __version__
 from super_dev.baseline_governance import inspect_baseline_governance
@@ -42,6 +44,7 @@ from super_dev.catalogs import (
     PLATFORM_CATALOG,
 )
 from super_dev.config import ConfigManager
+from super_dev.evidence_contract import EvidenceStatus
 from super_dev.experts import (
     list_experts as list_expert_catalog,
 )
@@ -70,8 +73,17 @@ from super_dev.review_state import (
     save_ui_revision,
     ui_revision_file,
 )
+from super_dev.reviewers.ui_review_evidence import (
+    KINDS,
+    RUNTIME,
+    SOURCE,
+    UIResult,
+    UIReviewEvidence,
+    aggregate_ui_status,
+    ui_result_details,
+    ui_status_ok,
+)
 from super_dev.runtime_evidence import normalize_competition_evidence
-from super_dev.ui_contract_governance import missing_claude_design_runtime_checks
 from super_dev.web.rate_limit import RateLimitMiddleware
 from super_dev.workflow_guard import (
     WorkflowGateError,
@@ -278,6 +290,25 @@ class PipelinePolicyUpdateRequest(BaseModel):
     required_hosts: list[str] | None = None
     enforce_required_hosts_ready: bool | None = None
     min_required_host_score: int | None = None
+
+
+class ParkingLotCreateRequest(BaseModel):
+    """新增未决事项请求"""
+
+    title: str
+    reason_for_deferral: str
+    revisit_trigger: str
+    current_compromise: str
+    affected_components: list[str] = Field(default_factory=list)
+    blocks_delivery: bool = False
+
+
+class ParkingLotResolveRequest(BaseModel):
+    """解除未决事项请求"""
+
+    resolution_notes: str
+    resolved_target: str = ""
+    status: Literal["resolved", "superseded"] = "resolved"
 
 
 # ==================== FastAPI 应用 ====================
@@ -600,109 +631,31 @@ def _resolve_run_project_dir(run_id: str, project_dir: str) -> tuple[dict[str, A
     return run, run_project_dir
 
 
-def _load_ui_review_summary(project_dir_path: Path) -> dict[str, Any] | None:
-    output_dir = project_dir_path / "output"
-    json_candidates = sorted(output_dir.glob("*-ui-review.json"))
-    if json_candidates:
-        try:
-            raw_payload = json.loads(json_candidates[-1].read_text(encoding="utf-8"))
-            if isinstance(raw_payload, dict):
-                payload: dict[str, Any] = raw_payload
-                payload.setdefault("json_path", str(json_candidates[-1]))
-                md_path = json_candidates[-1].with_suffix(".md")
-                if md_path.exists():
-                    payload.setdefault("report_path", str(md_path))
-                return payload
-        except Exception as e:
-            _api_logger.debug(f"Failed to parse UI review JSON: {e}")
+def _run_ui_evidence(project_dir: Path, run_id: str) -> UIReviewEvidence | None:
+    config = ConfigManager(project_dir).load()
+    evidence = UIReviewEvidence(
+        project_dir,
+        config.name or project_dir.name,
+        required=str(config.frontend or "").strip().lower() not in {"", "none"},
+    )
+    runtime = evidence.result(RUNTIME)
+    if not evidence.required or runtime.payload.get("workflow_run_id") == run_id:
+        return evidence
     return None
 
 
-def _load_latest_json_artifact(project_dir_path: Path, pattern: str) -> dict[str, Any]:
-    output_dir = project_dir_path / "output"
-    candidates = sorted(output_dir.glob(pattern))
-    if not candidates:
-        return {}
-    try:
-        payload = json.loads(candidates[-1].read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    return payload if isinstance(payload, dict) else {}
-
-
-def _extract_workflow_ui_governance_summary(
-    project_dir_path: Path,
-    summary: dict[str, Any] | None,
-) -> dict[str, str]:
-    ui_contract_payload = _load_latest_json_artifact(project_dir_path, "*-ui-contract.json")
-    frontend_runtime_payload = _load_latest_json_artifact(
-        project_dir_path, "*-frontend-runtime.json"
+def _current_ui_screenshot(evidence: UIReviewEvidence | None) -> tuple[Path, str] | None:
+    if evidence is None:
+        return None
+    screenshots = evidence.result(RUNTIME).payload.get("screenshots", [])
+    if not screenshots:
+        return None
+    item = next(
+        (capture for capture in screenshots if capture["viewport"]["device"] == "desktop"),
+        screenshots[0],
     )
-    alignment_summary = (
-        summary.get("alignment_summary", {})
-        if isinstance(summary, dict) and isinstance(summary.get("alignment_summary"), dict)
-        else {}
-    )
-
-    required_contract_sections = (
-        "screen_recipes",
-        "design_context_protocol",
-        "tweak_strategy",
-        "verification_handoff",
-    )
-    missing_contract_sections = [
-        field for field in required_contract_sections if not ui_contract_payload.get(field)
-    ]
-    if missing_contract_sections:
-        return {
-            "state": "contract_freeze_incomplete",
-            "message": "Claude-Design 风格执行协议尚未完全冻结: "
-            + ", ".join(missing_contract_sections),
-        }
-
-    runtime_protocol = (
-        alignment_summary.get("runtime_claude_design_protocol", {})
-        if isinstance(alignment_summary.get("runtime_claude_design_protocol"), dict)
-        else {}
-    )
-    if runtime_protocol and not bool(runtime_protocol.get("passed", False)):
-        return {
-            "state": "source_runtime_drift",
-            "message": str(runtime_protocol.get("observed", "")).strip(),
-        }
-
-    source_protocol = (
-        alignment_summary.get("source_claude_design_protocol", {})
-        if isinstance(alignment_summary.get("source_claude_design_protocol"), dict)
-        else {}
-    )
-    if source_protocol and not bool(source_protocol.get("passed", False)):
-        return {
-            "state": "source_execution_missing",
-            "message": str(source_protocol.get("observed", "")).strip(),
-        }
-
-    runtime_checks = (
-        frontend_runtime_payload.get("checks", {})
-        if isinstance(frontend_runtime_payload.get("checks"), dict)
-        else {}
-    )
-    missing_runtime_checks = missing_claude_design_runtime_checks(
-        runtime_checks,
-        ui_contract_payload,
-    )
-    if missing_runtime_checks:
-        return {
-            "state": "runtime_execution_missing",
-            "message": ", ".join(missing_runtime_checks),
-        }
-
-    if runtime_protocol or source_protocol:
-        return {
-            "state": "ready",
-            "message": "Claude-Design 风格执行协议在 source/runtime 证据中已闭环。",
-        }
-    return {"state": "unknown", "message": ""}
+    # The shared validator has checked the confirmed device scope, bytes and run binding.
+    return evidence.project / item["file"]["path"], str(item["media_type"])
 
 
 def _extract_frontend_governance_summary(payload: dict[str, Any]) -> dict[str, str]:
@@ -747,14 +700,6 @@ def _extract_compliance_governance_summary(payload: dict[str, Any]) -> dict[str,
     if "合规链证据与内容检查当前均已闭环" in executive_summary:
         return {"state": "ready", "message": executive_summary}
     return {"state": "unknown", "message": executive_summary}
-
-
-def _find_ui_review_screenshot(project_dir_path: Path) -> Path | None:
-    screenshot_dir = project_dir_path / "output" / "ui-review"
-    if not screenshot_dir.exists():
-        return None
-    candidates = sorted(screenshot_dir.glob("*-preview-desktop.png"))
-    return candidates[-1] if candidates else None
 
 
 def _normalize_string_list(values: list[str] | None) -> list[str]:
@@ -1055,6 +1000,11 @@ async def run_workflow(
         if workflow_updates:
             manager.update(**workflow_updates)
         config = manager.config
+        effective_tech_stack = {
+            "platform": request.platform or config.platform,
+            "frontend": request.frontend or config.frontend,
+            "backend": request.backend or config.backend,
+        }
 
         # 解析阶段
         phases = None
@@ -1093,6 +1043,7 @@ async def run_workflow(
             action="workflow_run",
             requested_phases=requested_phase_names,
             require_context=True,
+            tech_stack=effective_tech_stack,
         )
 
         # 生成运行 ID
@@ -1147,9 +1098,7 @@ async def run_workflow(
                             if request.description is not None
                             else config.description
                         ),
-                        "platform": request.platform or config.platform,
-                        "frontend": request.frontend or config.frontend,
-                        "backend": request.backend or config.backend,
+                        **effective_tech_stack,
                         "domain": request.domain if request.domain is not None else config.domain,
                         "language_preferences": (
                             request.language_preferences
@@ -1193,7 +1142,8 @@ async def run_workflow(
                 completed = []
                 serialized_results = []
                 for phase, result in results.items():
-                    completed.append(phase.value)
+                    if result.success:
+                        completed.append(phase.value)
                     serialized_results.append(
                         {
                             "phase": phase.value,
@@ -1226,6 +1176,20 @@ async def run_workflow(
                     completed_phases=completed,
                     progress=progress,
                     results=serialized_results,
+                    finished_at=_utc_now(),
+                )
+            except WorkflowGateError as exc:
+                cancel_requested = _is_cancel_requested(run_id)
+                _store_run_state(
+                    run_id,
+                    persist_dir=project_dir_path,
+                    status="cancelled" if cancel_requested else "waiting_confirmation",
+                    message=(
+                        "工作流已取消" if cancel_requested else "工作流停在确认门，等待有效确认"
+                    ),
+                    cancel_requested=cancel_requested,
+                    error=str(exc),
+                    gate_error=exc.to_dict(),
                     finished_at=_utc_now(),
                 )
             except Exception as e:
@@ -1401,7 +1365,10 @@ async def update_workflow_docs_confirmation(
         "actor": request.actor.strip() or "user",
         "run_id": run_id.strip(),
     }
-    file_path, ledger_entry = save_bound_docs_confirmation(project_dir_path, payload)
+    try:
+        file_path, ledger_entry = save_bound_docs_confirmation(project_dir_path, payload)
+    except WorkflowGateError as exc:
+        raise HTTPException(status_code=409, detail=exc.to_dict()) from exc
     saved_payload = load_docs_confirmation(project_dir_path) or {}
     return {
         "status": request.status,
@@ -1455,7 +1422,10 @@ async def update_workflow_preview_confirmation(
         "actor": request.actor.strip() or "user",
         "run_id": run_id.strip(),
     }
-    file_path, ledger_entry = save_bound_preview_confirmation(project_dir_path, payload)
+    try:
+        file_path, ledger_entry = save_bound_preview_confirmation(project_dir_path, payload)
+    except WorkflowGateError as exc:
+        raise HTTPException(status_code=409, detail=exc.to_dict()) from exc
     saved_payload = load_preview_confirmation(project_dir_path) or {}
     return {
         "status": request.status,
@@ -1718,20 +1688,60 @@ async def download_workflow_artifacts_archive(run_id: str, project_dir: str = ".
 async def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
     """获取某次工作流的 UI 审查摘要。"""
     run, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
-    summary = _load_ui_review_summary(run_project_dir)
-    screenshot = _find_ui_review_screenshot(run_project_dir)
-
-    qa_result = None
-    if isinstance(run.get("results"), list):
-        qa_result = next((item for item in run["results"] if item.get("phase") == "qa"), None)
-
-    if summary is None and qa_result and isinstance(qa_result.get("output"), dict):
-        nested = qa_result["output"].get("ui_review")
-        if isinstance(nested, dict):
-            summary = nested
-
-    if summary is None and screenshot is None:
-        raise HTTPException(status_code=404, detail="未找到 UI 审查结果")
+    evidence = _run_ui_evidence(run_project_dir, run_id)
+    capture = _current_ui_screenshot(evidence)
+    screenshot = capture[0] if capture else None
+    summary: dict[str, Any] = {}
+    if evidence is not None:
+        results = evidence.results()
+        status = aggregate_ui_status(results)
+        source = evidence.result(SOURCE)
+        summary = {
+            "project_name": evidence.prefix,
+            "passed": ui_status_ok(status),
+            "status": status.value,
+            "results": {item.kind: item.summary() for item in results},
+            "score": source.payload.get("score"),
+            "findings": source.payload.get("findings", []),
+            "alignment_summary": source.payload.get("alignment_summary", {}),
+        }
+        summary.update(evidence.report_links())
+        frontend_governance_summary = {
+            "state": status.value.lower(),
+            "message": ui_result_details(results),
+        }
+    else:
+        # A historical result stored inside this run is display-only. Never join
+        # it to the current project by time, by name sorting or by screenshot presence.
+        qa = next(
+            (
+                item
+                for item in (run.get("results") or [])
+                if isinstance(item, dict) and item.get("phase") == "qa"
+            ),
+            {},
+        )
+        output = qa.get("output")
+        historical = output.get("ui_review") if isinstance(output, dict) else None
+        if isinstance(historical, dict):
+            summary = {
+                key: historical[key]
+                for key in ("score", "findings", "alignment_summary")
+                if key in historical
+            }
+        results = tuple(
+            UIResult(
+                kind, EvidenceStatus.BLOCKED, "run_unbound", "没有与本次工作流绑定的当前证据。"
+            )
+            for kind in KINDS
+        )
+        summary.update(
+            status=EvidenceStatus.BLOCKED.value,
+            passed=False,
+            historical=bool(historical),
+            results={item.kind: item.summary() for item in results},
+        )
+        frontend_governance_summary = {"state": "blocked", "message": ui_result_details(results)}
 
     screenshot_url = ""
     screenshot_relative_path = ""
@@ -1745,10 +1755,6 @@ async def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
         except ValueError:
             screenshot_relative_path = screenshot.name
 
-    frontend_governance_summary = _extract_workflow_ui_governance_summary(
-        run_project_dir,
-        summary if isinstance(summary, dict) else None,
-    )
     alignment_summary = (
         summary.get("alignment_summary", {})
         if isinstance(summary, dict) and isinstance(summary.get("alignment_summary"), dict)
@@ -1787,10 +1793,11 @@ async def download_workflow_ui_review_screenshot(
 ) -> FileResponse:
     """获取某次工作流 UI 审查截图。"""
     _, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
-    screenshot = _find_ui_review_screenshot(run_project_dir)
-    if screenshot is None:
-        raise HTTPException(status_code=404, detail="未找到 UI 审查截图")
-    return FileResponse(path=screenshot, media_type="image/png", filename=screenshot.name)
+    capture = _current_ui_screenshot(_run_ui_evidence(run_project_dir, run_id))
+    if capture is None:
+        raise HTTPException(status_code=404, detail="未找到与本次工作流绑定的当前 UI 审查截图")
+    screenshot, media_type = capture
+    return FileResponse(path=screenshot, media_type=media_type, filename=screenshot.name)
 
 
 @app.get("/api/experts")
@@ -2231,6 +2238,435 @@ async def post_release_proof_pack(
     return payload
 
 
+# ==================== 未决事项登记簿端点 ====================
+
+
+def _build_parking_lot_payload(project_dir_path: Path) -> dict[str, Any]:
+    from ..parking_lot import ParkingLotRegister, summarize_parking_lot
+
+    reg, _ = ParkingLotRegister.inspect_integrity(project_dir_path)
+    summary = summarize_parking_lot(project_dir_path)
+    return {
+        "exists": summary["exists"],
+        "file_path": summary["file_path"],
+        "integrity_error": summary["integrity_error"],
+        "open_count": summary["open_count"],
+        "blocking_open_count": summary["blocking_open_count"],
+        "total_count": summary["total_count"],
+        "items": [
+            {**item.to_dict(), "resolution_valid": item.id not in summary["invalid_closed_ids"]}
+            for item in reg.items
+        ],
+        "violations": summary["violations"],
+        "core_doc_leaks": summary["core_doc_leaks"],
+        "passed": summary["passed"],
+        "markdown_table": reg.render_markdown_table(),
+    }
+
+
+@app.get("/api/parking-lot")
+@v1_router.get("/parking-lot")
+async def get_parking_lot(project_dir: str = ".") -> dict[str, Any]:
+    """只读获取未决事项登记簿（.super-dev/parking-lot.json）"""
+    project_dir_path = _validate_project_dir(project_dir)
+    return _build_parking_lot_payload(project_dir_path)
+
+
+@app.post("/api/parking-lot", dependencies=[Depends(get_api_key)])
+@v1_router.post("/parking-lot", dependencies=[Depends(get_api_key)])
+async def add_parking_lot_item(
+    request: ParkingLotCreateRequest, project_dir: str = "."
+) -> dict[str, Any]:
+    """新增未决事项并自动同步至 SESSION_BRIEF.md"""
+    from ..parking_lot import ParkingLotRegister
+    from ..session.brief import SessionBrief
+
+    project_dir_path = _validate_project_dir(project_dir)
+    errors = ParkingLotRegister.validate_item_fields(
+        request.title,
+        request.reason_for_deferral,
+        request.revisit_trigger,
+        request.current_compromise,
+    )
+    if errors:
+        raise HTTPException(status_code=400, detail="; ".join(errors))
+
+    reg, integrity_error = ParkingLotRegister.inspect_integrity(project_dir_path)
+    if integrity_error:
+        raise HTTPException(status_code=400, detail=integrity_error)
+    item = reg.add_item(
+        title=request.title,
+        reason_for_deferral=request.reason_for_deferral,
+        revisit_trigger=request.revisit_trigger,
+        current_compromise=request.current_compromise,
+        affected_components=request.affected_components,
+        blocks_delivery=request.blocks_delivery,
+        project_dir=project_dir_path,
+    )
+    reg.save(project_dir_path)
+    SessionBrief.sync_parking_lot(project_dir_path)
+    payload = _build_parking_lot_payload(project_dir_path)
+    payload["created_item"] = item.to_dict()
+    return payload
+
+
+@app.post("/api/parking-lot/{item_id}/resolve", dependencies=[Depends(get_api_key)])
+@v1_router.post("/parking-lot/{item_id}/resolve", dependencies=[Depends(get_api_key)])
+async def resolve_parking_lot_item(
+    item_id: str, request: ParkingLotResolveRequest, project_dir: str = "."
+) -> dict[str, Any]:
+    """解除未决事项并同步 SESSION_BRIEF.md（强制校验核心文档回写落点）"""
+    from ..parking_lot import ParkingLotRegister
+    from ..session.brief import SessionBrief
+
+    project_dir_path = _validate_project_dir(project_dir)
+    reg, integrity_error = ParkingLotRegister.inspect_integrity(project_dir_path)
+    if integrity_error:
+        raise HTTPException(status_code=400, detail=integrity_error)
+    target_item = reg.get_item(item_id)
+    if target_item is None:
+        raise HTTPException(status_code=404, detail=f"未决事项不存在: {item_id}")
+
+    errors = ParkingLotRegister.validate_resolution_fields(
+        request.resolution_notes,
+        request.resolved_target,
+        project_dir=project_dir_path,
+        status=request.status,
+        source_doc_digests=target_item.source_doc_digests,
+    )
+    if errors:
+        raise HTTPException(status_code=400, detail="; ".join(errors))
+
+    reg.resolve_item(
+        item_id,
+        resolution_notes=request.resolution_notes,
+        resolved_target=request.resolved_target,
+        status=request.status,
+        project_dir=project_dir_path,
+    )
+
+    reg.save(project_dir_path)
+    SessionBrief.sync_parking_lot(project_dir_path)
+    payload = _build_parking_lot_payload(project_dir_path)
+    resolved_item = reg.get_item(item_id)
+    payload["resolved_item"] = resolved_item.to_dict() if resolved_item else None
+    return payload
+
+
+# ==================== 记忆审核门与 UI 截图标注端点 ====================
+
+
+class MemoryRejectRequest(BaseModel):
+    """拒绝记忆提案请求体"""
+
+    reason: str = ""
+
+
+class UIFeedbackPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    x: float = Field(ge=-100000, le=100000)
+    y: float = Field(ge=-100000, le=100000)
+
+
+class UIFeedbackShape(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    tool: Literal["rect", "arrow", "brush", "text"]
+    color: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+    x: float | None = Field(None, ge=-100000, le=100000)
+    y: float | None = Field(None, ge=-100000, le=100000)
+    w: float | None = Field(None, ge=-100000, le=100000)
+    h: float | None = Field(None, ge=-100000, le=100000)
+    x1: float | None = Field(None, ge=-100000, le=100000)
+    y1: float | None = Field(None, ge=-100000, le=100000)
+    x2: float | None = Field(None, ge=-100000, le=100000)
+    y2: float | None = Field(None, ge=-100000, le=100000)
+    text: str = Field("", max_length=2000)
+    points: list[UIFeedbackPoint] = Field(default_factory=list, max_length=2000)
+
+
+class UIFeedbackAnnotationRequest(BaseModel):
+    """有界标注输入；图片另作结构/解码尺寸校验。"""
+
+    model_config = ConfigDict(extra="forbid")
+    run_id: str = Field("", max_length=200)
+    page_url: str = Field("", max_length=2048)
+    surface_intent: Literal["operate", "persuade", "read", "experience"] = "operate"
+    note: str = Field("", max_length=4000)
+    image_data_url: str = Field("", max_length=7 * 1024 * 1024 + 22)
+    shapes: list[UIFeedbackShape] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def bounded_vectors(self) -> "UIFeedbackAnnotationRequest":
+        vectors = {
+            "note": self.note,
+            "shapes": [s.model_dump(exclude_none=True) for s in self.shapes],
+        }
+        if len(json.dumps(vectors, ensure_ascii=False).encode("utf-8")) > 512 * 1024:
+            raise ValueError("矢量标注总量超过 512 KiB")
+        return self
+
+
+class _AnnotationBodyLimitMiddleware:
+    """Bound bytes before JSON parsing, including requests without Content-Length."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] != "http"
+            or scope.get("method") != "POST"
+            or scope.get("path", "").rstrip("/")
+            not in {
+                "/api/ui-feedback/annotations",
+                "/api/v1/ui-feedback/annotations",
+            }
+        ):
+            await self.app(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > 8 * 1024 * 1024:
+                await JSONResponse({"detail": "标注请求超过 8 MiB"}, status_code=413)(
+                    scope, receive, send
+                )
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+        delivered = False
+
+        async def bounded_receive() -> Message:
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, bounded_receive, send)
+
+
+app.add_middleware(_AnnotationBodyLimitMiddleware)
+
+
+def _safe_memory_filename(raw_name: str) -> str:
+    cleaned = Path(str(raw_name or "").strip()).name
+    if not cleaned or not cleaned.endswith(".md") or cleaned in {".", ".."}:
+        raise HTTPException(status_code=400, detail="非法的记忆文件名")
+    return cleaned
+
+
+def _build_memory_payload(project_dir_path: Path) -> dict[str, Any]:
+    from ..memory.store import MemoryStore, format_untrusted_recall
+
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    approved = store.list_all()
+    proposed = store.list_proposals(status="proposed")
+    rejected = store.list_proposals(status="rejected")
+    return {
+        "approved_count": len(approved),
+        "proposed_count": len(proposed),
+        "rejected_count": len(rejected),
+        "approved": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "updated_at": e.updated_at,
+            }
+            for e in approved
+        ],
+        "proposed": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "content": e.content,
+                "updated_at": e.updated_at,
+            }
+            for e in proposed
+        ],
+        "rejected": [
+            {
+                "name": e.name,
+                "description": e.description,
+                "type": e.type,
+                "status": e.status,
+                "kind": e.kind,
+                "filename": e.filename,
+                "updated_at": e.updated_at,
+            }
+            for e in rejected
+        ],
+        "untrusted_recall": format_untrusted_recall(approved[:8]),
+    }
+
+
+@app.get("/api/memory/proposals", dependencies=[Depends(get_api_key)])
+@v1_router.get("/memory/proposals", dependencies=[Depends(get_api_key)])
+async def get_memory_proposals(project_dir: str = ".") -> dict[str, Any]:
+    """查看待审核与已批准记忆状态"""
+    project_dir_path = _validate_project_dir(project_dir)
+    return _build_memory_payload(project_dir_path)
+
+
+@app.post("/api/memory/proposals/{filename}/approve", dependencies=[Depends(get_api_key)])
+@v1_router.post("/memory/proposals/{filename}/approve", dependencies=[Depends(get_api_key)])
+async def approve_memory_proposal(filename: str, project_dir: str = ".") -> dict[str, Any]:
+    """批准一条待审核记忆提案（含 Repair Capsule）"""
+    from ..memory.store import MemoryStore
+
+    project_dir_path = _validate_project_dir(project_dir)
+    safe_name = _safe_memory_filename(filename)
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    approved = store.approve_proposal(safe_name)
+    if approved is None:
+        raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
+    payload = _build_memory_payload(project_dir_path)
+    payload["approved_item"] = {"filename": approved.filename, "name": approved.name}
+    return payload
+
+
+@app.post("/api/memory/proposals/{filename}/reject", dependencies=[Depends(get_api_key)])
+@v1_router.post("/memory/proposals/{filename}/reject", dependencies=[Depends(get_api_key)])
+async def reject_memory_proposal(
+    filename: str,
+    request: MemoryRejectRequest,
+    project_dir: str = ".",
+) -> dict[str, Any]:
+    """拒绝一条记忆提案并保留原因"""
+    from ..memory.store import MemoryStore
+
+    project_dir_path = _validate_project_dir(project_dir)
+    safe_name = _safe_memory_filename(filename)
+    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    rejected = store.reject_proposal(safe_name, reason=request.reason)
+    if rejected is None:
+        raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
+    return _build_memory_payload(project_dir_path)
+
+
+def _ui_feedback_dir(project_dir_path: Path) -> Path:
+    directory = project_dir_path / ".super-dev" / "ui-feedback"
+    for path in (directory.parent, directory, directory / "annotations.json"):
+        if path.is_symlink() or (
+            path.exists() and getattr(path.lstat(), "st_file_attributes", 0) & 0x400
+        ):
+            raise HTTPException(status_code=400, detail="批注路径不能包含链接")
+        if not path.resolve().is_relative_to(project_dir_path.resolve()):
+            raise HTTPException(status_code=400, detail="批注路径超出项目范围")
+    return directory
+
+
+def _load_ui_feedback_annotations(project_dir_path: Path) -> list[dict[str, Any]]:
+    feedback_dir = _ui_feedback_dir(project_dir_path)
+    index_path = feedback_dir / "annotations.json"
+    if not index_path.is_file():
+        return []
+    try:
+        data = json.loads(index_path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return [dict(item) for item in data if isinstance(item, dict)]
+    except (OSError, json.JSONDecodeError):
+        return []
+    return []
+
+
+@app.get("/api/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+@v1_router.get("/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+async def get_ui_feedback_annotations(project_dir: str = ".") -> dict[str, Any]:
+    """获取已保存的 UI 截图标注列表"""
+    project_dir_path = _validate_project_dir(project_dir)
+    items = _load_ui_feedback_annotations(project_dir_path)
+    return {
+        "count": len(items),
+        "items": items,
+    }
+
+
+@app.post("/api/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+@v1_router.post("/ui-feedback/annotations", dependencies=[Depends(get_api_key)])
+async def save_ui_feedback_annotation(
+    request: UIFeedbackAnnotationRequest,
+    project_dir: str = ".",
+) -> dict[str, Any]:
+    """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .super-dev/ui-feedback/"""
+    import base64
+    from datetime import datetime, timezone
+
+    project_dir_path = _validate_project_dir(project_dir)
+    feedback_dir = _ui_feedback_dir(project_dir_path)
+
+    surface_intent = str(request.surface_intent or "operate").strip().lower()
+    if surface_intent not in {"operate", "persuade", "read", "experience"}:
+        surface_intent = "operate"
+
+    if not request.note.strip() and not request.shapes and not request.image_data_url.strip():
+        raise HTTPException(status_code=400, detail="请至少提供标注说明、矢量图形或截图图像")
+
+    now = datetime.now(timezone.utc)
+    annotation_id = f"ui-fb-{now.strftime('%Y%m%d%H%M%S-%f')}"
+    image_rel_path = ""
+    raw_url = str(request.image_data_url or "").strip()
+    if raw_url:
+        if not raw_url.startswith("data:image/png;base64,"):
+            raise HTTPException(status_code=400, detail="仅支持 PNG Base64 DataURL 截图提交")
+        encoded = raw_url.split(",", 1)[1]
+        if len(encoded) > 7 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="截图标注图像体积超过限制 (5MB)")
+        try:
+            image_bytes = base64.b64decode(encoded, validate=True)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Base64 截图数据无效") from exc
+        from ..reviewers.ui_review_evidence import _image_structure
+
+        try:
+            if len(image_bytes) > 5 * 1024 * 1024:
+                raise ValueError("截图超过 5 MiB")
+            _image_structure(image_bytes, ".png")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        feedback_dir.mkdir(parents=True, exist_ok=True)
+        image_file = feedback_dir / f"{annotation_id}.png"
+        image_file.write_bytes(image_bytes)
+        image_rel_path = image_file.relative_to(project_dir_path).as_posix()
+
+    existing = _load_ui_feedback_annotations(project_dir_path)
+    record = {
+        "id": annotation_id,
+        "run_id": str(request.run_id or "").strip(),
+        "page_url": str(request.page_url or "").strip(),
+        "surface_intent": surface_intent,
+        "note": str(request.note or "").strip(),
+        "shapes": [shape.model_dump(exclude_none=True) for shape in request.shapes],
+        "image_path": image_rel_path,
+        "created_at": now.isoformat(),
+    }
+    existing.insert(0, record)
+    existing = existing[:50]
+    feedback_dir.mkdir(parents=True, exist_ok=True)
+    (feedback_dir / "annotations.json").write_text(
+        json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {
+        "saved": True,
+        "annotation": record,
+        "count": len(existing),
+        "items": existing,
+    }
+
+
 # ==================== Hooks 端点 ====================
 
 
@@ -2256,10 +2692,32 @@ _mount_frontend_if_present()
 # ==================== 主函数 ====================
 
 
+def find_available_port(
+    host: str = "127.0.0.1", start_port: int = 7890, max_attempts: int = 100
+) -> int:
+    """从 start_port 开始探测可用端口，若被占用则自动 +1 直至可用。"""
+    import socket
+
+    port = start_port
+    for _ in range(max_attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((host, port))
+                return port
+            except OSError:
+                port += 1
+    return start_port
+
+
 def main():
     """启动 API 服务器"""
     host = os.getenv("SUPER_DEV_API_HOST", "127.0.0.1")
-    port = int(os.getenv("SUPER_DEV_API_PORT", "8000"))
+    raw_port = int(os.getenv("SUPER_DEV_API_PORT", "7890"))
+    port = find_available_port(host, raw_port)
+    if port != raw_port:
+        logging.getLogger("super_dev.web.api").info(
+            "端口 %d 已被占用，已自动切换到可用端口: %d", raw_port, port
+        )
     reload_enabled = os.getenv("SUPER_DEV_API_RELOAD", "true").strip().lower() in {
         "1",
         "true",
