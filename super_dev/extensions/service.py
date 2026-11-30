@@ -60,6 +60,34 @@ class ProbeOutcome:
     file_changes: dict[str, list[str]] | None = None
 
 
+@dataclass(frozen=True)
+class PytestBatchRun:
+    args: tuple[str, ...]
+    junit_path: Path
+    execution: CommandExecution
+    collection_path: Path | None = None
+    collection_id: str = ""
+
+
+@dataclass(frozen=True)
+class PytestPlanRun:
+    """Core-owned execution, before any development or delivery publication."""
+
+    execution: CommandExecution
+    batches: tuple[PytestBatchRun, ...]
+    junit_path: Path
+    report_error: str = ""
+
+
+# Import the observer from the actual Core installation, not a project module.
+_DEVELOPMENT_PYTEST = (
+    "import importlib.util,sys,pytest; "
+    "spec=importlib.util.spec_from_file_location('_super_dev_receipt',sys.argv[1]); "
+    "plugin=importlib.util.module_from_spec(spec); spec.loader.exec_module(plugin); "
+    "raise SystemExit(pytest.main(sys.argv[2:],plugins=[plugin]))"
+)
+
+
 class ExtensionService:
     BUILTIN_ID = "contract-probe"
     FRESH_VERIFICATION_ID = "fresh-verification"
@@ -457,6 +485,171 @@ class ExtensionService:
             process_tree_clean=all(item.process_tree_clean for item in executions),
             error=errors,
         )
+
+    def _run_pytest_plan(
+        self,
+        *,
+        plan: PytestVerificationPlan,
+        run_dir: Path,
+        pytest_package_root: Path,
+        cancel_event: Event | None = None,
+        on_progress: Callable[[float], None] | None = None,
+        on_started: Callable[[], None] | None = None,
+        collect_receipts: bool = False,
+    ) -> PytestPlanRun:
+        """Run the existing bounded plan; callers own gates and result publication.
+
+        This primitive never records an extension event or a delivery result.
+        Both callers must guard their own output locations before entering it.
+        """
+        pytest_temp = run_dir / "pytest-temp"
+        isolated_home = run_dir / "user-home"
+        isolated_temp = run_dir / "temp"
+        for directory in (run_dir, pytest_temp, isolated_home, isolated_temp):
+            directory.mkdir(parents=True, exist_ok=True)
+        junit_path = run_dir / "pytest.xml"
+        env = {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONPATH": os.pathsep.join(
+                [str(Path(sysconfig.get_path("stdlib")).resolve()), str(pytest_package_root)]
+            ),
+            "HOME": str(isolated_home),
+            "USERPROFILE": str(isolated_home),
+            "XDG_CONFIG_HOME": str(isolated_home / ".config"),
+            "XDG_CACHE_HOME": str(isolated_home / ".cache"),
+            "XDG_DATA_HOME": str(isolated_home / ".local" / "share"),
+            "APPDATA": str(isolated_home / "AppData" / "Roaming"),
+            "LOCALAPPDATA": str(isolated_home / "AppData" / "Local"),
+            "TEMP": str(isolated_temp),
+            "TMP": str(isolated_temp),
+            "GIT_CEILING_DIRECTORIES": str(pytest_temp),
+        }
+        if os.name == "nt":
+            home_drive, home_path = os.path.splitdrive(str(isolated_home))
+            env["HOMEDRIVE"] = home_drive
+            env["HOMEPATH"] = home_path or "\\"
+        batches = self._pytest_target_batches(plan)
+        if on_started is not None:
+            on_started()
+        env_allowlist = (
+            "HOME",
+            "USERPROFILE",
+            "HOMEDRIVE",
+            "HOMEPATH",
+            "XDG_CONFIG_HOME",
+            "XDG_CACHE_HOME",
+            "XDG_DATA_HOME",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "PYTHONDONTWRITEBYTECODE",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
+            "PYTHONNOUSERSITE",
+            "PYTHONPATH",
+            "GIT_CEILING_DIRECTORIES",
+        )
+        executor = StructuredExecutor(project_dir=self.project_dir)
+        executions: list[CommandExecution] = []
+        batch_runs: list[PytestBatchRun] = []
+        batch_junit_paths: list[Path] = []
+        execution_started = time.monotonic()
+        deadline = execution_started + plan.timeout_seconds
+        deadline_exhausted = False
+        progress_callback = None
+        if on_progress is not None:
+
+            def report_total_progress(_elapsed: float) -> None:
+                on_progress(time.monotonic() - execution_started)
+
+            progress_callback = report_total_progress
+        for index, batch_args in enumerate(batches, start=1):
+            remaining = math.ceil(deadline - time.monotonic())
+            if remaining <= 0:
+                deadline_exhausted = True
+                break
+            if plan.isolate_targets:
+                batch_root = pytest_temp / f"batch-{index:02d}"
+                batch_root.mkdir(parents=True, exist_ok=True)
+                batch_junit_path = batch_root / "pytest.xml"
+                batch_temp = batch_root / "pytest-temp"
+            else:
+                batch_junit_path = junit_path
+                batch_temp = pytest_temp
+            collection_path = None
+            collection_id = ""
+            batch_env = dict(env)
+            invocation: tuple[str, ...] = ("-m", "pytest")
+            if collect_receipts:
+                collection_path = batch_junit_path.with_suffix(".collection.json")
+                collection_id = uuid.uuid4().hex
+                batch_env["SUPER_DEV_PYTEST_RECEIPT"] = str(collection_path)
+                batch_env["SUPER_DEV_PYTEST_RECEIPT_ID"] = collection_id
+                invocation = (
+                    "-c",
+                    _DEVELOPMENT_PYTEST,
+                    str(Path(__file__).with_name("pytest_receipt.py")),
+                )
+            command = CommandSpec(
+                executable=Path(sys.executable).resolve(),
+                args=(
+                    *invocation,
+                    "-rX",
+                    f"--junitxml={batch_junit_path}",
+                    f"--basetemp={batch_temp}",
+                    "-p",
+                    "no:cacheprovider",
+                    *batch_args,
+                ),
+                cwd=self.project_dir,
+                timeout_seconds=min(plan.timeout_seconds, remaining),
+                env_allowlist=env_allowlist,
+                env=batch_env,
+                output_limit_bytes=4 * 1024 * 1024,
+                cancel_event=cancel_event,
+                progress_interval_seconds=60.0,
+                progress_callback=progress_callback,
+            )
+            batch_execution = executor.run(command)
+            executions.append(batch_execution)
+            batch_runs.append(
+                PytestBatchRun(
+                    batch_args, batch_junit_path, batch_execution, collection_path, collection_id
+                )
+            )
+            if batch_junit_path.is_file():
+                batch_junit_paths.append(batch_junit_path)
+            if batch_execution.status == ExtensionStatus.BLOCKED:
+                break
+
+        execution = self._aggregate_executions(executions, plan=plan)
+        if deadline_exhausted and execution.status != ExtensionStatus.BLOCKED:
+            execution = CommandExecution(
+                status=ExtensionStatus.BLOCKED,
+                executable=execution.executable,
+                args=execution.args,
+                cwd=execution.cwd,
+                exit_code=None,
+                stdout=execution.stdout,
+                stderr=execution.stderr,
+                stdout_digest=execution.stdout_digest,
+                stderr_digest=execution.stderr_digest,
+                started_at=execution.started_at,
+                finished_at=execution.finished_at,
+                duration_ms=execution.duration_ms,
+                timed_out=True,
+                cancelled=execution.cancelled,
+                process_tree_clean=execution.process_tree_clean,
+                error=f"命令执行超时 ({plan.timeout_seconds}s)",
+            )
+        report_error = ""
+        if plan.isolate_targets and execution.status != ExtensionStatus.BLOCKED:
+            try:
+                self._aggregate_junit(batch_junit_paths, junit_path)
+            except (OSError, ValueError) as exc:
+                # Preserve actual process outcomes even when aggregate evidence is lost.
+                report_error = f"测试汇总报告未完成：{exc}"
+        return PytestPlanRun(execution, tuple(batch_runs), junit_path, report_error)
 
     def _finish_fresh_verification(
         self,
@@ -932,36 +1125,10 @@ class ExtensionService:
                 blocking_findings=["当前 Python 环境没有可用的 pytest"],
             )
 
-        pytest_temp = run_dir / "pytest-temp"
-        isolated_home = run_dir / "user-home"
-        isolated_temp = run_dir / "temp"
-        for directory in (run_dir, pytest_temp, isolated_home, isolated_temp):
-            directory.mkdir(parents=True, exist_ok=True)
-        junit_path = run_dir / "pytest.xml"
-        env = {
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
-            "PYTHONNOUSERSITE": "1",
-            "PYTHONPATH": os.pathsep.join(
-                [str(Path(sysconfig.get_path("stdlib")).resolve()), str(pytest_package_root)]
-            ),
-            "HOME": str(isolated_home),
-            "USERPROFILE": str(isolated_home),
-            "XDG_CONFIG_HOME": str(isolated_home / ".config"),
-            "XDG_CACHE_HOME": str(isolated_home / ".cache"),
-            "XDG_DATA_HOME": str(isolated_home / ".local" / "share"),
-            "APPDATA": str(isolated_home / "AppData" / "Roaming"),
-            "LOCALAPPDATA": str(isolated_home / "AppData" / "Local"),
-            "TEMP": str(isolated_temp),
-            "TMP": str(isolated_temp),
-            "GIT_CEILING_DIRECTORIES": str(pytest_temp),
-        }
-        if os.name == "nt":
-            home_drive, home_path = os.path.splitdrive(str(isolated_home))
-            env["HOMEDRIVE"] = home_drive
-            env["HOMEPATH"] = home_path or "\\"
+        # Keep plan rejection separate from execution uncertainty. The shared
+        # runner does not publish results or relax the delivery-only manifest.
         try:
-            batches = self._pytest_target_batches(plan)
+            self._pytest_target_batches(plan)
         except ValueError as exc:
             return self._finish_fresh_verification(
                 manifest=manifest,
@@ -982,108 +1149,32 @@ class ExtensionService:
                 file_manifest_before=file_manifest_before,
                 file_manifest_after=file_manifest_before,
             )
-        self._event(
-            event=ExtensionEventType.STARTED,
-            run_id=run_id,
-            extension_id=manifest.id,
-            stage=stage,
-            actor=actor,
-            source_digest=source.identity_digest,
-            candidate_digest=candidate.candidate_digest,
-        )
-        env_allowlist = (
-            "HOME",
-            "USERPROFILE",
-            "HOMEDRIVE",
-            "HOMEPATH",
-            "XDG_CONFIG_HOME",
-            "XDG_CACHE_HOME",
-            "XDG_DATA_HOME",
-            "APPDATA",
-            "LOCALAPPDATA",
-            "PYTHONDONTWRITEBYTECODE",
-            "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
-            "PYTHONNOUSERSITE",
-            "PYTHONPATH",
-            "GIT_CEILING_DIRECTORIES",
-        )
-        executor = StructuredExecutor(project_dir=self.project_dir)
-        executions: list[CommandExecution] = []
-        batch_junit_paths: list[Path] = []
-        execution_started = time.monotonic()
-        deadline = execution_started + plan.timeout_seconds
-        deadline_exhausted = False
-        progress_callback = None
-        if on_progress is not None:
 
-            def report_total_progress(_elapsed: float) -> None:
-                on_progress(time.monotonic() - execution_started)
-
-            progress_callback = report_total_progress
-        for index, batch_args in enumerate(batches, start=1):
-            remaining = math.ceil(deadline - time.monotonic())
-            if remaining <= 0:
-                deadline_exhausted = True
-                break
-            if plan.isolate_targets:
-                batch_root = pytest_temp / f"batch-{index:02d}"
-                batch_root.mkdir(parents=True, exist_ok=True)
-                batch_junit_path = batch_root / "pytest.xml"
-                batch_temp = batch_root / "pytest-temp"
-            else:
-                batch_junit_path = junit_path
-                batch_temp = pytest_temp
-            command = CommandSpec(
-                executable=Path(sys.executable).resolve(),
-                args=(
-                    "-m",
-                    "pytest",
-                    "-rX",
-                    f"--junitxml={batch_junit_path}",
-                    f"--basetemp={batch_temp}",
-                    "-p",
-                    "no:cacheprovider",
-                    *batch_args,
-                ),
-                cwd=self.project_dir,
-                timeout_seconds=min(plan.timeout_seconds, remaining),
-                env_allowlist=env_allowlist,
-                env=env,
-                output_limit_bytes=4 * 1024 * 1024,
-                cancel_event=cancel_event,
-                progress_interval_seconds=60.0,
-                progress_callback=progress_callback,
+        def record_started() -> None:
+            self._event(
+                event=ExtensionEventType.STARTED,
+                run_id=run_id,
+                extension_id=manifest.id,
+                stage=stage,
+                actor=actor,
+                source_digest=source.identity_digest,
+                candidate_digest=candidate.candidate_digest,
             )
-            batch_execution = executor.run(command)
-            executions.append(batch_execution)
-            if batch_junit_path.is_file():
-                batch_junit_paths.append(batch_junit_path)
-            if batch_execution.status == ExtensionStatus.BLOCKED:
-                break
 
-        execution = self._aggregate_executions(executions, plan=plan)
-        if deadline_exhausted and execution.status != ExtensionStatus.BLOCKED:
-            execution = CommandExecution(
-                status=ExtensionStatus.BLOCKED,
-                executable=execution.executable,
-                args=execution.args,
-                cwd=execution.cwd,
-                exit_code=None,
-                stdout=execution.stdout,
-                stderr=execution.stderr,
-                stdout_digest=execution.stdout_digest,
-                stderr_digest=execution.stderr_digest,
-                started_at=execution.started_at,
-                finished_at=execution.finished_at,
-                duration_ms=execution.duration_ms,
-                timed_out=True,
-                cancelled=execution.cancelled,
-                process_tree_clean=execution.process_tree_clean,
-                error=f"命令执行超时 ({plan.timeout_seconds}s)",
-            )
-        if plan.isolate_targets and execution.status != ExtensionStatus.BLOCKED:
-            self._aggregate_junit(batch_junit_paths, junit_path)
+        plan_run = self._run_pytest_plan(
+            plan=plan,
+            run_dir=run_dir,
+            pytest_package_root=pytest_package_root,
+            cancel_event=cancel_event,
+            on_progress=on_progress,
+            on_started=record_started,
+        )
+        execution = plan_run.execution
+        executions = [batch.execution for batch in plan_run.batches]
+        junit_path = plan_run.junit_path
         try:
+            if plan_run.report_error:
+                raise ValueError(plan_run.report_error)
             adapter_result = self._call_builtin(
                 manifest,
                 {
