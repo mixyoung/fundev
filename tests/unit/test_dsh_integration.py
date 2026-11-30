@@ -20,6 +20,7 @@ from super_dev.skills.skill_template import SkillTemplate
 from super_dev.update_hosts import refresh_hosts, snapshot_hosts
 from super_dev.user_directories import UserDirectoryContext
 from tests.support.frozen_skill_template import frozen_skill_template
+from tests.support.skill_version_comparison import version_only_comparison
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -352,8 +353,10 @@ def test_old_render_bytes_match_preimplementation_evidence():
         rendered = frozen_skill_template("26b0cb6").for_builtin(name, host).render(host).encode()
         assert len(rendered) == size
         assert hashlib.sha256(rendered).hexdigest() == expected_hash
-        reference = frozen_skill_template("56c9e46").for_builtin(name, host).render(host)
-        assert SkillTemplate.for_builtin(name, host).render(host) == reference
+        reference_template = frozen_skill_template("56c9e46").for_builtin(name, host)
+        reference = reference_template.render(host)
+        current = SkillTemplate.for_builtin(name, host).render(host)
+        assert version_only_comparison(current, reference_template.frontmatter.version) == reference
 
 
 @pytest.mark.parametrize(

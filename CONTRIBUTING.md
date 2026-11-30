@@ -19,8 +19,10 @@ All contributors, including AI-assisted ones, must follow the linked repository 
 
 ## 开发环境 | Development Setup
 
+产品运行与兼容测试继续支持 Python 3.10+。完整安全审计和发布维护使用 Python 3.11+：审计缓存锁的安全修复版本要求 3.11，不能为兼容旧维护解释器而保留有漏洞的版本。Python 3.10 的开发依赖不安装该审计工具，但仍执行既有运行与测试矩阵；这不是跳过正式发布审计。
+
 ```bash
-# 需要 Python 3.10+
+# 完整开发/安全维护环境使用 Python 3.11+
 pip install -e ".[dev]"
 ```
 

@@ -7,7 +7,7 @@ FROM python:3.12-slim AS builder
 WORKDIR /build
 
 # Install build dependencies
-COPY pyproject.toml requirements.lock ./
+COPY pyproject.toml requirements.lock README.md LICENSE ./
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
     pip install --no-cache-dir -r requirements.lock
 
