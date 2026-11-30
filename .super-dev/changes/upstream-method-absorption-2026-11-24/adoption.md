@@ -171,6 +171,7 @@
 - super_dev/cli_spec_mixin.py
 - README.md
 - README_EN.md
+- docs/assets/super-dev-logo.png
 - docs/REFERENCE_SOURCES.md
 - docs/REFERENCE_UPDATES.md
 - docs/SUPER_DEV_EXTENSION_PLATFORM_PLAN.md
@@ -239,6 +240,8 @@
 ---
 
 ## 决定与回退
+
+2026-11-30 展示恢复的最新授权：维护者明确要求将此前回退的展示改动立即合入，并强调“不得修改我的图片……先把图片放上去”。据此原样恢复参考分支 `f89f0f9` 的 `docs/assets/super-dev-logo.png`，两份 README 恢复该分支的 `width="100%"`。不重绘、重编码、替换图片，也不修改图片文字或增加覆盖标注。该授权覆盖下一段此前不携带横幅的范围选择；此前记录保留为历史。验证以 Git blob 相等和两份引用差异为准，不把图片展示当作 DSH 实机适配通过。需要回退时仅撤本次三份展示文件差异；不撤已合入的 Web/UI 功能，不触发部署或发布。
 
 2026-11-30 收敛补充：维护者本轮允许验证后提交、推送、经 PR 合入 main 及清理完整吸纳的冗余分支，仅吸纳新功能/修复。主线候选不携带纯 README 横幅图片/宽度美化，原参考更新线保留。参考源检查脚本和手动入口保留；自动定时/推送巡检须明确设置 `ENABLE_REFERENCE_WATCH=true` 才启动，避免源码吸纳本身开启周期外部 Issue 写入。本轮未设置该变量、未触发远端巡检、未发布或部署。隔离本地浏览器实际完成未决事项新增及画布批注保存，两次 POST 为200，产物仅写合成工程；本轮完整组合验证以 `output/branch-convergence-2026-11-30/` 实际记录为准。
 
