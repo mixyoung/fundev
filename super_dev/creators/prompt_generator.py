@@ -14,6 +14,7 @@ from typing import cast
 
 from ..artifact_utils import resolve_active_change_id, sanitize_artifact_name
 from ..specs.models import TaskStatus
+from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 from .prompt_sections import PromptBuilder, PromptSection
 from .requirement_parser import RequirementParser
@@ -396,7 +397,8 @@ Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专
         elif ui_required:
             frontend_steps = (
                 "### 阶段 3. 前端优先实现并运行验证（CODE + UI 专家主导）\n\n"
-                "仅实施本轮已确认的界面范围，先验证可运行并展示预览方式、状态和风险。\n\n"
+                "仅实施本轮已确认的界面范围，展示预览方式、状态和风险。\n\n"
+                f"{UI_REVIEW_EVIDENCE_GUIDANCE}\n"
                 "### 阶段 3.5. 预览确认\n\n"
                 "暂停等待用户预览确认后再进入后端主实现；有效确认不重复索取，"
                 "变更后按既有产物绑定检查确认是否仍有效，不用可运行代替确认。"
@@ -607,6 +609,10 @@ Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专
 4. 不用未接入功能或无效兜底冒充完成；合法公共接口与有依据的后续记录不作为自动删除对象。
 5. 如果新增的是日志、恢复逻辑、告警、埋点，必须验证它们会在真实路径上触发，不能只把方法写进去却不挂到入口。
 6. 结束汇报时必须说明：运行了哪些命令、修掉了哪些报错或 warning、还有哪些残余风险。
+7. **测试完整性反作弊红线**：严禁通过注释断言（`# assert` / `// expect`）、无条件跳过标记（`@pytest.mark.skip` / `it.skip`）或空断言占位测试来换取绿灯；合法的平台或环境条件跳过必须带有明确的动态条件守卫。
+8. **多视角与按风险分级自审**：常规微调做极简自检，高风险变更按“架构一致性、安全防御、性能并发、契约兼容”四视角逐一复核；发现缺证据时如实标明未验证。
+9. **设计双方案与词表契约**：重大架构选型需给出至少 2 个独立备选方案及放弃理由（常规 CRUD 与局部微调豁免）；核心业务实体严格沿用 PRD 领域词汇表的唯一标准名称与禁用别名约定。
+10. **未决事项独立停泊硬门禁**：暂缓或妥协决策统一通过 `super-dev parking add` 写入 `.super-dev/parking-lot.json`（同步至 `SESSION_BRIEF.md`；交付前必须拍板的项附加 `--blocks-delivery`），核心 PRD/架构文档禁止残留 `TBD`/`[待定]`/暂缓补丁；解除时必须先修改核心文档写回最终定论，再携带真实非空文档及命中的 `#锚点` 与 `--notes` 执行 `super-dev parking resolve`，否则 `workflow_guard` / `QualityGate` / `ReleaseReadiness` / `Delivery` 全链路硬门禁将直接拦截。
 
 ### 安全规范
 

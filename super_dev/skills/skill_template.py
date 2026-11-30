@@ -22,6 +22,7 @@ from ..seeai_design_system import (
     get_seeai_archetype_playbooks,
     get_seeai_design_packs,
 )
+from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 
 SUPER_DEV_VERSION = "2.6.0"
@@ -103,6 +104,12 @@ class SkillFrontmatter:
                     '\\""'
                 )
                 lines.append("          timeout: 5")
+        elif host == "deepseek-harness":
+            lines.append(f"whenToUse: {self.when_to_use}")
+            lines.append("metadata:")
+            lines.append(f'  version: "{self.version}"')
+            lines.append(f"user-invocable: {str(self.user_invocable).lower()}")
+            lines.append(f"disable-model-invocation: {str(self.disable_model_invocation).lower()}")
         elif host in {"codex", "codex-cli"}:
             lines.append("metadata:")
             lines.append(f'  version: "{self.version}"')
@@ -149,6 +156,18 @@ class SuperDevSkillContent:
 
     def render_body(self) -> str:
         """Return the full Markdown body (everything below the frontmatter)."""
+        if self.host == "deepseek-harness":
+            body = (
+                self._render_seeai_generic_body()
+                if self.skill_name == SEEAI_SKILL_NAME
+                else self._render_generic_body()
+            )
+            knowledge = (
+                self._section_knowledge_contract() + "\n\n"
+                if self.skill_name == SEEAI_SKILL_NAME
+                else ""
+            )
+            return self._section_dsh_runtime() + "\n\n" + knowledge + body
         if self.skill_name == SEEAI_SKILL_NAME:
             if self.host in {"codex", "codex-cli"}:
                 return self._render_seeai_codex_body()
@@ -156,6 +175,38 @@ class SuperDevSkillContent:
         if self.host in {"codex", "codex-cli"}:
             return self._render_codex_body()
         return self._render_generic_body()
+
+    def render_dsh_plugin_body(self) -> str:
+        """Render the same workflow for a DSH native command, without a Skill loader."""
+        if self.host != "deepseek-harness":
+            raise ValueError("The native DSH contract requires the deepseek-harness host.")
+        seeai = self.skill_name == SEEAI_SKILL_NAME
+        command = "/super-dev-seeai" if seeai else "/super-dev"
+        runtime = (
+            "## DSH 主开发插件契约\n\n"
+            f"- 当前会话已由 DSH 原生命令 `{command}` 接入 Super Dev，"
+            "下面就是本任务完整流程。不要发现、调用或回退到同名共享 Skill。\n"
+            "- DSH 负责模型和本任务已授权的工具，Super Dev Core 唯一负责工作项、"
+            "阶段和确认；使用当前会话的已验证工作项与产物，不推测另一任务。\n"
+            "- 不自行写入流程状态或确认记录，不用终端或管理命令绕开 Core。"
+            "到文档或适用预览门，报告当前产物并等待既有 Core 操作者入口处理当前版本。"
+            "原生命令、可写会话事件或 source.kind=user 不能授予确认或返工写权限。\n"
+            "- 自动续跑、历史消息或模型回复不是批准；要继续，必须重新核对当前会话、任务及绑定。\n"
+            "- PRD 的功能需求段用三级标题保留实际需求编号，提供明确 GIVEN/WHEN/THEN 场景；"
+            "依赖写明原需求编号。Core 不从空标题或模糊正文编造执行规格。"
+            "文档确认后只生成当前工作项的实际需求、场景和任务依赖，独立改动不自动覆盖。\n"
+            "- 使用 DSH 实际提供且已获准的工具完成调研、编写规定产物、实现和验证；"
+            "如缺少权限或必要工具，明确说明受阻（BLOCKED），不自行扩权。"
+        )
+        if seeai:
+            return (
+                runtime
+                + "\n\n"
+                + self._section_knowledge_contract()
+                + "\n\n"
+                + self._render_seeai_generic_body(dsh_plugin=True)
+            )
+        return runtime + "\n\n" + self._render_generic_body(dsh_plugin=True)
 
     # ------------------------------------------------------------------
     # Codex CLI body
@@ -220,6 +271,23 @@ class SuperDevSkillContent:
             self._section_seeai_flow_contract(),
         ]
         return "\n\n".join(sections) + "\n"
+
+    def _section_dsh_runtime(self) -> str:
+        return (
+            f"# {self.skill_name} for DeepSeek Harness 桌面版\n\n"
+            "## DSH rc.5 宿主与入口\n\n"
+            "- 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。\n"
+            "- 原生技能菜单支持 `/super-dev` 和 `/super-dev-seeai`；自然语言入口为对应的 `super-dev:` / `super-dev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
+            "- 本宿主使用项目 `.dsh/skills` 双技能与 `AGENTS.local.md` 的 DSH 限定块；用户级技能只在明确授权时使用 DSH_HOME（默认用户 .dsh 目录）。\n"
+            "- 本轮完整技能已注入或已成功加载时直接复用，不要重复加载；缺少检索、文件或终端工具时明确报告受阻（BLOCKED），不以重载技能代替执行，不新增全局一次性守卫。\n"
+            "- 使用 DSH 当前可用的检索、文件编辑和终端能力，不猜工具函数名，不安装模型桥、插件或修改全局权限。\n"
+            "- 专属技能缺失、损坏、来源不适用或规则未加载时停止错误宿主指令，报告接入问题，不创建受限产物或推进阶段；文件存在不证明规则进入预算或行为安全。\n"
+            "- 只读解释、分析和审查不授权实施或阶段推进。恢复先读取有效活动工作项、SESSION_BRIEF 与当前确认绑定，不按时间戳选任务。\n"
+            "- 目标 active、续跑 armed 或自动续跑都不是用户对当前文档/预览的明确确认。等待、拒绝或修订时留在原门，不自行记录批准、不创建 Spec/代码或反复推进阶段。\n"
+            "- 标准模式保持九阶段和适用预览确认；无 UI 与 SEEAI 沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。\n"
+            "- Super Dev Core 是唯一持久流程状态来源。安装、测试守卫与其他执行者结果不授予确认权；缺失、损坏和真实卸载的桌面回退必须分别验证。"
+            "每个可变工作区保持单一生产写入者，分层编排不得扩大权限。"
+        )
 
     def _section_activation_rules_codex(self) -> str:
         return (
@@ -357,9 +425,13 @@ class SuperDevSkillContent:
     # Generic body (all other hosts)
     # ------------------------------------------------------------------
 
-    def _render_generic_body(self) -> str:
+    def _render_generic_body(self, *, dsh_plugin: bool = False) -> str:
         sections = [
-            f"# {self.skill_name} - Super Dev AI Coding Skill",
+            (
+                f"# {self.skill_name} - Super Dev AI Coding Skill"
+                if not dsh_plugin
+                else f"# {self.skill_name} - DSH 原生开发流程"
+            ),
             self._section_critical_reminders(),
             self._section_version_banner(),
             "---",
@@ -367,9 +439,15 @@ class SuperDevSkillContent:
             self._section_positioning(),
             self._section_language_and_environment(),
             self._section_nested_coordination(),
-            self._section_trigger_generic(),
-            self._section_runtime_contract_generic(),
-            self._section_cli_command_guide(),
+            *(
+                []
+                if dsh_plugin
+                else [
+                    self._section_trigger_generic(),
+                    self._section_runtime_contract_generic(),
+                    self._section_cli_command_guide(),
+                ]
+            ),
             self._section_first_response_contract(),
             self._section_changed_surface_contract(),
             self._section_knowledge_contract(),
@@ -386,13 +464,13 @@ class SuperDevSkillContent:
         ]
         return "\n\n".join(sections) + "\n"
 
-    def _render_seeai_generic_body(self) -> str:
+    def _render_seeai_generic_body(self, *, dsh_plugin: bool = False) -> str:
         sections = [
             "# Super Dev SEEAI - 赛事极速版",
             self._section_seeai_critical_reminders(),
             self._section_language_and_environment(),
             self._section_nested_coordination(),
-            self._section_seeai_trigger_generic(),
+            self._section_seeai_trigger_generic(dsh_plugin=dsh_plugin),
             self._section_seeai_runtime_contract_generic(),
             self._section_seeai_first_response_contract(),
             self._section_seeai_first_response_template(),
@@ -484,11 +562,16 @@ class SuperDevSkillContent:
             "**规则 5 — 无参数**：如果用户只输入 `/super-dev` 或 `super-dev:`，默认返回当前恢复卡片与推荐下一句。"
         )
 
-    def _section_seeai_trigger_generic(self) -> str:
+    def _section_seeai_trigger_generic(self, *, dsh_plugin: bool = False) -> str:
+        trigger = (
+            "当前 DSH 会话已通过原生 `/super-dev-seeai <需求>` 命令启动。\n"
+            if dsh_plugin
+            else "用户在宿主内使用比赛专用入口：`/super-dev-seeai <需求>` 或 `super-dev-seeai: <需求>` / `super-dev-seeai：<需求>`。\n"
+        )
         return (
             "## 触发方式与命令路由（强制）\n"
             "\n"
-            "用户在宿主内使用比赛专用入口：`/super-dev-seeai <需求>` 或 `super-dev-seeai: <需求>` / `super-dev-seeai：<需求>`。\n"
+            f"{trigger}"
             "该入口进入 Super Dev SEEAI 赛事极速版，而不是标准 Super Dev 长流程。\n"
             "\n"
             "### SEEAI 模式行为\n"
@@ -771,7 +854,7 @@ class SuperDevSkillContent:
             "是否继续由用户决定。目标已明确时不重复立项论证。\n"
             "- 需求审查只追问影响本轮的角色、主流程、异常、权限、范围和验收缺口，"
             "给出建议与依据。能从资料回答的先读取；关键歧义解决后即结束，"
-            "其他未决事项记录影响和重启条件，不无限追问。\n"
+            "其他未决事项统一写入 `.super-dev/parking-lot.json` 记录暂缓原因、重启条件与临时折衷（不在核心文档正文保留待定占位），不无限追问。\n"
             "- 业务词义冲突时，对照文档和代码，用具体场景明确含义、作用域、别名与"
             "边界；不默认旧代码正确，不机械改名。优先复用项目权威词表，"
             "否则写入 PRD 术语表；不臆造定义或用通用技术缩写填充业务词表。\n"
@@ -821,9 +904,13 @@ class SuperDevSkillContent:
             "- 评审发现附位置、触发条件、影响和证据；正确性、需求、契约、安全或"
             "数据问题可阻断，风格与额外功能归可选。缺资料说明未验证，独立性不足"
             "如实标为自检；报告生成成功不等于检查通过。既有质量阈值与确认门不变。\n"
-            "- 未决事项留在原文档，注明来源、影响、阻碍与重新处理条件。交接保留"
-            "已定理由、改动文件、验证命令/环境/结果和下一步，引用原始证据；"
-            "恢复先核对文件与状态，不复制第二套计划或记忆系统。\n"
+            "- 暂缓的架构妥协与未决决策统一归口写入 `.super-dev/parking-lot.json`"
+            "（通过 `super-dev parking add` 维护并自动同步至 `SESSION_BRIEF.md`，交付前必决项加 `--blocks-delivery`），"
+            "保持核心 PRD/架构文档只记录已生效定论、不留 `TBD`/待定/暂缓补丁；"
+            "解除挂起时必须先更新核心文档写回最终定论，再传入真实存在的文档路径（支持 `#锚点` 标题校验）与 `--notes` 执行 `super-dev parking resolve`，"
+            "文档残留泄漏、空回写或未解除的交付阻塞项会被 `workflow_guard` / `QualityGate` / `ReleaseReadiness` / `Delivery` 直接拦截。"
+            "交接保留已定理由、改动文件、验证命令/环境/结果和下一步，引用原始证据；"
+            "恢复先核对文件与状态，不引入第二套独立工作流或记忆服务。\n"
             "- 文档确认后的 Spec 补实际文件/接口、版本依据、非目标及验证步骤，未知先核对。"
             "接口兼容看真实消费者的方法、输入输出、错误与权限语义，不只看路径或字段增删。\n"
             "- 仅当产品运行时调用模型时，按用户选型核对产品配置及实际能力；不继承开发"
@@ -1746,7 +1833,16 @@ class SuperDevSkillContent:
             "验证可以复用，新改动、失败或未解决疑点才触发补测。\n"
             "- 验证新增功能接入实际调用路径；公共库接口按其消费者或测试验证，"
             "不因当前项目尚未调用而自动删除。\n"
-            "- 新增日志、告警和埋点按实际需求检查触发路径；缺少运行条件时说明未验证。"
+            "- 新增日志、告警和埋点按实际需求检查触发路径；缺少运行条件时说明未验证。\n\n"
+            "### UI 验收取证\n\n"
+            f"{UI_REVIEW_EVIDENCE_GUIDANCE.rstrip()}\n"
+            "- 页面与关键状态来自已确认 `screen_recipes`；在同一契约的 "
+            "`verification_handoff.runtime_targets` 冻结设备、视口、运行生产者与定位方式。"
+            "范围变化使原文档确认失效，不新增另一道审批；桌面和原生应用不得冒充 HTTP 双端。\n"
+            "- 视觉观察必须逐项对应原始响应中的结构化观察；不能用 PASS/FAIL 关键词"
+            "推断自然语言结论，不能在汇总中补齐原响应没有检查的截图或维度。\n"
+            "- 截图保存实际尺寸、设备缩放与全页范围；缺少对应依据时保留未验证。"
+            "字段格式见包内 `templates/ui-review-evidence.md`。"
         )
 
     def _section_never_do(self) -> str:
@@ -1834,6 +1930,7 @@ class SuperDevSkillContent:
 
     def _host_display_name(self) -> str:
         display_map = {
+            "deepseek-harness": "DeepSeek Harness",
             "codex": "Codex",
             "codex-cli": "Codex",
             "claude-code": "Claude Code",

@@ -87,7 +87,9 @@ class TestHostHooksConfigurator:
         assert "Write|Edit" in matchers
         assert HostHooksConfigurator.SENSITIVE_READ_MATCHER in matchers
         bash_entry = next(e for e in data["hooks"]["PreToolUse"] if e["matcher"] == "Bash")
-        assert len(bash_entry["hooks"]) == 2
+        assert len(bash_entry["hooks"]) == 3
+        assert any("--event pre-bash" in h["command"] for h in bash_entry["hooks"])
+        assert any("echo hi" == h["command"] for h in bash_entry["hooks"])
 
     def test_install_hooks_does_not_duplicate(self, project_dir: Path):
         from super_dev.enforcement.host_hooks import HostHooksConfigurator

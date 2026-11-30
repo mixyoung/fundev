@@ -154,7 +154,9 @@ class CliSpecMixin:
                     self.console.print(f"  - {delta.spec_name} ({delta.delta_type.value})")
 
         elif args.spec_action == "propose":
-            if not self._ensure_execution_gates(project_dir, action_label="创建 Spec 变更"):
+            if not self._ensure_execution_gates(
+                project_dir, action_label="创建 Spec 变更", preview_required=False
+            ):
                 return 1
             from .workflow_guard import require_spec_work_item_binding
 
@@ -233,6 +235,20 @@ class CliSpecMixin:
             self.console.print(f"  需求: {args.req_name}")
 
         elif args.spec_action == "scaffold":
+            from .workflow_guard import require_parking_lot_clean
+
+            try:
+                from .artifact_utils import resolve_work_item_identity
+
+                identity = resolve_work_item_identity(project_dir)
+                if not identity.valid or identity.active_change_id != args.change_id:
+                    raise ValueError("Spec 模板必须使用当前明确绑定的工作项")
+                require_parking_lot_clean(
+                    project_dir, action="scaffold_spec", artifact_prefix=identity.artifact_prefix
+                )
+            except Exception as exc:
+                self.console.print(f"[red]生成 Spec 模板被第二账本硬门禁阻止: {exc}[/red]")
+                return 1
             generator = SpecGenerator(project_dir)
             try:
                 generated = generator.scaffold_change_artifacts(
@@ -262,6 +278,12 @@ class CliSpecMixin:
                 change = change_manager.archive_change(args.change_id, spec_manager)
                 self.console.print(f"[green]✓[/green] 变更已归档: {change.id}")
                 self.console.print(f"  [dim].super-dev/archive/{change.id}/[/dim]")
+                cleanup = getattr(change, "_archive_cleanup_pending", "")
+                if cleanup:
+                    self.console.print(
+                        f"注意：归档已提交，临时备份清理待做：{cleanup}。请核对该目录，不要重复合并。",
+                        markup=False,
+                    )
             except FileNotFoundError as e:
                 self.console.print(f"[red]{e}[/red]")
                 return 1
