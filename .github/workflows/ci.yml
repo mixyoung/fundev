@@ -136,6 +136,8 @@ jobs:
         with:
           name: release-delivery-browser
           path: artifacts/release-delivery
+          # This directory contains only disposable, credential-free smoke fixtures.
+          include-hidden-files: true
           if-no-files-found: error
 
   security:
