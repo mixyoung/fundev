@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .. import __version__
 from ..seeai_design_system import (
     SEEAI_ARCHETYPE_DETECTION_HINTS,
     SEEAI_COMPACT_DOC_SECTIONS,
@@ -25,7 +26,7 @@ from ..seeai_design_system import (
 from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 
-SUPER_DEV_VERSION = "2.6.0"
+SUPER_DEV_VERSION = __version__
 SEEAI_SKILL_NAME = "super-dev-seeai"
 
 
