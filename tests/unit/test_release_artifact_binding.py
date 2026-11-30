@@ -170,6 +170,71 @@ def test_unexpected_wheel_member_is_rejected_during_prepare(prepared_artifacts, 
     assert (root / "dist/release-artifacts.json").read_bytes() == before
 
 
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        b"[options]\nsetup_requires = unexpected-build-helper==0.0.1\n",
+        b"[egg_info]\ntag_build = +changed\ntag_date = 0\n",
+        b"[DEFAULT]\nsetup_requires = unexpected-build-helper==0.0.1\n[egg_info]\ntag_build =\ntag_date = 0\n",
+    ],
+)
+def test_generated_setup_configuration_cannot_override_trusted_build_inputs(
+    prepared_artifacts, monkeypatch, configuration
+):
+    root = prepared_artifacts
+    path = root / "dist/super_dev-9.9.9.tar.gz"
+    with tarfile.open(path, "r:gz") as archive:
+        items = [
+            (item, archive.extractfile(item).read())
+            for item in archive.getmembers()
+            if item.isfile()
+        ]
+    with tarfile.open(path, "w:gz") as archive:
+        for item, data in items:
+            archive.addfile(item, io.BytesIO(data))
+        extra = tarfile.TarInfo("super_dev-9.9.9/setup.cfg")
+        extra.size = len(configuration)
+        archive.addfile(extra, io.BytesIO(configuration))
+    before = (root / "dist/release-artifacts.json").read_bytes()
+    assert _check(root, monkeypatch, verify=False) == 1
+    assert (root / "dist/release-artifacts.json").read_bytes() == before
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_normal_generated_setup_configuration_is_accepted(newline):
+    checker._generated_setup_config(
+        newline.join(["[egg_info]", "tag_build =", "tag_date = 0", ""]).encode()
+    )
+
+
+def test_tracked_setup_configuration_must_match_exact_bytes(prepared_artifacts, monkeypatch):
+    root = prepared_artifacts
+    trusted = b"[egg_info]\ntag_build =\ntag_date = 0\n# trusted input\n"
+    (root / "setup.cfg").write_bytes(trusted)
+    original_git = checker._git
+
+    def git(project, *args):
+        value = original_git(project, *args)
+        return value + "setup.cfg\0" if args[0] == "ls-files" else value
+
+    monkeypatch.setattr(checker, "_git", git)
+    path = root / "dist/super_dev-9.9.9.tar.gz"
+    with tarfile.open(path, "r:gz") as archive:
+        original = [
+            (item, archive.extractfile(item).read())
+            for item in archive.getmembers()
+            if item.isfile()
+        ]
+    for configuration, expected in ((trusted, 0), (trusted + b"# changed only in artifact\n", 1)):
+        with tarfile.open(path, "w:gz") as archive:
+            for item, data in original:
+                archive.addfile(item, io.BytesIO(data))
+            extra = tarfile.TarInfo("super_dev-9.9.9/setup.cfg")
+            extra.size = len(configuration)
+            archive.addfile(extra, io.BytesIO(configuration))
+        assert _check(root, monkeypatch, verify=False) == expected
+
+
 def test_unexpected_source_member_is_rejected_during_prepare(prepared_artifacts, monkeypatch):
     root = prepared_artifacts
     path = root / "dist/super_dev-9.9.9.tar.gz"

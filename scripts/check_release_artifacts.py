@@ -144,6 +144,17 @@ def _entry_points(raw: bytes | None, project_metadata: dict[str, Any]) -> None:
         raise ValueError("制品命令入口与 pyproject.toml 不一致")
 
 
+def _generated_setup_config(raw: bytes) -> None:
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read_string(raw.decode("utf-8"))
+    if (
+        parser.defaults()
+        or parser.sections() != ["egg_info"]
+        or dict(parser.items("egg_info", raw=True)) != {"tag_build": "", "tag_date": "0"}
+    ):
+        raise ValueError("源码包生成的 setup.cfg 包含未声明的构建配置")
+
+
 def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> dict[str, Any]:
     project, dist = project.resolve(), dist.resolve()
     if not version or any(
@@ -247,7 +258,6 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
             raise ValueError("源码包成员与当前声明的运行时文件不一致")
         generated = {
             "PKG-INFO",
-            "setup.cfg",
             *(
                 "super_dev.egg-info/" + name
                 for name in (
@@ -267,6 +277,19 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
             if not name.startswith(prefix):
                 raise ValueError("源码制品根目录不一致")
             relative = name.removeprefix(prefix)
+            if relative == "setup.cfg":
+                config_stream = archive.extractfile(member)
+                if config_stream is None:
+                    raise ValueError("源码包构建配置不可读")
+                config_data = config_stream.read()
+                if relative in tracked:
+                    trusted_config = _read(project, relative)
+                    if config_data != trusted_config:
+                        raise ValueError("源码包 setup.cfg 与受信任输入不一致")
+                    inputs[relative] = trusted_config
+                else:
+                    _generated_setup_config(config_data)
+                continue
             if relative in generated:
                 if relative.endswith("PKG-INFO") or relative.endswith("entry_points.txt"):
                     generated_stream = archive.extractfile(member)

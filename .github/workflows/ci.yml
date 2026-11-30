@@ -80,7 +80,7 @@ jobs:
     name: Quality (Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/super-dev-playwright
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/output/ci-playwright
     strategy:
       fail-fast: false
       matrix:
@@ -161,7 +161,7 @@ jobs:
     name: Windows baseline evidence (Python ${{ matrix.python-version }})
     runs-on: windows-latest
     env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/super-dev-playwright
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/output/ci-playwright
     strategy:
       fail-fast: false
       matrix:

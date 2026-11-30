@@ -126,6 +126,14 @@ def test_legacy_dependency_pins_and_container_inputs_match_current_metadata():
     assert "LICENSE" in build_inputs.split()
 
 
+def test_ci_browser_cache_uses_a_job_level_available_context():
+    root = Path(__file__).resolve().parents[2]
+    workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    for job in ("quality", "windows-baseline"):
+        path = workflow["jobs"][job]["env"]["PLAYWRIGHT_BROWSERS_PATH"]
+        assert path == "${{ github.workspace }}/output/ci-playwright"
+
+
 def test_generated_skill_versions_match_runtime():
     root = Path(__file__).resolve().parents[2]
     for name in ("super-dev", "super-dev-seeai"):
