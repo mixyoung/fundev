@@ -15,6 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from super_dev.artifact_utils import ui_contract_filename
 
+from .. import __version__
 from ..config import ConfigManager
 
 
@@ -46,7 +47,7 @@ def derive_delivery_applicability(config: object) -> dict[str, str | bool]:
 class DeliveryPackager:
     """交付包生成器"""
 
-    def __init__(self, project_dir: Path, name: str, version: str = "2.6.0"):
+    def __init__(self, project_dir: Path, name: str, version: str = __version__):
         self.project_dir = Path(project_dir).resolve()
         self.name = name
         self.version = version
