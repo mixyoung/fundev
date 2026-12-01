@@ -2,7 +2,7 @@
 
 本文件记录 Super Dev 的所有重要变更。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [2.7.0] - 待发布
+## [2.7.0] - 2026-12-01
 
 ### 新增与强化
 
@@ -22,7 +22,7 @@
 
 ### 状态与边界
 
-- **2.7.0 待发布**；本次准备不产生已发布、已部署或 DSH 实机通过的事实。
+- **2.7.0 已于 2026-12-01 正式发布**：[GitHub Release](https://github.com/mixyoung/super-dev/releases/tag/v2.7.0)，标签绑定提交 `8d4c0ef09557e9e00d8df114a4a98c3796cbc9fc`。发布不代表已部署或 DSH 实机验收通过。
 - 用户原图与展示保持原样；旧版发布说明、历史迁移资料和既有发布附件不被覆盖。
 - 安装升级、兼容性与验证口径见 [docs/releases/2.7.0.md](docs/releases/2.7.0.md)。
 
