@@ -1250,6 +1250,7 @@ class CliHostCommandsMixin:
     def _cmd_uninstall(self, args) -> int:
         """面向 PyPI 用户的一键卸载入口。"""
         from .integrations import IntegrationManager
+        from .integrations.manager import PartialIntegrationRemovalError
         from .skills import SkillManager
 
         if not self._ensure_host_support_matrix():
@@ -1322,6 +1323,9 @@ class CliHostCommandsMixin:
                 try:
                     removed = integration_manager.remove(target=target)
                     removed_paths.extend(str(item) for item in removed)
+                except PartialIntegrationRemovalError as exc:
+                    removed_paths.extend(str(item) for item in exc.removed_paths)
+                    errors.append(f"surface cleanup failed: {exc}")
                 except Exception as exc:
                     errors.append(f"surface cleanup failed: {exc}")
 

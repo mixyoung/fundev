@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "super-dev-website", "run", "dev", "--", "-p", "3210"],
       "port": 3210
+    },
+    {
+      "name": "dsh-native-standard-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "output/dsh-host-research/native-acceptance-2026-12-01/functional-cases/standard-current", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "dsh-primary-standard-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/program_files/DeepSeekHarness/data/harness-home/profiles/desktop/acceptance-primary-standard-20261202/frontend", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
+      "port": 5174
     }
   ]
 }

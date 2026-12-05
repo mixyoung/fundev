@@ -18,6 +18,9 @@ from .ui_review_evidence import (
 )
 
 SOURCE_REQUIRED_CHECKS = (
+    "review_scope",
+    "platform_scope",
+    "surface_intent",
     "ui_contract",
     "emoji_policy",
     "banned_patterns",
