@@ -14,6 +14,7 @@ from .ui_review_models import (
     UIReviewFinding,
     UIReviewReport,
 )
+from .ui_review_scope import resolve_ui_review_scope
 
 _logger = logging.getLogger("super_dev.reviewers.ui_review")
 
@@ -68,6 +69,33 @@ class UIReviewExecutionMixin:
                 ),
             }
         }
+        try:
+            scope = resolve_ui_review_scope(ui_contract, {**self.tech_stack, **config})
+        except ValueError as error:
+            scope = None
+            alignment_summary["review_scope"] = {
+                "label": "UI 评审适用范围",
+                "passed": False,
+                "reason": str(error),
+            }
+            findings.append(
+                UIReviewFinding(
+                    level="high",
+                    title="UI 评审适用范围无效",
+                    description=str(error),
+                    recommendation="核对已确认契约的表面意图、目标端及项目配置，不以无效范围缩小检查。",
+                )
+            )
+            score -= 12
+        else:
+            alignment_summary["review_scope"] = {
+                "label": "UI 评审适用范围",
+                "passed": True if scope else None,
+                "surface_intent": scope.surface_intent if scope else "",
+                "platforms": list(scope.platforms) if scope else [],
+                "reason": scope.rationale if scope else "未声明有界范围，保留既有完整检查。",
+            }
+        marketing_required = scope is None or scope.marketing
         raw_emoji_policy = ui_contract.get("emoji_policy")
         emoji_policy: dict[str, Any] = (
             cast(dict[str, Any], raw_emoji_policy) if isinstance(raw_emoji_policy, dict) else {}
@@ -163,7 +191,7 @@ class UIReviewExecutionMixin:
         screen_recipe_passed = bool(screen_recipes) and all(
             isinstance(item, dict)
             and bool(item.get("section_order"))
-            and bool(item.get("trust_modules"))
+            and (bool(item.get("trust_modules")) or not marketing_required)
             and bool(item.get("required_states"))
             for item in screen_recipes
         )
@@ -171,20 +199,28 @@ class UIReviewExecutionMixin:
             isinstance(item, dict)
             and bool(item.get("name"))
             and bool(item.get("philosophy"))
-            and bool(item.get("hero_treatment"))
+            and bool(
+                item.get("hero_treatment")
+                if marketing_required
+                else item.get("primary_task_treatment")
+            )
             for item in art_direction_candidates[:3]
         )
         design_direction_manifest_passed = (
             bool(design_direction_manifest.get("selected_direction"))
             and bool(design_direction_manifest.get("narrative_mode"))
-            and bool(design_direction_manifest.get("proof_strategy"))
+            and bool(
+                design_direction_manifest.get("proof_strategy")
+                if marketing_required
+                else design_direction_manifest.get("primary_task_flow")
+            )
             and bool(design_direction_manifest.get("visual_tension"))
         )
         brand_signal_manifest_passed = (
             bool(brand_signal_manifest.get("tone_descriptors"))
             and bool(brand_signal_manifest.get("credibility_devices"))
-            and bool(brand_signal_manifest.get("premium_surfaces"))
-            and bool(brand_signal_manifest.get("authority_markers"))
+            and (not marketing_required or bool(brand_signal_manifest.get("premium_surfaces")))
+            and (not marketing_required or bool(brand_signal_manifest.get("authority_markers")))
         )
         proof_composition_rules_passed = (
             bool(proof_composition_rules.get("hero_proof_stack"))
@@ -205,14 +241,16 @@ class UIReviewExecutionMixin:
             for item in critique_rubric
             if isinstance(item, dict)
         }
-        critique_rubric_passed = {
+        required_critique_labels = {
             "philosophy_alignment",
             "visual_hierarchy",
-            "brand_authority",
             "craft_quality",
             "functionality",
             "originality",
-        }.issubset(critique_labels)
+        }
+        if marketing_required:
+            required_critique_labels.add("brand_authority")
+        critique_rubric_passed = required_critique_labels.issubset(critique_labels)
         preferred_import_order = cast(
             list[str], design_context_protocol.get("preferred_import_order", [])
         )
@@ -256,7 +294,11 @@ class UIReviewExecutionMixin:
         alignment_summary["art_direction_candidates"] = {
             "label": "视觉方向候选",
             "passed": art_direction_candidates_passed,
-            "expected": "至少 2 个可比较的 art direction candidates，包含哲学、hero 与 proof 策略",
+            "expected": (
+                "至少2个包含哲学与主任务呈现方式的方向候选"
+                if not marketing_required
+                else "至少 2 个可比较的 art direction candidates，包含哲学、hero 与 proof 策略"
+            ),
             "observed": ", ".join(
                 str(item.get("name", ""))
                 for item in art_direction_candidates[:3]
@@ -280,13 +322,23 @@ class UIReviewExecutionMixin:
         alignment_summary["brand_signal_manifest"] = {
             "label": "品牌信号与权威感",
             "passed": brand_signal_manifest_passed,
-            "expected": "必须冻结 tone descriptors / credibility devices / premium surfaces / authority markers",
+            "expected": (
+                "冻结语气及可信反馈（如隐私、保存和失败状态）；不强加营销权威装置。"
+                if not marketing_required
+                else "必须冻结 tone descriptors / credibility devices / premium surfaces / authority markers"
+            ),
             "observed": ", ".join(brand_signal_manifest.get("tone_descriptors", [])[:4]),
         }
         alignment_summary["proof_composition_rules"] = {
             "label": "证明构图规则",
-            "passed": proof_composition_rules_passed,
-            "expected": "必须冻结 hero proof stack / trust sequence / evidence priority / proof density rule",
+            "passed": proof_composition_rules_passed if marketing_required else None,
+            "applicable": marketing_required,
+            "reason": (
+                "营销表面需要证明构图。"
+                if marketing_required
+                else f"已声明{scope.surface_intent if scope else ''}表面；不强制营销Hero与信任顺序。"
+            ),
+            "expected": "营销表面冻结 hero proof stack / trust sequence / evidence priority / proof density rule",
             "observed": ", ".join(proof_composition_rules.get("hero_proof_stack", [])[:4]),
         }
         alignment_summary["component_craft_requirements"] = {
@@ -313,16 +365,30 @@ class UIReviewExecutionMixin:
             "expected": "philosophy alignment / visual hierarchy / craft quality / functionality / originality",
             "observed": ", ".join(sorted(critique_labels)),
         }
+        design_context_required = marketing_required or "design_context_protocol" in ui_contract
+        tweak_strategy_required = marketing_required or "tweak_strategy" in ui_contract
         alignment_summary["design_context_protocol"] = {
             "label": "设计上下文协议",
-            "passed": design_context_passed,
-            "expected": "必须明确真实代码/主题导入优先级、GitHub 导入目标与单一真源规则",
+            "passed": design_context_passed if design_context_required else None,
+            "applicable": design_context_required,
+            "reason": (
+                "核对已声明的导入协议。"
+                if design_context_required
+                else "未声明外部设计导入；不强制新增导入流程。"
+            ),
+            "expected": "声明导入时明确真实代码/主题、导入目标与单一真源规则",
             "observed": ", ".join(preferred_import_order[:3]),
         }
         alignment_summary["tweak_strategy"] = {
             "label": "Tweaks 变体策略",
-            "passed": tweak_strategy_passed,
-            "expected": "必须冻结 tweak mode / default controls / persistence rule",
+            "passed": tweak_strategy_passed if tweak_strategy_required else None,
+            "applicable": tweak_strategy_required,
+            "reason": (
+                "核对已声明的变体策略。"
+                if tweak_strategy_required
+                else "未声明可调变体；不强制新增变体控制功能。"
+            ),
+            "expected": "声明变体时冻结 tweak mode / default controls / persistence rule",
             "observed": ", ".join(default_controls[:4]),
         }
         alignment_summary["verification_handoff"] = {
@@ -339,15 +405,23 @@ class UIReviewExecutionMixin:
         }
         required_runtime_checks = required_claude_design_runtime_checks(ui_contract)
         if required_runtime_checks:
+            source_requirements = (
+                {"screen_recipes": screen_recipe_passed} if scope else protocol_alignment_states
+            )
+            if scope and tweak_strategy_required:
+                source_requirements["tweak_strategy"] = tweak_strategy_passed
             alignment_summary["source_claude_design_protocol"] = {
-                "label": "源码/预览 Claude-Design 协议信号",
+                "label": "源码/预览设计协议信号",
                 "passed": all(
-                    bool(source_protocol_states.get(name, False))
-                    for name in protocol_alignment_states
+                    bool(source_protocol_states.get(name, False)) for name in source_requirements
                 ),
-                "expected": "源码或预览中应体现 recipe label / section order / trust modules / protocol / tweaks / handoff 的执行痕迹",
+                "expected": (
+                    "源码体现已确认页面配方及已声明的变体控制；宿主导入/交付流程与真实运行分别核对。"
+                    if scope
+                    else "源码或预览中应体现 recipe label / section order / trust modules / protocol / tweaks / handoff 的执行痕迹"
+                ),
                 "observed": ", ".join(
-                    name for name, passed in source_protocol_states.items() if passed
+                    name for name in source_requirements if source_protocol_states.get(name, False)
                 ),
             }
         alignment_summary["framework_playbook"] = {
@@ -458,7 +532,7 @@ class UIReviewExecutionMixin:
                 score -= 8
             elif ui_contract:
                 strengths.append("UI 契约已冻结品牌信号与权威感要求。")
-            if ui_contract and not proof_composition_rules_passed:
+            if ui_contract and marketing_required and not proof_composition_rules_passed:
                 findings.append(
                     UIReviewFinding(
                         level="medium",
@@ -468,7 +542,7 @@ class UIReviewExecutionMixin:
                     )
                 )
                 score -= 8
-            elif ui_contract:
+            elif ui_contract and marketing_required:
                 strengths.append("UI 契约已冻结证明构图与信任顺序。")
             if ui_contract and not component_craft_requirements_passed:
                 findings.append(
@@ -519,9 +593,9 @@ class UIReviewExecutionMixin:
             protocol_gaps = []
             if not screen_recipe_passed:
                 protocol_gaps.append("screen_recipes")
-            if not design_context_passed:
+            if design_context_required and not design_context_passed:
                 protocol_gaps.append("design_context_protocol")
-            if not tweak_strategy_passed:
+            if tweak_strategy_required and not tweak_strategy_passed:
                 protocol_gaps.append("tweak_strategy")
             if not verification_handoff_passed:
                 protocol_gaps.append("verification_handoff")
@@ -586,6 +660,20 @@ class UIReviewExecutionMixin:
                 "商业化与信任设计",
             ]
             missing_sections = [item for item in required_sections if item not in uiux_content]
+            if scope:
+                section_aliases = {
+                    "设计 Intelligence 结论": ("设计 Intelligence 结论", "设计原则"),
+                    "组件生态与实现基线": ("组件生态与实现基线", "组件规格", "组件契约"),
+                    "页面骨架优先级": ("页面骨架优先级", "布局", "页面骨架"),
+                    "图标、图表与内容模块": ("图标、图表与内容模块", "图标规格", "图标系统"),
+                }
+                if marketing_required:
+                    section_aliases["商业化与信任设计"] = ("商业化与信任设计",)
+                missing_sections = [
+                    name
+                    for name, aliases in section_aliases.items()
+                    if not any(alias in uiux_content for alias in aliases)
+                ]
             if missing_sections:
                 findings.append(
                     UIReviewFinding(
@@ -618,6 +706,29 @@ class UIReviewExecutionMixin:
                     and "Screen Recipes（页面配方冻结）" in uiux_content
                 )
             ]
+            if scope:
+                decision_aliases = {
+                    "主视觉气质": ("主视觉气质", "视觉方向"),
+                    "字体组合": ("字体组合", "字体"),
+                    "配色逻辑": ("配色逻辑", "颜色"),
+                    "图标系统": ("图标系统", "图标规格"),
+                    "Design Token 冻结输出": ("Design Token 冻结输出", "设计变量"),
+                    "备选实现路径": ("备选实现路径",),
+                    "Screen Blueprints（页面蓝图规约）": (
+                        "Screen Blueprints（页面蓝图规约）",
+                        "Screen Recipes（页面配方冻结）",
+                        "屏幕配方",
+                    ),
+                    "Claude-Design 风格执行协议": (
+                        "Claude-Design 风格执行协议",
+                        "真实页面证据规则",
+                    ),
+                }
+                missing_decision_markers = [
+                    name
+                    for name, aliases in decision_aliases.items()
+                    if not any(alias in uiux_content for alias in aliases)
+                ]
             alignment_summary["ui_system_decisions"] = {
                 "label": "UI 系统决策冻结",
                 "passed": not missing_decision_markers,
@@ -634,7 +745,11 @@ class UIReviewExecutionMixin:
                     )
                 )
                 score -= 8
-            elif "2 个视觉方向候选" not in uiux_content and "主方案 + 备选方案" not in uiux_content:
+            elif (
+                "2 个视觉方向候选" not in uiux_content
+                and "主方案 + 备选方案" not in uiux_content
+                and not (scope and art_direction_candidates_passed)
+            ):
                 findings.append(
                     UIReviewFinding(
                         level="medium",
@@ -653,6 +768,28 @@ class UIReviewExecutionMixin:
                 "组件落地清单（Tailwind / 生态组件）",
             ]
             missing_advanced = [item for item in advanced_sections if item not in uiux_content]
+            if scope:
+                platform_aliases = (
+                    ("多端适配与平台化设计策略", "多端适配", "平台约束")
+                    if cross_platform_frontend or len(scope.platforms) > 1
+                    else ("多端适配与平台化设计策略", "响应式", "断点")
+                )
+                advanced_aliases = {
+                    "目标端适配策略": platform_aliases,
+                    "设计质量门禁": ("商业级设计质量门禁", "验收自检", "可访问性清单"),
+                    "真实验证流程": ("精美 UI 执行工作流（Stitch 范式）", "真实页面证据规则"),
+                    "组件实现基线": (
+                        "组件落地清单（Tailwind / 生态组件）",
+                        "组件规格",
+                        "组件契约",
+                        "组件生态与实现基线",
+                    ),
+                }
+                missing_advanced = [
+                    name
+                    for name, aliases in advanced_aliases.items()
+                    if not any(alias in uiux_content for alias in aliases)
+                ]
             if missing_advanced:
                 findings.append(
                     UIReviewFinding(
@@ -667,22 +804,40 @@ class UIReviewExecutionMixin:
             else:
                 strengths.append("UI/UX 文档已覆盖多端策略与商业级质量门禁。")
             required_platform_terms = ("WEB", "H5", "微信小程序", "APP", "桌面端")
-            missing_platform_terms = [
-                term for term in required_platform_terms if term not in uiux_content
-            ]
+            missing_platform_terms = (
+                scope.missing_platforms(uiux_content)
+                if scope
+                else [term for term in required_platform_terms if term not in uiux_content]
+            )
+            if scope:
+                alignment_summary["platform_scope"] = {
+                    "label": "已声明目标端覆盖",
+                    "passed": not missing_platform_terms,
+                    "expected": list(scope.platforms),
+                    "missing": missing_platform_terms,
+                    "reason": "按已确认目标端核对，不以单页/多页决定平台范围。",
+                }
             if missing_platform_terms:
                 findings.append(
                     UIReviewFinding(
                         level="high",
-                        title="多端策略未覆盖五端口径",
-                        description="UI/UX 文档未同时覆盖 Web/H5/微信小程序/APP/桌面端，平台策略存在缺口。",
-                        recommendation="在跨端策略章节补齐五端目标、交互差异与共享组件契约。",
+                        title="目标端设计说明不完整" if scope else "多端策略未覆盖五端口径",
+                        description=(
+                            "UI/UX 文档缺少已声明目标端的设计说明。"
+                            if scope
+                            else "UI/UX 文档未同时覆盖 Web/H5/微信小程序/APP/桌面端，平台策略存在缺口。"
+                        ),
+                        recommendation="补齐已声明目标端的交互差异与共享组件契约，不自动扩展目标。",
                         evidence=missing_platform_terms,
                     )
                 )
                 score -= 12
             else:
-                strengths.append("UI/UX 文档已覆盖 Web/H5/微信小程序/APP/桌面端 五端口径。")
+                strengths.append(
+                    "UI/UX 文档已覆盖声明的目标端。"
+                    if scope
+                    else "UI/UX 文档已覆盖 Web/H5/微信小程序/APP/桌面端 五端口径。"
+                )
 
         selected_library = self._resolve_primary_library(ui_contract, uiux_decisions)
         expected_library = (

@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from super_dev.reviewers.architecture_drift import (
     inspect_architecture_drift_artifact,
     run_architecture_drift,
@@ -13,6 +15,7 @@ from super_dev.reviewers.spec_compliance import (
     run_spec_compliance,
 )
 from super_dev.reviewers.uiux_compliance import (
+    _check_emoji_usage,
     inspect_uiux_compliance_artifact,
     run_uiux_compliance,
 )
@@ -91,14 +94,73 @@ def test_architecture_drift_recomputes_when_dependency_changes(temp_project_dir:
     first = run_architecture_drift(temp_project_dir, output_dir)
     first_digest = first.evidence_identity["inputs_digest"]
     assert first_digest
+    assert inspect_architecture_drift_artifact(temp_project_dir, output_dir)["status"] == "ready"
+    assert run_architecture_drift(temp_project_dir, output_dir).to_dict() == first.to_dict()
 
     _write(temp_project_dir / "requirements.txt", "flask==3.0.0\n")
+    assert (
+        inspect_architecture_drift_artifact(temp_project_dir, output_dir)["status"]
+        == "identity_mismatch"
+    )
     second = run_architecture_drift(temp_project_dir, output_dir)
     second_digest = second.evidence_identity["inputs_digest"]
 
     assert second_digest
     assert second_digest != first_digest
     assert (output_dir / "architecture-drift.json").is_file()
+
+
+def test_architecture_uses_frontend_manifest_and_invalidates_on_change(tmp_path: Path) -> None:
+    _activate_change(tmp_path)
+    output_dir = tmp_path / "output"
+    _write(
+        output_dir / "current-change-architecture.md",
+        "# 架构\n\n采用 React 与 TypeScript。\n不采用 Tailwind。\n",
+    )
+    _write(tmp_path / "package.json", '{"dependencies": {"express": "^5.0.0"}}')
+    _write(tmp_path / "examples/package.json", '{"dependencies": {"react": "^18.0.0"}}')
+    frontend_manifest = tmp_path / "frontend/package.json"
+    _write(
+        frontend_manifest,
+        '{"dependencies": {"react": "^19.0.0"}, "devDependencies": {"typescript": "^5.7.2"}}',
+    )
+
+    first = run_architecture_drift(tmp_path)
+    assert {"Express 5.0.0", "React 19.0.0", "TypeScript 5.7.2"} == set(first.actual_tech_stack)
+    assert first.score == 100
+    assert not first.drifts
+    dependencies = {path.replace("\\", "/") for path in first.evidence_identity["dependencies"]}
+    assert {"package.json", "frontend/package.json"} <= dependencies
+    assert "examples/package.json" not in dependencies
+    assert inspect_architecture_drift_artifact(tmp_path)["status"] == "ready"
+    assert first.negated_tech_stack == ["Tailwind"]
+    assert run_architecture_drift(tmp_path).to_dict() == first.to_dict()
+
+    _write(frontend_manifest, '{"devDependencies": {"typescript": "^5.7.2"}}')
+    assert inspect_architecture_drift_artifact(tmp_path)["status"] == "identity_mismatch"
+    second = run_architecture_drift(tmp_path)
+    assert second.evidence_identity["inputs_digest"] != first.evidence_identity["inputs_digest"]
+    assert [drift.declared for drift in second.drifts] == ["react"]
+    assert second.score == 90
+
+
+def test_architecture_rejects_report_from_previous_rule_revision(tmp_path: Path) -> None:
+    _activate_change(tmp_path)
+    output_dir = tmp_path / "output"
+    _write(output_dir / "current-change-architecture.md", "# 架构\n\n采用 React。\n")
+    _write(tmp_path / "package.json", '{"dependencies": {"react": "^19.0.0"}}')
+    first = run_architecture_drift(tmp_path)
+    report_path = output_dir / f"{first.project_name}-architecture-drift.json"
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    payload["evidence_identity"].pop("rule_revision", None)
+    payload["score"] = 0
+    _write(report_path, json.dumps(payload))
+
+    assert inspect_architecture_drift_artifact(tmp_path)["status"] == "identity_mismatch"
+    rerun = run_architecture_drift(tmp_path, persist=False)
+    assert rerun.evidence_identity["inputs_digest"] == first.evidence_identity["inputs_digest"]
+    assert rerun.score == 100
+    assert json.loads(report_path.read_text(encoding="utf-8"))["score"] == 0
 
 
 def test_uiux_compliance_persists_evidence_identity(temp_project_dir: Path) -> None:
@@ -369,3 +431,132 @@ def test_generic_egg_info_is_excluded_but_root_sources_still_match_and_fail(
         for item in uiux_report.violations
     )
     assert all("demo.egg-info" not in item.file for item in uiux_report.violations)
+
+
+@pytest.mark.parametrize("text", ["待办清单", "待辦清單", "保存しました", "저장", "\U0001b001"])
+def test_uiux_emoji_rule_preserves_non_emoji_text(text: str) -> None:
+    content = f"export const Page = () => <button>{text}</button>;"
+
+    assert _check_emoji_usage([("frontend/Page.tsx", content, [content])]) == []
+
+
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        chr(value)
+        for value in (0x1F680, 0x1F4BE, 0x1F9ED, 0x2605, 0x2764, 0x24C2, 0x25B6, 0x3297, 0x1F250)
+    ],
+)
+def test_uiux_emoji_rule_still_rejects_functional_symbols(symbol: str) -> None:
+    content = f"export const Page = () => <button>{symbol}</button>;"
+
+    violations = _check_emoji_usage([("frontend/Page.tsx", content, [content])])
+
+    assert len(violations) == 1
+    assert violations[0].rule == "no_emoji_icons"
+    assert violations[0].severity == "critical"
+    assert violations[0].line == 1
+    assert violations[0].actual == f"Emoji: {symbol}"
+
+
+def test_uiux_emoji_rule_reports_icon_without_misclassifying_chinese_label() -> None:
+    symbol = "\U0001f4be"
+    content = f"export const Page = () => <button>保存{symbol}</button>;"
+
+    violations = _check_emoji_usage([("frontend/Page.tsx", content, [content])])
+
+    assert len(violations) == 1
+    assert violations[0].actual == f"Emoji: {symbol}"
+
+
+@pytest.mark.parametrize("value", ["#ffffff", "rgb(255, 255, 255)"])
+def test_uiux_declared_token_definition_is_not_component_hardcoding(
+    temp_project_dir: Path, value: str
+) -> None:
+    _write_config(temp_project_dir, frontend="react")
+    output_dir = temp_project_dir / "output"
+    _write(
+        output_dir / "demo-uiux.md",
+        "# UIUX\n\nicon_library: lucide\n\n| Token | Light | Dark |\n"
+        "| --- | --- | --- |\n| `--color-bg` | #ffffff | #12151a |\n",
+    )
+    _write(
+        temp_project_dir / "frontend" / "src" / "theme.css",
+        f":root {{\n  --color-bg: {value};\n}}\n",
+    )
+
+    report = run_uiux_compliance(temp_project_dir, output_dir, persist=False)
+
+    assert "--color-bg" in report.declared_tokens
+    assert report.files_scanned == 1
+    assert report.violations == []
+    assert report.score == 100
+
+
+@pytest.mark.parametrize(
+    "css",
+    [
+        ".button { color: #ffffff; }",
+        ":root {\n  --unknown-color: #ffffff;\n}",
+        ".button {\n  --color-bg: #ffffff; color: #ff0000;\n}",
+        ".button { color: rgb(255, 255, 255); }",
+    ],
+)
+def test_uiux_declared_token_does_not_exempt_other_hardcoding(
+    temp_project_dir: Path, css: str
+) -> None:
+    _write_config(temp_project_dir, frontend="react")
+    output_dir = temp_project_dir / "output"
+    _write(
+        output_dir / "demo-uiux.md",
+        "# UIUX\n\nicon_library: lucide\n\n| Token | Value |\n"
+        "| --- | --- |\n| `--color-bg` | #ffffff |\n",
+    )
+    _write(temp_project_dir / "frontend" / "src" / "tokens.css", css + "\n")
+
+    report = run_uiux_compliance(temp_project_dir, output_dir, persist=False)
+
+    assert report.score < 100
+    assert any(item.rule == "no_hardcoded_colors" for item in report.violations)
+
+
+def test_uiux_undeclared_token_definition_retains_legacy_check(temp_project_dir: Path) -> None:
+    _write_config(temp_project_dir, frontend="react")
+    output_dir = temp_project_dir / "output"
+    _write(output_dir / "demo-uiux.md", "# UIUX\n\nicon_library: lucide\n")
+    _write(
+        temp_project_dir / "frontend" / "src" / "tokens.css",
+        ":root {\n  --color-bg: #ffffff;\n}\n",
+    )
+
+    report = run_uiux_compliance(temp_project_dir, output_dir, persist=False)
+
+    assert report.declared_tokens == []
+    assert any(item.rule == "no_hardcoded_colors" for item in report.violations)
+
+
+def test_uiux_report_from_previous_rule_revision_is_recomputed(temp_project_dir: Path) -> None:
+    _activate_change(temp_project_dir)
+    _write_config(temp_project_dir, frontend="react")
+    output_dir = temp_project_dir / "output"
+    _write(output_dir / "current-change-uiux.md", "# UIUX\n\nicon_library: lucide\n")
+    _write(
+        temp_project_dir / "frontend" / "Page.tsx",
+        "export const Page = () => <button>保存</button>;\n",
+    )
+    first = run_uiux_compliance(temp_project_dir, output_dir)
+    path = output_dir / f"{first.project_name}-uiux-compliance.json"
+    prior = first.to_dict()
+    prior["evidence_identity"] = dict(first.evidence_identity)
+    prior["evidence_identity"].pop("rule_revision", None)
+    prior["score"] = 0
+    _write(path, json.dumps(prior))
+
+    assert inspect_uiux_compliance_artifact(temp_project_dir, output_dir)["status"] == (
+        "identity_mismatch"
+    )
+    refreshed = run_uiux_compliance(temp_project_dir, output_dir)
+    assert refreshed.score == 100
+    assert refreshed.violations == []
+    assert inspect_uiux_compliance_artifact(temp_project_dir, output_dir)["status"] == "ready"
+    assert run_uiux_compliance(temp_project_dir, output_dir).to_dict() == refreshed.to_dict()

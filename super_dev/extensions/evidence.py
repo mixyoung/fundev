@@ -8,6 +8,9 @@ import os
 import re
 import subprocess  # nosec B404
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,6 +48,53 @@ _CANDIDATE_EXCLUDED_ROOTS = (
     ".super-dev/runs",
     ".super-dev/workflow-history",
 )
+
+
+@dataclass(frozen=True)
+class _ReadOnlyCandidateSnapshot:
+    project: Path
+    candidate: CandidateIdentity
+
+
+_READ_ONLY_CANDIDATE_SNAPSHOT: ContextVar[_ReadOnlyCandidateSnapshot | None] = ContextVar(
+    "read_only_candidate_snapshot", default=None
+)
+
+
+@contextmanager
+def read_only_candidate_snapshot(
+    project_dir: Path, candidate: CandidateIdentity | None
+) -> Iterator[None]:
+    """Bind one complete Git snapshot to a single request that cannot write files.
+
+    The DSH bridge captures this before installing its no-subprocess audit hook.
+    A missing snapshot keeps normal behavior; callers cannot broaden the binding.
+    """
+    if candidate is None:
+        yield
+        return
+    project = Path(project_dir).resolve()
+    token = _READ_ONLY_CANDIDATE_SNAPSHOT.set(
+        _ReadOnlyCandidateSnapshot(project=project, candidate=candidate)
+    )
+    try:
+        yield
+    finally:
+        _READ_ONLY_CANDIDATE_SNAPSHOT.reset(token)
+
+
+def capture_complete_git_candidate_identity(project_dir: Path) -> CandidateIdentity | None:
+    """Capture only the fixed Git reads used by the existing identity algorithm."""
+    if _READ_ONLY_CANDIDATE_SNAPSHOT.get() is not None:
+        raise ValueError("只读代码版本快照不能嵌套捕获。")
+    project = Path(project_dir).resolve()
+    head = _git_text(project, "rev-parse", "HEAD")
+    if not head:
+        return None
+    candidate = build_candidate_identity(project)
+    if candidate.head_sha != head or candidate.staged_digest == _sha256(b"<git-state-unavailable>"):
+        return None
+    return candidate
 
 
 def _sha256(value: bytes) -> str:
@@ -103,7 +153,7 @@ def _filesystem_snapshot_digest(project: Path, file_manifest: dict[str, str] | N
         if label in _CANDIDATE_EXCLUDED_PATHS:
             continue
         resolved = path.resolve(strict=False)
-        if any(root == resolved or root in resolved.parents for root in excluded_roots):
+        if resolved in excluded_roots or not excluded_roots.isdisjoint(resolved.parents):
             continue
         if any(
             part in {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -136,9 +186,14 @@ def build_candidate_identity(
     Git snapshots collect untracked files; the filesystem fallback collects all
     included files. Diagnostics do not participate in the identity schema.
     """
+    project = Path(project_dir).resolve()
+    snapshot = _READ_ONLY_CANDIDATE_SNAPSHOT.get()
+    if snapshot is not None:
+        if snapshot.project != project or base_sha.strip() or file_manifest is not None:
+            raise ValueError("当前调用超出了只读代码版本快照的项目和输入范围。")
+        return snapshot.candidate
     if file_manifest is not None:
         file_manifest.clear()
-    project = Path(project_dir).resolve()
     repository = _git_text(project, "rev-parse", "--show-toplevel") or str(project)
     head_sha = _git_text(project, "rev-parse", "HEAD")
     resolved_base = base_sha.strip() or head_sha
