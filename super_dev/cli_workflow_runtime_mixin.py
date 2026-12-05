@@ -256,7 +256,7 @@ class CliWorkflowRuntimeMixin:
             ),
             "_explicit_user_authority": ((args.actor.strip() or "user").lower() == "user"),
         }
-        if review_type == "docs" and args.status == "confirmed":
+        if review_type == "docs" and args.status in {"confirmed", "revision_requested"}:
             file_path, _ = save_bound_docs_confirmation(project_dir, review_payload)
         elif review_type == "preview" and args.status == "confirmed":
             file_path, _ = save_bound_preview_confirmation(project_dir, review_payload)
@@ -1527,6 +1527,21 @@ class CliWorkflowRuntimeMixin:
                     ).strip(),
                 }
             )
+        if (
+            identity.valid
+            and not identity.legacy
+            and workflow_payload.get("work_item_id") == current_state.get("work_item_id")
+            and workflow_payload.get("flow_variant") == current_state.get("flow_variant")
+        ):
+            # A presentation refresh must not discard the same native owner's execution binding.
+            # Never transfer these fields when a different work item or mode is selected.
+            for native_key in (
+                "dsh_primary_binding",
+                "dsh_primary_spec_intent",
+                "dsh_primary_spec_binding",
+            ):
+                if native_key in current_state:
+                    workflow_payload[native_key] = current_state[native_key]
         # 显式携带构建时的 revision 做 CAS：构造状态期间若有并发写入，提交会被拒绝而非覆盖。
         expected_revision = int(current_state.get("revision", 0) or 0) if current_state else None
         return save_workflow_state(

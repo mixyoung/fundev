@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -136,6 +137,68 @@ def test_candidate_identity_falls_back_when_git_is_not_installed(
     assert candidate.repository == str(project.resolve())
     assert candidate.head_sha == ""
     assert candidate.candidate_digest.startswith("sha256:")
+
+
+@pytest.mark.parametrize("output_file", ["output", "output/reports/old.txt"])
+def test_filesystem_snapshot_excludes_only_the_existing_roots_and_files(
+    tmp_path: Path, output_file: str
+) -> None:
+    project = tmp_path.resolve()
+    included = {
+        "src/app.py": b"value = 1\n",
+        "src/output/local.txt": b"nested source\n",
+        "output-preview/page.txt": b"active source\n",
+        ".super-dev/review-state-copy/original.txt": b"active configuration\n",
+    }
+    excluded = (
+        output_file,
+        ".git/internal.txt",
+        ".claude/settings.local.json",
+        ".super-dev/review-state/current.json",
+        "src/__pycache__/generated.txt",
+    )
+    for name, body in included.items():
+        path = project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    for name in excluded:
+        path = project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"not a candidate input")
+
+    manifest: dict[str, str] = {}
+    digest = evidence_module._filesystem_snapshot_digest(project, manifest)
+    assert manifest == {
+        name: "sha256:" + hashlib.sha256(body).hexdigest() for name, body in included.items()
+    }
+    assert list(manifest) == sorted(included)
+    encoded = b"".join(
+        name.encode("utf-8") + b"\0" + included[name] + b"\0" for name in sorted(included)
+    )
+    assert digest == "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+    for name in excluded:
+        (project / name).write_bytes(b"different excluded bytes")
+    assert evidence_module._filesystem_snapshot_digest(project) == digest
+    (project / "output-preview/page.txt").write_bytes(b"different source bytes")
+    assert evidence_module._filesystem_snapshot_digest(project) != digest
+
+
+def test_filesystem_snapshot_resolves_file_alias_into_excluded_root(tmp_path: Path) -> None:
+    project = tmp_path.resolve()
+    excluded = project / "output" / "report.txt"
+    excluded.parent.mkdir()
+    excluded.write_bytes(b"old report")
+    (project / "current.txt").write_bytes(b"current input")
+    baseline = evidence_module._filesystem_snapshot_digest(project)
+    try:
+        (project / "report-alias.txt").symlink_to(excluded)
+    except OSError as exc:
+        pytest.skip(f"当前环境不能创建文件符号链接: {exc}")
+
+    manifest: dict[str, str] = {}
+    assert evidence_module._filesystem_snapshot_digest(project, manifest) == baseline
+    assert list(manifest) == ["current.txt"]
 
 
 def test_result_is_invalid_after_candidate_changes(tmp_path: Path) -> None:

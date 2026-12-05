@@ -14,6 +14,10 @@ from typing import Any
 
 from ..artifact_utils import resolve_work_item_identity
 from ..config import ConfigManager
+from ..extensions.evidence import (
+    capture_complete_git_candidate_identity,
+    read_only_candidate_snapshot,
+)
 from ..review_state import save_workflow_state
 from ..skills.skill_template import SkillTemplate
 from ..specs import ChangeManager, SpecGenerator, SpecValidator
@@ -837,6 +841,17 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _capture_read_only_git_candidate(project: Path, op: object):
+    """Capture fixed Git reads only for read-only requests with runtime evidence."""
+    if op not in {"inspect", "instructions"}:
+        return None
+    output = project / "output"
+    ensure_plain_path(output)
+    if not output.is_dir() or not any(output.glob("*-frontend-runtime.json")):
+        return None
+    return capture_complete_git_candidate_identity(project)
+
+
 def _restrict_worker(root: Path, *, writable: bool) -> None:
     def audit(event: str, args: tuple[Any, ...]) -> None:
         if event.startswith("socket.") or event in {
@@ -886,12 +901,14 @@ def main() -> int:
         if not isinstance(payload, dict) or not isinstance(payload.get("project"), str):
             raise ValueError("无效的项目请求。")
         project = _local_project(Path(payload["project"]))
-        _restrict_worker(
-            project,
-            writable=payload.get("op")
-            in ("start", "confirm-baseline", "confirm-docs", "confirm-preview", "spec"),
-        )
-        result = apply_request(payload)
+        candidate = _capture_read_only_git_candidate(project, payload.get("op"))
+        with read_only_candidate_snapshot(project, candidate):
+            _restrict_worker(
+                project,
+                writable=payload.get("op")
+                in ("start", "confirm-baseline", "confirm-docs", "confirm-preview", "spec"),
+            )
+            result = apply_request(payload)
     except UnownedSessionError:
         result = {"ok": False, "protocol": PROTOCOL, "binding": "unowned"}
     except (OSError, ValueError, RuntimeError) as error:

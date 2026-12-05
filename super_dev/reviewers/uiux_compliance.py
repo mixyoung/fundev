@@ -56,26 +56,11 @@ _FRONTEND_EXTENSIONS: frozenset[str] = frozenset(
     {".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte", ".css", ".scss", ".less", ".html"}
 )
 
+_RULE_REVISION = 2
 _EMOJI_PATTERN = re.compile(
-    "["
-    "\U0001f600-\U0001f64f"  # emoticons
-    "\U0001f300-\U0001f5ff"  # symbols & pictographs
-    "\U0001f680-\U0001f6ff"  # transport & map
-    "\U0001f1e0-\U0001f1ff"  # flags
-    "\U00002702-\U000027b0"
-    "\U000024c2-\U0001f251"
-    "\U0001f926-\U0001f937"
-    "\U00010000-\U0001ffff"
-    "\u2640-\u2642"
-    "\u2600-\u2b55"
-    "\u200d"
-    "\u23cf"
-    "\u23e9"
-    "\u231a"
-    "\ufe0f"
-    "\u3030"
-    "]+",
-    re.UNICODE,
+    r"[\U0000200d\U0000231a\U000023cf\U000023e9\U000024c2\U000025aa\U000025ab"
+    r"\U000025b6\U000025c0\U000025fb-\U000025fe\U00002600-\U00002b55"
+    r"\U00003030\U0000303d\U00003297\U00003299\U0000fe0f\U0001f000-\U0001faff]+"
 )
 
 # Icon library packages and their import patterns
@@ -109,6 +94,7 @@ _HEX_COLOR = re.compile(
 )
 _RGB_COLOR = re.compile(r"rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)")
 _HSL_COLOR = re.compile(r"hsl\(\s*\d+\s*,\s*\d+%\s*,\s*\d+%\s*\)")
+_TOKEN_DECLARATION = re.compile(r"(--[\w-]+)\s*:[^;{}]+;")
 
 
 @dataclass
@@ -220,12 +206,14 @@ def _parse_uiux_doc(uiux_path: Path, *, content: str | None = None) -> dict[str,
         if cleaned and cleaned not in result["typography"]:
             result["typography"].append(cleaned)
 
-    # Detect token declarations (CSS custom properties)
-    token_patterns = re.findall(r"--[\w-]+\s*:", content)
-    for t in token_patterns:
-        cleaned = t.rstrip(":").strip()
-        if cleaned not in result["tokens"]:
-            result["tokens"].append(cleaned)
+    token_patterns = re.findall(
+        r"(--[\w-]+)\s*:|^[ \t]*\|[ \t]*`(--[\w-]+)`[ \t]*\|",
+        content,
+        re.MULTILINE,
+    )
+    result["tokens"] = list(
+        dict.fromkeys(in_css or in_table for in_css, in_table in token_patterns)
+    )
 
     return result
 
@@ -270,9 +258,15 @@ def _uiux_files(project_dir: Path, output_dir: Path) -> list[Path]:
             for path in inventory.document_paths(output_dir, f"{project_name}-uiux.md")
             if path.is_file()
         ]
-    return inventory.document_paths(output_dir, "*-uiux.md") + inventory.document_paths(
+    documents = inventory.document_paths(output_dir, "*-uiux.md") + inventory.document_paths(
         output_dir, "*uiux*.md"
     )
+    # A saved compliance report is evidence, not a new source document.
+    generated = {
+        output_dir / f"{project_name}-uiux-compliance.md",
+        output_dir / "uiux-compliance.md",
+    }
+    return [path for path in documents if path not in generated]
 
 
 def _report_paths(project_dir: Path, output_dir: Path) -> tuple[Path, ...]:
@@ -305,6 +299,7 @@ def _expected_identity(project_dir: Path, output_dir: Path) -> dict[str, Any]:
     )
     inventory.watch_candidate(str(identity["candidate_digest"]))
     identity["project_name"] = project_name
+    identity["rule_revision"] = _RULE_REVISION
     return identity
 
 
@@ -322,7 +317,7 @@ def _load_existing_report(
         if active_change_id and str(payload.get("project_name", "")).strip() != project_name:
             continue
         identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not identity_ok or payload["evidence_identity"].get("rule_revision") != _RULE_REVISION:
             continue
         violations_payload = payload.get("violations", [])
         violations = [
@@ -383,7 +378,7 @@ def inspect_uiux_compliance_artifact(
                 "expected_identity": expected_identity,
             }
         identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not identity_ok or identity.get("rule_revision") != _RULE_REVISION:
             return {
                 "status": "identity_mismatch",
                 "path": str(path),
@@ -476,15 +471,22 @@ def _check_icon_library(
 
 def _check_hardcoded_colors(
     files: list[tuple[str, str, list[str]]],
+    declared_tokens: list[str],
 ) -> list[UIUXViolation]:
     """Check for hardcoded color values instead of design tokens."""
     violations: list[UIUXViolation] = []
+    token_names = set(declared_tokens)
     for rel_path, _content, lines in files:
+        stylesheet = Path(rel_path).suffix in {".css", ".scss", ".less"}
         for line_idx, line in enumerate(lines):
             stripped = line.strip()
             # Skip comments
             if stripped.startswith("//") or stripped.startswith("#") or stripped.startswith("*"):
                 continue
+            if stylesheet:
+                declaration = _TOKEN_DECLARATION.fullmatch(stripped)
+                if declaration and declaration[1] in token_names:
+                    continue
 
             hex_match = _HEX_COLOR.search(line)
             if hex_match:
@@ -611,7 +613,7 @@ def run_uiux_compliance(
     violations: list[UIUXViolation] = []
     violations.extend(_check_emoji_usage(frontend_files))
     violations.extend(_check_icon_library(report.declared_icon_library, frontend_files))
-    violations.extend(_check_hardcoded_colors(frontend_files))
+    violations.extend(_check_hardcoded_colors(frontend_files, report.declared_tokens))
     violations.extend(_check_purple_gradient(frontend_files))
 
     report.violations = violations

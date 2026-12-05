@@ -29,11 +29,9 @@ from super_dev.review_state import (
     save_ui_revision,
     save_workflow_state,
 )
-from super_dev.reviewers.architecture_drift import (
-    _report_dependencies as architecture_drift_dependencies,
-)
+from super_dev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
 from super_dev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
-from super_dev.reviewers.uiux_compliance import _report_dependencies as uiux_compliance_dependencies
+from super_dev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
 from super_dev.skills import SkillManager
 from super_dev.specs.generator import SpecGenerator
 from super_dev.workflow_guard import (
@@ -212,11 +210,7 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
         "actual_tech_stack": ["React", "Python"],
         "drifts": [],
         "score": 96,
-        "evidence_identity": build_evidence_identity(
-            project_dir,
-            artifact_name="architecture-drift",
-            dependencies=architecture_drift_dependencies(project_dir, output_dir),
-        ),
+        "evidence_identity": architecture_drift_identity(project_dir, output_dir),
     }
     (output_dir / f"{project_name}-architecture-drift.json").write_text(
         json.dumps(architecture_payload, ensure_ascii=False, indent=2),
@@ -231,11 +225,7 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
         "violations": [],
         "score": 97,
         "files_scanned": 1,
-        "evidence_identity": build_evidence_identity(
-            project_dir,
-            artifact_name="uiux-compliance",
-            dependencies=uiux_compliance_dependencies(project_dir, output_dir),
-        ),
+        "evidence_identity": uiux_compliance_identity(project_dir, output_dir),
     }
     (output_dir / f"{project_name}-uiux-compliance.json").write_text(
         json.dumps(uiux_payload, ensure_ascii=False, indent=2),

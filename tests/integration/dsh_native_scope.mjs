@@ -31,7 +31,7 @@ async function snapshot(root, prefix = '') {
   return result;
 }
 
-async function fixture({ pythonExecutable = python } = {}) {
+async function fixture({ commandName = 'super-dev', pythonExecutable = python } = {}) {
   await mkdir(base, { recursive: true });
   const root = await mkdtemp(path.join(base, 'project-'));
   const events = [];
@@ -53,7 +53,7 @@ async function fixture({ pythonExecutable = python } = {}) {
     return {
       hooks,
       instructions() { return prompt?.text({ agent }) ?? ''; },
-      async command(input, signal = AbortSignal.timeout(15000)) { return (await commands.execute(agent, `/super-dev${input ? ` ${input}` : ''}`, [], signal)).result; },
+      async command(input, signal = AbortSignal.timeout(15000)) { return (await commands.execute(agent, `/${commandName}${input ? ` ${input}` : ''}`, [], signal)).result; },
       async tool(name, file, content = '', signal = AbortSignal.timeout(15000)) {
         let executed = false;
         const result = await hooks.get('tools/pre-execute')({ agent, name, arguments: { file_path: file }, signal }, async () => {
@@ -183,6 +183,31 @@ test('native command text neither confirms nor requests document revision', asyn
   assert.equal((await f.host.command('修改文档')).kind, 'error');
   assert.deepEqual(await snapshot(f.root), before);
 });
+
+for (const [commandName, input] of [
+  ['super-dev', '继续当前流程'],
+  ['super-dev-seeai', '修改文档 命令备注不是返工内容'],
+]) {
+  test(`bound Core revision comment reaches the native followup: ${commandName}`, async () => {
+    const f = await fixture({ commandName });
+    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    assert.equal((await f.host.command('开发合成任务清单')).kind, 'success');
+    await f.documents();
+    const initial = f.agent.messages.length;
+    assert.equal((await f.host.command('修改文档 命令备注不是返工内容')).kind, 'error');
+    assert.equal(f.agent.messages.length, initial);
+    await f.operator('revision_requested');
+    const before = await snapshot(f.root);
+    assert.equal((await f.host.command(input)).kind, 'success');
+    assert.equal(f.agent.messages.length, initial + 1);
+    const delivered = f.agent.messages.at(-1);
+    assert.equal(delivered.role, 'user');
+    assert.match(delivered.content[0].text, /补充失败路径/);
+    assert.doesNotMatch(delivered.content[0].text, /命令备注不是返工内容/);
+    assert.doesNotMatch(f.host.instructions(), /补充失败路径/);
+    assert.deepEqual(await snapshot(f.root), before);
+  });
+}
 
 test('only a current Core grant permits bounded edits; cancellation and cold recovery close it', async () => {
   const f = await fixture();

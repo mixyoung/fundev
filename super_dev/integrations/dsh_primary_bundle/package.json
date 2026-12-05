@@ -5,7 +5,7 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": {"dsh": "0.2.2-rc.3"},
+  "engines": {"dsh": "0.2.2-rc.5"},
   "exports": {".": "./index.js"},
   "files": ["index.js", "cordis.patch.yml", "README.md"],
   "dsh": {"bundle": {"patch": "./cordis.patch.yml"}}

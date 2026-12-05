@@ -17,6 +17,10 @@ from super_dev.review_state import (
     save_workflow_state,
     workflow_event_log_file,
 )
+from super_dev.reviewers.uiux_compliance import (
+    inspect_uiux_compliance_artifact,
+    run_uiux_compliance,
+)
 from super_dev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
 
 # ---------------------------------------------------------------------------
@@ -1291,53 +1295,6 @@ def test_builder_marks_expert_stage_governance_ready_when_stage_evidence_recorde
         assert artifact.status == "pending"
         assert artifact.summary == "spec compliance artifact missing"
 
-    def test_builder_marks_uiux_compliance_pending_when_artifact_identity_mismatches(
-        self, tmp_path
-    ):
-        project_dir = tmp_path / "demo"
-        output_dir = project_dir / "output"
-        output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "demo-uiux.md").write_text(
-            "# UIUX\n\nicon_library: lucide\n", encoding="utf-8"
-        )
-        frontend_file = project_dir / "frontend" / "src" / "page.tsx"
-        frontend_file.parent.mkdir(parents=True, exist_ok=True)
-        frontend_file.write_text(
-            "import { Home } from 'lucide-react';\nexport function Page(){ return <Home /> }\n",
-            encoding="utf-8",
-        )
-        identity = build_evidence_identity(
-            project_dir,
-            artifact_name="uiux-compliance",
-            dependencies=[output_dir / "demo-uiux.md", frontend_file],
-        )
-        (output_dir / "demo-uiux-compliance.json").write_text(
-            json.dumps(
-                {
-                    "project_name": "demo",
-                    "generated_at": "2026-04-18T00:00:00+00:00",
-                    "declared_icon_library": "lucide",
-                    "declared_typography": [],
-                    "declared_tokens": [],
-                    "violations": [],
-                    "score": 100,
-                    "files_scanned": 1,
-                    "evidence_identity": identity,
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        frontend_file.write_text(
-            "import { House } from 'lucide-react';\nexport function Page(){ return <House /> }\n",
-            encoding="utf-8",
-        )
-
-        artifact = ProofPackBuilder(project_dir)._uiux_compliance_artifact()
-        assert artifact.status == "pending"
-        assert artifact.summary == "uiux compliance artifact identity_mismatch"
-
     def test_builder_emits_hook_audit_artifact_when_history_exists(self, tmp_path):
         project_dir = tmp_path / "demo"
         history_file = project_dir / ".super-dev" / "hook-history.jsonl"
@@ -1367,6 +1324,31 @@ def test_builder_marks_expert_stage_governance_ready_when_stage_evidence_recorde
         assert artifact.name == "Hook Audit Trail"
         assert artifact.status == "ready"
         assert artifact.details["total_events"] == 1
+
+
+def test_builder_marks_uiux_compliance_pending_when_artifact_identity_mismatches(
+    tmp_path: Path,
+) -> None:
+    project_dir = tmp_path / "demo"
+    output_dir = project_dir / "output"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "demo-uiux.md").write_text("# UIUX\n\nicon_library: lucide\n", encoding="utf-8")
+    frontend_file = project_dir / "frontend" / "src" / "page.tsx"
+    frontend_file.parent.mkdir(parents=True, exist_ok=True)
+    frontend_file.write_text(
+        "import { Home } from 'lucide-react';\nexport function Page(){ return <Home /> }\n",
+        encoding="utf-8",
+    )
+    run_uiux_compliance(project_dir, output_dir)
+    assert inspect_uiux_compliance_artifact(project_dir, output_dir)["status"] == "ready"
+    frontend_file.write_text(
+        "import { House } from 'lucide-react';\nexport function Page(){ return <House /> }\n",
+        encoding="utf-8",
+    )
+
+    artifact = ProofPackBuilder(project_dir)._uiux_compliance_artifact()
+    assert artifact.status == "pending"
+    assert artifact.summary == "uiux compliance artifact identity_mismatch"
 
 
 def test_frontend_none_proof_pack_marks_ui_artifacts_not_applicable_and_has_no_ui_action(

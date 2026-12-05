@@ -26,6 +26,7 @@ from .ui_review_models import (
     UIReviewReport,
     _HTMLSurfaceParser,
 )
+from .ui_review_scope import has_reachable_css_theme
 
 _logger = logging.getLogger("super_dev.reviewers.ui_review")
 
@@ -874,7 +875,7 @@ class UIReviewReviewer(UIReviewExecutionMixin):
             return True
         if "--color-" in design_tokens_content or "--font-" in design_tokens_content:
             return "var(--" in combined
-        return False
+        return has_reachable_css_theme(self.project_dir, self._source_reads)
 
     def _extract_navigation_shell_markers(self, source_content: str) -> list[str]:
         if not source_content:
