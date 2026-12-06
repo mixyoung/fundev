@@ -15,8 +15,12 @@
 ## 改动范围
 
 - .gitattributes
+- .agents/skills/super-dev-seeai/SKILL.md
+- .agents/skills/super-dev/SKILL.md
+- .claude/skills/super-dev/SKILL.md
 - .github/workflows/ci.yml
 - .claude/launch.json
+- CLAUDE.md
 - tests/support/frozen_skill_template.py
 - tests/support/run_update_acceptance.py
 - tests/unit/test_update_acceptance_runner.py
@@ -41,6 +45,9 @@
 - .super-dev/changes/super-dev-dsh-desktop/specs/super-dev-dsh-desktop/spec.md
 - .super-dev/changes/super-dev-dsh-desktop/tasks.md
 - docs/HOST_USAGE_GUIDE.md
+- plugins/super-dev-claude/skills/super-dev/SKILL.md
+- plugins/super-dev-codex/skills/super-dev-seeai/SKILL.md
+- plugins/super-dev-codex/skills/super-dev/SKILL.md
 - plugins/super-dev-dsh/README.md
 - plugins/super-dev-dsh/cordis.patch.yml
 - plugins/super-dev-dsh/index.js
@@ -55,6 +62,7 @@
 - super_dev/cli_host_discovery_mixin.py
 - super_dev/cli_integration_runtime_mixin.py
 - super_dev/cli_workflow_runtime_mixin.py
+- super_dev/creators/task_executor.py
 - super_dev/extensions/evidence.py
 - super_dev/host_diagnostics.py
 - super_dev/host_experience_profile.py
