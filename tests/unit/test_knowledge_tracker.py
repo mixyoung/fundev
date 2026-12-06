@@ -214,8 +214,8 @@ class TestGenerateReport:
 
     def test_unreferenced_domains(self, tracker: KnowledgeTracker) -> None:
         # 只引用 security 领域的文件
-        for path in tracker._knowledge_index:
-            if "security" in path:
+        for path, entry in tracker._knowledge_index.items():
+            if entry.domain == "security":
                 tracker.track_reference(path, phase="backend", usage_type="constraint")
                 break
         report = tracker.generate_report("testapp")

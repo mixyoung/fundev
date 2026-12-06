@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "super-dev"
-version = "2.7.0"
+version = "2.7.1"
 description = "Super Dev - Pipeline AI Coding Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -59,7 +59,7 @@ dev = [
     "msgpack>=1.2.3",
     # The patched audit cache lock requires Python 3.11; runtime/tests still support 3.10.
     "pip-audit>=2.7.0; python_version >= '3.11'",
-    "filelock>=4.2.1; python_version >= '3.11'",
+    "filelock>=4.3.0; python_version >= '3.11'",
     "types-requests>=2.31.0",
     "bandit>=1.7.9",
     "build>=1.2.0",
@@ -83,7 +83,7 @@ dev = [
     "msgpack>=1.2.3",
     # The patched audit cache lock requires Python 3.11; runtime/tests still support 3.10.
     "pip-audit>=2.7.0; python_version >= '3.11'",
-    "filelock>=4.2.1; python_version >= '3.11'",
+    "filelock>=4.3.0; python_version >= '3.11'",
     "types-requests>=2.31.0",
     "bandit>=1.7.9",
     "build>=1.2.0",
@@ -171,6 +171,7 @@ module = [
 disable_error_code = ["attr-defined"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 filterwarnings = [
     "ignore:The 'app' shortcut is now deprecated\\.:DeprecationWarning:httpx\\._client",
 ]

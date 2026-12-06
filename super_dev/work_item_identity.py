@@ -50,6 +50,7 @@ def start_standard_work_item(project_dir: Path, work_item_id: str) -> dict[str, 
 
 
 def _pre_spec_payload(previous: dict[str, Any], identity: str, flow_variant: str) -> dict[str, Any]:
+    flow_label = "SEEAI 赛事极速版" if flow_variant == "seeai" else "标准流程"
     return {
         **previous,
         "workflow_state_schema_version": WORK_ITEM_IDENTITY_SCHEMA_VERSION,
@@ -61,7 +62,7 @@ def _pre_spec_payload(previous: dict[str, Any], identity: str, flow_variant: str
         "document_binding_digest": "",
         "status": "research",
         "current_step_label": "同类产品研究",
-        "reason": "标准流程工作项已建立；正式 change 只能在当前文档确认后绑定同一身份。",
+        "reason": f"{flow_label}工作项已建立；正式 change 只能在当前文档确认后绑定同一身份。",
         "evidence": f"work_item_id={identity}; binding_status=pre_spec",
         "pipeline_run_state": {
             "status": "research",

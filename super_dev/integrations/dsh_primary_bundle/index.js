@@ -4,7 +4,7 @@ import { lstat, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-export const inject = ['commands', 'workingDirectory', 'systemPrompt', 'agents', 'tools'];
+export const inject = ['commands', 'workingDirectory', 'systemPrompt', 'agents'];
 const run = promisify(execFile);
 const PROTOCOL = 'dsh-primary-v1';
 const HOST_CONTRACT = 'core-scopes-document-spec-v1';
@@ -152,8 +152,10 @@ export function apply(ctx, config = {}) {
       throw new Error('未配置项目之外的可信 Super Dev Python。');
     }
     if (signal?.aborted) throw new Error('操作已取消。');
-    const envKeys = new Set(['SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE']);
+    const envKeys = new Set(['SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'PATH', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'XDG_CONFIG_HOME']);
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => envKeys.has(key.toUpperCase())));
+    // Fixed read-only Git identity is captured before Core installs its no-subprocess hook.
+    env.GIT_OPTIONAL_LOCKS = '0';
     const arg = JSON.stringify({ op, project: root, session: String(agent.id), mode, item, digest });
     const { stdout, stderr } = await run(python, ['-I', '-B', '-m', MODULE, arg], {
       cwd: path.dirname(python), env, shell: false, windowsHide: true, timeout: 8500,
@@ -357,7 +359,17 @@ export function apply(ctx, config = {}) {
             return error(action === 'start' ? START_UNCERTAIN : '本次命令已取消，未投递。');
           }
           if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
-          agent.followup(message(action === 'continue' || action === 'revise' ? '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。' : raw));
+          let text = raw;
+          if (action === 'continue' || action === 'revise') {
+            text = '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。';
+            const revision = reply.revision;
+            const comment = typeof revision?.comment === 'string' ? revision.comment.trim() : '';
+            if (reply.policy === 'draft' && revision?.ready === true && comment) {
+              // This is user-level task content, not a grant or a system instruction.
+              text += `\n\n当前 Core 绑定的返工意见（只说明如何修订，不确认、不扩大范围）：\n${comment}`;
+            }
+          }
+          agent.followup(message(text));
           return success(`${OWNER}${reply.item}。需求已交给当前 DSH 智能体；实际启动以会话回合为准。`);
         } catch (cause) {
           if (startDispatched && !cause?.bindingUnowned) return error(START_UNCERTAIN);

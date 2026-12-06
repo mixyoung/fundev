@@ -473,6 +473,39 @@ def test_dsh_cli_opt_in_user_and_modified_content_failure(tmp_path, monkeypatch,
     assert path.read_bytes() == original
 
 
+def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatch, capsys):
+    project = tmp_path / "project"
+    project.mkdir()
+    directories = UserDirectoryContext.from_home(tmp_path / "synthetic-home")
+    for key, value in directories.environment().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.chdir(project)
+    rules = project / "AGENTS.local.md"
+    original_rules = b"\xef\xbb\xbf# User rules\r\nKeep my bytes.\r\n"
+    rules.write_bytes(original_rules)
+    IntegrationManager(project).setup(HOST)
+    modified_skill = project / ".dsh/skills/super-dev/SKILL.md"
+    edited = modified_skill.read_bytes() + b"\r\nUser addition.\r\n"
+    modified_skill.write_bytes(edited)
+    clean_skill = project / ".dsh/skills/super-dev-seeai/SKILL.md"
+    capsys.readouterr()
+    cli = SuperDevCLI()
+
+    result = cli._cmd_uninstall(
+        cli.parser.parse_args(["uninstall", "--host", "dsh", "--yes", "--json"])
+    )
+    report = json.loads(capsys.readouterr().out)
+
+    assert result == 1
+    assert report["status"] == "partial"
+    assert report["error_count"] == 1
+    assert modified_skill.read_bytes() == edited
+    assert rules.read_bytes() == original_rules
+    assert not clean_skill.exists()
+    assert set(report["targets"][0]["removed_paths"]) == {str(rules), str(clean_skill)}
+    assert report["removed_path_count"] == 2
+
+
 @pytest.mark.parametrize("skill_name", ["super-dev", "super-dev-seeai"])
 def test_dsh_doctor_reports_flows_not_ready_when_project_skill_content_is_modified(
     tmp_path, monkeypatch, capsys, skill_name

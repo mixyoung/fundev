@@ -61,3 +61,38 @@ def test_affirmative_mentions_still_declared(tmp_path: Path) -> None:
     assert any(t.lower() == "postgresql" for t in parsed["tech_stack"])
     assert any(t.lower() == "redis" for t in parsed["tech_stack"])
     assert parsed["negated_tech_stack"] == []
+
+
+def test_adr_options_do_not_count_as_selected_tech(tmp_path: Path) -> None:
+    doc = tmp_path / "architecture.md"
+    doc.write_text(
+        "# 架构\n\n"
+        "不引入 CSS 框架（Tailwind 等）。\n\n"
+        "| 决策 | 选项 | 结论 | 理由 |\n"
+        "| --- | --- | :---: | --- |\n"
+        "| 样式 | 原生 CSS 变量 / Tailwind | 原生 CSS 变量 | 零插件 |\n"
+        "| 视图 | Vue / React | React | 单页 |\n",
+        encoding="utf-8",
+    )
+
+    parsed = _parse_architecture_doc(doc)
+    assert {tech.lower() for tech in parsed["tech_stack"]} == {"react"}
+    assert {tech.lower() for tech in parsed["negated_tech_stack"]} == {"tailwind"}
+
+
+def test_adr_options_do_not_hide_separate_affirmative_use(tmp_path: Path) -> None:
+    doc = tmp_path / "architecture.md"
+    doc.write_text(
+        "# Architecture\n\n"
+        "| Topic | Decision | Options | Rationale |\n"
+        "| --- | --- | --- | --- |\n"
+        "| Storage | PostgreSQL | PostgreSQL / SQLite | Single writer |\n\n"
+        "The import tool uses SQLite for compatibility.\n\n"
+        "| Module | Technology |\n"
+        "| --- | --- |\n"
+        "| API | FastAPI |\n",
+        encoding="utf-8",
+    )
+
+    parsed = _parse_architecture_doc(doc)
+    assert {tech.lower() for tech in parsed["tech_stack"]} == {"postgresql", "sqlite", "fastapi"}

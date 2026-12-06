@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import shutil
 import subprocess  # nosec B404
 from pathlib import Path
@@ -15,6 +16,7 @@ from ..artifact_utils import (
     latest_artifact,
     resolve_active_change_id,
 )
+from ..config import ConfigManager
 from ..evidence_contract import EvidenceStatus
 from ..frameworks import framework_playbook_complete, is_cross_platform_frontend
 from .fresh_verification_evidence import (
@@ -23,6 +25,7 @@ from .fresh_verification_evidence import (
 from .quality_gate_models import CheckStatus, HostProfileMetrics, QualityCheck
 from .redteam import RedTeamReport
 from .ui_review_evidence import SOURCE, UIReviewEvidence
+from .ui_review_scope import resolve_ui_review_scope
 
 
 class QualityGateEvidenceMixin:
@@ -76,6 +79,55 @@ class QualityGateEvidenceMixin:
                 score=20,
                 weight=self.CHECKS_CONFIG["ui_quality"]["weight"],
                 details="UI 契约必须是 JSON object",
+            )
+
+        if "review_scope" in payload:
+            try:
+                config = ConfigManager(self.project_dir).load()
+                resolve_ui_review_scope(payload, {"platform": config.platform})
+            except ValueError as error:
+                return QualityCheck(
+                    name="UI 契约执行",
+                    category="ui_quality",
+                    description="UI 源码契约与设计变量",
+                    status=CheckStatus.FAILED,
+                    score=0,
+                    weight=self.CHECKS_CONFIG["ui_quality"]["weight"],
+                    details=str(error),
+                )
+            # The source reviewer already validates this explicitly scoped schema,
+            # its real theme wiring and applicable design requirements. Do not
+            # contradict it with a second fixed marketing/scaffold field list.
+            if self.latest_ui_review_report is None:
+                self._check_ui_review()
+            report = self.latest_ui_review_report
+            source = (
+                next((item for item in report.results if item.kind == SOURCE), None)
+                if report
+                else None
+            )
+            status = source.status if source else EvidenceStatus.BLOCKED
+            detail = source.detail if source else "缺少当前源码检查结果。"
+            score = int(source.payload.get("score", 0)) if source else 0
+            if status in {EvidenceStatus.PASS, EvidenceStatus.FAIL} and source:
+                try:
+                    binding = UIReviewEvidence(self.project_dir, self.name).capture_binding()
+                    if any(source.payload.get(key) != value for key, value in binding.items()):
+                        raise ValueError("源码检查不属于当前工作项、代码版本或确认文档。")
+                except (ValueError, OSError, RuntimeError) as error:
+                    status, detail, score = EvidenceStatus.BLOCKED, str(error), 0
+            if status in {EvidenceStatus.BLOCKED, EvidenceStatus.NOT_APPLICABLE}:
+                if status is EvidenceStatus.NOT_APPLICABLE:
+                    detail = "已声明适用UI范围，不能把不适用源码结果算作契约通过。"
+                status, score = EvidenceStatus.BLOCKED, 0
+            return QualityCheck(
+                name="UI 契约执行",
+                category="ui_quality",
+                description="UI 源码契约与设计变量",
+                status=self._ui_check_status(status),
+                score=score,
+                weight=self.CHECKS_CONFIG["ui_quality"]["weight"],
+                details=f"按当前已绑定的有界源码检查结果核对。{detail}",
             )
 
         component_stack_value = payload.get("component_stack")
@@ -580,14 +632,7 @@ class QualityGateEvidenceMixin:
                     if target != self.project_dir:
                         rel = str(target.relative_to(self.project_dir))
                     result = self._run_command(
-                        [
-                            npm_executable,
-                            "--prefix",
-                            str(target),
-                            "run",
-                            "test",
-                            "--if-present",
-                        ],
+                        self._js_test_command(npm_executable, target),
                         timeout=240,
                     )
                     if result["timed_out"]:
@@ -1657,6 +1702,33 @@ class QualityGateEvidenceMixin:
             seen.add(key)
             unique.append(path)
         return unique[:8]
+
+    def _js_test_command(self, npm_executable: str, target: Path) -> list[str]:
+        command = [npm_executable, "--prefix", str(target), "run", "test", "--if-present"]
+        try:
+            package = json.loads((target / "package.json").read_text(encoding="utf-8"))
+            script = package.get("scripts", {}).get("test", "")
+            if not isinstance(script, str) or any(char in script for char in "\n\r;&|<>`$"):
+                return command
+            tokens = shlex.split(script)
+            if tokens[:2] != ["vitest", "run"] or any(
+                token.startswith(("--cache", "--no-cache")) for token in tokens[2:]
+            ):
+                return command
+            installed = json.loads(
+                (target / "node_modules" / "vitest" / "package.json").read_text(encoding="utf-8")
+            )
+            # Verified against installed Vitest 3: --no-cache still runs the
+            # same suite but prevents results.json from invalidating UI evidence.
+            # Unknown runners/versions and explicit project cache choices remain
+            # untouched. No source identity exclusions or test criteria change.
+            if installed.get("name") == "vitest" and re.fullmatch(
+                r"3\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", str(installed.get("version", ""))
+            ):
+                command.extend(["--", "--no-cache"])
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        return command
 
     def _discover_js_test_targets(self) -> list[Path]:
         targets: list[Path] = []

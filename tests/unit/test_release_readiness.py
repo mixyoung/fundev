@@ -19,7 +19,7 @@ from super_dev.review_state import (
     workflow_event_log_file,
 )
 from super_dev.reviewers.architecture_drift import (
-    _report_dependencies as _architecture_drift_dependencies,
+    _expected_identity as _architecture_drift_identity,
 )
 from super_dev.reviewers.quality_gate import (
     quality_evidence_dependency_paths,
@@ -28,9 +28,7 @@ from super_dev.reviewers.spec_compliance import (
     _report_dependencies as _spec_compliance_dependencies,
 )
 from super_dev.reviewers.ui_review_evidence import RUNTIME, SOURCE, VISUAL, UIReviewEvidence
-from super_dev.reviewers.uiux_compliance import (
-    _report_dependencies as _uiux_compliance_dependencies,
-)
+from super_dev.reviewers.uiux_compliance import _expected_identity as _uiux_compliance_identity
 from super_dev.specs.generator import SpecGenerator
 from super_dev.workflow_guard import (
     record_stage_progress,
@@ -320,11 +318,7 @@ def _prepare_release_ready_project(
         ),
         encoding="utf-8",
     )
-    architecture_identity = build_evidence_identity(
-        project_dir,
-        artifact_name="architecture-drift",
-        dependencies=_architecture_drift_dependencies(project_dir, project_dir / "output"),
-    )
+    architecture_identity = _architecture_drift_identity(project_dir, project_dir / "output")
     (project_dir / "output" / f"{project_name}-architecture-drift.json").write_text(
         json.dumps(
             {
@@ -342,11 +336,7 @@ def _prepare_release_ready_project(
         ),
         encoding="utf-8",
     )
-    uiux_identity = build_evidence_identity(
-        project_dir,
-        artifact_name="uiux-compliance",
-        dependencies=_uiux_compliance_dependencies(project_dir, project_dir / "output"),
-    )
+    uiux_identity = _uiux_compliance_identity(project_dir, project_dir / "output")
     (project_dir / "output" / f"{project_name}-uiux-compliance.json").write_text(
         json.dumps(
             {

@@ -34,6 +34,14 @@ from .manager_content_mixin import IntegrationManagerContentMixin
 from .models import HostAdapterProfile, IntegrationTarget
 
 
+class PartialIntegrationRemovalError(ValueError):
+    """保留未能移除的内容，同时携带已经完成的接入面清理结果。"""
+
+    def __init__(self, issues: list[str], removed_paths: list[Path]) -> None:
+        super().__init__("; ".join(issues))
+        self.removed_paths = tuple(removed_paths)
+
+
 class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin):
     """为不同 AI Coding 平台生成集成配置"""
 
@@ -1268,7 +1276,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 except (OSError, ValueError) as exc:
                     issues.append(str(exc))
             if issues:
-                raise ValueError("; ".join(issues))
+                raise PartialIntegrationRemovalError(issues, removed_dsh)
             reconcile_dsh_installation(self.project_dir, self.user_directories)
             return removed_dsh
         if target == "windsurf":
