@@ -118,6 +118,8 @@ def _git_bytes(project_dir: Path, *args: str) -> bytes | None:
                 "core.quotepath=false",
                 "-c",
                 "core.excludesFile=",
+                "-c",
+                "core.fsmonitor=false",
                 *args,
             ],
             cwd=str(project_dir),
