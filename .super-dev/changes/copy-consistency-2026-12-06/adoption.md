@@ -63,6 +63,7 @@
 - tests/support/skill_version_comparison.py
 - tests/unit/test_dsh_integration.py
 - tests/unit/test_dsh_primary_bridge.py
+- tests/integration/test_web_api.py
 
 ## 验证与未验证
 
@@ -75,6 +76,8 @@
 补充专家与 DSH 核对后，89 项阶段、宿主目录和决策卡回归通过，官网 TypeScript 检查通过。真实中英文首页均显示 11 位专家且包含 PRODUCT；宿主表格实际 27 行，DSH 恰好 1 行，桌面组标签为 6，并显示 DSH 已验证范围及受阻边界。历史更新日志中的旧专家数量未改写。Grok Build 更名后，当前宿主列表、README 和 Skill 显示名已同步；真实首页不再显示旧的 `Cursor CLI` 当前名称，DSH 鲸鱼 PNG 在标志带中实际加载成功，原始尺寸为 64×64。按维护者要求，顺序固定为 DSH、Claude Code、Codex、Codex CLI；其余宿主按既有认证等级、直接入口、类别和稳定标识排序。文档中的桌面助手表同步采用 DSH 首位。额外桌面能力复核与已完成的 DSH 适配结论分开陈述。
 
 宿主与 CLI 大组回归为 411 项通过、1 条既有弃用警告，耗时 1550.12 秒。最终 DSH/Skill 定向组初次出现 2 项旧断言失败：一项锁定 DSH `experimental`，另一项要求当前 Skill 正文除版本号外不得有任何变化。按维护者对当前适配状态与产品更名的确认，分别更新当前状态断言和精确的历史对照映射；原始模板、历史哈希及额外正文反例均保留。修复后 332 项通过，Ruff、Black 与 Skill 同步检查通过。
+
+PR #40 的三个 Quality 作业随后报告同一条 Web API 旧文案断言失败；日志为 4485 通过、30 跳过、1 失败。该参数仍期待 Cursor CLI，已仅把当前名称改为 Grok Build TUI，保留“终端”及其余宿主的断言语义。本地首次重跑因误把“终端”改成“会话”仍失败，纠正为最小差异后，目标 `cursor-cli` 用例通过，8 个其他参数保持未改。没有把初次失败或中间误改写成最终通过。
 
 尚未把 `ConfigSchemaValidator.get_defaults()` 的 90 与运行时默认值 80 合并；该辅助方法当前仅被测试调用，是否统一属于单独产品决定。未修改历史发布说明、官网历史更新日志、第三方依赖版本、API 字段、命令名或枚举值。
 
