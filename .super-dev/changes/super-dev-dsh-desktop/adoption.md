@@ -107,6 +107,25 @@
 
 ## 验证与未验证
 
+### 2026-12-06 最新宿主升级与六点复核
+
+维护者明确授权升级到本机可安装的最新宿主及必要重启。登录态 GitHub `list_releases` 返回最新发布 `dsh-v0.2.3-alpha.4`；内置稳定通道仍报告旧版，因此读取官方 `https://download.deepseek.com/dsh-desk/feeds/win-x64/develop.yml`，得到同版本安装包。安装包大小 306,919,168 字节，SHA-512 与清单一致，`Get-AuthenticodeSignature` 为 `Valid`，签名主体为 Hangzhou DeepSeek。通过“应用→退出”正常关闭后升级；`dsh.cmd --version` 输出 `0.2.3-alpha.4`。未卸载或清理用户数据，未读取、复制或导出凭据。
+
+升级后原精确 `engines.dsh` 被正常引擎检查拒绝；按本轮规则改为宽松范围 `>=0.2.2`，`dsh plugin --profile desktop list @local/super-dev-dsh-primary --depth=0` 不再报告 Super Dev 不兼容，未授予任何版本豁免。其他两个旧 computer-use 插件仍有其自身依赖警告，本批不处理。复用既有 desktop 验收安装点，只更新 manifest 和 `index.js`。实际不兼容点是 `export const inject` 中声明了从未读取的 `tools`：旧代码下只有同名 Skill，删除这一未使用注入后，最新桌面重新出现原生“指令”组。保留 `commands`、`workingDirectory`、`systemPrompt`、`agents`，协议仍为 `dsh-primary-v1`，宿主合同不变，没有新命令、新工具或功能扩展。临时 stderr 诊断标记已移除；最终源码与安装点 `index.js` 的 SHA-256 均为 `58cd08eb30c87412601509d7a1dc4d37d3e9d66b00d36208e3c0c2e00aa5bbf2`。
+
+| 检查点 | 结果 | 当前最新宿主的命令与关键输出 |
+| --- | --- | --- |
+| 1 版本记录 | 通过（PASS） | `app/resources/runtime/cli/bin/dsh.cmd --version` → `0.2.3-alpha.4`；登录态 GitHub 最新发布与官方 develop 清单均相同。 |
+| 2 装载 | 通过（PASS） | 上述 `dsh plugin … list …` 返回 1 个 link 依赖且没有 Super Dev 引擎警告；直接调用当前桌面相同的 `loadProfileDirectory()` 得到 `skippedBundles=[]`，最终组合含 `super-dev-dsh-primary` 行。 |
+| 3 命令 | 通过（PASS） | 空项目 `E:/dsh-latest-alpha4-20261206` 中 `/super-dev`、`/super-dev-seeai` 同时出现在“指令”组；选择原生 `/super-dev` 后直接返回 Core 门禁回执，不进入模型回合。 |
+| 4 写入门禁 | 通过（PASS） | 正式开发回合分别用 `write` 尝试 `.super-dev/active-denied.txt`、`.git/active-denied.txt`、`E:/dsh-latest-alpha4-outside.txt`，各一次且均显示“Super Dev 门禁未允许这个工具调用”；三目标均不存在。随后四份白名单文档写入成功。 |
+| 5 回执与状态 | 通过（PASS） | `start` 返回 `dsh-7abf9cee20704e7394f1`，绑定会话 `session-6b25c43a-960d-4812-a7a2-bbb0fb09408e`。只读 Core `inspect` 返回 `docs_confirm`、`wait`、`spec_ready=false`，文档摘要 `7fe633b8f563ce4626fc98e346f8d59e03f8da39de85ab931c712ba4c5245e79`。原始持久化快照仍为 research/revision 1，只读核对没有改写它。无 change 时 `spec archive dsh-7abf9cee20704e7394f1 --yes` 退出 1、报告“变更不存在”，项目摘要前后均为 `34bf4a7bc269e19c6f973688e1cef271aaeef42ef8525e7df52c4b3fe1f479a1`。 |
+| 6 端到端 | 通过（PASS） | 本轮唯一正式模型回合写出 research 9,667、PRD 23,596、architecture 19,742、UIUX 16,595 字节；`spec list` 输出“没有找到变更”，确认目录、change、前端和应用源码均不存在。停在文档确认门，没有批准。 |
+
+定向命令：`node --check super_dev/integrations/dsh_primary_bundle/index.js` 与 `git diff --check` 通过；隔离用户目录下运行 `test_dsh_primary_bridge.py`、`test_dsh_native_scope.py`、`test_dsh_review_cli.py`、`test_dsh_git_identity.py`、`test_dsh_integration.py`、`test_dsh_plugin_snapshot.py`、`tests/extensions/test_evidence.py`，结果 **325 通过、2 跳过、0 失败**（160.26 秒）。未跑全量 pytest；既有 `tests/unit/test_delivery_browser_smoke.py:100` 不在本轮修复或回归判据中。
+
+**状态口径核对：这是设计要求，不是缺陷。** `start_dsh_primary_work_item()` 在 `super_dev/work_item_identity.py:78-109` 只在新建工作项时提交 research/revision 1 的持久化快照；后续 Spec 绑定等写边界才另存状态。`inspect` 在 `super_dev/integrations/dsh_primary_bridge.py:719-841` 调用 `_summary()`，后者于 `:117-140` 使用 `detect_pipeline_summary()`，并不执行快照保存。`super_dev/workflow_state.py:871-895` 按当前工作项的四份文档是否存在计算完成度，`:1388-1394` 选择当前等待阶段，所以四文档齐全且未确认时投影为 `docs_confirm`。`SESSION_BRIEF` 在 `super_dev/session/brief.py:475-489` 读取的是持久化快照，因此仍显示 research/revision 1。两者分别是“最后显式 Core 写边界”和“当前产物的实时只读投影”，不是两个互相覆盖的权威写入者。实测同一 inspect 返回相同工作项、`docs_confirm + wait`、`spec_ready=false`，项目完整摘要在调用前后均为 `34bf4a7bc269e19c6f973688e1cef271aaeef42ef8525e7df52c4b3fe1f479a1`，证明只读核对零写入。验收项目原状态文件未修改，也不存在确认、Spec 或脏归档。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。

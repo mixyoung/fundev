@@ -4,7 +4,7 @@ import { lstat, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-export const inject = ['commands', 'workingDirectory', 'systemPrompt', 'agents', 'tools'];
+export const inject = ['commands', 'workingDirectory', 'systemPrompt', 'agents'];
 const run = promisify(execFile);
 const PROTOCOL = 'dsh-primary-v1';
 const HOST_CONTRACT = 'core-scopes-document-spec-v1';
