@@ -136,6 +136,10 @@
 
 **桌面交互复核受阻（BLOCKED）**：本机 computer-use 访问请求被明确拒绝，没有换工具或进程操作绕过。因此本轮重启后未自动点击“指令”组、未调用无参数 `/super-dev`、未生成或查看桌面截图，也未完成最小 computer-use 授权操作。截图路径：无；这些项不沿用旧结果冒充重启后通过。已有的重启前原生命令与端到端证据仍保留，结论仅限上述 CLI、进程和桥接核验。
 
+本轮随后取得桌面控制授权并再次尝试复核。当前主进程仍为 PID `976`，主窗口标题为 `本地待办清单文档生成 — DeepSeek Harness`，路径与此前一致。`2026-12-06 14:52:51 +08:00` 的实际截图保存为 `.super-dev/changes/super-dev-dsh-desktop/evidence/dsh-main-window-blocked-20261206-145251.jpg`（137,957 字节）。主窗口被其他应用的置顶窗口遮挡；取得遮挡应用权限后，前台又切换到未授权窗口，未能可靠关闭遮挡。该图只证明受阻状态，不证明命令或授权通过。没有在不属于目标应用的窗口上继续点击，未执行无参数 `/super-dev`，未完成最小 computer-use 授权，交互复核保持 **受阻（BLOCKED）**。
+
+交付冒烟修复取得失败到通过证据：原失败由执行器调用 `python3` 落到 `C:\Python314\python.exe`，实际错误为 `No module named pytest`，四个质量/测试任务因此未完成，交付 manifest 为 `incomplete`。修复仅在 `super_dev/creators/task_executor.py` 将编译与 pytest 的解释器改为当前管线的 `sys.executable`，并新增命令选择回归；未修改交付断言或伪造任务状态。`tests/unit/test_task_executor.py` 与 `tests/unit/test_delivery_browser_smoke.py` 在匹配 Chromium 下共 12 项通过（100.95 秒），包含真实浏览器运行、截图、加载资源、调用方环境与状态不变检查。pytest 配置只把正式 `tests/` 设为测试根，不删除历史 output 或放宽任何断言。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。

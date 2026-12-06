@@ -8,6 +8,7 @@
 
 - 对齐本机最新 DeepSeek Harness 0.2.3-alpha.4：移除新版桌面下阻止 `apply()` 的未使用 `tools` 注入，`engines.dsh` 使用宽松范围 `>=0.2.2`，通过宿主正常引擎检查，不使用版本豁免。
 - 修复只读 Git 身份快照的 textconv 命令执行边界：工作区与暂存区 diff 均增加 `--no-textconv`，防止预备项目中的仓库级 diff 驱动在 DSH 禁子进程钩子安装前执行；回归覆盖两种差异路径和直接对照。
+- 修复交付冒烟中 Python 验证误用其他 `python3` 的问题：编译与 pytest 均使用当前管线的 `sys.executable`，保留真实失败和任务门禁，不伪造完成状态。正式 pytest 配置仅以 `tests/` 为测试根，避免误收集 `output/` 历史副本。
 
 ### 状态与边界
 
