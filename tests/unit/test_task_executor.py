@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,26 @@ def test_task_executor_completes_generated_change(temp_project_dir: Path) -> Non
     assert change is not None
     assert change.status == ChangeStatus.COMPLETED
     assert all(task.status == TaskStatus.COMPLETED for task in change.tasks)
+
+
+def test_python_validation_uses_current_interpreter(temp_project_dir: Path, monkeypatch) -> None:
+    (temp_project_dir / "backend" / "src").mkdir(parents=True)
+    (temp_project_dir / "backend" / "tests").mkdir(parents=True)
+    executor = SpecTaskExecutor(project_dir=temp_project_dir, project_name="python-validation")
+    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        executor,
+        "_run_command",
+        lambda command, timeout: calls.append(command) or True,
+    )
+
+    assert executor._run_validation_checks("python") is True
+
+    assert [call[0] for call in calls] == [sys.executable, sys.executable]
+    assert [call[1:3] for call in calls] == [
+        ["-m", "compileall"],
+        ["-m", "pytest"],
+    ]
 
 
 def test_task_executor_uses_spec_refs_from_tasks_file(temp_project_dir: Path) -> None:
