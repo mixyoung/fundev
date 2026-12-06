@@ -56,6 +56,14 @@ from .workflow_state import (
 )
 
 
+def _trigger_matches_host_capability(trigger_command: str, slash_label: str) -> bool:
+    if slash_label == "native":
+        return trigger_command.startswith("/super-dev")
+    if slash_label == "skill-list":
+        return trigger_command.startswith(("/super-dev", "$super-dev", "super-dev:"))
+    return trigger_command.startswith("super-dev:")
+
+
 class CliHostDiscoveryMixin:
     @staticmethod
     def _cleanup_report_paths(project_dir: Path) -> dict[str, Path]:
@@ -1557,11 +1565,7 @@ class CliHostDiscoveryMixin:
                 str(usage.get("host_protocol_mode", "")).strip() if isinstance(usage, dict) else ""
             )
             slash_label = str((labels or {}).get("slash", "")).strip()
-            trigger_ok = (
-                trigger_command.startswith("/super-dev")
-                if slash_label == "native"
-                else trigger_command.startswith("super-dev:")
-            )
+            trigger_ok = _trigger_matches_host_capability(trigger_command, slash_label)
             checks = {
                 "trigger": trigger_ok,
                 "smoke_prompt": "SMOKE_OK" in smoke_prompt,

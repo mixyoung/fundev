@@ -716,7 +716,7 @@ def test_dsh_global_legacy_cleanup_preserves_unknown_content(tmp_path):
     assert SkillManager(tmp_path, directories).legacy_skill_cleanup_paths(HOST) == []
 
 
-def test_dsh_silent_refresh_does_not_touch_user_skill(tmp_path, monkeypatch):
+def test_dsh_install_intro_does_not_refresh_user_skill(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     SkillManager(tmp_path).install("super-dev", HOST)
     path = UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md"
@@ -727,8 +727,13 @@ def test_dsh_silent_refresh_does_not_touch_user_skill(tmp_path, monkeypatch):
         return original_render(template, host) + ("\nNEW VERSION\n" if host == HOST else "")
 
     monkeypatch.setattr(SkillTemplate, "render", changed_render)
+    monkeypatch.setattr(
+        SkillManager,
+        "cleanup_all_legacy",
+        lambda *args, **kwargs: pytest.fail("安装介绍不应清理旧 Skill"),
+    )
     cli = SuperDevCLI()
-    cli._auto_refresh_outdated_skills()
+    cli._render_install_intro(args=SimpleNamespace(auto=False, host=None, all=False))
     assert path.read_bytes() == original
 
 

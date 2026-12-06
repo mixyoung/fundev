@@ -3008,7 +3008,7 @@ class TestCLISkillAndIntegrate:
             assert "适配成熟度:" in output
             assert "适配维度:" in output
             assert "官方 AGENTS.md + Skills + CLI $skill entry" in output
-            assert "触发命令: super-dev: <需求描述>" in output
+            assert "触发命令: $super-dev" in output
             assert "触发位置" in output
             assert "接入后重启: 是" in output
         finally:
@@ -4233,7 +4233,7 @@ class TestCLIPipeline:
             assert "Super Dev" in output
             assert "/super-dev 你的需求" in output
             assert "super-dev:" in output
-            assert "text 宿主" in output
+            assert "确认前不会执行安装、清理或刷新" in output
         finally:
             os.chdir(original_cwd)
 
@@ -4366,6 +4366,11 @@ class TestCLIPipeline:
         try:
             cli = SuperDevCLI()
 
+            def fail_auto_fix(_health):
+                pytest.fail("安装介绍不应自动修复运行时残留")
+
+            monkeypatch.setattr(cli, "_auto_fix_runtime_install", fail_auto_fix)
+
             def fake_cmd_setup(args):
                 return 0
 
@@ -4386,7 +4391,7 @@ class TestCLIPipeline:
             result = cli.run(["install", "--host", "codex-cli", "--yes"])
             assert result == 0
             output = capsys.readouterr().out
-            assert "检测到旧版本残留，正在自动清理" in output
+            assert "检测到旧版本残留；当前未自动修改" in output
         finally:
             os.chdir(original_cwd)
 

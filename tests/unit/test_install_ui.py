@@ -12,7 +12,10 @@ from rich.console import Console
 from rich.text import Text
 
 from super_dev.cli import SuperDevCLI
-from super_dev.cli_host_discovery_mixin import CliHostDiscoveryMixin
+from super_dev.cli_host_discovery_mixin import (
+    CliHostDiscoveryMixin,
+    _trigger_matches_host_capability,
+)
 from super_dev.integrations.manager import IntegrationManager
 from super_dev.utils.shell import resolve_bash
 
@@ -91,6 +94,17 @@ def test_selector_uses_pinned_order_real_triggers_and_compact_selected_summary(m
     assert isinstance(footer, Text)
     assert "已选 (4/6)" in footer.plain
     assert "另有 2 个" in footer.plain
+
+
+def test_trigger_validation_accepts_real_codex_entries_without_losing_fallback():
+    assert _trigger_matches_host_capability("/super-dev", "native")
+    assert not _trigger_matches_host_capability("$super-dev", "native")
+    assert _trigger_matches_host_capability("$super-dev", "skill-list")
+    assert _trigger_matches_host_capability("/super-dev", "skill-list")
+    assert _trigger_matches_host_capability("super-dev:", "skill-list")
+    assert not _trigger_matches_host_capability("", "skill-list")
+    assert _trigger_matches_host_capability("super-dev:", "text")
+    assert not _trigger_matches_host_capability("$super-dev", "text")
 
 
 def test_uninstall_requires_second_u_and_other_key_cancels_without_writes(monkeypatch):

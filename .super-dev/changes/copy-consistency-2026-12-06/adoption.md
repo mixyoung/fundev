@@ -85,6 +85,10 @@ PR #40 的三个 Quality 作业随后报告同一条 Web API 旧文案断言失�
 
 尚未把 `ConfigSchemaValidator.get_defaults()` 的 90 与运行时默认值 80 合并；该辅助方法当前仅被测试调用，是否统一属于单独产品决定。未修改历史发布说明、官网历史更新日志、第三方依赖版本、API 字段、命令名或枚举值。
 
+### 安装界面修复的 CI 反馈
+
+提交 `7684c47` 的 Quality 作业出现 7 项失败、4488 项通过。真实 `$super-dev` 主入口触发了旧的宿主兼容性校验，安装测试还锁定长介绍与自动清理，DSH 测试则调用已移除的静默刷新函数。修复后，Skill 列表入口校验明确接受 `/super-dev`、`$super-dev` 和文本回退；测试继续检查真实 Codex 入口、安装介绍零自动修复及 DSH 用户 Skill 字节不变，没有恢复自动清理。原 7 个失败用例与新增安装测试合计 17 项通过，Ruff、Black 和差异检查通过。
+
 ### 安装界面修复
 
 按维护者决定，非交互终端继续使用 `all`，默认仍勾选所有检测到的宿主（包括 Experimental）。其余审查问题已修复：`install.sh` 补齐 DSH 并更新 2.7.1；`--targets` 缺值和 `--no-guided` 缺清单会拒绝；无效确认输入会重问。真实选择器使用共享排序，DSH、Claude Code、Codex、Codex CLI 置顶，其余沿用现有排名。Codex 与 Codex CLI 的 `trigger_command` 改为真实首选入口，表格直接读取，不再把回退入口当主入口。
