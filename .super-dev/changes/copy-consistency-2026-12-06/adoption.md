@@ -64,6 +64,10 @@
 - tests/unit/test_dsh_integration.py
 - tests/unit/test_dsh_primary_bridge.py
 - tests/integration/test_web_api.py
+- super_dev/integrations/manager.py
+- tests/unit/test_install_ui.py
+- tests/unit/test_integration_manager.py
+- tests/integration/test_cli.py
 
 ## 验证与未验证
 
@@ -80,6 +84,14 @@
 PR #40 的三个 Quality 作业随后报告同一条 Web API 旧文案断言失败；日志为 4485 通过、30 跳过、1 失败。该参数仍期待 Cursor CLI，已仅把当前名称改为 Grok Build TUI，保留“终端”及其余宿主的断言语义。本地首次重跑因误把“终端”改成“会话”仍失败，纠正为最小差异后，目标 `cursor-cli` 用例通过，8 个其他参数保持未改。没有把初次失败或中间误改写成最终通过。
 
 尚未把 `ConfigSchemaValidator.get_defaults()` 的 90 与运行时默认值 80 合并；该辅助方法当前仅被测试调用，是否统一属于单独产品决定。未修改历史发布说明、官网历史更新日志、第三方依赖版本、API 字段、命令名或枚举值。
+
+### 安装界面修复
+
+按维护者决定，非交互终端继续使用 `all`，默认仍勾选所有检测到的宿主（包括 Experimental）。其余审查问题已修复：`install.sh` 补齐 DSH 并更新 2.7.1；`--targets` 缺值和 `--no-guided` 缺清单会拒绝；无效确认输入会重问。真实选择器使用共享排序，DSH、Claude Code、Codex、Codex CLI 置顶，其余沿用现有排名。Codex 与 Codex CLI 的 `trigger_command` 改为真实首选入口，表格直接读取，不再把回退入口当主入口。
+
+卸载需要连续两次按 U；第一次只显示确认，其他键取消且不删除。删除异常不再被静默忽略，失败项保持选中并显示原因。介绍页不再自动修复安装残留、清理旧 Skill 或刷新 Skill，只显示当前范围；需要修复时由用户单独运行 doctor。窄屏减少可见行数，已选摘要只保留前两项和其余数量，滚动提示单独成行。
+
+新增 `tests/unit/test_install_ui.py` 的 9 项测试全部通过，覆盖共享排序、真实入口、紧凑摘要、二次卸载、失败可见、POSIX Esc 非阻塞、介绍页零自动清理、脚本缺参数/缺清单、非交互 27 宿主及无效确认重问。修复后又在隔离 HOME 和空项目中启动真实选择器，实际显示 DSH 第一、Claude Code 第二、Codex 第三、Codex CLI 第四，Codex CLI 为 `$super-dev`，默认勾选数量未被改成其他策略。未按 Enter 或执行真实卸载；临时终端和文件已清理。安装界面、宿主管理器与既有 Codex 入口合并回归为 223 项通过、2 项跳过；两条旧的 Codex 回退主值断言已改为 `$super-dev`，自然语言回退断言仍保留。
 
 ## 决定与回退
 

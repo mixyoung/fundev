@@ -177,6 +177,18 @@ def rank_host_targets(*, integration_manager: Any, targets: list[str]) -> list[s
     )
 
 
+DISPLAY_PINNED_HOSTS = ("deepseek-harness", "claude-code", "codex", "codex-cli")
+
+
+def rank_host_targets_for_display(*, integration_manager: Any, targets: list[str]) -> list[str]:
+    """Keep the maintainer's primary hosts first, then use the existing host ranking."""
+    available = list(dict.fromkeys(targets))
+    ranked = rank_host_targets(integration_manager=integration_manager, targets=available)
+    pinned = [target for target in DISPLAY_PINNED_HOSTS if target in available]
+    pinned_set = set(pinned)
+    return [*pinned, *(target for target in ranked if target not in pinned_set)]
+
+
 def host_selection_reason(*, integration_manager: Any, target: str) -> str:
     profile = integration_manager.get_adapter_profile(target)
     experience = build_host_experience_profile(target)

@@ -25,10 +25,10 @@ success() { echo -e "${GREEN}${NC} $1"; }
 warning() { echo -e "${YELLOW}${NC} $1"; }
 error() { echo -e "${RED}${NC} $1"; }
 
-ALL_TARGETS_CSV="claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code,antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder,claude,codex,workbuddy,trae-solo,trae-solocn"
+ALL_TARGETS_CSV="deepseek-harness,claude-code,codex,codex-cli,codebuddy-cli,droid-cli,gemini-cli,kiro-cli,qoder-cli,qwen-code,trae-solo,codebuddy-cn,copilot-cli,cursor-cli,kimi-code,claude,trae-solocn,trae,opencode,antigravity,codebuddy,cursor,kiro,qoder,windsurf,workbuddy,trae-cn"
 CLI_TARGETS_CSV="claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code"
 IDE_TARGETS_CSV="antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder"
-ASSISTANT_TARGETS_CSV="claude,codex,workbuddy,trae-solo,trae-solocn"
+ASSISTANT_TARGETS_CSV="deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn"
 
 TARGETS="$ALL_TARGETS_CSV"
 WITH_SKILL="true"
@@ -249,22 +249,42 @@ prompt_yes_no() {
   local answer=""
   local normalized=""
 
-  if [[ "$default_yes" == "true" ]]; then
-    read -r -p "$prompt [Y/n]: " answer
-  else
-    read -r -p "$prompt [y/N]: " answer
-  fi
-  normalized="$(echo "${answer:-}" | tr 'A-Z' 'a-z')"
-  normalized="$(trim "$normalized")"
+  while true; do
+    if [[ "$default_yes" == "true" ]]; then
+      read -r -p "$prompt [Y/n]: " answer
+    else
+      read -r -p "$prompt [y/N]: " answer
+    fi
+    normalized="$(echo "${answer:-}" | tr 'A-Z' 'a-z')"
+    normalized="$(trim "$normalized")"
 
-  if [[ -z "$normalized" ]]; then
-    [[ "$default_yes" == "true" ]] && return 0 || return 1
-  fi
-  case "$normalized" in
-    y|yes|1|true) return 0 ;;
-    n|no|0|false) return 1 ;;
-    *) [[ "$default_yes" == "true" ]] && return 0 || return 1 ;;
-  esac
+    if [[ -z "$normalized" ]]; then
+      [[ "$default_yes" == "true" ]] && return 0 || return 1
+    fi
+    case "$normalized" in
+      y|yes|1|true) return 0 ;;
+      n|no|0|false) return 1 ;;
+      *) warning "输入无效，请输入 y 或 n。" ;;
+    esac
+  done
+}
+
+target_group_label() {
+  local candidate="$1"
+  local item
+  for item in "${CLI_TARGET_ARRAY[@]}"; do
+    if [[ "$item" == "$candidate" ]]; then
+      printf 'CLI'
+      return
+    fi
+  done
+  for item in "${IDE_TARGET_ARRAY[@]}"; do
+    if [[ "$item" == "$candidate" ]]; then
+      printf 'IDE'
+      return
+    fi
+  done
+  printf '桌面助手'
 }
 
 run_guided_selector() {
@@ -278,26 +298,15 @@ run_guided_selector() {
   echo -e "${GREEN}Super Dev 安装向导${NC}"
   echo "=================================="
   echo "定位：终端只负责接入；真正开发回到宿主里。"
-  echo "默认主线：回宿主 -> 复制第一句 -> 看框架焦点与必验场景 -> 按 smoke guide 验收"
-  echo "触发规则：支持 slash 的宿主使用 /super-dev；不支持 slash 的宿主使用 super-dev: 或 super-dev："
+  echo "默认：先选择并核对范围；确认前不执行安装。"
+  echo "顺序：DSH / Claude Code / Codex / Codex CLI 置顶，其余按当前排名。"
+  echo "触发：支持 slash 的宿主用 /super-dev；其他宿主使用 super-dev: 或 super-dev："
   echo "当前宿主矩阵：${HOST_TOTAL_COUNT} 个（CLI ${CLI_HOST_COUNT} / IDE ${IDE_HOST_COUNT} / 桌面助手 ${ASSISTANT_HOST_COUNT}）"
   echo "请选择要接入的宿主工具（支持多选）"
   echo ""
-  echo "CLI 宿主:"
-  for target in "${CLI_TARGET_ARRAY[@]}"; do
-    printf "  %2d. %s\n" "$index" "$target"
-    index=$((index + 1))
-  done
-  echo ""
-  echo "IDE 宿主:"
-  for target in "${IDE_TARGET_ARRAY[@]}"; do
-    printf "  %2d. %s\n" "$index" "$target"
-    index=$((index + 1))
-  done
-  echo ""
-  echo "桌面助手宿主:"
-  for target in "${ASSISTANT_TARGET_ARRAY[@]}"; do
-    printf "  %2d. %s\n" "$index" "$target"
+  echo "宿主列表（按当前排名，方括号内为类别）:"
+  for target in "${ALL_TARGET_ARRAY[@]}"; do
+    printf "  %2d. %s [%s]\n" "$index" "$target" "$(target_group_label "$target")"
     index=$((index + 1))
   done
   echo ""
@@ -380,7 +389,11 @@ run_guided_selector() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --targets)
-      TARGETS="${2:-$ALL_TARGETS_CSV}"
+      if [[ $# -lt 2 || -z "${2:-}" || "${2:-}" == --* ]]; then
+        error "--targets 需要一个非空、逗号分隔的宿主清单。"
+        exit 2
+      fi
+      TARGETS="$2"
       TARGETS_EXPLICIT="true"
       shift 2
       ;;
@@ -406,7 +419,7 @@ Super Dev Installer
 
 Options:
   --targets <list>   目标平台，逗号分隔，或 all/cli/ide/assistant
-                     可选: claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code,antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder,claude,codex,workbuddy,trae-solo,trae-solocn
+                     可选: claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code,antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder,deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn
   --no-skill         只生成宿主集成和 /super-dev 映射，不安装内置 skill
   --with-user-surfaces
                      显式补齐用户级增强面（跨项目共享 rules / commands / skills）
@@ -423,9 +436,14 @@ EOF
   esac
 done
 
+if [[ "$GUIDED" == "false" && "$TARGETS_EXPLICIT" == "false" ]]; then
+  error "--no-guided 必须与显式的 --targets 清单一起使用。"
+  exit 2
+fi
+
 if ! command -v super-dev >/dev/null 2>&1; then
   error "未检测到 super-dev 命令。请先安装 super-dev 后再运行本脚本。"
-  error "示例: uv tool install --force --from \"git+https://github.com/mixyoung/super-dev.git@v2.6.0\" super-dev"
+  error "示例: uv tool install --force --from \"git+https://github.com/mixyoung/super-dev.git@v2.7.1\" super-dev"
   error "开发模式: uv sync && uv run super-dev"
   error "或使用 pip 开发安装: pip install -e ."
   exit 1

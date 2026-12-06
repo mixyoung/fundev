@@ -2833,9 +2833,7 @@ class TestCLISkillAndIntegrate:
                 payload["usage_profiles"]["codex-cli"]["path_override"]["env_key"]
                 == "SUPER_DEV_HOST_PATH_CODEX_CLI"
             )
-            assert (
-                payload["usage_profiles"]["codex-cli"]["trigger_command"] == "super-dev: <需求描述>"
-            )
+            assert payload["usage_profiles"]["codex-cli"]["trigger_command"] == "$super-dev"
             assert (
                 payload["usage_profiles"]["codex-cli"]["final_trigger"]
                 == "CLI: $super-dev | 回退: super-dev: 你的需求"

@@ -36,6 +36,7 @@ from .host_adapters import render_manual_install_guidance
 from .host_diagnostics import build_host_compatibility_summary, collect_host_diagnostics
 from .host_entry_decisions import (
     build_host_start_guidance,
+    rank_host_targets_for_display,
 )
 from .host_experience_profile import (
     build_host_competition_first_prompt,
@@ -809,6 +810,11 @@ class CliHostDiscoveryMixin:
             tty.setraw(fd)
             first = sys.stdin.read(1)
             if first == "\x1b":
+                import select
+
+                ready, _, _ = select.select([fd], [], [], 0.03)
+                if not ready:
+                    return "ESC"
                 second = sys.stdin.read(1)
                 if second == "[":
                     third = sys.stdin.read(1)
@@ -832,12 +838,19 @@ class CliHostDiscoveryMixin:
             return None
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             return None
+        if not available_targets:
+            return None
 
         integration_manager = IntegrationManager(Path.cwd())
+        available_targets = rank_host_targets_for_display(
+            integration_manager=integration_manager,
+            targets=available_targets,
+        )
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
         selected: set[str] = set(detected_targets)
         cursor = 0
         status_message = ""
+        pending_uninstall = False
 
         def renderable() -> Group:
             # 获取终端高度，计算可显示的行数
@@ -849,10 +862,13 @@ class CliHostDiscoveryMixin:
                 term_width = self.console.size.width
             except Exception:
                 term_width = 80
-            max_visible = max(5, term_height - 10)
+            max_visible = max(1, term_height - 18)
             compact = term_width < 100
 
-            subtitle = "Space 勾选  Enter 安装  U 卸载  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空  Esc 取消"
+            subtitle = (
+                "Space 勾选  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空\n"
+                "Enter 安装  U 卸载（再按 U 确认）  Esc 取消"
+            )
             header = Panel(
                 normalize_terminal_text(subtitle),
                 title="Super Dev",
@@ -896,9 +912,7 @@ class CliHostDiscoveryMixin:
                 host_label.append(display_name, style="bold white" if idx == cursor else "bold")
                 row: list[Any] = [pointer, str(idx + 1), host_label, profile.certification_label]
                 if not compact:
-                    trigger = (
-                        "/super-dev" if integration_manager.supports_slash(target) else "super-dev:"
-                    )
+                    trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
                     row.append(trigger)
                 table.add_row(*row)
 
@@ -911,12 +925,18 @@ class CliHostDiscoveryMixin:
                     scroll_info += f"  ↓ {total - end}"
 
             selected_names = [self._host_label(t) for t in available_targets if t in selected]
-            selected_text = ", ".join(selected_names) if selected_names else "未选择"
+            if selected_names:
+                selected_text = ", ".join(selected_names[:2])
+                remaining = len(selected_names) - 2
+                if remaining > 0:
+                    selected_text += f"；另有 {remaining} 个"
+            else:
+                selected_text = "未选择"
             footer = Text()
             footer.append(f"已选 ({len(selected)}/{total}): ", style="cyan")
             footer.append(selected_text, style="bold white")
             if scroll_info:
-                footer.append(scroll_info, style="dim")
+                footer.append("\n" + scroll_info.strip(), style="dim")
 
             parts: list[Any] = [header, table, footer]
             if status_message:
@@ -975,21 +995,34 @@ class CliHostDiscoveryMixin:
                     continue
                 if key in ("u", "U"):
                     if not selected:
+                        pending_uninstall = False
                         status_message = "请先选中要卸载的宿主"
                         live.update(renderable(), refresh=True)
                         continue
+                    if not pending_uninstall:
+                        pending_uninstall = True
+                        status_message = (
+                            f"卸载确认：已选 {len(selected)} 个宿主；再按 U 执行，其他键取消。"
+                            "当前未删除任何文件。"
+                        )
+                        live.update(renderable(), refresh=True)
+                        continue
+                    pending_uninstall = False
                     # 卸载选中宿主的 super-dev 集成
                     from .skills import SkillManager
 
                     skill_manager = SkillManager(Path.cwd())
                     uninstalled_count = 0
+                    failure_details: list[str] = []
+                    failed_targets: set[str] = set()
                     for target in sorted(selected):
                         try:
                             removed = integration_manager.remove(target=target)
                             if removed:
                                 uninstalled_count += len(removed)
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            failed_targets.add(target)
+                            failure_details.append(f"{self._host_label(target)} 接入面: {exc}")
                         try:
                             if skill_manager.skill_surface_available(target):
                                 for skill_name in skill_manager.managed_builtin_skill_names(target):
@@ -1001,12 +1034,25 @@ class CliHostDiscoveryMixin:
                                 uninstalled_count += len(
                                     skill_manager.cleanup_legacy_skill_aliases(target)
                                 )
-                        except Exception:
-                            pass
-                    status_message = (
-                        f"已从 {len(selected)} 个宿主卸载 Super Dev（{uninstalled_count} 个文件）"
-                    )
-                    selected.clear()
+                        except Exception as exc:
+                            failed_targets.add(target)
+                            failure_details.append(f"{self._host_label(target)} Skill: {exc}")
+                    if failure_details:
+                        selected = failed_targets
+                        status_message = (
+                            f"卸载部分失败（{len(failure_details)} 项），失败宿主保持选中，可重试："
+                            + "；".join(failure_details[:2])
+                        )
+                        if len(failure_details) > 2:
+                            status_message += f"；另有 {len(failure_details) - 2} 项"
+                    else:
+                        status_message = f"已从 {len(selected)} 个宿主卸载 Super Dev（{uninstalled_count} 个文件）"
+                        selected.clear()
+                    live.update(renderable(), refresh=True)
+                    continue
+                if pending_uninstall:
+                    pending_uninstall = False
+                    status_message = "已取消卸载；未执行任何删除。"
                     live.update(renderable(), refresh=True)
                     continue
                 if key == "ENTER":
@@ -1057,6 +1103,11 @@ class CliHostDiscoveryMixin:
     def _render_host_selection_guide(self, *, available_targets: list[str]) -> None:
         from .integrations import IntegrationManager
 
+        integration_manager = IntegrationManager(Path.cwd())
+        available_targets = rank_host_targets_for_display(
+            integration_manager=integration_manager,
+            targets=available_targets,
+        )
         if not RICH_AVAILABLE:
             self.console.print("[cyan]请选择宿主 AI Coding 工具（可多选）:[/cyan]")
             for idx, target in enumerate(available_targets, 1):
@@ -1064,7 +1115,6 @@ class CliHostDiscoveryMixin:
             self.console.print("[dim]输入编号（逗号分隔），直接回车表示全部[/dim]")
             return
 
-        integration_manager = IntegrationManager(Path.cwd())
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
         width = self.console.width
         narrow = width < 60
@@ -1088,14 +1138,7 @@ class CliHostDiscoveryMixin:
         for idx, target in enumerate(available_targets, 1):
             profile = integration_manager.get_adapter_profile(target)
             is_manual = self._is_manual_install_host(target)
-            if target == "codex-cli":
-                trigger = "$super-dev"
-            elif target == "codex":
-                trigger = "/super-dev"
-            else:
-                trigger = (
-                    "/super-dev" if integration_manager.supports_slash(target) else "super-dev:"
-                )
+            trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
             label = self._host_label(target)
             if is_manual:
                 label = f"{label} [yellow](手动)[/yellow]"
@@ -1132,12 +1175,12 @@ class CliHostDiscoveryMixin:
         integration_manager = IntegrationManager(Path.cwd())
         available_targets = self._public_host_targets(integration_manager=integration_manager)
         lines = [
-            "[bold]标准模式[/bold]  /super-dev 你的需求  |  super-dev: 你的需求",
-            "[bold]赛事模式[/bold]  /super-dev-seeai 你的需求  |  super-dev-seeai: 你的需求",
+            "[bold]标准流[/bold]  /super-dev 你的需求  |  super-dev: 你的需求",
+            "[bold]SEEAI 比赛模式[/bold]  /super-dev-seeai 你的需求  |  super-dev-seeai: 你的需求",
             "",
-            self._build_install_summary(available_targets=available_targets),
-            "终端只负责接入；真正开发回宿主里，复制第一句并按冒烟验证指南检查。",
-            "默认只写当前项目内接入面；如需跨项目共用用户级协议面，再显式加 --with-user-surfaces。",
+            f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
+            "默认只写当前项目内接入面；用户级协议面需显式使用 --with-user-surfaces。",
+            "先选择宿主并核对范围；确认前不会执行安装、清理或刷新。",
         ]
         if getattr(args, "auto", False):
             lines.append("当前模式: 自动检测宿主。")
@@ -1147,45 +1190,10 @@ class CliHostDiscoveryMixin:
             lines.append("当前模式: 接入全部宿主。")
         self.console.print(Panel("\n".join(lines), title="Super Dev", padding=(1, 1), expand=True))
         if not runtime_health.get("healthy", False):
-            self.console.print("[yellow]检测到旧版本残留，正在自动清理...[/yellow]")
-            self._auto_fix_runtime_install(runtime_health)
-            self.console.print("")
-
-        # After runtime health fix, clean up legacy skills globally + refresh outdated
-        try:
-            from .skills import SkillManager
-
-            cleaned = SkillManager.cleanup_all_legacy()
-            if cleaned:
-                for path in cleaned:
-                    self.console.print(f"  [green]✓[/green] 已清理旧 Skill: {path}")
-        except Exception:
-            pass
-        self._auto_refresh_outdated_skills()
-
-    def _auto_refresh_outdated_skills(self) -> None:
-        """Silently refresh any installed skills that have outdated versions."""
-        from .skills import SkillManager
-
-        try:
-            skill_manager = SkillManager(Path.cwd())
-            for target, path_str in {
-                **SkillManager.OFFICIAL_TARGET_PATHS,
-                **SkillManager.OBSERVED_TARGET_PATHS,
-            }.items():
-                if target == "deepseek-harness":
-                    continue
-                target_path = Path(path_str).expanduser()
-                skill_md = target_path / "super-dev" / "SKILL.md"
-                if skill_md.exists():
-                    content = skill_md.read_text(encoding="utf-8")
-                    if f"version: {__version__}" not in content:
-                        try:
-                            skill_manager.install(source="super-dev", target=target, force=True)
-                        except Exception:
-                            pass
-        except Exception:
-            pass
+            self.console.print(
+                "[yellow]检测到旧版本残留；当前未自动修改。需要修复时请单独运行 doctor。[/yellow]"
+            )
+        self.console.print("")
 
     def _detect_host_targets(
         self,
