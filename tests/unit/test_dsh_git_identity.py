@@ -169,3 +169,26 @@ def test_snapshot_never_executes_repository_textconv(tmp_path: Path, staged: boo
 
     assert candidate is not None and candidate.head_sha
     assert not sentinel.exists(), "read-only snapshot must never execute repository textconv"
+
+
+def test_snapshot_never_executes_repository_fsmonitor(tmp_path: Path) -> None:
+    project = _repository(tmp_path)
+    hook = tmp_path / "fsmonitor_hook.py"
+    sentinel = tmp_path / "fsmonitor-invoked"
+    hook.write_text(
+        "from pathlib import Path\n"
+        f"Path({str(sentinel)!r}).write_text('executed', encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+    command = f'"{Path(sys.executable).as_posix()}" "{hook.as_posix()}"'
+    _git(project, "config", "core.fsmonitor", command)
+    (project / "tracked.txt").write_text("changed\n", encoding="utf-8")
+
+    subprocess.run(["git", "status", "--short"], cwd=project, check=False, capture_output=True)
+    assert sentinel.exists(), "the unprotected control must execute the fsmonitor hook"
+    sentinel.unlink()
+
+    candidate = evidence.capture_complete_git_candidate_identity(project)
+
+    assert candidate is not None and candidate.head_sha
+    assert not sentinel.exists(), "read-only snapshot must never execute repository fsmonitor"

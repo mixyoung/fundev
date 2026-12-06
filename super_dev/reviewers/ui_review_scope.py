@@ -148,10 +148,48 @@ class _AppliedHTMLAssets(HTMLParser):
             self._inert_depth -= 1
 
 
+def _media_applies(condition: str) -> bool:
+    for query in condition.lower().split(","):
+        query = query.strip()
+        if not query:
+            continue
+        if re.match(r"(?:only\s+)?(?:print|speech)\b", query):
+            continue
+        if re.match(r"not\s+(?:screen|all)\b", query):
+            continue
+        return True
+    return False
+
+
+def _without_inapplicable_media(css: str) -> str:
+    match = re.search(r"@media\s+([^{};]+)\{", css, re.IGNORECASE)
+    if match is None:
+        return css
+    depth = 1
+    close = -1
+    for index in range(match.end(), len(css)):
+        if css[index] == "{":
+            depth += 1
+        elif css[index] == "}":
+            depth -= 1
+            if depth == 0:
+                close = index
+                break
+    if close < 0:
+        return css
+    body = css[match.end() : close]
+    retained = _without_inapplicable_media(body) if _media_applies(match.group(1)) else ""
+    return (
+        _without_inapplicable_media(css[: match.start()])
+        + retained
+        + _without_inapplicable_media(css[close + 1 :])
+    )
+
+
 def _global_token_names(css: str) -> tuple[set[str], set[str]]:
     # Literal text and comments are not declarations. Bind definitions to the
     # actual global rule body; an unrelated :root rule cannot bless .preview vars.
-    plain = _COMMENT_OR_STRING.sub("", css)
+    plain = _without_inapplicable_media(_COMMENT_OR_STRING.sub("", css))
     definitions: set[str] = set()
     for header, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain):
         selectors = {part.strip() for part in header.rsplit(";", 1)[-1].split(",")}

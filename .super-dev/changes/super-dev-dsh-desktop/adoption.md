@@ -150,6 +150,8 @@
 
 首轮完整 preflight 记录为 4498 通过、1 失败；交付冒烟、宿主兼容、知识审计、基准和构建已通过。失败分类与处理：知识追踪测试因临时根路径含 `security` 而误选 architecture，改为按索引项 domain 判断，原断言不变；`filelock 4.2.1` 的 30 条已知漏洞通过安全下限 4.3.0、锁文件 4.3.3 处理；Bandit 的 uv 临时目录占用通过独立缓存重试；Twine 改为只严格检查当前版本 wheel/sdist，不再把 SHA256SUMS.txt 当发行包。修复后知识/发布定向组 59 项通过，Bandit 成功，pip-audit 为 `No known vulnerabilities found`，两个当前制品均 `PASSED`。完整 preflight 仍需在干净提交上重跑，不以这些单项结果代替终态。
 
+PR #37 评审补充修复：直接 `git status --short` 对照证明仓库配置的 `core.fsmonitor` 可执行钩子会写 sentinel；只读快照现统一追加 `-c core.fsmonitor=false`，快照不再创建 sentinel。print-only CSS 也被真实反例证明会误判主题已应用；现保留 screen/all 等有效媒体并排除 print/speech 等非屏幕块。`test_dsh_git_identity.py`、`test_ui_review_scope.py`、`test_ui_quality_scope_routing.py` 与 `tests/extensions/test_evidence.py` 共 64 项通过、2 项跳过；Ruff、Black、贡献政策检查通过。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。

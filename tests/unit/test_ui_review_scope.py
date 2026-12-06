@@ -255,6 +255,17 @@ def test_leading_css_imports_preserve_application_conditions(tmp_path, media, ap
     assert reviewer.review().alignment_summary["theme_entry"]["passed"] is applied
 
 
+@pytest.mark.parametrize("media,applied", [("print", False), ("screen", True)])
+def test_theme_tokens_preserve_enclosing_media_conditions(tmp_path, media, applied):
+    reviewer = project(tmp_path)
+    (tmp_path / "frontend/src/tokens.css").write_text(
+        f"@media {media} {{ :root {{ --color-text: #123456; }} "
+        "body { color: var(--color-text); } }",
+        encoding="utf-8",
+    )
+    assert reviewer.review().alignment_summary["theme_entry"]["passed"] is applied
+
+
 @pytest.mark.parametrize("case", ["template-import", "preload-only", "non-global-variable"])
 def test_theme_capability_rejects_unapplied_or_non_global_styles(tmp_path, case):
     reviewer = project(tmp_path)
