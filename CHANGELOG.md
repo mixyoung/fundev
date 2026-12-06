@@ -14,7 +14,8 @@
 
 ### 状态与边界
 
-- 当前源码为 2.7.1 安全补丁版本；本记录不代表已推送、打标签或发布。最新已发布版本仍为 2.7.0。
+- **2.7.1 已于 2026-12-06 通过 GitHub-only 正式发布**： [GitHub Release](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)，annotated tag 与 Release 均绑定合并提交 `d5eeceee6b9a9a61d3c82525afd7d790358479ce`。发布不代表已部署或全部 DSH 交互复核完成。
+- 发布前 PR #37 与 main push CI 均全绿；在合并提交上重新构建并绑定制品，上传后回读摘要一致。详见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
 - 保留 DSH 工作项、会话绑定和确认门；`inspect` 的只读产物投影与持久化写边界有明确区分。
 
 ## [2.7.0] - 2026-12-01
