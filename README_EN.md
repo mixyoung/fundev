@@ -19,20 +19,19 @@
 
 ## Version
 
-Current source version: `2.7.1`; the latest published GitHub-only release remains `2.7.0` (2026-12-01).
+Current version: `2.7.1`; the latest published GitHub-only release is `2.7.1` (2026-12-06).
 
-- Current patch notes: [2.7.1](docs/releases/2.7.1.md) (local source, not published).
-- Published release notes: [v2.7.0](docs/releases/2.7.0.md)
-- GitHub Release: [Super Dev 2.7.0](https://github.com/mixyoung/super-dev/releases/tag/v2.7.0)
+- Release notes: [v2.7.1](docs/releases/2.7.1.md)
+- GitHub Release: [Super Dev 2.7.1](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)
 
 ## Install
 
 The homepage installation story is now intentionally uv-first:
 
-This fork is released on GitHub only, not PyPI. Version 2.7.0 is the current stable release. Users on 2.5.1 or 2.6.0 can upgrade with `super-dev update --check` followed by `super-dev update`; users on 2.5.0 or earlier should install the 2.7.0 tag directly. On 2.7.0, the same commands check the version and refresh existing project integrations. Existing, unmodified project text is refreshed by default; user-level refresh requires explicit `--include-user`. See [update boundaries and recovery](docs/FORK_UPDATES.md).
+This fork is released on GitHub only, not PyPI. Version 2.7.1 is the current stable release. Users on 2.5.1 or 2.6.0 can upgrade with `super-dev update --check` followed by `super-dev update`; users on 2.5.0 or earlier should install the 2.7.1 tag directly. On 2.7.1, the same commands check the version and refresh existing project integrations. Existing, unmodified project text is refreshed by default; user-level refresh requires explicit `--include-user`. See [update boundaries and recovery](docs/FORK_UPDATES.md).
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 Then run:
@@ -145,7 +144,7 @@ In practice:
 Regular users should remember 1 install command and the core terminal commands:
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 ```bash
@@ -458,7 +457,7 @@ New features follow the full pipeline. Bug fixes follow a lightweight patch path
 ### 1. uv (recommended)
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 Upgrade:
@@ -470,13 +469,13 @@ super-dev update
 ### 2. Pin a specific version
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 Upgrade:
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 super-dev update
 ```
 
@@ -493,7 +492,7 @@ This generates `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md` to lock down
 ### 3. Install from GitHub tag
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 ### 4. Source install for development

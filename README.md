@@ -22,11 +22,10 @@
 
 参与本项目开发或让模型修改仓库前，请先读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)。这两份规则只约束 Super Dev 本身的维护，不改变普通用户使用方式。
 
-当前版本：`2.7.1`；最新已发布 GitHub-only 正式版本仍为 `2.7.0`（2026-12-01）。
+当前版本：`2.7.1`；最新已发布 GitHub-only 正式版本为 `2.7.1`（2026-12-06）。
 
-- 当前补丁说明：[2.7.1](docs/releases/2.7.1.md)（本地源码版本，未发布）。
-- 正式发布说明：[v2.7.0](docs/releases/2.7.0.md)
-- GitHub Release：[Super Dev 2.7.0](https://github.com/mixyoung/super-dev/releases/tag/v2.7.0)
+- 正式发布说明：[v2.7.1](docs/releases/2.7.1.md)
+- GitHub Release：[Super Dev 2.7.1](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)
 - 流水线与巡检动态：[GitHub Actions](https://github.com/mixyoung/super-dev/actions)
 
 ## 安装
@@ -35,10 +34,10 @@
 
 ### 老用户：从 2.5.0 或更早版本升级
 
-旧 2.5.0 不包含本 fork 的新更新链，第一次过渡不能只运行旧版 `super-dev update`。请直接安装已发布的 2.7.0 Tag：
+旧 2.5.0 不包含本 fork 的新更新链，第一次过渡不能只运行旧版 `super-dev update`。请直接安装已发布的 2.7.1 Tag：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 关闭并重新打开终端，然后确认实际生效版本：
@@ -47,7 +46,7 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 super-dev --version
 ```
 
-应显示 `2.7.0`。随后进入每个需要刷新接入规则的老项目：
+应显示 `2.7.1`。随后进入每个需要刷新接入规则的老项目：
 
 ```bash
 cd 你的项目目录
@@ -60,7 +59,7 @@ super-dev update
 super-dev update --include-user
 ```
 
-已经处于 2.5.1 / 2.6.0 的用户可以直接运行下面两条命令升级到 2.7.0；已处于 2.7.0 时，同一命令用于版本核验与项目级刷新：
+已经处于 2.5.1 / 2.6.0 的用户可以直接运行下面两条命令升级到 2.7.1；已处于 2.7.1 时，同一命令用于版本核验与项目级刷新：
 
 ```bash
 super-dev update --check
@@ -72,7 +71,7 @@ super-dev update
 要求 Python 3.10+，并已安装 `uv`。执行：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 super-dev --version
 ```
 
@@ -92,7 +91,7 @@ super-dev
 
 ### 共同注意事项
 
-- 不要运行 `pip install super-dev==2.7.0`：本 fork 没有发布到 PyPI
+- 不要运行 `pip install super-dev==2.7.1`：本 fork 没有发布到 PyPI
 - `super-dev update` 只刷新已有宿主接入面，不会自动安装新宿主；新增宿主请重新运行 `super-dev`
 - 源码/editable、来源不明或自定义依赖组合的安装不会被 `super-dev update` 自动覆盖，应手工更新源码或改装正式 Tag 版本
 - Windows、macOS、Linux 都先安装包，再直接运行 `super-dev`
@@ -144,7 +143,7 @@ super-dev
 普通用户先记住 1 条安装命令和核心终端命令：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
 ```
 
 ```bash
