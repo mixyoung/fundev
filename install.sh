@@ -165,7 +165,7 @@ if framework_playbook:
         for item in delivery_evidence[:4]:
             print(f"      · {item}")
 if post_checks:
-    print("  接入后先验:")
+    print("  接入后自检：")
     for step in post_checks[:4]:
         print(f"    - {step}")
 if official_checks:

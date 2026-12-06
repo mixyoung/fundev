@@ -65,12 +65,12 @@ export const HOST_MATRIX_GROUPS = [
 
 export const STATS = {
   zh: [
-    { value: '26', label: '支持宿主' },
+    { value: '27', label: '支持宿主' },
     { value: '9', label: '治理阶段' },
     { value: '2', label: '强制确认门' },
   ],
   en: [
-    { value: '26', label: 'Supported hosts' },
+    { value: '27', label: 'Supported hosts' },
     { value: '9', label: 'Governed stages' },
     { value: '2', label: 'Required approval gates' },
   ],
@@ -78,10 +78,10 @@ export const STATS = {
 
 export const TERMINAL_LINES = {
   zh: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' },
     { type: 'output', text: 'Collecting super-dev' },
     { type: 'output', text: 'Installing collected packages: super-dev' },
-    { type: 'success', text: 'Successfully installed super-dev-2.6.0' },
+    { type: 'success', text: 'Successfully installed super-dev-2.7.1' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'super-dev' },
     { type: 'brand', text: 'Super Dev 安装器 — 终端只负责接入与升级' },
@@ -100,10 +100,10 @@ export const TERMINAL_LINES = {
     { type: 'success', text: 'Upgrade complete. Reopen your host and continue there.' },
   ],
   en: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' },
     { type: 'output', text: 'Collecting super-dev' },
     { type: 'output', text: 'Installing collected packages: super-dev' },
-    { type: 'success', text: 'Successfully installed super-dev-2.6.0' },
+    { type: 'success', text: 'Successfully installed super-dev-2.7.1' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'super-dev' },
     { type: 'brand', text: 'Super Dev installer — terminal only handles onboarding and upgrade' },

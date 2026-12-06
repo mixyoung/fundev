@@ -852,7 +852,7 @@ class CliHostDiscoveryMixin:
             max_visible = max(5, term_height - 10)
             compact = term_width < 100
 
-            subtitle = "Space 勾选  Enter 安装  U 卸载  ↑↓ 移动  A 全选  R 清空  Esc 取消"
+            subtitle = "Space 勾选  Enter 安装  U 卸载  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空  Esc 取消"
             header = Panel(
                 normalize_terminal_text(subtitle),
                 title="Super Dev",

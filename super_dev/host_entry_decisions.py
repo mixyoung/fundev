@@ -458,7 +458,7 @@ def build_detected_host_decision_card(
         lines.append(f"比赛流第一句: {build_host_competition_first_prompt(selected_host)}")
         post_onboard_self_check = build_host_post_onboard_self_check(selected_host, selected_usage)
         if post_onboard_self_check:
-            lines.append(f"接入后先验: {' / '.join(post_onboard_self_check[:2])}")
+            lines.append(f"接入后自检：{' / '.join(post_onboard_self_check[:2])}")
         official_checks = build_host_official_workflow_checks(selected_host, selected_usage)
         if official_checks:
             lines.append(f"官方补充检查: {official_checks[-1]}")

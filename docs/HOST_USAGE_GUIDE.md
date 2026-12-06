@@ -29,7 +29,7 @@
 2. 在安装器里选择目标宿主
 3. 如果安装器提示需要重启宿主，先重启
 4. 先打开 `output/maintenance/host-onboard-smoke-*.md`
-5. 看 `标准流第一句` / `比赛流第一句`、`接入后先验`、`框架焦点`
+5. 看 `标准流第一句` / `比赛流第一句`、`接入后自检`、`框架焦点`
 6. 回到宿主里输入第一句
 7. 如果是已有项目，先让宿主按 `baseline -> delta research -> 三文档` 开始，不要先回终端手工跳阶段
 8. 成功标志只有两个：
@@ -141,7 +141,7 @@
 | CodeBuddyCN | Experimental | 支持 | 在 Agent Chat 中输入 `/super-dev 你的需求` | 否 |
 | Qoder | Experimental | 支持 | 在 Qoder IDE Agent Chat 中输入 `/super-dev 你的需求` | 否 |
 
-### 桌面助手（5）
+### 桌面助手（6）
 
 | 宿主 | 认证等级 | 是否支持 `/super-dev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |

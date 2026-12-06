@@ -41,12 +41,13 @@
 | CodeBuddyCN | `/super-dev 需求` | `super-dev` |
 | Qoder | `/super-dev 需求` | `super-dev` |
 
-### 桌面助手（5 个）
+### 桌面助手（6 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
 | Claude | `super-dev: 需求` | `super-dev` |
 | Codex | App/Desktop: 在 `/` 列表里选择 `super-dev` | `super-dev` |
+| DeepSeek Harness（桌面版） | 在当前项目选择 `/super-dev` 或 `/super-dev-seeai`；自然语言 `super-dev:` 为回退入口 | `super-dev` |
 | WorkBuddy | `super-dev: 需求` | `super-dev` |
 | Trae SOLO | `/super-dev 需求` | `super-dev` |
 | Trae SOLOCN | `super-dev: 需求` | `super-dev` |

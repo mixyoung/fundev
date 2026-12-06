@@ -39,7 +39,7 @@ It addresses the gap between writing code and delivering reliably:
 - Turns requirements into actionable, traceable documents, specs, tasks, and delivery manifests.
 - Organizes work around explicit stages and approval gates, with support for resume, existing projects, and governed rework.
 - Brings security, UI, testing, and release checks into the process instead of leaving them until the end.
-- Gives 26 CLI, IDE, and desktop hosts the same project-first onboarding and delivery standards.
+- Gives 27 CLI, IDE, and desktop hosts the same project-first onboarding and delivery standards.
 
 ## Core Features
 
@@ -106,7 +106,7 @@ Bug fixes use a lightweight patch path that still records symptoms, reproduction
 
 ### 6. Host Onboarding and Maintenance Boundaries
 
-- Onboards 12 CLI hosts, 9 IDE hosts, and 5 desktop assistants through one matrix. Project surfaces come first; user-level or global surfaces require an explicit choice.
+- Onboards 12 CLI hosts, 9 IDE hosts, and 6 desktop assistants through one matrix. Project surfaces come first; user-level or global surfaces require an explicit choice.
 - The installer and diagnostics provide host recommendations, first prompts, restart requirements, readiness, and repair guidance, with dry-run, stable-only, and custom-path options.
 - Installed does not mean verified. Acceptance requires a real host trigger and runtime evidence.
 - `doctor / review / quality / release / spec / task` remain maintenance surfaces rather than everyday end-user commands.
@@ -151,14 +151,14 @@ The reported version should be `2.7.1`. Then follow the 5-minute start to onboar
 
 ### Dependency Boundaries and Optional Initialization
 
-`uv` installs Super Dev's own Python dependencies, including `rich`, `pyyaml`, `ddgs`, `requests`, `beautifulsoup4`, `fastapi`, and `uvicorn`.
+`uv` installs Super Dev's own Python dependencies, including `rich`, `pyyaml`, `ddgs`, `requests`, `fastapi`, and `uvicorn`.
 
 It does not install host applications, Node.js, Docker, databases, or project-specific dependencies. It also does not provide host accounts, sign-in state, network permission, or browser capabilities.
 
 To initialize the project contract explicitly before onboarding:
 
 ```bash
-super-dev bootstrap --name my-project --platform web --frontend next --backend node
+super-dev init my-project --platform web --frontend next --backend node
 ```
 
 This generates `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md`, fixing the initialization rules, trigger method, and stage order.
@@ -228,7 +228,7 @@ Shows the responsibility boundaries and call relationships among the core source
 
 ## Unified Host Matrix
 
-The current public matrix contains 12 CLI hosts, 9 IDE hosts, and 5 desktop assistants: 26 in total. Project-first onboarding is the default. `Codex` and `Codex CLI` are separate hosts, as are `Claude` and `Claude Code`.
+The current public matrix contains 12 CLI hosts, 9 IDE hosts, and 6 desktop assistants: 27 in total. Project-first onboarding is the default. `Codex` and `Codex CLI` are separate hosts, as are `Claude` and `Claude Code`.
 
 - **Certified**: specifically adapted and recommended first.
 - **Compatible**: complete integration path, with more long-term runtime validation still needed.
