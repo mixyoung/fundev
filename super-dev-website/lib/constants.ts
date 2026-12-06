@@ -47,6 +47,7 @@ export const HOSTS: Host[] = [
   { name: 'Windsurf', category: 'ide', abbr: 'W', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + workflows + skills', firstPrompt: '/super-dev 你的需求', bestFor: 'workflow 型 IDE 宿主，适合长链任务编排' },
   { name: 'Claude', category: 'assistant', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'text', triggerLabel: 'super-dev:', protocol: 'Projects + project instructions + project knowledge + desktop extensions/MCP', firstPrompt: 'super-dev: 你的需求', bestFor: 'Project / Knowledge / MCP 驱动的桌面助手' },
   { name: 'Codex', category: 'assistant', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'App/Desktop: / → super-dev', protocol: 'AGENTS.md + skills + enabled App/Desktop skill entry', firstPrompt: '从 / 列表选择 super-dev', bestFor: 'Codex App/Desktop 里最完整的旗舰宿主体验' },
+  { name: 'DeepSeek Harness', category: 'assistant', abbr: 'D', integration: 'compatible', runtime: 'experimental', trigger: 'slash', triggerLabel: '/super-dev · /super-dev-seeai', protocol: 'DSH native skills + dsh-primary-v1 + Core write gates', firstPrompt: '/super-dev 你的需求', bestFor: '已验证原生命令、写入门禁和 research→docs；其他桌面交互继续复核' },
   { name: 'Trae SOLO', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'slash', protocol: 'recommended workspace rules + optional skills model', firstPrompt: '/super-dev 你的需求', bestFor: 'SOLO 工作区里快速接入并继续当前流程' },
   { name: 'Trae SOLOCN', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended CN workspace MTC / Code + skills model', firstPrompt: 'super-dev: 你的需求', bestFor: '中文 SOLO 工作区，适合比赛和短平快交付' },
   { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended task workbench + skills + MCP model', firstPrompt: 'super-dev: 你的需求', bestFor: '任务工作台驱动的桌面助手连续工作流' },
@@ -60,7 +61,7 @@ export const DESKTOP_ASSISTANT_HOSTS = HOSTS.filter((host) => host.category === 
 export const HOST_MATRIX_GROUPS = [
   { key: 'cli', title: 'CLI', label: 'CLI 12', hosts: CLI_HOSTS },
   { key: 'ide', title: 'IDE', label: 'IDE 9', hosts: IDE_HOSTS },
-  { key: 'assistant', title: 'Desktop assistants', label: 'Desktop assistants 5', hosts: DESKTOP_ASSISTANT_HOSTS },
+  { key: 'assistant', title: 'Desktop assistants', label: 'Desktop assistants 6', hosts: DESKTOP_ASSISTANT_HOSTS },
 ] as const;
 
 export const STATS = {

@@ -27,6 +27,8 @@ const COPY = {
     fit: '最适合',
     readiness: '状态',
     labels: { recommended: '推荐', compatible: '兼容' },
+    dshTitle: 'DSH 适配情况',
+    dshBody: '已在 DSH 0.2.3-alpha.4 桌面验证插件装载、原生命令、写入门禁、回执和 research→docs。后续遮挡场景与 computer-use 授权仍受阻，不据此宣称全部桌面交互通过。',
   },
   en: {
     eyebrow: 'Host Support',
@@ -39,6 +41,8 @@ const COPY = {
     fit: 'Best for',
     readiness: 'Status',
     labels: { recommended: 'Recommended', compatible: 'Compatible' },
+    dshTitle: 'DSH adaptation status',
+    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Follow-up obscured-window scenarios and computer-use authorization remain blocked, so not all desktop interactions are claimed as verified.',
   },
 } as const;
 
@@ -92,6 +96,11 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
             </article>
           ))}
         </div>
+
+        <aside className="mt-6 rounded-2xl border border-border-default bg-bg-primary/70 p-5" aria-label={copy.dshTitle}>
+          <h3 className="text-base font-semibold text-text-primary">{copy.dshTitle}</h3>
+          <p className="mt-2 text-sm leading-7 text-text-secondary">{copy.dshBody}</p>
+        </aside>
 
         <div className="mt-12 rounded-2xl border border-border-default bg-bg-primary/70 p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
