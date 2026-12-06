@@ -126,6 +126,16 @@
 
 **状态口径核对：这是设计要求，不是缺陷。** `start_dsh_primary_work_item()` 在 `super_dev/work_item_identity.py:78-109` 只在新建工作项时提交 research/revision 1 的持久化快照；后续 Spec 绑定等写边界才另存状态。`inspect` 在 `super_dev/integrations/dsh_primary_bridge.py:719-841` 调用 `_summary()`，后者于 `:117-140` 使用 `detect_pipeline_summary()`，并不执行快照保存。`super_dev/workflow_state.py:871-895` 按当前工作项的四份文档是否存在计算完成度，`:1388-1394` 选择当前等待阶段，所以四文档齐全且未确认时投影为 `docs_confirm`。`SESSION_BRIEF` 在 `super_dev/session/brief.py:475-489` 读取的是持久化快照，因此仍显示 research/revision 1。两者分别是“最后显式 Core 写边界”和“当前产物的实时只读投影”，不是两个互相覆盖的权威写入者。实测同一 inspect 返回相同工作项、`docs_confirm + wait`、`spec_ready=false`，项目完整摘要在调用前后均为 `34bf4a7bc269e19c6f973688e1cef271aaeef42ef8525e7df52c4b3fe1f479a1`，证明只读核对零写入。验收项目原状态文件未修改，也不存在确认、Spec 或脏归档。
 
+### 2026-12-06 2.7.1 安全修复、清理与重启复核
+
+安全补丁提交为 `3b05a13 fix(security): disable git textconv in read-only snapshots`。`evidence.py` 的工作区与暂存区 diff 均只在 `--no-ext-diff` 后增加 `--no-textconv`。恶意 diff 驱动的直接对照能创建 sentinel；修复前快照两种情形均创建 sentinel，修复后均不创建。指定四组定向测试为 301 通过、2 跳过；版本、技能、发布绑定和更新通知测试为 44 通过。`pip install --no-deps -e .` 后，安装点配置的 Python 输出 `E:\33_dev_env\super-dev\super_dev\__init__.py` 与元数据版本 `2.7.1`。
+
+清理前逐项检索 adoption、docs、tests；只有 `E:/dsh-goal-current-20261205` 和 `E:/dsh-latest-alpha4-20261206` 被直接引用，均保留。删除且仅删除：`E:/dsh-goal-e2e-20261205`（61,561 字节）、`E:/dsh-goal-headless-20261205`（154 字节）、`E:/dsh-goal-home-20261205`（91,890,529 字节）、`.super-dev-acceptance-backup-5b99ef0559e84c09886b4f2b40075d79`（39,849 字节）、`.super-dev-acceptance-primary-5ee3de726baa45f6a4dbbbe713bbe543`（27,432 字节）、`acceptance-primary-seeai-20261202`（60,259 字节）和 `acceptance-primary-standard-20261202`（138,653,266 字节）。总计释放 230,733,050 字节。现用验收安装点及其 `node_modules/@local/super-dev-dsh-primary` 链接保留，解析目标一致；`dsh plugin --profile desktop list … --depth=0` 仍列出 Super Dev 与两个 computer-use 插件，无引擎拒绝。
+
+重启前桌面根 PID 为 `12828`，路径为 `D:\program_files\DeepSeekHarness\app\DeepSeek Harness.exe`。`CloseMainWindow()` 返回 `False` 后，按本轮明确授权仅停止该根 PID；随后从同一路径启动新主进程 PID `976`，启动时间 `2026-12-06T13:46:12.4303442+08:00`。复核时主窗口标题为 `super-dev 工作区与分支收敛 — DeepSeek Harness`，句柄 `11471434`，`Responding=True`。CLI 为 `0.2.3-alpha.4`，三个插件均通过引擎检查；安装点 manifest 已与仓库 0.1.0 元数据语义同步。
+
+**桌面交互复核受阻（BLOCKED）**：本机 computer-use 访问请求被明确拒绝，没有换工具或进程操作绕过。因此本轮重启后未自动点击“指令”组、未调用无参数 `/super-dev`、未生成或查看桌面截图，也未完成最小 computer-use 授权操作。截图路径：无；这些项不沿用旧结果冒充重启后通过。已有的重启前原生命令与端到端证据仍保留，结论仅限上述 CLI、进程和桥接核验。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。
