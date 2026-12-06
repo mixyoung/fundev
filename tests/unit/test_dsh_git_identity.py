@@ -128,3 +128,44 @@ else:
         check=True,
     )
     assert json.loads(completed.stdout) == {"denied": True}
+
+
+@pytest.mark.parametrize("staged", [False, True], ids=["worktree", "staged"])
+def test_snapshot_never_executes_repository_textconv(tmp_path: Path, staged: bool) -> None:
+    project = _repository(tmp_path)
+    driver = tmp_path / "textconv_driver.py"
+    sentinel = tmp_path / "textconv-invoked"
+    driver.write_text(
+        "from pathlib import Path\n"
+        f"Path({str(sentinel)!r}).write_text('executed', encoding='utf-8')\n"
+        "print('converted')\n",
+        encoding="utf-8",
+    )
+    (project / "payload.bin").write_bytes(b"\x00\x01initial")
+    (project / ".gitattributes").write_text("payload.bin diff=fixture\n", encoding="utf-8")
+    _git(project, "add", "--", "payload.bin", ".gitattributes")
+    _git(project, "commit", "-q", "-m", "add binary fixture")
+    _git(project, "config", "diff.fixture.binary", "true")
+    command = f'"{Path(sys.executable).as_posix()}" "{driver.as_posix()}"'
+    _git(project, "config", "diff.fixture.textconv", command)
+
+    (project / "payload.bin").write_bytes(b"\x00\x01changed")
+    if staged:
+        _git(project, "add", "--", "payload.bin")
+    control = [
+        "git",
+        "diff",
+        *(["--cached"] if staged else []),
+        "--binary",
+        "--no-ext-diff",
+        "--",
+        ".",
+    ]
+    subprocess.run(control, cwd=project, check=True, capture_output=True)
+    assert sentinel.exists(), "the unprotected control must execute textconv"
+    sentinel.unlink()
+
+    candidate = evidence.capture_complete_git_candidate_identity(project)
+
+    assert candidate is not None and candidate.head_sha
+    assert not sentinel.exists(), "read-only snapshot must never execute repository textconv"
