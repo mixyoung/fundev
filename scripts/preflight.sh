@@ -54,6 +54,9 @@ if [[ "$USE_UV" -ne 1 ]] && command -v uv >/dev/null 2>&1 && [[ -f "$ROOT_DIR/uv
 fi
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+VERSION="$("$PYTHON_BIN" -c "from super_dev import __version__; print(__version__)")"
+WHEEL_PATH="dist/super_dev-${VERSION}-py3-none-any.whl"
+SDIST_PATH="dist/super_dev-${VERSION}.tar.gz"
 REPORT_DIR="output/release/preflight-$TIMESTAMP"
 mkdir -p "$REPORT_DIR"
 
@@ -181,10 +184,10 @@ fi
 if [[ "$SKIP_PACKAGE" -ne 1 ]]; then
     if [[ "$USE_UV" -eq 1 ]]; then
         run_check "build" "uv build"
-        run_check "twine-check" "uvx twine check dist/*"
+        run_check "twine-check" "uvx twine check --strict \"$WHEEL_PATH\" \"$SDIST_PATH\""
     else
         run_check "build" "rm -rf dist/ build/ *.egg-info && $PYTHON_BIN -m build"
-        run_check "twine-check" "twine check dist/*"
+        run_check "twine-check" "$PYTHON_BIN -m twine check --strict \"$WHEEL_PATH\" \"$SDIST_PATH\""
     fi
 else
     echo "[WARN] package checks skipped by --skip-package" | tee -a "$SUMMARY_FILE"

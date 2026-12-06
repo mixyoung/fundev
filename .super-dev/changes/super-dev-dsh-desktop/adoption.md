@@ -140,6 +140,8 @@
 
 交付冒烟修复取得失败到通过证据：原失败由执行器调用 `python3` 落到 `C:\Python314\python.exe`，实际错误为 `No module named pytest`，四个质量/测试任务因此未完成，交付 manifest 为 `incomplete`。修复仅在 `super_dev/creators/task_executor.py` 将编译与 pytest 的解释器改为当前管线的 `sys.executable`，并新增命令选择回归；未修改交付断言或伪造任务状态。`tests/unit/test_task_executor.py` 与 `tests/unit/test_delivery_browser_smoke.py` 在匹配 Chromium 下共 12 项通过（100.95 秒），包含真实浏览器运行、截图、加载资源、调用方环境与状态不变检查。pytest 配置只把正式 `tests/` 设为测试根，不删除历史 output 或放宽任何断言。
 
+首轮完整 preflight 记录为 4498 通过、1 失败；交付冒烟、宿主兼容、知识审计、基准和构建已通过。失败分类与处理：知识追踪测试因临时根路径含 `security` 而误选 architecture，改为按索引项 domain 判断，原断言不变；`filelock 4.2.1` 的 30 条已知漏洞通过安全下限 4.3.0、锁文件 4.3.3 处理；Bandit 的 uv 临时目录占用通过独立缓存重试；Twine 改为只严格检查当前版本 wheel/sdist，不再把 SHA256SUMS.txt 当发行包。修复后知识/发布定向组 59 项通过，Bandit 成功，pip-audit 为 `No known vulnerabilities found`，两个当前制品均 `PASSED`。完整 preflight 仍需在干净提交上重跑，不以这些单项结果代替终态。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。
