@@ -20,7 +20,10 @@ from super_dev.skills.skill_template import SkillTemplate
 from super_dev.update_hosts import refresh_hosts, snapshot_hosts
 from super_dev.user_directories import UserDirectoryContext
 from tests.support.frozen_skill_template import frozen_skill_template
-from tests.support.skill_version_comparison import version_only_comparison
+from tests.support.skill_version_comparison import (
+    intentional_copy_comparison,
+    version_only_comparison,
+)
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -161,7 +164,7 @@ def test_dsh_identity_and_native_skill_entry(tmp_path):
     assert manager.setup_slash_command(HOST) is None
     profile = manager.get_adapter_profile(HOST)
     assert profile.slash_command_file == ""
-    assert profile.certification_level == "experimental"
+    assert profile.certification_level == "compatible"
     assert profile.trigger_command == "/super-dev"
     assert not (tmp_path / ".dsh/commands").exists()
 
@@ -356,7 +359,15 @@ def test_old_render_bytes_match_preimplementation_evidence():
         reference_template = frozen_skill_template("56c9e46").for_builtin(name, host)
         reference = reference_template.render(host)
         current = SkillTemplate.for_builtin(name, host).render(host)
-        assert version_only_comparison(current, reference_template.frontmatter.version) == reference
+        comparable = version_only_comparison(
+            intentional_copy_comparison(current), reference_template.frontmatter.version
+        )
+        assert comparable == reference
+        unexpected = version_only_comparison(
+            intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
+            reference_template.frontmatter.version,
+        )
+        assert unexpected != reference
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository contribution policy
 
-Before changing Super Dev itself, read and follow [the contribution policy](docs/CONTRIBUTION_POLICY.md) and [CONTRIBUTING.md](CONTRIBUTING.md). State the task scope; record knowledge/method/core changes in the confirmed change's `adoption.md`. Models cannot redefine product direction, approval gates, or acceptance criteria on their own. This is repository-only guidance; do not copy it into shipped Skills or generated host integration blocks.
+Before changing Super Dev itself, read and follow [the contribution policy](docs/CONTRIBUTION_POLICY.md) and [CONTRIBUTING.md](CONTRIBUTING.md). State the task scope; record knowledge/method/core changes in the confirmed change's `adoption.md`. Models cannot redefine product direction, approval gates, or acceptance criteria on their own. This is repository-only guidance; do not copy it into shipped Skills or generated host integration blocks. The same change must keep one canonical source per fact and term — see [the normalization principle](docs/NORMALIZATION_PRINCIPLE.md).
 
 ## Project Overview
 

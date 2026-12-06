@@ -234,7 +234,9 @@ Super Dev 由五个职责面协同：宿主接入、合同与编排核心、知�
 - **Compatible**：接入链路完整，仍需更多长期运行验证。
 - **Experimental**：可接入试用，仍需更广泛的真实项目验证。
 
-DSH 适配情况：已在 DSH 0.2.3-alpha.4 桌面验证插件装载、原生命令、写入门禁、回执与 research→docs；后续遮挡场景与 computer-use 授权仍受阻，不据此宣称额外桌面交互通过。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
+DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执与 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述适配结论。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
+
+产品名称同步：Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
 
 完整清单、逐宿主触发方式、重启要求和接入面说明不在主页重复维护：
 

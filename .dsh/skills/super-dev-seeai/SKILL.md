@@ -9,7 +9,7 @@ disable-model-invocation: false
 ---
 # super-dev-seeai for DeepSeek Harness 桌面版
 
-## DSH rc.5 宿主与入口
+## DSH 当前宿主与入口
 
 - 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。
 - 原生技能菜单支持 `/super-dev` 和 `/super-dev-seeai`；自然语言入口为对应的 `super-dev:` / `super-dev：` 前缀。原生技能斜杠不代表支持自定义命令文件。

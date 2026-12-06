@@ -27,8 +27,8 @@ const COPY = {
     fit: '最适合',
     readiness: '状态',
     labels: { recommended: '推荐', compatible: '兼容' },
-    dshTitle: 'DSH 适配情况',
-    dshBody: '已在 DSH 0.2.3-alpha.4 桌面验证插件装载、原生命令、写入门禁、回执和 research→docs。后续遮挡场景与 computer-use 授权仍受阻，不据此宣称全部桌面交互通过。',
+    dshTitle: 'DSH 已完成适配',
+    dshBody: '已在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执和 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述已完成适配的结论。',
   },
   en: {
     eyebrow: 'Host Support',
@@ -41,8 +41,8 @@ const COPY = {
     fit: 'Best for',
     readiness: 'Status',
     labels: { recommended: 'Recommended', compatible: 'Compatible' },
-    dshTitle: 'DSH adaptation status',
-    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Follow-up obscured-window scenarios and computer-use authorization remain blocked, so not all desktop interactions are claimed as verified.',
+    dshTitle: 'DSH adaptation completed',
+    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization are separate desktop-capability checks and remain blocked; they do not change the completed adaptation result.',
   },
 } as const;
 

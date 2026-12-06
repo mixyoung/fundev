@@ -234,7 +234,9 @@ The current public matrix contains 12 CLI hosts, 9 IDE hosts, and 6 desktop assi
 - **Compatible**: complete integration path, with more long-term runtime validation still needed.
 - **Experimental**: available for evaluation, with broader real-project validation still needed.
 
-DSH adaptation status: plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Follow-up obscured-window scenarios and computer-use authorization remain blocked, so no additional desktop interactions are claimed as verified. See the [2.7.1 release notes](docs/releases/2.7.1.md) for evidence and limits.
+DSH adaptation completed: plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization are separate desktop-capability checks and remain blocked; they do not change the completed adaptation result. See the [2.7.1 release notes](docs/releases/2.7.1.md) for evidence and limits.
+
+Product naming: Cursor is now Grok Build, and the terminal product is Grok Build TUI. The `cursor` / `cursor-cli` internal identifiers, `.cursor/` configuration paths, and existing `agent` automations remain compatible.
 
 The full inventory, per-host triggers, restart requirements, and integration surfaces are maintained in one place rather than duplicated here:
 

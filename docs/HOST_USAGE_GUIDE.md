@@ -1,4 +1,4 @@
-# Super Dev 宿主使用指南（2.6.0）
+# Super Dev 宿主使用指南（2.7.1）
 
 ## 目标
 
@@ -120,7 +120,7 @@
 | Droid CLI | Compatible | 支持 | 在 Droid 当前项目会话中优先输入 `/super-dev 你的需求`；比赛模式 `/super-dev-seeai`；继续当前流程时可回退 `super-dev: 你的需求` | 否 |
 | Gemini CLI | Compatible | 支持 | 在 Gemini CLI 会话中输入 `/super-dev 你的需求` | 否 |
 | Kiro CLI | Compatible | 支持 | 重开 Kiro CLI 后优先输入 `/super-dev 你的需求`；自然语言 `super-dev:` 为回退入口 | 是 |
-| Cursor CLI | Compatible | 不支持项目级 `/super-dev` | 在 Cursor CLI 会话中输入 `super-dev: 你的需求`；若规则未刷新，再重开同一项目会话继续流程 | 否 |
+| Grok Build TUI | Compatible | 不支持项目级 `/super-dev` | 在 Grok Build TUI 会话中输入 `super-dev: 你的需求`；若规则未刷新，再重开同一项目会话继续流程 | 否 |
 | Copilot CLI | Compatible | 不支持项目级 `/super-dev` | 在 Copilot CLI 会话中输入 `super-dev: 你的需求` | 否 |
 | Qoder CLI | Compatible | 支持 | 在 Qoder CLI 会话中输入 `/super-dev 你的需求` | 否 |
 | CodeBuddy CLI | Compatible | 支持 | 在 CodeBuddy CLI 会话中输入 `/super-dev 你的需求` | 否 |
@@ -132,7 +132,7 @@
 | 宿主 | 认证等级 | 是否支持 `/super-dev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | Antigravity | Experimental | 支持 | 在 Antigravity Agent Chat 中输入 `/super-dev 你的需求` | 是 |
-| Cursor | Experimental | 支持 | 在 Cursor Agent Chat 中输入 `/super-dev 你的需求` | 否 |
+| Grok Build | Experimental | 支持 | 在 Grok Build Agent Chat 中输入 `/super-dev 你的需求` | 否 |
 | Windsurf | Experimental | 支持 | 在 Agent Chat 中输入 `/super-dev 你的需求` | 否 |
 | Kiro | Experimental | 支持 | 在 Kiro IDE Agent Chat 中输入 `/super-dev 你的需求` | 是 |
 | Trae | Compatible | 不支持 | 在 Trae Agent Chat 中输入 `super-dev: 你的需求` | 是 |
@@ -145,9 +145,9 @@
 
 | 宿主 | 认证等级 | 是否支持 `/super-dev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
+| DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/super-dev` 或 `/super-dev-seeai`；自然语言 `super-dev:` 为回退入口 | 否 |
 | Claude | Compatible | 不支持 | 在 Claude Desktop 的 Project / Instructions / Knowledge / extensions 场景里输入 `super-dev: 你的需求` | 是 |
 | Codex | Certified | App/Desktop 支持技能入口 | 在 Codex App/Desktop 的 `/` 列表里选择 `super-dev`；CLI 入口另见 `Codex CLI` | 是 |
-| DeepSeek Harness（桌面版） | Experimental；核心适配已验证，其他桌面交互仍受阻 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/super-dev` 或 `/super-dev-seeai`；自然语言 `super-dev:` 为回退入口 | 否 |
 | WorkBuddy | Experimental | 不支持 | 在 WorkBuddy 当前任务会话中输入 `super-dev: 你的需求` | 是 |
 | Trae SOLO | Compatible | 支持 | 在 Trae SOLO workspace 中优先输入 `/super-dev 你的需求` | 是 |
 | Trae SOLOCN | Compatible | 不支持项目级 `/super-dev` | 在 Trae SOLOCN 工作区中输入 `super-dev: 你的需求` | 是 |
@@ -378,7 +378,7 @@ super-dev
 3. 当前按 `CODEBUDDY.md` + `.codebuddy/rules/super-dev/RULE.mdc` + `.codebuddy/commands/` + `.codebuddy/agents/` + `.codebuddy/skills/` 接入。
 
 
-#### 4. Cursor CLI
+#### 4. Grok Build TUI
 
 安装：
 ```bash
@@ -386,7 +386,7 @@ super-dev
 ```
 
 触发位置：
-在项目目录启动 Cursor CLI 当前会话后触发。
+在项目目录启动 Grok Build TUI 当前会话后触发。
 
 触发命令：
 ```text
@@ -398,9 +398,9 @@ super-dev
 补充说明：
 1. 适合终端内连续执行研究、文档和编码。
 2. 官方项目上下文面是项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只继续作为兼容上下文，不再当默认主协议面。
-3. 若命令列表未刷新，可重开一次 Cursor CLI 会话；恢复已有流程时优先使用 Cursor CLI 自身的会话连续性。
+3. 若命令列表未刷新，可重开一次 Grok Build TUI 会话；恢复已有流程时优先使用 Grok Build TUI 自身的会话连续性。
 
-#### 5. Cursor IDE
+#### 5. Grok Build IDE
 
 安装：
 ```bash
@@ -408,7 +408,7 @@ super-dev
 ```
 
 触发位置：
-打开 Cursor 的 Agent Chat，并确保当前工作区就是目标项目。
+打开 Grok Build 的 Agent Chat，并确保当前工作区就是目标项目。
 
 触发命令：
 ```text
