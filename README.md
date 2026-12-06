@@ -132,7 +132,7 @@ super-dev: your requirement
 
 4. 确认首次回复进入 `research -> 三文档 -> 等待确认`。已有项目应先完成基线确认，恢复工作时直接在宿主里说“继续当前流程”。
 
-终端主要负责接入、升级、Dashboard 和卸载；真正的需求、文档、确认、编码与交付都回到宿主。清理前可先运行 `super-dev uninstall --dry-run` 查看范围。
+终端主要负责接入、Dashboard 和卸载；真正的需求、文档、确认、编码与交付都回到宿主。清理前可先运行 `super-dev uninstall --dry-run` 查看范围。
 
 ## 安装
 
