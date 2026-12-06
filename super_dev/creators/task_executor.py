@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import subprocess  # nosec B404
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -421,13 +422,13 @@ class SpecTaskExecutor:
         if backend == "python":
             source_dir = self.project_dir / "backend" / "src"
             if source_dir.exists() and not self._run_command(
-                ["python3", "-m", "compileall", "-q", "backend/src"],
+                [sys.executable, "-m", "compileall", "-q", "backend/src"],
                 timeout=40,
             ):
                 return False
             tests_dir = self.project_dir / "backend" / "tests"
             if tests_dir.exists():
-                pytest_cmd = ["python3", "-m", "pytest", "-q", "backend/tests", "--maxfail=1"]
+                pytest_cmd = [sys.executable, "-m", "pytest", "-q", "backend/tests", "--maxfail=1"]
                 return self._run_command(pytest_cmd, timeout=90)
             return True
 
