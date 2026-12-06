@@ -116,7 +116,7 @@ Bug fixes use a lightweight patch path that still records symptoms, reproduction
 Complete the installation below, then start onboarding from the target project root:
 
 ```bash
-cd /path/to/your/project
+cd /your/projects/folder
 super-dev
 ```
 
@@ -148,30 +148,6 @@ super-dev --version
 ```
 
 The reported version should be `2.7.1`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `super-dev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
-
-### Upgrading from 2.4.0
-
-1. **Install 2.7.1 directly**: rerun the first-time installation command above; no intermediate upgrades are needed. The public entry point is now consistently `super-dev`, and the old `super-dev-core` alias has been removed.
-2. **Restart the terminal and verify**: close the old terminal, open a new one, and run the following command. It should report `2.7.1`.
-
-   ```bash
-   super-dev --version
-   ```
-
-3. **Refresh each existing project**: from the project directory, run the following commands. By default, only existing managed text that still matches an old template is refreshed in the current project. Workflow state and custom content are not changed.
-
-   ```bash
-   cd /path/to/your/project
-   super-dev update
-   ```
-
-4. **Refresh user-level surfaces only when needed**: if you previously installed user-level content and want to update it now, explicitly run the following command. It does not install new hosts; rerun `super-dev` to add one.
-
-   ```bash
-   super-dev update --include-user
-   ```
-
-Users on 2.5.1 or 2.6.0 can also run `super-dev update --check` followed by `super-dev update`. Versions 2.5.0 and earlier should likewise install `v2.7.1` directly. Source and editable installs are never guessed at or automatically replaced by the updater.
 
 ### Dependency Boundaries and Optional Initialization
 

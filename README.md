@@ -116,7 +116,7 @@ Super Dev 不是另一套命令集合或脚手架壳，也不是独立的模型�
 先完成下方安装，然后在目标项目根目录启动接入：
 
 ```bash
-cd /path/to/your/project
+cd /your/projects/folder
 super-dev
 ```
 
@@ -148,30 +148,6 @@ super-dev --version
 ```
 
 版本应显示 `2.7.1`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `super-dev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
-
-### 从 2.4.0 升级
-
-1. **直接安装 2.7.1**：重复上方首次安装命令即可，无需逐版本升级。公开入口统一为 `super-dev`，旧的 `super-dev-core` 别名已移除。
-2. **重开终端并核对版本**：关闭旧终端，打开新终端后运行以下命令，结果应为 `2.7.1`。
-
-   ```bash
-   super-dev --version
-   ```
-
-3. **刷新每个老项目**：进入项目目录后运行以下命令。默认只刷新当前项目中已存在且仍与旧模板一致的托管文本，不修改工作流状态或自定义内容。
-
-   ```bash
-   cd /path/to/your/project
-   super-dev update
-   ```
-
-4. **按需刷新用户级接入面**：只有以前安装过用户级内容且本次也要更新时，才显式运行以下命令。它不会安装新宿主；新增宿主请重新运行 `super-dev`。
-
-   ```bash
-   super-dev update --include-user
-   ```
-
-2.5.1 / 2.6.0 用户也可先运行 `super-dev update --check`，再运行 `super-dev update`；2.5.0 或更早版本同样直接安装 `v2.7.1`。源码或 editable 安装不会被更新器猜测归属或自动改装。
 
 ### 依赖边界与可选初始化
 
