@@ -19,9 +19,10 @@
 
 ## Version
 
-Current version: `2.7.0`; the latest published GitHub-only release is `2.7.0` (2026-12-01).
+Current source version: `2.7.1`; the latest published GitHub-only release remains `2.7.0` (2026-12-01).
 
-- Release notes: [v2.7.0](docs/releases/2.7.0.md)
+- Current patch notes: [2.7.1](docs/releases/2.7.1.md) (local source, not published).
+- Published release notes: [v2.7.0](docs/releases/2.7.0.md)
 - GitHub Release: [Super Dev 2.7.0](https://github.com/mixyoung/super-dev/releases/tag/v2.7.0)
 
 ## Install
