@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +31,9 @@ from .source_inventory import (
     source_scan,
     write_scan_report,
 )
+
+_RULE_REVISION = 2
+_JS_MANIFESTS = ("package.json", "frontend/package.json")
 
 _IGNORE_DIRS: frozenset[str] = frozenset(
     {
@@ -177,6 +181,39 @@ def _line_negates_match(line: str, match_start: int) -> bool:
     return any(marker in prefix for marker in _NEGATION_MARKERS)
 
 
+def _table_cells(line: str) -> list[str]:
+    stripped = line.strip()
+    if not stripped.startswith("|") or not stripped.endswith("|"):
+        return []
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", stripped[1:-1])]
+
+
+def _technology_lines(content: str) -> Iterator[str]:
+    """Ignore options in explicit decision tables, not in ordinary tables or prose."""
+    lines = content.splitlines()
+    options_index: int | None = None
+    column_count = 0
+    for index, line in enumerate(lines):
+        cells = _table_cells(line)
+        if options_index is not None and len(cells) == column_count:
+            yield " | ".join(cells[:options_index] + cells[options_index + 1 :])
+            continue
+        options_index = None
+        headings = [cell.casefold() for cell in cells]
+        separator = _table_cells(lines[index + 1]) if index + 1 < len(lines) else []
+        if (
+            headings
+            and len(separator) == len(headings)
+            and all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator)
+        ):
+            for options, decision in (("选项", "结论"), ("options", "decision")):
+                if headings.count(options) == headings.count(decision) == 1:
+                    options_index = headings.index(options)
+                    column_count = len(headings)
+                    break
+        yield line
+
+
 def _parse_architecture_doc(arch_path: Path, *, content: str | None = None) -> dict[str, Any]:
     """Extract declared modules, dependencies, tech stack from architecture doc."""
     if content is None:
@@ -199,8 +236,9 @@ def _parse_architecture_doc(arch_path: Path, *, content: str | None = None) -> d
         r"(?:Docker|Kubernetes|Terraform|Ansible)\s*[\d.]*",
         r"(?:Redis|RabbitMQ|Kafka|Celery)\s*[\d.]*",
     ]
+    technology_lines = tuple(_technology_lines(content))
     for pat in tech_patterns:
-        for line in content.splitlines():
+        for line in technology_lines:
             for match in re.finditer(pat, line, re.IGNORECASE):
                 cleaned = match.group(0).strip()
                 if not cleaned:
@@ -302,35 +340,47 @@ def _extract_js_imports(path: Path, *, content: str | None = None) -> list[str]:
     return modules
 
 
+def _js_manifests(project_dir: Path) -> list[Path]:
+    inventory = inventory_for(project_dir, _IGNORE_DIRS)
+    return [path for pattern in _JS_MANIFESTS for path in inventory.glob(pattern)]
+
+
 def _scan_tech_stack(project_dir: Path) -> list[str]:
     """Detect actual tech stack from config files."""
     tech: list[str] = []
     inventory = inventory_for(project_dir, _IGNORE_DIRS)
 
-    # package.json
-    pkg_path = project_dir / "package.json"
-    if pkg_path.exists():
+    known_frameworks = {
+        "react": "React",
+        "next": "Next.js",
+        "vue": "Vue",
+        "nuxt": "Nuxt",
+        "angular": "Angular",
+        "svelte": "Svelte",
+        "tailwindcss": "Tailwind CSS",
+        "typescript": "TypeScript",
+        "express": "Express",
+        "fastify": "Fastify",
+        "prisma": "Prisma",
+    }
+    for pkg_path in _js_manifests(project_dir):
         try:
             pkg = json.loads(inventory.read_text(pkg_path, errors="strict"))
-            deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-            known_frameworks = {
-                "react": "React",
-                "next": "Next.js",
-                "vue": "Vue",
-                "nuxt": "Nuxt",
-                "angular": "Angular",
-                "svelte": "Svelte",
-                "tailwindcss": "Tailwind CSS",
-                "typescript": "TypeScript",
-                "express": "Express",
-                "fastify": "Fastify",
-                "prisma": "Prisma",
-            }
-            for dep, label in known_frameworks.items():
-                if dep in deps:
-                    tech.append(f"{label} {deps[dep].lstrip('^~>=<')}")
-        except (json.JSONDecodeError, OSError):
-            pass
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(pkg, dict):
+            continue
+        deps: dict[str, Any] = {}
+        for key in ("dependencies", "devDependencies"):
+            section = pkg.get(key)
+            if isinstance(section, dict):
+                deps.update(section)
+        for dep, label in known_frameworks.items():
+            version = deps.get(dep)
+            if isinstance(version, str):
+                entry = f"{label} {version.lstrip('^~>=<')}"
+                if entry not in tech:
+                    tech.append(entry)
 
     # pyproject.toml / requirements
     for req_file in ("requirements.txt", "requirements.lock"):
@@ -389,9 +439,15 @@ def _architecture_files(project_dir: Path, output_dir: Path) -> list[Path]:
             for path in inventory.document_paths(output_dir, f"{project_name}-architecture.md")
             if path.is_file()
         ]
-    return inventory.document_paths(output_dir, "*-architecture.md") + inventory.document_paths(
-        output_dir, "*architecture*.md"
-    )
+    documents = inventory.document_paths(
+        output_dir, "*-architecture.md"
+    ) + inventory.document_paths(output_dir, "*architecture*.md")
+    # A saved compliance report is evidence, not a new source document.
+    generated = {
+        output_dir / f"{project_name}-architecture-drift.md",
+        output_dir / "architecture-drift.md",
+    }
+    return [path for path in documents if path not in generated]
 
 
 def _report_paths(project_dir: Path, output_dir: Path) -> tuple[Path, ...]:
@@ -405,13 +461,13 @@ def _report_paths(project_dir: Path, output_dir: Path) -> tuple[Path, ...]:
 def _report_dependencies(project_dir: Path, output_dir: Path) -> list[Path]:
     arch_files = sorted(_architecture_files(project_dir, output_dir))
     dependency_files = [
-        project_dir / "package.json",
         project_dir / "pyproject.toml",
         project_dir / "requirements.txt",
         project_dir / "requirements.lock",
     ]
     return [
         *arch_files,
+        *_js_manifests(project_dir),
         *[path.resolve() for path in dependency_files if path.exists()],
         *_scan_source_file_paths(project_dir),
     ]
@@ -434,7 +490,13 @@ def _expected_identity(project_dir: Path, output_dir: Path) -> dict[str, Any]:
     )
     inventory.watch_candidate(str(identity["candidate_digest"]))
     identity["project_name"] = project_name
+    identity["rule_revision"] = _RULE_REVISION
     return identity
+
+
+def _report_identity_matches(payload: dict[str, Any], expected_identity: dict[str, Any]) -> bool:
+    matched, _ = evidence_identity_matches(payload, expected=expected_identity)
+    return matched and payload["evidence_identity"].get("rule_revision") == _RULE_REVISION
 
 
 def _load_existing_report(
@@ -450,8 +512,7 @@ def _load_existing_report(
             continue
         if active_change_id and str(payload.get("project_name", "")).strip() != project_name:
             continue
-        identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not _report_identity_matches(payload, expected_identity):
             continue
         drifts_payload = payload.get("drifts", [])
         drifts = [DriftItem(**item) for item in drifts_payload if isinstance(item, dict)]
@@ -462,6 +523,7 @@ def _load_existing_report(
             declared_modules=list(payload.get("declared_modules", []) or []),
             actual_modules=list(payload.get("actual_modules", []) or []),
             declared_tech_stack=list(payload.get("declared_tech_stack", []) or []),
+            negated_tech_stack=list(payload.get("negated_tech_stack", []) or []),
             actual_tech_stack=list(payload.get("actual_tech_stack", []) or []),
             drifts=drifts,
             score=int(payload.get("score", 0) or 0),
@@ -509,8 +571,7 @@ def inspect_architecture_drift_artifact(
                 "path": str(path),
                 "expected_identity": expected_identity,
             }
-        identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not _report_identity_matches(payload, expected_identity):
             return {
                 "status": "identity_mismatch",
                 "path": str(path),

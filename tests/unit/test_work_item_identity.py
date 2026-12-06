@@ -17,7 +17,11 @@ from super_dev.review_state import (
     save_quality_revision,
     save_workflow_state,
 )
-from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
+from super_dev.work_item_identity import (
+    bind_standard_work_item,
+    start_dsh_primary_work_item,
+    start_standard_work_item,
+)
 from super_dev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
@@ -52,6 +56,34 @@ def test_pre_spec_work_item_hides_old_delivery_ready_change(tmp_path: Path) -> N
     assert resolve_active_change_id(tmp_path) == ""
     assert resolve_current_artifact_prefix(tmp_path) == "new-research"
     assert collect_docs_artifact_binding(tmp_path)["work_item_id"] == "new-research"
+
+
+@pytest.mark.parametrize(
+    ("flow_variant", "label"),
+    [("standard", "标准流程"), ("seeai", "SEEAI 赛事极速版")],
+)
+def test_native_start_labels_the_flow_in_the_saved_brief(
+    tmp_path: Path, flow_variant: str, label: str
+) -> None:
+    item_id = "dsh-0123456789abcdef0123"
+    session_id = "session-native-test"
+    state = start_dsh_primary_work_item(
+        tmp_path, item_id, flow_variant=flow_variant, session_id=session_id
+    )
+
+    assert state["flow_variant"] == flow_variant
+    assert state["work_mode"] == "new"
+    assert state["status"] == state["current_stage"] == "research"
+    assert state["binding_status"] == "pre_spec"
+    assert state["active_change_id"] == state["document_binding_digest"] == ""
+    assert state["dsh_primary_binding"] == {
+        "protocol": "dsh-primary-v1",
+        "work_item_id": item_id,
+        "session_id": session_id,
+    }
+    assert state["reason"].startswith(f"{label}工作项已建立；")
+    brief = (tmp_path / ".super-dev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+    assert f"- 原因: {state['reason']}" in brief.splitlines()
 
 
 def test_mismatched_work_item_and_change_fails_closed(tmp_path: Path) -> None:
