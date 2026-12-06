@@ -152,6 +152,8 @@
 
 PR #37 评审补充修复：直接 `git status --short` 对照证明仓库配置的 `core.fsmonitor` 可执行钩子会写 sentinel；只读快照现统一追加 `-c core.fsmonitor=false`，快照不再创建 sentinel。print-only CSS 也被真实反例证明会误判主题已应用；现保留 screen/all 等有效媒体并排除 print/speech 等非屏幕块。`test_dsh_git_identity.py`、`test_ui_review_scope.py`、`test_ui_quality_scope_routing.py` 与 `tests/extensions/test_evidence.py` 共 64 项通过、2 项跳过；Ruff、Black、贡献政策检查通过。
 
+发布回填记录：PR #37 以 merge commit 合入为 `d5eeceee6b9a9a61d3c82525afd7d790358479ce`，main push CI 的 14 个 job 全部成功。`v2.7.1` annotated tag 已推送并指向该合并提交；GitHub-only Release 为 https://github.com/mixyoung/super-dev/releases/tag/v2.7.1 。在合并提交上重新构建的 wheel、sdist、SHA256SUMS 与 release-artifacts 均已上传，下载回读 SHA-256 与本地一致。本批仅回填 CHANGELOG、CLAUDE.md、README、README_EN 和 docs/releases/2.7.1.md 的实际发布状态、链接、日期与提交，不改变已发布制品或扩大产品范围。
+
 ### 2026-12-06 当前代码的六点桌面实机复核
 
 本轮只验证现有适配并修复实际版本声明，不新增命令、不改 `dsh-primary-v1`、不改宿主合同或产品版本号。开始时本机安装与 CLI 均为 `0.2.2-rc.5`，而 bundle 的 `engines.dsh` 仍为 `0.2.2-rc.3`；保留原安装拒绝记录，未硬装、未降级、未使用版本豁免。单点修正仅把源码 manifest 的目标版本改为 rc.5，并同步 README 的适用版本。原 `0.1.0` 版本不变。隔离 profile 中正常执行 `dsh plugin --profile super-dev-goal-20261205 add E:/33_dev_env/super-dev/super_dev/integrations/dsh_primary_bundle`，退出码 0；克隆配置里两个无关旧插件的不兼容告警被移除后重试，没有授予豁免。
