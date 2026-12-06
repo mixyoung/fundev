@@ -132,7 +132,7 @@ super-dev: your requirement
 
 4. Confirm that the first response enters `research -> three core documents -> wait for approval`. Existing projects must complete baseline approval first. To resume, ask the host to continue the current flow.
 
-The terminal is primarily for onboarding, upgrades, the Dashboard, and uninstalling. Requirements, documents, approvals, coding, and delivery stay in the host. Run `super-dev uninstall --dry-run` to preview cleanup before removing anything.
+The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requirements, documents, approvals, coding, and delivery stay in the host. Run `super-dev uninstall --dry-run` to preview cleanup before removing anything.
 
 ## Install
 
