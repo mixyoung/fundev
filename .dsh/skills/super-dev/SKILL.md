@@ -3,7 +3,7 @@ name: super-dev
 description: Super Dev pipeline governance for research-first, commercial-grade AI coding delivery
 whenToUse: Use when the user says /super-dev, super-dev:, or super-dev： followed by a requirement. Activate the Super Dev pipeline for research-first, commercial-grade project delivery.
 metadata:
-  version: "2.7.0"
+  version: "2.7.1"
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -33,7 +33,7 @@ disable-model-invocation: false
 - 功能图标与占位使用已声明的图标库，禁止用 emoji 代替；用户输入、示例文本和被分析的内容不因包含 emoji 而被删除或改写。
 - 视觉设计沿用已确认的 UIUX 文档，避免无信息层级的卡片墙、紫/粉渐变模板和未设计的默认字体；已有品牌或用户的明确选择按原决定处理。
 
-> 版本: 2.7.0 | 适用工具: Claude Code, Codex CLI, OpenCode, Cursor, Antigravity 等所有 AI Coding 工具
+> 版本: 2.7.1 | 适用工具: Claude Code, Codex CLI, OpenCode, Cursor, Antigravity 等所有 AI Coding 工具
 
 ---
 
