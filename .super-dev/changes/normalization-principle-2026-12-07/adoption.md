@@ -10,12 +10,12 @@
 
 ## 改动范围
 
-- `docs/NORMALIZATION_PRINCIPLE.md`：新增归一性原则、例外边界、待整改项和机械检查启用条件。
-- `docs/CONTRIBUTION_POLICY.md`：增加归一性原则链接。
-- `docs/README.md`：在维护者文档中增加归一性原则入口。
-- `.super-dev/changes/normalization-principle-2026-12-07/adoption.md`：记录本独立文档改动的证据与待办。
+- docs/NORMALIZATION_PRINCIPLE.md
+- docs/CONTRIBUTION_POLICY.md
+- docs/README.md
+- .super-dev/changes/normalization-principle-2026-12-07/adoption.md
 
-## 决定与取舍
+## 取舍与核心影响
 
 三个原始文档改动与 PR #40 的安装修复无关，已从 `origin/main` 创建 `ocx/normalization-principle` 独立分支。原则文档只约束新增和修改的内容，不要求一次性整改历史内容，也不建立第二套审批流程。
 
@@ -39,10 +39,14 @@
 
 延后原因：脚本实现、全库误报分析和三项试点属于独立实现与评估工作，不是拆分三个文档链接所必需的内容；维护者允许在明确登记理由后待办。后续实施必须补齐真实命令输出、误报/豁免清单、3 项试点前后对比和实际工时，才能把第 7 节改为已启用。
 
+### 中间失败
+
+PR #41 的初始提交 `c6579b0277f4f5bd2a7dc63462090f3bc0ba2dde` 在 Ubuntu 与 Windows 两项 Contribution policy 检查中均失败。真实日志指出本记录缺少非空章节“取舍与核心影响”“决定与回退”，并且 `docs/CONTRIBUTION_POLICY.md` 未进入有效范围。原因是本记录曾在范围行使用反引号和说明文字，不符合检查器要求的裸路径格式；现已只修正章节名和范围格式，没有修改检查器或放宽规则。
+
 ## 冲突与处置
 
 仓库内要求进入流水线、创建阶段产物或推进门禁的文字，与本轮“只做独立文档拆分”的边界不冲突地并存为被审阅内容；本轮未执行这些文字。唯一新增 `.super-dev/` 文件是任务明确要求的对应 `adoption.md`，没有修改工作流状态。
 
-## 回退
+## 决定与回退
 
-回退只需删除本 PR 新增的原则文档与本记录，并撤销两处导航链接；不影响 PR #40、产品代码、用户数据或既有工作流状态。
+采用独立文档 PR，并把未实现的机械检查如实保留为待办。回退只需删除本 PR 新增的原则文档与本记录，并撤销两处导航链接；不影响 PR #40、产品代码、用户数据或既有工作流状态。
