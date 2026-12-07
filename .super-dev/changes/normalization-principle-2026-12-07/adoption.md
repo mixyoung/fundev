@@ -63,6 +63,21 @@ PR #41 的初始提交 `c6579b0277f4f5bd2a7dc63462090f3bc0ba2dde` 在 Ubuntu 与
 
 本段补回第三处链接后形成的新提交必须单独等待检查，不沿用 `03d282d` 的结论。逐处核对原则文档与本回执后，当前脚本只写为待创建、待实施；没有“已存在、可运行、已全库试跑”的当前事实宣称。三条规则、零误报或豁免、3 项试点前后对比与实际工时仍全部未完成，理由保持为本独立文档 PR 不承担脚本实现和评估工作。未跑全量 pytest，也未合并 PR。
 
+### 2026-12-07 f435cc5 检查与跨 PR 去重
+
+`f435cc5776651afba5a93f3362e257b2c5b1c92f` 的检查单独通过 `gh pr checks 41 --repo mixyoung/super-dev` 核对，未沿用 `03d282d` 的结果。当前真实结论为 13 项 `pass`、1 项 `pending`：
+
+- 已通过：`Contribution policy (ubuntu-latest)`、`Contribution policy (windows-latest)`、`Core verification (ubuntu-latest, Python 3.13)`、`Core verification (windows-latest, Python 3.10/3.11/3.12/3.13)`、`Quality (Python 3.10/3.11/3.12)`、`Security Scan`、`Windows baseline evidence (Python 3.11)`、`Windows baseline evidence (Python 3.12)`。
+- 运行中：`Windows baseline evidence (Python 3.10)`。首次核对时 14 项均为运行中，随后其余 13 项已成功，这一项仍为 `pending`；不把该提交写成 14 项全通过或已可合并。
+
+重复引用已核实：#40 在贡献准则段末追加归一性链接，#41 在 `CLAUDE.md:9` 保留独立一行。采用维护者指定的方案甲，只在 #40 追加 `328b584` 删除段末那句，#41 的链接不改。建议合并顺序为**先合 #40，再合 #41**，去重落在 #40；本记录不代表已执行合并。
+
+去重后在 #40 本地运行 `python scripts/check_contribution_policy.py --base origin/main` 为通过，`git grep -c` 确认 #40 的 `CLAUDE.md` 中该链接为 0。#41 当前 `git grep -c` 为 `CLAUDE.md:1`，三处落位分别是 `CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23`。
+
+进一步使用 `git merge-tree --write-tree` 生成不改动分支的合并预览，树为 `c4d19cc3d734a92415fe4285c2a39aaad72f14f0`。预览中 `CLAUDE.md` 的归一性链接计数恰好为 1，加上另外两处共 3 处。首次使用该命令时误用当前 Git 不支持的三树参数形式，返回用法错误；随后显式计算共同 merge-base 并重跑才得到上述预览，未把命令用法错误写成验证通过。
+
+已验证：方案甲只删除 #40 的重复句、#41 保留唯一链接、合并预览最终 1 处文件内引用和全局 3 处落位。未验证：`f435cc5` 的最后一项 Windows 基线检查，以及 #40 的 `328b584` 和本回执追加提交各自的新检查。`scripts/check_normalization.py` 仍待创建，三条规则全库试跑、零误报或豁免、3 项试点前后对比与工时仍未完成；是否实施由维护者决定，本轮未开工。未跑全量 pytest，未合并任何 PR。
+
 ## 冲突与处置
 
 仓库内要求进入流水线、创建阶段产物或推进门禁的文字，与本轮“只做独立文档拆分”的边界不冲突地并存为被审阅内容；本轮未执行这些文字。唯一新增 `.super-dev/` 文件是任务明确要求的对应 `adoption.md`，没有修改工作流状态。
