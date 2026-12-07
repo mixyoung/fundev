@@ -48,6 +48,7 @@ EXEMPT_NAMES = {
 SKIPPED_PARTS = {".git", ".next", "build", "node_modules", "dist", "__pycache__", ".venv", "venv"}
 CANDIDATE_RE = re.compile(r"候选(?:代码)?版本")
 STATUS_RE = re.compile(r"\b(PASS|FAIL)\b")
+STATUS_CONTEXT_RE = re.compile(r"状态|结果|status|result", re.I)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 TSX_COPY_KEYS = (
@@ -182,7 +183,11 @@ def copy_findings(path: str, line: int, text: str) -> list[Finding]:
         status = match.group(1)
         prefix = text[: match.start()].rstrip()
         content_prefix = prefix.lstrip("-*#>0123456789. ")
-        is_status_display = not content_prefix.strip() or content_prefix.endswith((":", "：", "|"))
+        is_status_display = (
+            not content_prefix.strip()
+            or content_prefix.endswith((":", "：", "|"))
+            or bool(STATUS_CONTEXT_RE.search(text))
+        )
         if not is_status_display:
             continue
         required = "通过" if status == "PASS" else "失败"
@@ -246,7 +251,7 @@ def check_version(root: Path) -> list[Finding]:
                     "技能模板必须从 super_dev.__version__ 派生版本",
                 )
             ]
-    except (OSError, KeyError, ValueError) as exc:
+    except (OSError, KeyError, StopIteration, ValueError, yaml.YAMLError) as exc:
         return [Finding("version", "pyproject.toml", 1, str(exc))]
     findings = []
     for actual, relative, line in (

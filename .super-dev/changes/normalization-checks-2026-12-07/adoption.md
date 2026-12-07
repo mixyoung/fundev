@@ -45,7 +45,7 @@ TOTAL hits=0 mode=strict
 
 因此三条规则均为“已实现并全库零误报”，没有待启用的规则；但它们尚未接入 CI，不能写成已成为合并阻断。零命中时没有违规 `file:line` 可列，以上逐项计数就是最终全库结果。
 
-反向样例位于 `tests/unit/test_normalization_checker.py`，分别在临时目录注入 `候选版本` 和裸 `PASS`/`FAIL`、运行时版本漂移、Skill 字节漂移。临时目录由测试自动清理，没有修改真实版本或 Skill。与既有 `test_release_version.py` 合并运行，真实结果为 `11 passed in 4.33s`。
+反向样例位于 `tests/unit/test_normalization_checker.py`，分别在临时目录注入 `候选版本`、裸 `PASS`/`FAIL` 和“结果是 PASS”、运行时版本漂移、Skill 字节漂移，同时保留“不能用 PASS/FAIL 关键词推断”的非状态反例。临时目录由测试自动清理，没有修改真实版本或 Skill。与既有 `test_release_version.py` 合并运行，最终真实结果为 `11 passed in 4.39s`。
 
 中间失败保留：术语首次全库扫描命中大量 `.super-dev/extensions/manual-test-home` 本地测试证据，并把“不能用 PASS/FAIL 关键词推断”误判为状态展示；第二次剩 5 项，分别位于 `build/lib/super_dev/evidence_contract.py:83,85`、`super_dev/evidence_contract.py:83,85` 和 `docs/NORMALIZATION_PRINCIPLE.md:21`。随后排除本地证据、构建目录和 API/schema 异常字段，状态识别只保留实际展示位置，原则文档中的反例改用行内代码标记，最终归零。没有通过全库白名单掩盖当前产品文案。
 
