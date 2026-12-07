@@ -12,7 +12,14 @@ def test_terms_rule_catches_synthetic_candidate_and_bare_statuses(tmp_path):
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "probe.md").write_text(
-        "候选版本\nPASS\nFAIL\n通过（PASS）\n失败（FAIL）\n`PASS`\n不能用 PASS/FAIL 关键词推断\n",
+        "候选版本\n"
+        "PASS\n"
+        "FAIL\n"
+        "结果是 PASS\n"
+        "通过（PASS）\n"
+        "失败（FAIL）\n"
+        "`PASS`\n"
+        "不能用 PASS/FAIL 关键词推断\n",
         encoding="utf-8",
     )
 
@@ -22,6 +29,7 @@ def test_terms_rule_catches_synthetic_candidate_and_bare_statuses(tmp_path):
         ("docs/probe.md", 1),
         ("docs/probe.md", 2),
         ("docs/probe.md", 3),
+        ("docs/probe.md", 4),
     ]
 
 
