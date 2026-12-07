@@ -18,7 +18,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { SLASH_HOSTS, TEXT_TRIGGER_HOSTS } from '@/lib/constants';
+import { SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger } from '@/lib/constants';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 const SLASH_HOST_NAMES = SLASH_HOSTS.map((host) => host.name);
@@ -194,7 +194,7 @@ const zhContent: Content = {
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md、settings、skills、subagents', grade: 'Certified', trigger: '/super-dev' },
         { host: 'Droid CLI', protocol: 'AGENTS.md、.factory/rules、.factory/skills', grade: 'Certified', trigger: '/super-dev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md、official skills、CLI $skill', grade: 'Certified', trigger: 'CLI: $super-dev' },
+        { host: 'Codex CLI', protocol: 'AGENTS.md、official skills、CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
         { host: 'OpenCode', protocol: 'AGENTS.md、commands、skills、agents', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Gemini CLI', protocol: 'GEMINI.md、settings、custom commands', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Kiro CLI', protocol: 'AGENTS.md、steering、skills、native resume', grade: 'Compatible', trigger: '/super-dev · super-dev:' },
@@ -224,7 +224,7 @@ const zhContent: Content = {
       category: '桌面助手',
       items: [
         { host: 'Claude', protocol: 'Projects、project instructions、project knowledge、desktop extensions', grade: 'Compatible', trigger: 'super-dev:' },
-        { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: 'App/Desktop: / → super-dev' },
+        { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'WorkBuddy', protocol: 'task workbench、skills、MCP', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'Trae SOLO', protocol: 'workspace rules、optional skills', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Trae SOLOCN', protocol: '中文 workspace MTC / Code、skills', grade: 'Compatible', trigger: 'super-dev:' },
@@ -438,7 +438,7 @@ const enContent: Content = {
       category: 'CLI',
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md, settings, skills, subagents', grade: 'Certified', trigger: '/super-dev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md, official skills, CLI $skill', grade: 'Certified', trigger: 'CLI: $super-dev' },
+        { host: 'Codex CLI', protocol: 'AGENTS.md, official skills, CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
         { host: 'CodeBuddy CLI', protocol: 'CODEBUDDY.md, skills, task continuity', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Copilot CLI', protocol: 'copilot-instructions, AGENTS.md, skills, agents', grade: 'Experimental', trigger: 'super-dev:' },
         { host: 'Grok Build TUI', protocol: 'AGENTS.md, .cursor/rules, native resume', grade: 'Compatible', trigger: 'super-dev:' },
@@ -469,7 +469,7 @@ const enContent: Content = {
       category: 'Desktop assistants',
       items: [
         { host: 'Claude', protocol: 'Projects, instructions, knowledge, desktop extensions', grade: 'Compatible', trigger: 'super-dev:' },
-        { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: 'App/Desktop: / → super-dev' },
+        { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'Trae SOLO', protocol: 'workspace rules, optional skills', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Trae SOLOCN', protocol: 'CN workspace MTC / Code, skills', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'WorkBuddy', protocol: 'task workbench, skills, MCP', grade: 'Compatible', trigger: 'super-dev:' },

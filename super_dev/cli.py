@@ -49,6 +49,7 @@ from .cli_spec_mixin import CliSpecMixin
 from .cli_workflow_runtime_mixin import CliWorkflowRuntimeMixin
 from .config import get_config_manager
 from .error_handler import handle_cli_error
+from .host_entry_decisions import format_host_final_trigger
 from .review_state import (
     architecture_revision_file,
     docs_confirmation_file,
@@ -118,11 +119,7 @@ class SuperDevCLI(
 
     @staticmethod
     def _display_final_trigger(profile) -> str:
-        if getattr(profile, "host", "") == "codex":
-            return "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-        if getattr(profile, "host", "") == "codex-cli":
-            return "CLI: $super-dev | 回退: super-dev: 你的需求"
-        return str(profile.trigger_command).replace("<需求描述>", "你的需求")
+        return format_host_final_trigger(profile)
 
     def __init__(self):
         self.console = create_console()

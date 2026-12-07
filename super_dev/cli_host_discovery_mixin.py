@@ -36,6 +36,7 @@ from .host_adapters import render_manual_install_guidance
 from .host_diagnostics import build_host_compatibility_summary, collect_host_diagnostics
 from .host_entry_decisions import (
     build_host_start_guidance,
+    format_host_final_trigger,
     rank_host_targets_for_display,
 )
 from .host_experience_profile import (
@@ -441,11 +442,7 @@ class CliHostDiscoveryMixin:
 
     @staticmethod
     def _display_final_trigger_for_profile(profile) -> str:
-        if getattr(profile, "host", "") == "codex":
-            return "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-        if getattr(profile, "host", "") == "codex-cli":
-            return "CLI: $super-dev | 回退: super-dev: 你的需求"
-        return str(profile.trigger_command).replace("<需求描述>", "你的需求")
+        return format_host_final_trigger(profile)
 
     def _is_manual_install_host(self, target: str | None) -> bool:
         return target is not None and get_install_mode(target) == HostInstallMode.MANUAL
@@ -1130,7 +1127,7 @@ class CliHostDiscoveryMixin:
 
         intro = (
             f"当前版本内置 {len(available_targets)} 个宿主适配。\n"
-            "slash 宿主: /super-dev  |  text 宿主: super-dev:  |  Codex: $super-dev"
+            "slash 宿主: /super-dev  |  text 宿主: super-dev:  |  Codex 系列: 见各宿主真实触发入口"
         )
         self.console.print(Panel(intro, title="Super Dev 安装向导", padding=(0, 1), expand=True))
 

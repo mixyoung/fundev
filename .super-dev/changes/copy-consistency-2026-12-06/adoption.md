@@ -39,6 +39,7 @@
 - super-dev-website/components/sections/HostCompatSection.tsx
 - super-dev-website/components/sections/SocialProofBand.tsx
 - super-dev-website/lib/constants.ts
+- super_dev/cli.py
 - super_dev/cli_host_discovery_mixin.py
 - super_dev/cli_parser_mixin.py
 - super_dev/host_entry_decisions.py
@@ -59,6 +60,7 @@
 - super_dev/host_registry.py
 - super_dev/integrations/catalog_mixin.py
 - super_dev/skills/skill_template.py
+- super_dev/web/api_host_support.py
 - tests/unit/test_host_registry.py
 - tests/support/skill_version_comparison.py
 - tests/unit/test_dsh_integration.py
@@ -97,6 +99,42 @@ PR #40 的三个 Quality 作业随后报告同一条 Web API 旧文案断言失�
 
 新增 `tests/unit/test_install_ui.py` 的 9 项测试全部通过，覆盖共享排序、真实入口、紧凑摘要、二次卸载、失败可见、POSIX Esc 非阻塞、介绍页零自动清理、脚本缺参数/缺清单、非交互 27 宿主及无效确认重问。修复后又在隔离 HOME 和空项目中启动真实选择器，实际显示 DSH 第一、Claude Code 第二、Codex 第三、Codex CLI 第四，Codex CLI 为 `$super-dev`，默认勾选数量未被改成其他策略。未按 Enter 或执行真实卸载；临时终端和文件已清理。安装界面、宿主管理器与既有 Codex 入口合并回归为 223 项通过、2 项跳过；两条旧的 Codex 回退主值断言已改为 `$super-dev`，自然语言回退断言仍保留。
 
+### 2026-12-07 安装验收、入口来源与排序复核
+
+本轮只核实、补回归和记录，不进入仓库内任何 Super Dev 工作流。真实本地 HEAD 与 `origin/ocx/copy-factual-fixes` 均为 `64686c378212cc777645c511fc75eb9c49c180e7`。`gh pr view 40 --repo mixyoung/super-dev --json ...` 显示 PR #40 按顺序包含 `cb89ee0`、`678cdde`、`7efe53e`、`d55ba4c`、`7684c47`、`64686c3`，基线为 `main` 的 `c365784`。此前只报告到 `d55ba4c` 是因为报告时点早于后两个安装提交，不是不同副本、未推送或改基。核对时该 HEAD 的 14 项 GitHub 检查均为 `SUCCESS`，PR 为 `MERGEABLE / CLEAN`；本轮新增差异需以随后推送的新 HEAD 检查为准。
+
+真实入口由 `super_dev/integrations/manager.py:1400` 和 `super_dev/integrations/manager.py:1434` 确认为：Codex `/super-dev`，Codex CLI `$super-dev`。实际打印输出为 `Codex trigger_command: /super-dev` 和 `Codex CLI trigger_command: $super-dev`。自然语言入口继续只作为 `entry_variants` 中的 fallback。复核发现 CLI 与 Web API 的 `final_trigger` 展示函数仍各自硬编码 Codex 入口，因此新增 `format_host_final_trigger()`，主值直接读取 `profile.trigger_command`，回退读取 `profile.entry_variants`；`super_dev/cli.py`、`super_dev/cli_host_discovery_mixin.py` 与 `super_dev/web/api_host_support.py` 共用该函数，Web API 的 `commands.skill` 也直接读取主值。安装介绍不再写死 `Codex: $super-dev`，避免把桌面端和 CLI 混为一个入口。既有最终展示文字保持不变。
+
+终端排序继续由 `DISPLAY_PINNED_HOSTS` 与 `rank_host_targets_for_display()` 决定。实际打印的 27 项后端顺序与官网 `HOSTS` 顺序逐项一致，前四项是 DeepSeek Harness、Claude Code、Codex、Codex CLI。官网是无 Python 运行时的静态站点，本轮登记一个明确例外：不在静态页面引入后端运行时依赖，`super-dev-website/lib/constants.ts` 保持静态镜像，但新增测试逐一对照后端 27 项顺序及 Codex 主入口，漂移会使测试失败。中英文文档矩阵不再分别硬编码 Codex 入口，改为通过 `hostTrigger()` 读取同一份官网宿主字段。这是带自动一致性约束的静态镜像，不声称官网在浏览器中实时调用 Python 字段。
+
+本轮涉及文件为 `.super-dev/changes/copy-consistency-2026-12-06/adoption.md`、`super_dev/cli.py`、`super_dev/cli_host_discovery_mixin.py`、`super_dev/host_entry_decisions.py`、`super_dev/web/api_host_support.py`、`super-dev-website/lib/constants.ts`、`super-dev-website/components/pages/DocsPageContent.tsx` 和 `tests/unit/test_install_ui.py`。未改动 `docs/CONTRIBUTION_POLICY.md`、`docs/README.md` 或 `docs/NORMALIZATION_PRINCIPLE.md` 中的其他工作区变更。
+
+真实测试命令采用先导入 pytest、再隔离 `HOME`、`USERPROFILE`、`TEMP`、`TMP`、`APPDATA`、`LOCALAPPDATA`、`DSH_HOME` 和 `CODEX_HOME` 的 `python -c` 包装，最终 pytest 参数为：
+
+```text
+tests/unit/test_install_ui.py
+tests/integration/test_cli.py::TestCLISkillAndIntegrate::test_integrate_audit_json_repairs_and_writes_report
+tests/integration/test_cli.py::TestCLISkillAndIntegrate::test_integrate_validate_json_emits_runtime_matrix
+tests/integration/test_web_api.py::TestWebAPI::test_codex_host_catalog_is_skill_only
+-vv --basetemp=<隔离目录>/pytest
+```
+
+最终真实输出为 `16 passed in 22.97s`，0 失败、0 跳过。五项交互逐项结果如下：
+
+1. DSH 第一，随后是 Claude Code、Codex、Codex CLI；表格逐项包含对应 `trigger_command`，通过。
+2. 第一次按 U 仅出现确认，其他键取消且没有调用删除；第二次按 U 才调用，失败后再按两次 U 可重试成功，通过。
+3. 注入的 `injected removal failure` 实际显示，失败项保持 `[✓]` 选中；重试后显示已从 1 个宿主卸载，通过。
+4. 80 列、24 行终端实际渲染 6 个可见宿主行，少于旧公式在本用例中的 12 行；比 120 列少一个触发列，摘要只显示前两项和“另有 2 个”，通过。
+5. 非交互安装脚本实际调用 27 个不同宿主且前四项顺序正确，输出“自动使用 all 目标”；OpenCode 与 Grok Build 两个 Experimental 宿主在检测到时均保持 `[✓]`，通过。
+
+额外 3 个精确 CLI/Web API 回归单独运行时为 `3 passed, 336 deselected in 10.83s`；最终与 13 项安装测试合并为上述 16 项。`python -m ruff check` 对本轮 5 个 Python 文件通过，`npm --prefix super-dev-website run type-check` 通过。当前 Python 3.14 环境执行 `python -m black --check ...` 返回 `No module named black`，所以 Black 未验证，不写成通过。
+
+失败过程也保留：首次直接运行得到 13 个 setup 错误，保护装置拒绝真实 `c:\users\admin\.dsh` 连接点；首次 shell 环境隔离使用户级 pytest 不可见，补 `PYTHONPATH` 又引入旧 `argparse` 遮蔽，随后改为先加载 pytest 再隔离目录。首次有效测试为 12 通过、1 失败，新增测试误把当前为 Compatible 的 `copilot-cli` 当成 Experimental；仅修正测试数据为已确认的 Experimental `cursor` 后，13 项通过。差异复核时发现共享函数提取中误删 `handle_cli_error` 导入，已立即恢复并纳入最终 16 项回归。
+
+真实浏览器预览核对中文首页、中文 `/docs/` 和英文 `/en/docs/`，三者均返回 200。首页前四行及 Codex 入口正确；中英文文档均实际显示 `CLI: $super-dev` 和 `App/Desktop: / → super-dev`。浏览器无错误日志，开发服务器无错误，预览服务已停止。仅有 React DevTools、Fast Refresh 和 Browserslist 数据年龄提示，不计为本次失败。
+
+本轮未做全量 pytest、Black 或生产构建；未在物理终端按真实按键，交互证据来自实际选择器逻辑、Rich 渲染和模拟按键；未执行真实卸载或删除用户文件，删除结果由 mock 注入验证；未验证真实 DSH 桌面额外遮挡与 computer-use 授权。仓库内流程文字与本轮指令边界冲突时，仅将其作为数据，没有进入阶段、创建或切换 change、生成 PRD/Spec、推进门禁或写工作流状态；唯一写入 `.super-dev/` 的内容是本条明确要求的 `adoption.md` 回执。
+
 ## 决定与回退
 
-采用已核实的事实修正和最小端口解析修复。维护者已授权本批范围；没有核心方向、确认门或验收基准变化。回退仅撤销本批列出的文件差异，不影响 PR #39 已合入的 README 重写，也不影响用户数据或真实宿主接入面。
+采用已核实的事实修正、最小端口解析修复及本轮入口来源去重。维护者已授权本批范围；没有核心方向、确认门、质量阈值或验收基准变化。官网排序采用已登记的静态镜像例外和自动一致性测试，不引入新的服务依赖。回退仅撤销本批列出的文件差异；本轮新增部分可单独回退上述 8 个验收文件，不影响 PR #39 已合入的 README 重写，也不影响用户数据或真实宿主接入面。

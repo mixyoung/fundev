@@ -20,6 +20,27 @@ from .host_experience_profile import (
 from .skills.manager import SkillManager
 
 
+def format_host_final_trigger(profile: Any) -> str:
+    """Format the preferred entry from the profile, with its declared fallback."""
+    trigger = str(getattr(profile, "trigger_command", "")).replace("<需求描述>", "你的需求")
+    host = str(getattr(profile, "host", ""))
+    if host not in {"codex", "codex-cli"}:
+        return trigger
+    variants = getattr(profile, "entry_variants", [])
+    fallback = next(
+        (
+            str(item.get("entry", "")).strip()
+            for item in variants
+            if isinstance(item, dict) and item.get("priority") == "fallback"
+        ),
+        "",
+    )
+    if not fallback:
+        return trigger
+    label = "App/Desktop" if host == "codex" else "CLI"
+    return f"{label}: {trigger} | 回退: {fallback.replace('<需求描述>', '你的需求')}"
+
+
 def _compact_profile_list(profile: dict[str, Any], key: str, *, limit: int = 3) -> list[str]:
     values = profile.get(key, [])
     if not isinstance(values, list):

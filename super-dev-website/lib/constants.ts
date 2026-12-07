@@ -26,7 +26,7 @@ export interface Host {
 export const HOSTS: Host[] = [
   { name: 'DeepSeek Harness', category: 'assistant', abbr: 'D', integration: 'compatible', runtime: 'compatible', trigger: 'slash', triggerLabel: '/super-dev · /super-dev-seeai', protocol: 'DSH native skills + dsh-primary-v1 + Core write gates', firstPrompt: '/super-dev 你的需求', bestFor: '当前版本已完成适配；额外桌面能力复核单独记录' },
   { name: 'Claude Code', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'slash', protocol: 'CLAUDE.md + settings + project/user skills + subagents', firstPrompt: '/super-dev 你的需求', bestFor: '最快进入 research 和三文档的旗舰 CLI 宿主' },
-  { name: 'Codex', category: 'assistant', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'App/Desktop: / → super-dev', protocol: 'AGENTS.md + skills + enabled App/Desktop skill entry', firstPrompt: '从 / 列表选择 super-dev', bestFor: 'Codex App/Desktop 里最完整的旗舰宿主体验' },
+  { name: 'Codex', category: 'assistant', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'App/Desktop: / → super-dev', protocol: 'AGENTS.md + skills + enabled App/Desktop skill entry', firstPrompt: '/super-dev', bestFor: 'Codex App/Desktop 里最完整的旗舰宿主体验' },
   { name: 'Codex CLI', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'CLI: $super-dev', protocol: 'AGENTS.md + official skills + CLI $skill entry', firstPrompt: '$super-dev', bestFor: 'Codex CLI 主战场，显式 skill 入口最稳' },
   { name: 'CodeBuddy CLI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'slash', protocol: 'CODEBUDDY.md + rules + commands + skills + agents', firstPrompt: '/super-dev 你的需求', bestFor: '已经在 CodeBuddy CLI 里做长流程任务协作' },
   { name: 'Droid CLI', category: 'cli', abbr: 'D', integration: 'certified', runtime: 'compatible', trigger: 'slash', protocol: 'AGENTS.md + .factory/rules + .factory/skills (+ commands compatibility)', firstPrompt: '/super-dev 你的需求', bestFor: 'Factory 会话里最快进入标准流或 SEEAI' },
@@ -52,6 +52,14 @@ export const HOSTS: Host[] = [
   { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended task workbench + skills + MCP model', firstPrompt: 'super-dev: 你的需求', bestFor: '任务工作台驱动的桌面助手连续工作流' },
   { name: 'TraeCN', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended CN workspace skills + /plan /spec model', firstPrompt: 'super-dev: 你的需求', bestFor: '中文工作区 + /plan /spec 组合的文本入口' },
 ];
+
+export function hostTrigger(name: string): string {
+  const host = HOSTS.find((item) => item.name === name);
+  if (!host) {
+    throw new Error(`Unknown host: ${name}`);
+  }
+  return host.triggerLabel ?? host.firstPrompt.replace(' 你的需求', '');
+}
 
 export const SLASH_HOSTS = HOSTS.filter((host) => host.trigger === 'slash');
 export const TEXT_TRIGGER_HOSTS = HOSTS.filter((host) => host.trigger === 'text');
