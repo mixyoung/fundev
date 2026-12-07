@@ -21,6 +21,7 @@
 - AGENTS.md
 - docs/NORMALIZATION_PRINCIPLE.md
 - scripts/check_normalization.py
+- scripts/run_isolated_pytest.py
 - tests/unit/test_normalization_checker.py
 - .super-dev/changes/normalization-checks-2026-12-07/adoption.md
 
@@ -73,6 +74,49 @@ Black 首次检查返回两个新文件 `would be reformatted`；只格式化这
 - 10 条术语中的其余 7 条尚未自动化，继续由评审覆盖。
 - NRM-002 源文档整改、NRM-003 文档副本、NRM-004 重复实现议题不因本试点自动关闭。
 
+### 2026-12-08 可复现测试、性能与豁免边界复核
+
+#### CI 事实与合并顺序
+
+PR #42 当前 base 为 `ocx/normalization-principle`，`statusCheckRollup` 为空，没有任何 CI 检查记录；`MERGEABLE` 只表示可合并，不代表通过。#40/#41 的检查不能代替 #42。CI 只能在 #42 改为以 main 为基线后产生，或由维护者接受“#41 合并后重跑”的顺序。建议仍为：先 #40，再 #41，然后将 #42 改为以 main 为基线并运行检查，通过后由维护者合并。本轮未改基线、未接入 CI、未合并 PR。
+
+#### 测试可复现性：可复现
+
+原始命令 `python -m pytest tests/unit/test_normalization_checker.py -q` 在本工作副本直接失败。增加三面试验后是 4 个 setup ERROR，之前为 3 个；原因均为 `tests/conftest.py:35` 的会话级守卫检测到真实 `c:\users\admin\.dsh` 连接点。此前 11 项通过使用一次性内联隔离包装，标为**环境限定结果**，不再把它当作通用命令。
+
+本轮新增 `scripts/run_isolated_pytest.py`：先加载 pytest，再用临时目录隔离 HOME/USERPROFILE、DSH/CODEX、XDG、APPDATA 与 TEMP，最后进入 pytest，不修改模块搜索路径或真实用户目录。任何安装当前项目测试依赖的 Python 环境都可直接执行：
+
+```text
+python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py tests/unit/test_release_version.py -q
+```
+
+真实输出首次为 `12 passed in 15.57s`，运行器格式化后复跑为 `12 passed in 3.00s`，结论为**可复现**；12 项包括 4 项归一性反向/三面测试和 8 项既有版本测试。该结论不依赖手工设置 HOME，也不依赖 CI。
+
+#### 性能改前改后
+
+优化前逐规则实测：术语 146.944 秒、版本 0.338 秒、生成物 0.480 秒。旧 `os.walk` 遍历单独为 111.633 秒，候选文件 3992 个，主要慢在遍历，读取和解析约占其余 35 秒；`collect_mismatches()` 不是瓶颈。
+
+`iter_source_files()` 已改用 `git ls-files -z --cached --others --exclude-standard`，只处理 Git 受控及未忽略的新文件，非 Git 临时副本保留小目录回退。优化后遍历为 3.031 秒、408 个文件；首次逐规则为术语 11.851 秒、版本 0.613 秒、生成物 0.851 秒。术语随后三次为 7.129、6.709、8.103 秒，本机预期区间约 7–12 秒；版本和生成物的小幅增减属于运行波动。最终全库一次为 7.380 秒，三条仍各 0 命中，与改前结果一致。本地耗时不能冒充 CI 耗时，是否接入仍由维护者决定。
+
+#### 豁免之外的三面注入
+
+`tests/unit/test_normalization_checker.py:28` 在临时非 Git 副本同时注入：普通 `docs/probe.md` 的 `候选版本`、`super_dev/probe.py` 中 `self.console.print("结果是 PASS")`、`component.tsx` 的 `title` 文案键 `候选版本`。三条分别命中 `docs/probe.md:1`、`super_dev/probe.py:1`、`component.tsx:1`，随后由临时目录自动删除。这证明豁免之外的 docs、Python 用户输出和 TSX 文案均被覆盖，没有发现 Python 文案漏扫。
+
+#### 试点与文件范围复核
+
+- 版本：`AGENTS.md:11` 只引用 `project.version`；`git grep -n -E "v?[0-9]+\.[0-9]+\.[0-9]+" -- AGENTS.md` 无输出，全文不再有写死版本号。
+- 宿主数量：只把原则文档的当前口径改为引用 `PRIMARY_HOST_TOOL_IDS`，没有修改产品事实、认证等级或历史登记。
+- 术语：`git grep -c` 仍为 3 条“是”和 7 条“否”，与脚本只覆盖当前代码版本、裸 PASS、裸 FAIL 的能力一致，其余 7 条未自动化。
+
+本轮新增或继续修改的文件仅为：
+
+- scripts/check_normalization.py
+- scripts/run_isolated_pytest.py
+- tests/unit/test_normalization_checker.py
+- .super-dev/changes/normalization-checks-2026-12-07/adoption.md
+
+Black 对运行器首次要求格式化，格式化后三个 Python 文件均 `would be left unchanged`。未跑全量 pytest；未验证 #42 的 CI，因为当前没有 CI 记录；未接入任何阻断。
+
 ## 决定与回退
 
-采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 5 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
+采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 6 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
