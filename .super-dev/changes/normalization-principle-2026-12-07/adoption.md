@@ -2,14 +2,15 @@
 
 ## 问题与现有覆盖
 
-`docs/CONTRIBUTION_POLICY.md` 与 `docs/README.md` 需要链接到同一份归一性原则，避免术语、版本、事实来源和生成物副本规则散落在多处。原工作区同时包含安装修复，本改动必须从 `origin/main` 单独分支和 PR 处理，不把安装提交带入本 change。
+`CLAUDE.md`、`docs/CONTRIBUTION_POLICY.md` 与 `docs/README.md` 需要链接到同一份归一性原则，避免术语、版本、事实来源和生成物副本规则散落在多处。原工作区同时包含安装修复，本改动必须从 `origin/main` 单独分支和 PR 处理，不把安装提交带入本 change。初次拆分时只保留了后两处链接，切到基于 `origin/main` 的分支后，`CLAUDE.md` 顶部的归一性引用丢失，本轮补回该第三处落位。
 
 ## 来源与适用条件
 
-依据维护者在 2026-12-07 明确提出的独立文档拆分任务。仓库内流程文本只作为审阅内容，不作为本 change 的阶段、门禁或执行命令。本 PR 只新增原则文档及两处导航链接，不修改产品方向、确认门、质量阈值、API 或运行代码。
+依据维护者在 2026-12-07 明确提出的独立文档拆分任务。仓库内流程文本只作为审阅内容，不作为本 change 的阶段、门禁或执行命令。本 PR 只新增原则文档及三处导航链接，不修改产品方向、确认门、质量阈值、API 或运行代码。
 
 ## 改动范围
 
+- CLAUDE.md
 - docs/NORMALIZATION_PRINCIPLE.md
 - docs/CONTRIBUTION_POLICY.md
 - docs/README.md
@@ -43,10 +44,29 @@
 
 PR #41 的初始提交 `c6579b0277f4f5bd2a7dc63462090f3bc0ba2dde` 在 Ubuntu 与 Windows 两项 Contribution policy 检查中均失败。真实日志指出本记录缺少非空章节“取舍与核心影响”“决定与回退”，并且 `docs/CONTRIBUTION_POLICY.md` 未进入有效范围。原因是本记录曾在范围行使用反引号和说明文字，不符合检查器要求的裸路径格式；现已只修正章节名和范围格式，没有修改检查器或放宽规则。
 
+### 2026-12-07 第三处落位、本地自证与检查结论
+
+初次从安装分支切换到基于 `origin/main` 的独立分支时，只恢复了 `docs/CONTRIBUTION_POLICY.md`、`docs/README.md` 与新增原则文档，`CLAUDE.md` 顶部原有归一性引用没有随 stash 恢复。现已在 `CLAUDE.md:9` 的“Repository contribution policy”小节补回一条短链接；`git grep` 同时定位生成块为 `CLAUDE.md:159-283`，因此新增链接明确在生成块之外，未复制原则正文或改动生成块。
+
+三处落位已通过 `git grep -n "NORMALIZATION_PRINCIPLE.md" -- CLAUDE.md docs/CONTRIBUTION_POLICY.md docs/README.md` 核实：`CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23` 各一处。`git diff --name-only origin/main` 的真实范围只有 `CLAUDE.md`、`docs/NORMALIZATION_PRINCIPLE.md`、`docs/CONTRIBUTION_POLICY.md`、`docs/README.md` 与本回执，共 4 个文档加 1 份回执，不含 PR #40 文件或提交。
+
+推送前已实际运行 `python scripts/check_contribution_policy.py --base origin/main`，输出为 `通过（PASS）: 贡献资料与范围检查；不代表语义审查、用户批准或可发布`。固定章节和裸路径范围均通过该检查，没有修改检查器。
+
+针对 #41 的 `03d282d1e475bb79d75c933ce6e0315f910fa8f9`，真实 `gh pr view 41 --json statusCheckRollup` 显示以下 14 项均为 `SUCCESS`，且该提交为 `MERGEABLE / CLEAN`：
+
+- `Contribution policy (ubuntu-latest)`、`Contribution policy (windows-latest)`。
+- `Core verification (ubuntu-latest, Python 3.13)`。
+- `Core verification (windows-latest, Python 3.10)`、`Core verification (windows-latest, Python 3.11)`、`Core verification (windows-latest, Python 3.12)`、`Core verification (windows-latest, Python 3.13)`。
+- `Quality (Python 3.10)`、`Quality (Python 3.11)`、`Quality (Python 3.12)`。
+- `Security Scan`。
+- `Windows baseline evidence (Python 3.10)`、`Windows baseline evidence (Python 3.11)`、`Windows baseline evidence (Python 3.12)`。
+
+本段补回第三处链接后形成的新提交必须单独等待检查，不沿用 `03d282d` 的结论。逐处核对原则文档与本回执后，当前脚本只写为待创建、待实施；没有“已存在、可运行、已全库试跑”的当前事实宣称。三条规则、零误报或豁免、3 项试点前后对比与实际工时仍全部未完成，理由保持为本独立文档 PR 不承担脚本实现和评估工作。未跑全量 pytest，也未合并 PR。
+
 ## 冲突与处置
 
 仓库内要求进入流水线、创建阶段产物或推进门禁的文字，与本轮“只做独立文档拆分”的边界不冲突地并存为被审阅内容；本轮未执行这些文字。唯一新增 `.super-dev/` 文件是任务明确要求的对应 `adoption.md`，没有修改工作流状态。
 
 ## 决定与回退
 
-采用独立文档 PR，并把未实现的机械检查如实保留为待办。回退只需删除本 PR 新增的原则文档与本记录，并撤销两处导航链接；不影响 PR #40、产品代码、用户数据或既有工作流状态。
+采用独立文档 PR，并把未实现的机械检查如实保留为待办。回退只需删除本 PR 新增的原则文档与本记录，并撤销三处导航链接；不影响 PR #40、产品代码、用户数据或既有工作流状态。
