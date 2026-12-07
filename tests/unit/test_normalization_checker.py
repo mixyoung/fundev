@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
+import subprocess
 from pathlib import Path
 
 from scripts.check_normalization import check_generated, check_terms, check_version
@@ -49,6 +51,52 @@ def test_terms_rule_covers_docs_python_user_output_and_tsx_copy(tmp_path):
         ("docs/probe.md", 1),
         ("super_dev/probe.py", 1),
         ("component.tsx", 1),
+    }
+
+
+def _create_git_file_states(root: Path) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=root, check=True, capture_output=True)
+    for name in ("tracked.md", "untracked.md", "ignored.md"):
+        (root / name).write_text("候选版本\n", encoding="utf-8")
+    (root / ".gitignore").write_text("ignored.md\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "add", "tracked.md", ".gitignore"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_git_file_states_scan_tracked_and_untracked_but_skip_ignored(tmp_path):
+    _create_git_file_states(tmp_path)
+
+    findings = check_terms(tmp_path)
+
+    assert {(item.path, item.line) for item in findings} == {
+        ("tracked.md", 1),
+        ("untracked.md", 1),
+    }
+
+
+def _remove_readonly(action, path: str, _exc_info) -> None:
+    Path(path).chmod(0o666)
+    action(path)
+
+
+def test_no_git_fallback_scans_ignored_files_as_well(tmp_path):
+    _create_git_file_states(tmp_path)
+    assert {(item.path, item.line) for item in check_terms(tmp_path)} == {
+        ("tracked.md", 1),
+        ("untracked.md", 1),
+    }
+
+    shutil.rmtree(tmp_path / ".git", onerror=_remove_readonly)
+    findings = check_terms(tmp_path)
+
+    assert {(item.path, item.line) for item in findings} == {
+        ("tracked.md", 1),
+        ("untracked.md", 1),
+        ("ignored.md", 1),
     }
 
 

@@ -117,6 +117,52 @@ python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py t
 
 Black 对运行器首次要求格式化，格式化后三个 Python 文件均 `would be left unchanged`。未跑全量 pytest；未验证 #42 的 CI，因为当前没有 CI 记录；未接入任何阻断。
 
+### 2026-12-08 文件受控状态补证与交付对照
+
+#### 已验证
+
+新增 `test_git_file_states_scan_tracked_and_untracked_but_skip_ignored`（`tests/unit/test_normalization_checker.py:70`）：临时 Git 仓库中，已跟踪 `tracked.md` 与未跟踪未忽略 `untracked.md` 各命中 1 条，`.gitignore` 中的 `ignored.md` 为 0 条。
+
+新增 `test_no_git_fallback_scans_ignored_files_as_well`（`tests/unit/test_normalization_checker.py:86`）：同一临时目录删除 `.git` 后重跑，不抛异常，三个文件均命中，包括此前的 `ignored.md`。这固定了无 Git 回退不读取 `.gitignore`、检查更严格的行为差异。
+
+实际运行 `python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py -q`，最终输出为 `6 passed in 3.43s`。首次运行曾为 5 通过、1 失败，失败原因是 Windows 下临时 Git 对象文件只读，删除 `.git` 被拒绝；仅在测试临时目录清除只读属性后重跑成功，没有修改扫描逻辑或真实用户文件。
+
+文档已在 `docs/NORMALIZATION_PRINCIPLE.md:125-130` 写明：已跟踪文件检查、未跟踪未忽略文件检查、被 `.gitignore` 忽略文件跳过；无 Git 时退回目录遍历，忽略规则失效且更慢，实测遍历约 3 秒 → 约 112 秒、术语约 7–12 秒 → 分钟级。该段只描述行为与代价，不新增流程。
+
+全库复跑 `python scripts/check_normalization.py` 的真实输出为：
+
+```text
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+```
+
+退出码为 0，总耗时 4.064 秒。新增测试不改变扫描器本身，术语本机预期区间仍约 7–12 秒，不写 CI 耗时。
+
+#### 四项验收对照
+
+| 验收项 | 状态 | 证据位置 |
+| --- | --- | --- |
+| 原则文档正反例 | 完成 | `docs/NORMALIZATION_PRINCIPLE.md` §1–§2 的合规/违规例子及 §3 的例外与词表 |
+| 至少 3 处漂移登记 | 完成 | 同文档 §6，NRM-001 至 NRM-005 共 5 项，完成与待整改状态分别保留 |
+| 全库零误报或全部豁免 | 完成 | `scripts/check_normalization.py` 三条规则最终各 0 命中；§3 豁免表与脚本显式白名单对应 |
+| 3 项试点前后对比与工时 | 完成 | 本回执“三项试点前后对比与工时”表：0.9、0.8、2.5 分钟；`AGENTS.md:11`、原则文档 §2–§3 |
+
+这里的“完成”仅指本 PR 的实现与验证证据，不表示已合并。#42 仍无 CI 结论、未接入 CI、未跑全量 pytest，并依赖 #41 先合。
+
+#### 环境限定
+
+直接运行 `python -m pytest tests/unit/test_normalization_checker.py -q` 当前为 6 个 setup ERROR，仍是 `tests/conftest.py:35` 检测真实 `.dsh` 连接点；隔离运行器的 6 项通过不与该环境限制混写。
+
+#### 未验证与无关待办
+
+- #42 当前 `statusCheckRollup` 为空，没有 CI 结论；未接入 CI，未跑全量 pytest。
+- 保持合并顺序建议：先 #40 → 再 #41 → #42 改为以 main 为基线并跑检查 → 维护者合并。未自行改基线或合并。
+- 与本 PR 无关的待办：`CHANGELOG.md` 缺少 `[Unreleased]` 段，发布后合入的改动在变更记录中不可见；本轮未修改，是否补充由维护者决定。
+
+本轮只修改 `tests/unit/test_normalization_checker.py`、`docs/NORMALIZATION_PRINCIPLE.md` 和本回执。
+
 ## 决定与回退
 
 采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 6 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
