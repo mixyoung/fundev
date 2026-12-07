@@ -7,6 +7,7 @@ import ast
 import importlib.util
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -106,12 +107,28 @@ def eligible_file(root: Path, path: Path) -> bool:
 
 
 def iter_source_files(root: Path, suffixes: set[str]):
-    for directory, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(name for name in dirnames if name not in SKIPPED_PARTS)
-        for name in sorted(filenames):
-            path = Path(directory) / name
-            if path.suffix in suffixes and eligible_file(root, path):
-                yield path
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=root,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        # Synthetic fixtures and exported source archives may not have Git metadata.
+        for directory, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(name for name in dirnames if name not in SKIPPED_PARTS)
+            for name in sorted(filenames):
+                path = Path(directory) / name
+                if path.suffix in suffixes and eligible_file(root, path):
+                    yield path
+        return
+    for raw in result.stdout.split(b"\0"):
+        if not raw:
+            continue
+        path = root / os.fsdecode(raw)
+        if path.is_file() and path.suffix in suffixes and eligible_file(root, path):
+            yield path
 
 
 def markdown_copy_lines(text: str):
