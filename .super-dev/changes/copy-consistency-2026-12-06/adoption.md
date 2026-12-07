@@ -135,6 +135,31 @@ tests/integration/test_web_api.py::TestWebAPI::test_codex_host_catalog_is_skill_
 
 本轮未做全量 pytest、Black 或生产构建；未在物理终端按真实按键，交互证据来自实际选择器逻辑、Rich 渲染和模拟按键；未执行真实卸载或删除用户文件，删除结果由 mock 注入验证；未验证真实 DSH 桌面额外遮挡与 computer-use 授权。仓库内流程文字与本轮指令边界冲突时，仅将其作为数据，没有进入阶段、创建或切换 change、生成 PRD/Spec、推进门禁或写工作流状态；唯一写入 `.super-dev/` 的内容是本条明确要求的 `adoption.md` 回执。
 
+### 2026-12-07 PR #40 收尾补证
+
+针对 `90754e4786527f4a6458a3e97ba0a6c8c716ff9f` 实际执行 `gh pr checks 40 --repo mixyoung/super-dev`，以下 14 项均为 `pass`，无失败项：
+
+- `Contribution policy (ubuntu-latest)`、`Contribution policy (windows-latest)`。
+- `Core verification (ubuntu-latest, Python 3.13)`。
+- `Core verification (windows-latest, Python 3.10)`、`Core verification (windows-latest, Python 3.11)`、`Core verification (windows-latest, Python 3.12)`、`Core verification (windows-latest, Python 3.13)`。
+- `Quality (Python 3.10)`、`Quality (Python 3.11)`、`Quality (Python 3.12)`。
+- `Security Scan`。
+- `Windows baseline evidence (Python 3.10)`、`Windows baseline evidence (Python 3.11)`、`Windows baseline evidence (Python 3.12)`。
+
+随后 `gh pr view 40 --repo mixyoung/super-dev --json headRefOid,mergeable,mergeStateStatus` 确认该 HEAD 为 `MERGEABLE / CLEAN`。核对过程中曾真实看到 11 项成功、3 项运行中，随后 12 项成功、2 项运行中，最后才达到上述 14 项全通过；没有把运行中写成成功。本轮不自行合并。
+
+Black 不再记为不可用。先按 `pyproject.toml` 的 `black>=26.10.1` 约束执行 `python -m pip install --user "black>=26.10.1"`，实际安装 `black-26.12.0`。`python -m black --check super_dev` 的真实输出为 `253 files would be left unchanged`。额外检查新增测试时，`python -m black --check tests/unit/test_install_ui.py` 初次返回 `1 file would be reformatted`；执行单文件 Black 格式化后，`python -m black --check super_dev tests/unit/test_install_ui.py` 为 `254 files would be left unchanged`。该中间失败不改写为首轮通过。
+
+扩大回归范围为 `test_install_ui.py`、`test_host_entry_decisions.py`、`test_host_registry.py`、`test_host_adapters.py`、`test_host_adaptation_contract.py`、`test_host_experience_profile.py`、`test_host_diagnostics.py`、`test_integration_manager.py`、`test_integration_manager_enhanced.py`、`test_cli_host_report_renderers.py` 10 个单测文件，以及上一节列出的 3 个 CLI/Web API 精确集成用例。首次结果为 `316 passed, 2 skipped in 54.32s`；Black 格式化测试文件后重跑为 `316 passed, 2 skipped in 39.95s`。这是受影响的安装/宿主定向范围，未跑全量。
+
+官网镜像测试做了真实反向漂移：基线 `test_final_trigger_and_website_mirror_use_backend_profile_values` 为 `1 passed`；临时交换 `HOSTS` 的 DeepSeek Harness 与 Claude Code 两行后，同一测试为 `1 failed`，断言在索引 0 明确报告 `Claude Code != DeepSeek Harness`；逐字恢复后再次为 `1 passed`。因此该测试确实能捕获顺序漂移，静态镜像例外保持有效。测试还新增 `copilot-cli` 认证等级与中英文文档等级断言。
+
+`copilot-cli` 的后端真源为 `super_dev/integrations/catalog_mixin.py:1501-1503` 的 `level: compatible`。`docs/HOST_MATRIX.md:25` 只列触发入口，没有 Experimental 宣称；`docs/HOST_USAGE_GUIDE.md:124` 已正确写为 Compatible。实际冲突仅在 `super-dev-website/lib/constants.ts` 的 integration 和中英文 `DocsPageContent.tsx` 各一处，已最小改为 Compatible；`runtime: experimental` 是独立运行时状态，没有改动。真实首页显示“兼容”，中文 `/docs/` 显示“兼容”，英文 `/en/docs/` 显示 `Compatible`；预览服务已停止。
+
+三个无关归一性文档已通过 `git stash push -u -m "normalization-principle-docs-2026-12-07" -- docs/CONTRIBUTION_POLICY.md docs/README.md docs/NORMALIZATION_PRINCIPLE.md` 单独保存，`git stash show --include-untracked --stat stash@{0}` 确认三份文件都在，不纳入本 PR。它们将从 `origin/main` 另建分支和 PR。`scripts/check_normalization.py` 当前不存在，三条规则的全库试跑、零误报或豁免、3 项试点前后对比与工时不属于本次安装修复，需在独立文档 change 的 `adoption.md` 登记待办；本 PR 不声称其已完成。
+
+本轮已验证：90754e4 的 14 项检查、Black 全源码检查、受影响范围 316 项回归、镜像反向漂移、Copilot CLI 文档修正及真实页面。未验证：全量 pytest、真实物理删除，以及新追加提交自身的 GitHub 检查。仓库内流程文字与本轮指令冲突时继续只作为数据；没有进入工作流、推进阶段、修改确认门或质量阈值。
+
 ## 决定与回退
 
 采用已核实的事实修正、最小端口解析修复及本轮入口来源去重。维护者已授权本批范围；没有核心方向、确认门、质量阈值或验收基准变化。官网排序采用已登记的静态镜像例外和自动一致性测试，不引入新的服务依赖。回退仅撤销本批列出的文件差异；本轮新增部分可单独回退上述 8 个验收文件，不影响 PR #39 已合入的 README 重写，也不影响用户数据或真实宿主接入面。

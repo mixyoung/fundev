@@ -101,9 +101,9 @@ def test_selector_uses_pinned_order_real_triggers_and_compact_selected_summary(m
     assert dsh_position < claude_position < codex_position < codex_cli_position
     manager = IntegrationManager(ROOT)
     for target in ("deepseek-harness", "claude-code", "codex", "codex-cli"):
-        expected = manager.get_adapter_profile(target).trigger_command.replace(
-            "<需求描述>", ""
-        ).strip()
+        expected = (
+            manager.get_adapter_profile(target).trigger_command.replace("<需求描述>", "").strip()
+        )
         assert expected in text
     footer = live.renderable.renderables[-1]
     assert isinstance(footer, Text)
@@ -115,14 +115,8 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     manager = IntegrationManager(ROOT)
     codex = manager.get_adapter_profile("codex")
     codex_cli = manager.get_adapter_profile("codex-cli")
-    assert (
-        format_host_final_trigger(codex)
-        == "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-    )
-    assert (
-        format_host_final_trigger(codex_cli)
-        == "CLI: $super-dev | 回退: super-dev: 你的需求"
-    )
+    assert format_host_final_trigger(codex) == "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
+    assert format_host_final_trigger(codex_cli) == "CLI: $super-dev | 回退: super-dev: 你的需求"
     changed = types.SimpleNamespace(
         host="codex-cli",
         trigger_command="$changed-entry",
@@ -132,13 +126,17 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
 
     source = (ROOT / "super-dev-website/lib/constants.ts").read_text(encoding="utf-8")
     entries = {}
+    integrations = {}
     for line in source.splitlines():
         if not line.lstrip().startswith("{ name:"):
             continue
         name_match = re.search(r"name: '([^']+)'", line)
         prompt_match = re.search(r"firstPrompt: '([^']+)'", line)
+        integration_match = re.search(r"integration: '([^']+)'", line)
         if name_match and prompt_match:
             entries[name_match.group(1)] = prompt_match.group(1)
+        if name_match and integration_match:
+            integrations[name_match.group(1)] = integration_match.group(1)
     public_targets = [
         target
         for target in PRIMARY_HOST_TOOL_IDS
@@ -152,11 +150,19 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     assert list(entries) == expected_names
     assert entries["Codex"] == codex.trigger_command
     assert entries["Codex CLI"] == codex_cli.trigger_command
+    assert (
+        integrations["Copilot CLI"]
+        == manager.get_adapter_profile("copilot-cli").certification_level
+    )
     docs = (ROOT / "super-dev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )
     assert docs.count("trigger: hostTrigger('Codex')") == 2
     assert docs.count("trigger: hostTrigger('Codex CLI')") == 2
+    assert re.findall(r"\{ host: 'Copilot CLI'.*?grade: '([^']+)'", docs) == [
+        "Compatible",
+        "Compatible",
+    ]
 
 
 def test_narrow_selector_reduces_old_visible_rows_and_compacts_summary(monkeypatch):
@@ -166,9 +172,9 @@ def test_narrow_selector_reduces_old_visible_rows_and_compacts_summary(monkeypat
         for target in PRIMARY_HOST_TOOL_IDS
         if target in {item.name for item in manager.list_targets()}
     ]
-    targets = rank_host_targets_for_display(
-        integration_manager=manager, targets=public_targets
-    )[:12]
+    targets = rank_host_targets_for_display(integration_manager=manager, targets=public_targets)[
+        :12
+    ]
     detected = ["deepseek-harness", "claude-code", "codex", "codex-cli"]
     wide = _run_selector(monkeypatch, targets, detected, ["ESC"], width=120, height=24)
     narrow = _run_selector(monkeypatch, targets, detected, ["ESC"], width=80, height=24)
