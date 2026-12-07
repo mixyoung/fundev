@@ -20,6 +20,7 @@
 
 ## 维护者文档（maintainer-only）
 
+- [归一性原则](./NORMALIZATION_PRINCIPLE.md)
 - [宿主能力审计](./HOST_CAPABILITY_AUDIT.md)
 - [宿主安装面说明](./HOST_INSTALL_SURFACES.md)
 - [宿主运行时验收](./HOST_RUNTIME_VALIDATION.md)
