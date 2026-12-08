@@ -14,7 +14,10 @@ from super_dev.review_state import (
 from super_dev.skills.skill_template import SkillTemplate
 from super_dev.workflow_guard import WorkflowGateError
 from tests.support.frozen_skill_template import frozen_skill_template
-from tests.support.skill_version_comparison import version_only_comparison
+from tests.support.skill_version_comparison import (
+    intentional_copy_comparison,
+    version_only_comparison,
+)
 
 
 @pytest.fixture
@@ -281,7 +284,9 @@ def test_existing_skill_templates_are_byte_stable(host, standard, seeai):
         historical = historical_template.render(host)
         assert sha256(historical.encode("utf-8")).hexdigest() == expected
         text = SkillTemplate.for_builtin(name, host).render(host)
-        comparable = version_only_comparison(text, historical_template.frontmatter.version)
+        comparable = version_only_comparison(
+            intentional_copy_comparison(text), historical_template.frontmatter.version
+        )
         combined = combined_standard[host] if name == "super-dev" else expected
         assert sha256(comparable.encode("utf-8")).hexdigest() == combined
         if host != "deepseek-harness":

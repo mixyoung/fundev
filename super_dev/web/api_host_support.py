@@ -29,6 +29,7 @@ from super_dev.host_entry_decisions import (
     build_host_start_guidance,
     build_no_host_decision_card,
     build_primary_repair_action,
+    format_host_final_trigger,
 )
 from super_dev.host_experience_profile import (
     build_host_competition_first_prompt,
@@ -133,11 +134,7 @@ def _sanitize_project_name(name: str) -> str:
 
 
 def _display_final_trigger(profile) -> str:
-    if getattr(profile, "host", "") == "codex":
-        return "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-    if getattr(profile, "host", "") == "codex-cli":
-        return "CLI: $super-dev | 回退: super-dev: 你的需求"
-    return str(profile.trigger_command).replace("<需求描述>", "你的需求")
+    return format_host_final_trigger(profile)
 
 
 def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, str]:
@@ -181,7 +178,7 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
         "seeai_slash": "/super-dev-seeai 比赛需求" if supports_slash else "",
         "skill_slash": "/super-dev" if host_id == "codex" else "",
         "seeai_skill_slash": "/super-dev-seeai" if host_id == "codex" else "",
-        "skill": "$super-dev" if host_id == "codex-cli" else "",
+        "skill": str(profile.trigger_command) if host_id == "codex-cli" else "",
         "seeai_skill": "$super-dev-seeai" if host_id == "codex-cli" else "",
         "trigger": trigger,
         "seeai_trigger": (

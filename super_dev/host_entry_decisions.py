@@ -20,6 +20,27 @@ from .host_experience_profile import (
 from .skills.manager import SkillManager
 
 
+def format_host_final_trigger(profile: Any) -> str:
+    """Format the preferred entry from the profile, with its declared fallback."""
+    trigger = str(getattr(profile, "trigger_command", "")).replace("<需求描述>", "你的需求")
+    host = str(getattr(profile, "host", ""))
+    if host not in {"codex", "codex-cli"}:
+        return trigger
+    variants = getattr(profile, "entry_variants", [])
+    fallback = next(
+        (
+            str(item.get("entry", "")).strip()
+            for item in variants
+            if isinstance(item, dict) and item.get("priority") == "fallback"
+        ),
+        "",
+    )
+    if not fallback:
+        return trigger
+    label = "App/Desktop" if host == "codex" else "CLI"
+    return f"{label}: {trigger} | 回退: {fallback.replace('<需求描述>', '你的需求')}"
+
+
 def _compact_profile_list(profile: dict[str, Any], key: str, *, limit: int = 3) -> list[str]:
     values = profile.get(key, [])
     if not isinstance(values, list):
@@ -175,6 +196,18 @@ def rank_host_targets(*, integration_manager: Any, targets: list[str]) -> list[s
             target=target,
         ),
     )
+
+
+DISPLAY_PINNED_HOSTS = ("deepseek-harness", "claude-code", "codex", "codex-cli")
+
+
+def rank_host_targets_for_display(*, integration_manager: Any, targets: list[str]) -> list[str]:
+    """Keep the maintainer's primary hosts first, then use the existing host ranking."""
+    available = list(dict.fromkeys(targets))
+    ranked = rank_host_targets(integration_manager=integration_manager, targets=available)
+    pinned = [target for target in DISPLAY_PINNED_HOSTS if target in available]
+    pinned_set = set(pinned)
+    return [*pinned, *(target for target in ranked if target not in pinned_set)]
 
 
 def host_selection_reason(*, integration_manager: Any, target: str) -> str:
@@ -458,7 +491,7 @@ def build_detected_host_decision_card(
         lines.append(f"比赛流第一句: {build_host_competition_first_prompt(selected_host)}")
         post_onboard_self_check = build_host_post_onboard_self_check(selected_host, selected_usage)
         if post_onboard_self_check:
-            lines.append(f"接入后先验: {' / '.join(post_onboard_self_check[:2])}")
+            lines.append(f"接入后自检：{' / '.join(post_onboard_self_check[:2])}")
         official_checks = build_host_official_workflow_checks(selected_host, selected_usage)
         if official_checks:
             lines.append(f"官方补充检查: {official_checks[-1]}")

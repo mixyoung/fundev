@@ -39,7 +39,7 @@ Super Dev 不是另一套命令集合或脚手架壳，也不是独立的模型�
 - 把需求沉淀为可落地、可追踪的文档、Spec、任务和交付清单。
 - 用固定阶段与确认门组织开发，支持中断恢复、已有项目迭代和正式返工。
 - 将安全、UI、测试与发布检查前置到过程，而不是只在收尾时补救。
-- 让 26 个 CLI、IDE 和桌面宿主共享同一套项目优先的接入与交付标准。
+- 让 27 个 CLI、IDE 和桌面宿主共享同一套项目优先的接入与交付标准。
 
 ## 核心功能
 
@@ -106,7 +106,7 @@ Super Dev 不是另一套命令集合或脚手架壳，也不是独立的模型�
 
 ### 6. 宿主接入与维护边界
 
-- 统一接入 12 个 CLI、9 个 IDE 和 5 个桌面助手，默认先写项目级接入面，用户级或全局面需显式选择。
+- 统一接入 12 个 CLI、9 个 IDE 和 6 个桌面助手，默认先写项目级接入面，用户级或全局面需显式选择。
 - 安装器与诊断报告提供宿主推荐、首句、重启要求、准备度和修复指引；支持 dry-run、稳定宿主筛选及自定义路径。
 - 已接入不等于已验证，真实宿主首句和运行证据才是验收依据。
 - `doctor / review / quality / release / spec / task` 等保留为维护面，不作为普通用户的日常开发入口。
@@ -121,7 +121,7 @@ super-dev
 ```
 
 1. 在安装器中选择目标宿主，默认写入项目级接入面；只有明确需要跨项目复用时才增加用户级或全局面。
-2. 打开 `output/maintenance/host-onboard-smoke-*.md`，复制“标准流第一句”或“比赛流第一句”，并查看接入后先验、框架焦点和官方工作流检查。
+2. 打开 `output/maintenance/host-onboard-smoke-*.md`，复制“标准流第一句”或“比赛流第一句”，并查看接入后自检、框架焦点和官方工作流检查。
 3. 回到宿主触发首句。常见入口如下，实际以生成的 smoke guide 为准：
 
 ```text
@@ -151,14 +151,14 @@ super-dev --version
 
 ### 依赖边界与可选初始化
 
-`uv` 会安装 Super Dev 自己的 Python 依赖，包括 `rich`、`pyyaml`、`ddgs`、`requests`、`beautifulsoup4`、`fastapi` 和 `uvicorn`。
+`uv` 会安装 Super Dev 自己的 Python 依赖，包括 `rich`、`pyyaml`、`ddgs`、`requests`、`fastapi` 和 `uvicorn`。
 
 它不会替用户安装宿主软件、Node.js、Docker、数据库或项目业务依赖，也不会准备宿主账号登录、联网权限和浏览器能力。
 
 如需在接入前显式初始化项目契约：
 
 ```bash
-super-dev bootstrap --name my-project --platform web --frontend next --backend node
+super-dev init my-project --platform web --frontend next --backend node
 ```
 
 这会生成 `.super-dev/WORKFLOW.md` 和 `output/*-bootstrap.md`，固定初始化规范、触发方式和阶段顺序。
@@ -228,11 +228,15 @@ Super Dev 由五个职责面协同：宿主接入、合同与编排核心、知�
 
 ## 宿主接入矩阵
 
-当前公开矩阵为 12 个 CLI、9 个 IDE 和 5 个桌面助手，共 26 个宿主。默认采用项目优先接入；`Codex` 与 `Codex CLI`、`Claude` 与 `Claude Code` 分别作为不同宿主处理。
+当前公开矩阵为 12 个 CLI、9 个 IDE 和 6 个桌面助手，共 27 个宿主。默认采用项目优先接入；`Codex` 与 `Codex CLI`、`Claude` 与 `Claude Code` 分别作为不同宿主处理。
 
 - **Certified**：已完成专门适配，优先推荐。
 - **Compatible**：接入链路完整，仍需更多长期运行验证。
 - **Experimental**：可接入试用，仍需更广泛的真实项目验证。
+
+DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执与 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述适配结论。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
+
+产品名称同步：Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
 
 完整清单、逐宿主触发方式、重启要求和接入面说明不在主页重复维护：
 

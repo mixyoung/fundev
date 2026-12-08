@@ -54,12 +54,11 @@ pytest --cov=super_dev
 
 ### Core Pipeline (`super_dev/`)
 
-The CLI entry point is `super_dev/cli.py` (~6k lines), built as a large class composed via mixins:
+The CLI entry point is `super_dev/cli.py`, built as a class composed via the following mixins:
 - `cli_parser_mixin.py` — argparse command definitions
 - `cli_analysis_mixin.py` — analysis subcommands
 - `cli_governance_mixin.py` — governance/enforcement subcommands
 - `cli_host_ops_mixin.py` — host tool operations
-- `cli_experience_mixin.py` — UX enhancements
 - `cli_deploy_runtime_mixin.py` — deployment/runtime commands
 - `cli_release_quality_mixin.py` — release & quality commands
 - `cli_spec_mixin.py` — spec management commands
@@ -80,7 +79,7 @@ The CLI entry point is `super_dev/cli.py` (~6k lines), built as a large class co
 - `adr_generator.py` — Architecture Decision Record generation
 
 ### Quality & Review (`super_dev/reviewers/`)
-- `quality_gate.py` — quality threshold enforcement (default threshold: 90)
+- `quality_gate.py` — quality threshold enforcement (product default: 80; this repository overrides it to 90)
 - `redteam.py` — security red-team analysis
 - `code_review.py` — automated code review
 - `ui_review.py` — UI compliance review
@@ -125,7 +124,7 @@ Large curated knowledge base organized by domain (frontend, backend, security, d
 
 - **Pipeline phases**: discovery → intelligence → drafting → redteam → qa → delivery → deployment
 - **Super Dev flow contract**: research → docs → docs_confirm → spec → frontend → preview_confirm → backend → quality → delivery
-- **Quality gate**: configurable threshold (default 90/100), enforced before merge
+- **Quality gate**: configurable threshold (product default 80/100; this repository sets 90/100; policy minimums are 80/82/85 for default/balanced/enterprise), enforced before merge
 - **Experts**: PM, ARCHITECT, UI, UX, SECURITY, CODE (configurable in super-dev.yaml)
 - **Output directory**: `output/` — all generated artifacts (PRD, architecture, UIUX, research, specs)
 - **Session state**: `.super-dev/` — workflow state, session briefs, review state, decisions (ADRs)

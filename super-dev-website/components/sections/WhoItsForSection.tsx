@@ -10,7 +10,7 @@ const COPY = {
       {
         icon: UserRound,
         title: 'AI coding 重度个人开发者',
-        body: '你已经大量使用 Claude Code、Cursor、Codex 或 Trae，但希望每次输出都更稳、更完整、更接近真实交付。',
+        body: '你已经大量使用 Claude Code、Grok Build、Codex 或 Trae，但希望每次输出都更稳、更完整、更接近真实交付。',
       },
       {
         icon: Rocket,
@@ -32,7 +32,7 @@ const COPY = {
       {
         icon: UserRound,
         title: 'Heavy AI coding individuals',
-        body: 'You already use Claude Code, Cursor, Codex, or Trae a lot, and you want the output to be more stable, more complete, and closer to actual delivery.',
+        body: 'You already use Claude Code, Grok Build, Codex, or Trae a lot, and you want the output to be more stable, more complete, and closer to actual delivery.',
       },
       {
         icon: Rocket,
