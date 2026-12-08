@@ -104,7 +104,7 @@
 | NRM-002 | 宿主数量 | 内部蓝图与 README/官网曾分别写死宿主数量并产生漂移 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165`、`README.md:42,231`；当前真源为 `PRIMARY_HOST_TOOL_IDS` | 原则文档已改为引用真源；源文档待就近整改（历史蓝图留痕） |
 | NRM-003 | 文档副本 | 快速开始两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md:26` 与 `:34` | 待整改 |
 | NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `super_dev/host_adapters.py`、`super_dev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
-| NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 本分支已实现且全库 0 命中；未接入 CI |
+| NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 已合入 main；未接入 CI |
 
 ## 7. 机械检查
 
