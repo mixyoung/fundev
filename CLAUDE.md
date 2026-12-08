@@ -10,7 +10,7 @@ See [the normalization principle](docs/NORMALIZATION_PRINCIPLE.md) for canonical
 
 ## Project Overview
 
-Super Dev is a Python CLI tool (v2.7.1, released on GitHub on 2026-12-06) that orchestrates AI-driven development pipelines inside host environments (e.g., Claude Code). It provides governance, quality gates, and audit artifacts for commercial-grade software delivery. It is NOT an independent AI agent — it's a governance layer that runs inside a host's coding environment.
+Super Dev is a Python CLI tool (v2.7.2) that orchestrates AI-driven development pipelines inside host environments (e.g., Claude Code). It provides governance, quality gates, and audit artifacts for commercial-grade software delivery. It is NOT an independent AI agent — it's a governance layer that runs inside a host's coding environment.
 
 ## Build & Development Commands
 
