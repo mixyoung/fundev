@@ -20,10 +20,10 @@
 
 Super Dev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Super Dev supplies documents, stage gates, quality checks, and delivery evidence.
 
-Current version: `2.7.1`, published through GitHub Release on 2026-12-06.
+Current version: `2.7.2`. See this release's notes for its publication status and verification boundaries.
 
-- [2.7.1 release notes](docs/releases/2.7.1.md)
-- [GitHub Release: v2.7.1](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)
+- [2.7.2 release notes](docs/releases/2.7.2.md)
+- [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [CI and inspection runs](https://github.com/mixyoung/super-dev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
 
@@ -143,11 +143,11 @@ This project is published only through GitHub Release and is not published to Py
 Python 3.10+ and `uv` are required:
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.1/super_dev-2.7.1-py3-none-any.whl" super-dev
+uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" super-dev
 super-dev --version
 ```
 
-The reported version should be `2.7.1`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `super-dev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
+The reported version should be `2.7.2`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `super-dev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
 
 ### Dependency Boundaries and Optional Initialization
 
@@ -266,7 +266,7 @@ Scan a QR code to join the SuperDev AI technical community on WeChat or Feishu.
 - [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
 - [Product audit](docs/PRODUCT_AUDIT.md)
 - [External reference knowledge board](docs/references/README.md)
-- [2.7.1 release notes](docs/releases/2.7.1.md)
+- [2.7.2 release notes](docs/releases/2.7.2.md)
 - [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
 
 ## License

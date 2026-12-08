@@ -87,10 +87,10 @@ export const STATS = {
 
 export const TERMINAL_LINES = {
   zh: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev' },
     { type: 'output', text: 'Collecting super-dev' },
     { type: 'output', text: 'Installing collected packages: super-dev' },
-    { type: 'success', text: 'Successfully installed super-dev-2.7.1' },
+    { type: 'success', text: 'Successfully installed super-dev-2.7.2' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'super-dev' },
     { type: 'brand', text: 'Super Dev 安装器 — 终端只负责接入与升级' },
@@ -109,10 +109,10 @@ export const TERMINAL_LINES = {
     { type: 'success', text: 'Upgrade complete. Reopen your host and continue there.' },
   ],
   en: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev' },
     { type: 'output', text: 'Collecting super-dev' },
     { type: 'output', text: 'Installing collected packages: super-dev' },
-    { type: 'success', text: 'Successfully installed super-dev-2.7.1' },
+    { type: 'success', text: 'Successfully installed super-dev-2.7.2' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'super-dev' },
     { type: 'brand', text: 'Super Dev installer — terminal only handles onboarding and upgrade' },
