@@ -35,6 +35,8 @@
 
 本项目专用规则不得写进 `super_dev/skills/skill_template.py` 或发布给普通用户的模板。产品 Skill 内容仍只改唯一模板，再运行 `python scripts/sync_super_dev_skills.py --write`；默认只同步仓库副本。
 
+同一事实（概念用词、版本号、宿主数量、阈值、模板副本）只保留一个规范来源，其余位置引用而非复制；具体要求见 [归一性原则](NORMALIZATION_PRINCIPLE.md)。
+
 ## 4. 每批留下可复核的吸纳记录
 
 涉及知识、专家、产品提示/模板或核心合同的贡献，在已经确认的当前 change 下增加/更新 `adoption.md`。不得按最新时间猜 change；不得改另一 change 的状态或证据。普通无关代码改动不额外建立吸纳记录。纯排版/链接修订可用短记录，说明“无语义变化”及检查依据，不被迫编造性能试验。
