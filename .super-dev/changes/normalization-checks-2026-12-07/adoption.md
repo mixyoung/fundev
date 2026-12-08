@@ -194,3 +194,70 @@ TOTAL hits=0 mode=strict
 ## 决定与回退
 
 采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 6 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
+
+### 2026-12-08 合并与迁移终态
+
+本节追加在“#41 未合并”的中间检查点之后，以下事实取代该中间状态，但不改写历史记录。
+
+#### #41 新 HEAD 的独立检查与合并
+
+`gh pr update-branch 41 --repo mixyoung/super-dev` 后，#41 HEAD 为 `6f00ce3f2ff9da66b380285eb0d6f78bf7142d06`，合并前 `mergeStateStatus=CLEAN`。按该哈希重新读取 `check-runs`，以下 14 项均为 `completed / success`，没有沿用 `46934eb` 的结论：
+
+1. Core verification (windows-latest, Python 3.11)
+2. Core verification (windows-latest, Python 3.12)
+3. Core verification (ubuntu-latest, Python 3.13)
+4. Quality (Python 3.10)
+5. Quality (Python 3.12)
+6. Core verification (windows-latest, Python 3.10)
+7. Windows baseline evidence (Python 3.12)
+8. Contribution policy (windows-latest)
+9. Core verification (windows-latest, Python 3.13)
+10. Quality (Python 3.11)
+11. Contribution policy (ubuntu-latest)
+12. Windows baseline evidence (Python 3.10)
+13. Windows baseline evidence (Python 3.11)
+14. Security Scan
+
+该 HEAD 的 `CLAUDE.md` 中 `NORMALIZATION_PRINCIPLE.md` 计数为 1；`CLAUDE.md:57` 的 mixin 架构说明与 `CLAUDE.md:127` 的产品默认 80、本仓库 90、策略下限 80/82/85 均保留。随后按本轮授权使用普通 squash merge，未使用管理员、自动合并或强推。#41 合并提交为 `d9b3a52ce2cf338f89eda8d3e1d8eb7a652db97c`，合并时间为 `2026-12-08T06:21:56Z`。
+
+#### 最新 main 核对
+
+fetch 后 `origin/main` 正是上述合并提交，逐项实测为：
+
+- `CLAUDE.md` 中归一性链接恰好 1 处；三处落位为 `CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23`。
+- `docs/NORMALIZATION_PRINCIPLE.md` 已存在。
+- `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` 均为 2.7.1。
+- `README.md:42` 与 `README.md:231` 仍为 27 个公开宿主；Codex CLI 的真实入口仍为 `super_dev/integrations/manager.py:1434` 的 `$super-dev`。
+
+#### #42 迁移、本地复跑与新 PR
+
+从该 `origin/main` 新建 `ocx/normalization-checks-main`，依次 cherry-pick `2adfd3d`、`3f5fd78`、`c917634`、`f454f48`、`b5c190d`，全部无冲突。迁移后的提交为 `c23e561`、`74bb8ef`、`84e2699`、`ce85c3c`、`072d7f1`。`git diff --name-only origin/main...HEAD` 恰好为“改动范围”中的 6 个文件，没有带入 #40 或 #41 的其他文件。
+
+迁移后重新执行，而非沿用旧分支结果：
+
+```text
+python scripts/check_normalization.py
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+EXIT_CODE=0
+
+python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py -q
+6 passed in 2.47s
+```
+
+Black 对 3 个 Python 文件输出 `3 files would be left unchanged`；`python scripts/check_contribution_policy.py --base origin/main` 输出 `通过（PASS）: 贡献资料与范围检查；不代表语义审查、用户批准或可发布`。直接运行 `python -m pytest tests/unit/test_normalization_checker.py -q` 仍为 6 个 setup ERROR、耗时 1.28 秒，原因是 `tests/conftest.py:35` 检测真实 `.dsh` 连接点；这与隔离测试的 6 项通过分开记录。未跑全量 pytest。
+
+新 PR 为 [mixyoung/super-dev#43](https://github.com/mixyoung/super-dev/pull/43)，base 为 main。原 #42 已于 `2026-12-08T06:25:41Z` 关闭，关闭说明链接 #43，并说明原 base 随 #41 合并失效、已保留 5 个独立提交迁移；不存在两个内容重叠的开放 PR。#43 的最终合并由维护者决定，其 GitHub 检查只按最终 HEAD 记录，不以 `CLEAN` 代替通过，也不沿用 #41 或旧 #42 的结论。
+
+#### 四项验收终态对照
+
+| 验收项 | 已实现 | 已验证 | 已合并 |
+| --- | --- | --- | --- |
+| 原则文档正反例 | 是 | #41 新 HEAD 的 14 项检查成功；main 落位复核完成 | 是，随 #41 合入 `d9b3a52` |
+| 至少 3 处漂移登记 | 是，NRM-001 至 NRM-005 | main 上原则文档存在，贡献检查通过 | 是，原则文档随 #41 合入；本 PR 的后续扩充尚未合并 |
+| 全库零误报或全部豁免 | 是，三条规则 | 迁移后三条各 0 命中、退出码 0；隔离测试 6 项通过 | 否，#43 待维护者决定 |
+| 3 项试点前后对比与工时 | 是，0.9/0.8/2.5 分钟 | 迁移后 Black、贡献检查及定向验证通过 | 否，#43 待维护者决定 |
+
+版本未擅自变更，仍为 2.7.1。是否只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，或另开 2.7.2 发布 PR，由维护者按既有发布流程选择；本迁移不夹带版本或发布改动。
