@@ -309,3 +309,23 @@ EXIT_CODE=0
 1. **版本出口**：(a) 只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，成本较低，但 main 已含 #40 的用户可见修复，用户安装正式 2.7.1 仍拿不到这些修复；(b) 开 2.7.2 发布 PR，按 `docs/PUBLISHING.md` 执行，需承担版本、变更记录、制品与发布验证成本，但能提供正式用户出口。本轮未选择、未升版。
 2. **是否启用检查**：(a) 加入既有 `scripts/preflight.sh`，复用发布前检查、不新增阶段，但只在发布前拦截，问题可能先进入 main；(b) 加入既有 CI 作业的一个步骤，可覆盖每个 PR，但会增加 CI 时长，后续命中也需按规则修复或登记豁免。本轮未修改 preflight 或工作流文件。
 3. **NRM-003 最小修复**：(a) 把方式 B 改为真正且已核实存在的历史版本安装示例，能区分复现/回滚语义，但需保留明确的历史版本说明并核对对应制品；(b) 明确标注方式 B 与方式 A 当前使用同一命令，改动最小，但仍保留重复且不能真正演示回滚。本轮不修改 `docs/QUICKSTART.md`。
+
+### 2026-12-08 2.7.2 版本决定与发布预检受阻
+
+#### 版本决定与在途 PR 收口
+
+维护者将下一版本明确决定为 **2.7.2（patch）**：#40 是用户可见修复，#41/#43 是文档与仓库工具，没有破坏性变更，因此不跳到 2.8.0，也不复用已发布的 2.7.1。只读核对时，`git ls-remote --tags origin refs/tags/v2.7.2` 无输出，Release 按标签查询返回 HTTP 404；标签与 Release 均不存在，没有覆盖或移动对象。
+
+#44 最终 HEAD `7a51ec9f1c3ff58aa6eef844ace12e53ac201034` 的 14 项检查均为 `completed / success`。维护者通过本轮明确确认授权 squash 合并后，#44 合入为 `8384ed0fdbd316ce60dc4d34f32ed3322321c1c6`。最新 main 上 `CLAUDE.md`、`docs/CONTRIBUTION_POLICY.md`、`docs/README.md` 的归一性引用仍各 1，`docs/NORMALIZATION_PRINCIPLE.md:107` 的 NRM-005 已写“已合入 main；未接入 CI”。发布分支 `ocx/release-2.7.2` 从该 main 建立。
+
+#### 干净环境受阻
+
+只读执行 `docker info` 与本地镜像查询均无法连接 Docker API，真实输出为：
+
+```text
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+```
+
+退出码为 1。按任务约束，没有自行启动 Docker Desktop，也没有改用带真实 `.dsh` 连接点的本机环境运行正式 preflight。`tests/conftest.py:35` 的守卫限制仍然成立，不能把隔离运行器的 6 项定向测试当作全量 pytest，也不能用跳过参数发版。
+
+因此在第 5 节停止：除本回执外，尚未修改三处版本源、Skill 副本、当前版本文档、CHANGELOG 或 2.7.2 发布说明；未运行 preflight，未建立发布 PR，未打标签，未创建 Release，未上传任何制品。后续必须由维护者启动可用的 Docker Desktop 后重新授权继续，或在无该连接点的干净环境执行完整 preflight 并回传输出。当前状态是**发布准备受阻（BLOCKED）**，不是已发布、已部署或已全面验证。
