@@ -163,6 +163,34 @@ TOTAL hits=0 mode=strict
 
 本轮只修改 `tests/unit/test_normalization_checker.py`、`docs/NORMALIZATION_PRINCIPLE.md` 和本回执。
 
+### 2026-12-08 按序合并：#40 已合入，#41 条件未满足而停止
+
+本轮任务明确要求按序合并。合并前按哈希核对：#40 `328b584b96fc9a9551fce0366bf252bea8423af3` 与 #41 `46934eb6a0a418ccd6dfd167f44005b0fa6f9911` 均为 main 基线、`MERGEABLE / CLEAN`，各自 14 项检查均为 `completed / success`；#42 `f454f48cf5ceb69cc68dd05d27b972a5132268cc` 的 `statusCheckRollup` 仍为空。文件重叠仅为 #40/#41 的 `CLAUDE.md`（既定去重）与 #41/#42 的原则文档（叠加依赖），#40/#42 无重叠。#40 的 `CLAUDE.md` 链接为 0，#41 为 1。
+
+#40 已按授权使用 squash 合并，合并提交为 `5bc408f7c78e98ae4615f5cedee55680a65c933a`，状态为 `MERGED`。立即 fetch 最新 main 后确认：三处版本 `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` 均为 2.7.1；README 为 27 个公开宿主，Codex CLI 的真实入口仍为 `$super-dev`；`CLAUDE.md` 中归一性链接为 0。
+
+随后 #41 的状态变为 `mergeable=UNKNOWN`、`mergeStateStatus=UNKNOWN`，真实合并命令返回 `head branch is not up to date with the base branch`。按任务第 1.2 节“任一不满足则停止合并并报告”，已停止后续操作：没有使用 `--auto`、`--admin`、强推或管理员绕过，#41 未合并，#42 未新建 main 分支、未 cherry-pick、未获得 CI 结论。
+
+### 四项验收终态（当前）
+
+| 验收项 | 已实现 | 已验证 | 已合并 |
+| --- | --- | --- | --- |
+| 原则文档正反例 | 是 | #41 的 14 项检查成功 | 否，#41 因需更新基线而停止 |
+| 至少 3 处漂移登记 | 是，NRM-001 至 NRM-005 | 文档与贡献检查通过 | 否，随 #41 未合入 |
+| 全库零误报或全部豁免 | 是 | #42 本地三条规则各 0 命中 | 否，#42 尚无自身 CI 且未合入 |
+| 3 项试点前后对比与工时 | 是，0.9/0.8/2.5 分钟 | 隔离测试、Black、贡献检查通过 | 否，#42 未合入 |
+
+#40 的事实修复已经合并，但 #41/#42 的实现与验证不得写成已合并。未跑全量 pytest。
+
+### 版本与后续维护者动作
+
+版本未擅自变更，仍为 2.7.1。#40 合入后 main 含未发布行为变更，维护者可二选一：
+
+1. 只给 `CHANGELOG.md` 增加 `[Unreleased]` 段，暂不升版本；
+2. 开 2.7.2 发布 PR，按 `docs/PUBLISHING.md` 的既有步骤执行。
+
+下一步需要先让 #41 以正常方式更新到最新 main 并重新取得全部必需检查，再考虑 squash 合并；之后才允许从更新后的 main 新建分支并 cherry-pick #42 的全部独立提交。当前不输出“已完成全部交付”的结论。
+
 ## 决定与回退
 
 采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 6 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
