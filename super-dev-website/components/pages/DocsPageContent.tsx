@@ -91,7 +91,7 @@ const zhContent: Content = {
   heroBody:
     '这页不是协议字典，而是把你从安装带到“宿主第一句”和“安装后 5 分钟”的公开主路径。真正重要的是：装完就回宿主，第一轮先 research，再写三文档并等待确认。',
   sections: [
-    { id: 'highlights', label: 'v2.7.1 版本重点', icon: Zap },
+    { id: 'highlights', label: 'v2.7.2 版本重点', icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
     { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
@@ -122,7 +122,7 @@ const zhContent: Content = {
     '安装完成后会直接显示推荐宿主、标准流第一句、比赛流第一句和接入后自检；Droid CLI 已纳入统一矩阵。',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\n# 打开安装引导\nsuper-dev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nsuper-dev update\nsuper-dev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev\n\n# 打开安装引导\nsuper-dev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nsuper-dev update\nsuper-dev uninstall',
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
     '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
@@ -297,7 +297,7 @@ const zhContent: Content = {
   commands: [
     {
       title: '终端公开入口',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev          # 进入宿主安装引导\nsuper-dev update   # 更新到最新版\nsuper-dev uninstall # 清理宿主注入面',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev\n\nsuper-dev          # 进入宿主安装引导\nsuper-dev update   # 更新到最新版\nsuper-dev uninstall # 清理宿主注入面',
       filename: 'Terminal',
     },
     {
@@ -315,15 +315,15 @@ const zhContent: Content = {
     '先用 smoke 触发语句。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
-  highlightsTitle: 'v2.7.1 当前版本重点',
-  highlightsBody: '2.7.1 是安全补丁版本：适配当前 DSH 桌面宿主，关闭只读 Git 身份快照中的 textconv 与 fsmonitor 命令执行路径，并修复交付验证链。',
+  highlightsTitle: 'v2.7.2 当前版本重点',
+  highlightsBody: '2.7.2 是补丁版本：修复宿主安装入口与事实口径，并加入归一性原则、可执行检查和发布状态回执。',
   highlightsCards: [
-    { title: 'DSH 当前宿主适配', body: '在 DSH 0.2.3-alpha.4 完成装载、原生命令、写入门禁和 research→docs 验证；engines.dsh 使用 >=0.2.2，不使用版本豁免。' },
-    { title: '原生命令恢复', body: '移除阻止 apply() 的未使用 tools 注入，保留 commands、workingDirectory、systemPrompt、agents 与既有 dsh-primary-v1 协议。' },
-    { title: '只读 Git 快照安全', body: '工作区和暂存区 diff 禁用 textconv，固定 Git 查询禁用仓库配置的 fsmonitor 可执行钩子；回归使用 sentinel 对照验证。' },
-    { title: '当前解释器执行验证', body: 'Python 编译和 pytest 使用当前管线的 sys.executable，避免误用缺少项目依赖的其他 python3；真实失败仍保持未完成。' },
-    { title: 'UI 主题证据纠偏', body: '主题识别保留媒体查询条件，print-only 的 Token 定义和使用不再被当作屏幕 UI 证据，screen 对照继续有效。' },
-    { title: '发布维护链修复', body: '裸 pytest 只收集正式 tests/；filelock 使用安全下限，Twine 严格检查当前版本的 wheel 和 sdist，不忽略漏洞或误查校验和文件。' },
+    { title: '真实宿主入口', body: 'DSH、Claude Code、Codex、Codex CLI 按共享顺序置顶；Codex 使用 /super-dev，Codex CLI 使用 $super-dev，文本回退继续保留。' },
+    { title: '安装交互与失败恢复', body: '非交互终端仍默认 all，检测到的宿主默认全选；卸载需要二次确认，失败原因可见且保留重试，窄屏摘要同步压缩。' },
+    { title: '事实与静态镜像对齐', body: '公开矩阵保持 27 个宿主和 11 位专家，同步 Grok Build 命名与 Copilot CLI 等级；官网静态顺序由测试对照后端真源。' },
+    { title: '归一性原则', body: '登记术语、事实来源、行为实现和模板副本四类规则及豁免，不改变产品方向、确认门或质量阈值。' },
+    { title: '可执行检查与反向样例', body: '提供术语、版本和生成物三条检查，复用 Skill 同步器；覆盖 Git 文件受控状态、三类用户文案和可复现隔离测试。' },
+    { title: '状态与验证边界', body: '终态回执区分实现、验证、合并与发布；检查仍由维护者决定是否接入 CI，NRM-003/NRM-004 继续保留待办。' },
   ],
   smokeTitle: 'Smoke 验收',
   smokeCode:
@@ -336,7 +336,7 @@ const enContent: Content = {
   heroBody:
     'This page is not a protocol dictionary. It exists to move you from install to the host first prompt and the first five minutes. What matters is simple: install, go back to the host, start with research, then generate the three core docs and wait for approval.',
   sections: [
-    { id: 'highlights', label: 'v2.7.1 Release Highlights', icon: Zap },
+    { id: 'highlights', label: 'v2.7.2 Release Highlights', icon: Zap },
     { id: 'governance', label: 'Core path', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
     { id: 'first-minutes', label: 'First 5 Minutes', icon: Sparkles },
@@ -367,7 +367,7 @@ const enContent: Content = {
     'The installer now exposes the recommended host, first prompts, and post-onboard checks. Droid CLI is part of the unified matrix.',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\n# open the installer\nsuper-dev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nsuper-dev update\nsuper-dev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev\n\n# open the installer\nsuper-dev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nsuper-dev update\nsuper-dev uninstall',
   firstMinutesTitle: 'The first 5 minutes after install',
   firstMinutesBody:
     'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
@@ -542,7 +542,7 @@ const enContent: Content = {
   commands: [
     {
       title: 'Public terminal entrypoints',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev           # open the host installer\nsuper-dev update    # update to the latest version\nsuper-dev uninstall # remove injected host surfaces',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev\n\nsuper-dev           # open the host installer\nsuper-dev update    # update to the latest version\nsuper-dev uninstall # remove injected host surfaces',
       filename: 'Terminal',
     },
     {
@@ -560,15 +560,15 @@ const enContent: Content = {
     'Use a smoke prompt before trying the real requirement.',
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
-  highlightsTitle: 'v2.7.1 Current Release Highlights',
-  highlightsBody: 'Version 2.7.1 is a security patch: it aligns the current DSH desktop host, closes textconv and fsmonitor command-execution paths in read-only Git identity snapshots, and repairs the delivery verification chain.',
+  highlightsTitle: 'v2.7.2 Current Release Highlights',
+  highlightsBody: 'Version 2.7.2 is a patch release: it repairs host onboarding and factual copy, and adds normalization principles, executable checks, and final status receipts.',
   highlightsCards: [
-    { title: 'Current DSH Host Alignment', body: 'Verified loading, native commands, write gates, and research-to-docs flow on DSH 0.2.3-alpha.4; engines.dsh uses >=0.2.2 without a version exemption.' },
-    { title: 'Native Commands Restored', body: 'Removed the unused tools injection that blocked apply(), while preserving commands, workingDirectory, systemPrompt, agents, and the existing dsh-primary-v1 protocol.' },
-    { title: 'Read-Only Git Snapshot Safety', body: 'Workspace and staged diffs disable textconv, and fixed Git queries disable executable fsmonitor hooks from repository configuration; sentinel-based regressions cover both paths.' },
-    { title: 'Verification with the Current Interpreter', body: 'Python compilation and pytest use the pipeline\'s sys.executable instead of an unrelated python3 without project dependencies; real failures remain incomplete.' },
-    { title: 'Corrected UI Theme Evidence', body: 'Theme detection preserves media-query conditions: print-only token definitions and uses no longer count as screen UI evidence, while screen controls remain valid.' },
-    { title: 'Release Maintenance Repairs', body: 'Bare pytest collects only the formal tests/ tree, filelock uses a secure floor, and Twine strictly checks the current wheel and sdist without ignoring vulnerabilities or reading checksum files as packages.' },
+    { title: 'Real Host Entry Points', body: 'DSH, Claude Code, Codex, and Codex CLI stay pinned in shared order; Codex uses /super-dev, Codex CLI uses $super-dev, and text fallbacks remain available.' },
+    { title: 'Installer Interaction and Recovery', body: 'Non-interactive terminals still default to all and detected hosts remain selected; uninstall requires confirmation, failures stay visible and retryable, and narrow summaries stay compact.' },
+    { title: 'Facts and Static Mirror Alignment', body: 'The public matrix remains at 27 hosts and 11 experts, with Grok Build naming and the Copilot CLI level corrected; tests compare the static website order with the backend source.' },
+    { title: 'Normalization Principle', body: 'Four rule families and registered exceptions cover terminology, fact sources, behavior implementations, and generated copies without changing product direction, approval gates, or quality thresholds.' },
+    { title: 'Executable Checks and Counterexamples', body: 'Term, version, and generated-surface checks reuse the Skill synchronizer, with coverage for Git file states, three user-copy surfaces, and reproducible isolated tests.' },
+    { title: 'Status and Verification Boundaries', body: 'Final receipts distinguish implementation, verification, merge, and release; maintainers still decide CI adoption, while NRM-003 and NRM-004 remain open.' },
   ],
   smokeTitle: 'Smoke validation',
   smokeCode:
@@ -621,7 +621,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">v2.7.1</Badge>
+                <Badge variant="certified">v2.7.2</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -665,10 +665,10 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   : '先安装 CLI。然后在终端输入 super-dev，进入宿主安装引导并写入所需接入面。'}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
-                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' className="w-full" />
+                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev' className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
-                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev\nsuper-dev update\nsuper-dev uninstall`}
+                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev\n\nsuper-dev\nsuper-dev update\nsuper-dev uninstall`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />

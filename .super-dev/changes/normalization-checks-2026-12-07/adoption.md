@@ -24,6 +24,13 @@
 - scripts/run_isolated_pytest.py
 - tests/unit/test_normalization_checker.py
 - .super-dev/changes/normalization-checks-2026-12-07/adoption.md
+- .agents/skills/super-dev-seeai/SKILL.md
+- .agents/skills/super-dev/SKILL.md
+- .claude/skills/super-dev/SKILL.md
+- CLAUDE.md
+- plugins/super-dev-claude/skills/super-dev/SKILL.md
+- plugins/super-dev-codex/skills/super-dev-seeai/SKILL.md
+- plugins/super-dev-codex/skills/super-dev/SKILL.md
 
 ## 验证与未验证
 
@@ -309,3 +316,110 @@ EXIT_CODE=0
 1. **版本出口**：(a) 只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，成本较低，但 main 已含 #40 的用户可见修复，用户安装正式 2.7.1 仍拿不到这些修复；(b) 开 2.7.2 发布 PR，按 `docs/PUBLISHING.md` 执行，需承担版本、变更记录、制品与发布验证成本，但能提供正式用户出口。本轮未选择、未升版。
 2. **是否启用检查**：(a) 加入既有 `scripts/preflight.sh`，复用发布前检查、不新增阶段，但只在发布前拦截，问题可能先进入 main；(b) 加入既有 CI 作业的一个步骤，可覆盖每个 PR，但会增加 CI 时长，后续命中也需按规则修复或登记豁免。本轮未修改 preflight 或工作流文件。
 3. **NRM-003 最小修复**：(a) 把方式 B 改为真正且已核实存在的历史版本安装示例，能区分复现/回滚语义，但需保留明确的历史版本说明并核对对应制品；(b) 明确标注方式 B 与方式 A 当前使用同一命令，改动最小，但仍保留重复且不能真正演示回滚。本轮不修改 `docs/QUICKSTART.md`。
+
+### 2026-12-08 2.7.2 版本决定与发布预检受阻
+
+#### 版本决定与在途 PR 收口
+
+维护者将下一版本明确决定为 **2.7.2（patch）**：#40 是用户可见修复，#41/#43 是文档与仓库工具，没有破坏性变更，因此不跳到 2.8.0，也不复用已发布的 2.7.1。只读核对时，`git ls-remote --tags origin refs/tags/v2.7.2` 无输出，Release 按标签查询返回 HTTP 404；标签与 Release 均不存在，没有覆盖或移动对象。
+
+#44 最终 HEAD `7a51ec9f1c3ff58aa6eef844ace12e53ac201034` 的 14 项检查均为 `completed / success`。维护者通过本轮明确确认授权 squash 合并后，#44 合入为 `8384ed0fdbd316ce60dc4d34f32ed3322321c1c6`。最新 main 上 `CLAUDE.md`、`docs/CONTRIBUTION_POLICY.md`、`docs/README.md` 的归一性引用仍各 1，`docs/NORMALIZATION_PRINCIPLE.md:107` 的 NRM-005 已写“已合入 main；未接入 CI”。发布分支 `ocx/release-2.7.2` 从该 main 建立。
+
+#### 干净环境受阻
+
+只读执行 `docker info` 与本地镜像查询均无法连接 Docker API，真实输出为：
+
+```text
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+```
+
+退出码为 1。按任务约束，没有自行启动 Docker Desktop，也没有改用带真实 `.dsh` 连接点的本机环境运行正式 preflight。`tests/conftest.py:35` 的守卫限制仍然成立，不能把隔离运行器的 6 项定向测试当作全量 pytest，也不能用跳过参数发版。
+
+因此在第 5 节停止：除本回执外，尚未修改三处版本源、Skill 副本、当前版本文档、CHANGELOG 或 2.7.2 发布说明；未运行 preflight，未建立发布 PR，未打标签，未创建 Release，未上传任何制品。后续必须由维护者启动可用的 Docker Desktop 后重新授权继续，或在无该连接点的干净环境执行完整 preflight 并回传输出。当前状态是**发布准备受阻（BLOCKED）**，不是已发布、已部署或已全面验证。
+
+### 2026-12-08 基线预检：隔离用户目录环境验证
+
+维护者随后明确授权用隔离用户目录取代 Docker。此节记录的是**基线预检（版本未修改时的环境验证）**，不是 2.7.2 发布预检证据，也不得写入发布 PR 的“预检通过”声明。
+
+隔离根目录为 `C:\Users\admin\AppData\Local\Temp\nrmrun-1e2fcbf7a005441b87264f03eafc07ba`，在同一台机器上设置 `HOME`、`USERPROFILE`、`DSH_HOME`、`CODEX_HOME`、`XDG_CONFIG_HOME`、`TEMP`、`TMP`；不是容器，也不是干净机器。定向验证 `python -m pytest tests/unit/test_normalization_checker.py -q` 真实输出为 `6 passed in 2.21s`，仅证明守卫与测试环境可用，不代表全量通过。
+
+基线预检开始时的 `git rev-parse HEAD` 为 `7775e05277f9970c153198e217df832a9a7e6be8`，该提交基于 #44 合并后的 `8384ed0`，只增加上一节“曾等待 Docker”的受阻记录，版本仍为 2.7.1。
+
+首次在 18:03 启动时，尚未进入任何检查项即因工作树被判脏退出。原因不是版本改动，而是隔离 HOME 没有真实用户 `~/.config/git/ignore:6` 的 `**/.claude/settings.local.json` 规则，导致既有未跟踪本地设置文件出现。没有读取、修改或提交该设置文件，也没有使用 `--allow-dirty`；只在隔离 HOME 的 `.config/git/ignore` 重建同一条规则，随后隔离环境中的 `git status --porcelain` 为空。
+
+18:06 在同一隔离根目录重跑 `bash scripts/preflight.sh`，完整控制台日志保存在隔离根目录的 `preflight-console-rerun.log`，逐项日志保存在 `output/release/preflight-20261208-180619/`。结果为：
+
+| 检查 | 基线结论 | 真实结果或失败原因 |
+| --- | --- | --- |
+| ruff | 通过（PASS） | 退出 0 |
+| type-gates | 通过（PASS） | 退出 0 |
+| mypy-full | 通过（PASS，咨询项） | 退出 0 |
+| pytest | 失败（FAIL） | `3 failed, 4520 passed, 12 skipped, 1 warning in 4754.48s`；3 项均为真实浏览器测试，缺少 Chromium 可执行文件 |
+| knowledge-audit | 通过（PASS） | 退出 0 |
+| knowledge-gates | 通过（PASS） | 退出 0 |
+| delivery-smoke | 失败（FAIL） | Playwright 在隔离临时浏览器 HOME 下找不到 Chromium；不是跳过或模拟浏览器 |
+| host-compat | 通过（PASS） | `host-compat-detect` 与 `host-compat-gate` 均退出 0 |
+| bandit | 失败（FAIL） | `uvx` 安装 Bandit 时真实用户 uv 缓存目录被另一进程占用，OS error 32 |
+| pip-audit | 通过（PASS） | 退出 0 |
+| benchmark | 通过（PASS） | 退出 0 |
+| build | 通过（PASS） | wheel/sdist 构建与 `twine-check` 均退出 0 |
+
+这些失败属于环境条件，不顺手修改产品或测试。后续在同一隔离根目录增加绝对 `PLAYWRIGHT_BROWSERS_PATH=<隔离根>\ms-playwright` 与 `UV_CACHE_DIR=<隔离根>\uv-cache`，下载 Chromium 并复跑失败项；结果另记，不能把本次基线失败改写成通过。版本提交后的完整预检必须重新执行并单独绑定 HEAD。
+
+仓库卫生待办：`.claude/settings.local.json` 目前只靠用户级 Git 忽略规则被排除，仓库 `.gitignore` 未包含，换机器或空 HOME 会使发布脚本拒绝脏工作树。建议维护者另行决定把该路径加入仓库 `.gitignore`；本发布分支不修改它。
+
+环境修正后的基线失败项复跑结果：`tests/unit/test_delivery_browser_smoke.py` 为 `5 passed in 111.92s`，`check_delivery_ready.py --smoke` 退出 0 并生成真实浏览器交付冒烟清单，Bandit 退出 0 并生成 JSON；三项退出码均为 0。Chromium 下载前两次出现 SSL 错误、第三次成功，完整安装输出保留。以上只证明原失败的环境原因已消除，基线整次 preflight 的原始失败结论不改写；2.7.2 仍以版本提交上的完整预检为准。
+
+### 2026-12-08 2.7.2 版本面分类与准备
+
+三处规范来源已分别修改为 2.7.2：`pyproject.toml` 的 `project.version`、`super_dev/__init__.py` 的 `__version__`、`super-dev.yaml` 的 `version`。`uv lock` 只更新本项目在 `uv.lock` 中的版本；`python scripts/sync_super_dev_skills.py --write` 重新生成 8 个 Skill 文件，`.agents`、`.claude`、`.dsh`、`plugins` 下版本字段和横幅均为 2.7.2，没有 2.7.1 版本横幅残留。
+
+`git grep "2\.7\.1"` 已完整输出并逐项分类。本轮修改与保留如下，没有使用 sed 或全库替换：
+
+| 文件或位置 | 分类与处理 | 理由 |
+| --- | --- | --- |
+| `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` | 当前版本真源，改为 2.7.2 | 发布版本的三处规范来源 |
+| `uv.lock` 的本项目条目 | 当前包元数据，由 `uv lock` 更新 | 锁定当前 editable 项目版本，未改依赖版本 |
+| `.agents/.claude/.dsh/plugins` 的 Skill 副本 | 当前生成物，由唯一同步器更新 | 不手改副本 |
+| `README.md`、`README_EN.md` 的顶部版本、安装命令、版本输出和关键文档链接 | 当前版本表述，改为 2.7.2 | 面向新版本的安装与入口 |
+| 两个 README 的 DSH 2.7.1 验证链接（第 237 行） | 历史事实，保留 | 该证据属于 2.7.1 发布验证，不改写历史 |
+| `CLAUDE.md` 项目概述 | 当前版本表述，改为中性的 v2.7.2 | 避免在正式发布前写成“已发布” |
+| `docs/QUICKSTART.md` 当前版本与两条安装命令 | 当前版本表述，改为 2.7.2；重复结构保留 | NRM-003 另案，不在发布分支顺手修复 |
+| `docs/INSTALL_OPTIONS.md` 当前安装、升级与标题 | 当前版本表述，改为 2.7.2；2.6.0 回滚示例不动 | 当前入口与历史回滚语义分开 |
+| `docs/HOST_CAPABILITY_AUDIT.md`、`docs/HOST_USAGE_GUIDE.md`、`docs/WORKFLOW_GUIDE.md`、`docs/WORKFLOW_GUIDE_EN.md` | 当前指南版本及安装命令，改为 2.7.2 | 现行使用文档，不是历史发布说明 |
+| `install.sh` 的安装示例 | 当前默认安装示例，改为 2.7.2 | 提示用户安装当前版本 |
+| 官网 `DocsPageContent.tsx`、`ShowcasePageContent.tsx`、`BottomCta.tsx`、`CodeDemoSection.tsx`、`HeroSection.tsx`、`constants.ts` | 当前徽标、安装命令和版本重点，改为 2.7.2；版本卡片改写为本版实际内容 | 官网当前版本镜像，不改历史更新日志 |
+| `docs/PUBLISHING.md:34` 的当前已发布 2.7.1 | 发布前事实，暂时保留 | 正式发版后按任务由独立 PR 更新，不提前伪称 2.7.2 已发布 |
+| `CHANGELOG.md` 的 2.7.1 及更早条目、`docs/releases/2.7.1.md` 及更早说明 | 历史事实，保留 | 历史发布内容不可改写 |
+| `docs/NORMALIZATION_PRINCIPLE.md:28,103` 的 2.7.1 漂移例子 | 历史事实，保留 | NRM-001 记录当时真实漂移 |
+| 各历史 change 的 `adoption.md` 及本回执既有段落 | 历史事实，保留 | 保存当时版本、测试和发布状态；新结论只追加 |
+| `CHANGELOG.md` 新增 `[2.7.2]`、`docs/releases/2.7.2.md` | 新增当前版本记录 | 明确标为待发布，并列出未接入 CI、NRM-003/NRM-004 等边界 |
+
+本版未修改任何历史发布说明、历史回滚示例、产品方向、确认门或质量阈值。
+
+版本准备后的定向验证：`python scripts/check_normalization.py` 三条均为 0 命中、`TOTAL hits=0 mode=strict`、退出码 0；`python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py tests/unit/test_release_version.py -q` 为 `14 passed in 4.17s`；Skill 同步检查为 `SUPER_DEV_SKILLS_IN_SYNC=yes`；贡献范围检查通过。官网 `npm run type-check` 与 `next build` 通过，12 个静态页面生成成功；真实浏览器核对中文首页、中文 `/docs` 和英文 `/en/docs` 均显示 v2.7.2 与对应安装命令，新六张版本卡片生效，旧当前版本标题未出现，浏览器控制台无错误。上述定向结果不替代随后的版本提交完整预检。
+
+### 2026-12-08 候选预检与发布 PR
+
+版本准备提交为 `8965e99664642cadb0e6a26591670f61f16cf65e`，称为**发布候选提交**。完整预检于 20:22:45 开始时，`git rev-parse HEAD` 正是该提交，隔离环境中的 `git status --porcelain` 为空；运行期间没有修改工作树。
+
+本次仍使用同一台机器上的隔离用户目录 `nrmrun-1e2fcbf7a005441b87264f03eafc07ba`，设置 `HOME`、`USERPROFILE`、`DSH_HOME`、`CODEX_HOME`、`XDG_CONFIG_HOME`、`TEMP`、`TMP`、`PLAYWRIGHT_BROWSERS_PATH` 和 `UV_CACHE_DIR`，并沿用隔离 Git 忽略规则与已安装 Chromium；不是容器或干净机器。命令为不带任何跳过参数的 `bash scripts/preflight.sh`，控制台日志为隔离根目录的 `candidate-preflight-console.log`，报告目录为 `output/release/preflight-20261208-202244`，最终退出码 0。
+
+| 检查 | 候选预检结论 |
+| --- | --- |
+| ruff | 通过（PASS） |
+| type-gates | 通过（PASS） |
+| mypy-full | 通过（PASS，咨询项） |
+| pytest | 通过（PASS）：`4523 passed, 12 skipped, 1 warning in 5547.41s (1:32:27)` |
+| knowledge-audit | 通过（PASS） |
+| knowledge-gates | 通过（PASS） |
+| delivery-smoke | 通过（PASS），真实 Chromium 执行 |
+| host-compat | 通过（PASS）：detect 与 gate 均退出 0 |
+| bandit | 通过（PASS） |
+| pip-audit | 通过（PASS） |
+| benchmark | 通过（PASS） |
+| build | 通过（PASS）：build 与 twine-check 均退出 0 |
+
+该结果只绑定 `8965e99`，不与基线 `7775e05` 混用。基线只证明环境修正过程；候选结果也不替代合并后最终 main 提交上的 `release.sh` 预检。
+
+发布 PR 为 [mixyoung/super-dev#45](https://github.com/mixyoung/super-dev/pull/45)，base 为 main，版本说明仍标为“待发布”。PR 描述按类别列出 31 个文件、候选 HEAD、12 项结果和隔离环境。当前追加的是预检证据回执，不改变候选提交；PR 自身 CI 只按最新 HEAD 出结论。尚未获得本 PR 的合并授权，也未获得打标签或创建 Release 授权。

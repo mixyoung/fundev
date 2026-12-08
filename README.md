@@ -20,10 +20,10 @@
 
 Super Dev 在 Claude Code、Codex、OpenCode 等宿主内提供研发流程治理：宿主负责模型与执行，Super Dev 负责文档、阶段门禁、质量验证和交付证据。
 
-当前版本：`2.7.1`，已于 2026-12-06 通过 GitHub Release 发布。
+当前版本：`2.7.2`。发布状态与验证边界见本次发布说明。
 
-- [2.7.1 发布说明](docs/releases/2.7.1.md)
-- [GitHub Release：v2.7.1](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)
+- [2.7.2 发布说明](docs/releases/2.7.2.md)
+- [GitHub Release：v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [流水线与巡检动态](https://github.com/mixyoung/super-dev/actions)
 - 参与本仓库开发前，请阅读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)；这些规则不改变普通用户的使用方式。
 
@@ -143,11 +143,11 @@ super-dev: your requirement
 要求 Python 3.10+，并已安装 `uv`：
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.1/super_dev-2.7.1-py3-none-any.whl" super-dev
+uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" super-dev
 super-dev --version
 ```
 
-版本应显示 `2.7.1`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `super-dev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
+版本应显示 `2.7.2`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `super-dev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
 
 ### 依赖边界与可选初始化
 
@@ -266,7 +266,7 @@ DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命
 - [宿主运行时验收矩阵](docs/HOST_RUNTIME_VALIDATION.md)
 - [产品审查](docs/PRODUCT_AUDIT.md)
 - [外部参考知识库看板](docs/references/README.md)
-- [2.7.1 发布说明](docs/releases/2.7.1.md)
+- [2.7.2 发布说明](docs/releases/2.7.2.md)
 - [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)
 
 ## License

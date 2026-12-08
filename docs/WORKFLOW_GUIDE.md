@@ -1,4 +1,4 @@
-# Super Dev 详细使用指南（2.7.1）
+# Super Dev 详细使用指南（2.7.2）
 
 > 宿主详细试用方式、是否支持 `/super-dev`、各宿主正确入口，请优先查看：
 > [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
@@ -206,7 +206,7 @@ super-dev review quality --status confirmed --comment "质量返工已通过"
 本分支只在 GitHub 发布，未上传 PyPI，统一使用固定 Tag 安装（不要 `pip install super-dev==<版本>`）：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev
 ```
 
 安装其他版本时替换上面的 Tag（例如 `@v2.5.0`）；完整安装方式见 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
