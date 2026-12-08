@@ -18,14 +18,14 @@
 
 - **判定问题**：同一个概念，面向同一受众，是否存在两个及以上可接受的说法？
 - **合规例子**：`candidate` 面向用户统一称“当前代码版本”，只在证据详情里出现字段名 `candidate_digest`（`CLAUDE.md` 语言与术语契约）。状态统一显示为“通过（`PASS`）”，不单独向用户显示裸 `PASS`。
-- **违规例子**：同一份用户文档里既写“当前代码版本”又写“候选版本”；面向中国大陆用户的报告里直接输出裸 `PASS`/`FAIL` 而无中文。
+- **违规例子**：同一份用户文档里既写“当前代码版本”又写 `候选版本`；面向中国大陆用户的报告里直接输出裸 `PASS`/`FAIL` 而无中文。
 - **发现方式**：系统词表比对（见术语词表）+ 人工评审。机械检查只扫用户可见文案，排除代码标识符、API 字段与测试断言。
 
 ### 规则二：一个事实一个来源（版本、数量、阈值、宿主列表只定义一次）
 
 - **判定问题**：这个数字/版本号/名单，是否只在一处定义、其余地方引用？
 - **合规例子**：版本号以 `pyproject.toml` / `super_dev/__init__.py` 为真源，文档引用而不是手抄；宿主数量由 `super_dev/catalogs.py:245` 的 `PRIMARY_HOST_TOOL_IDS` 推导，不写死。
-- **违规例子**：`AGENTS.md:11` 写 `v2.6.0`，而 `pyproject.toml:7`、`super_dev/__init__.py:9`、`super-dev.yaml:82` 均为 `2.7.1`；`docs/PRODUCT_BLUEPRINT_2.4.0.md:165` 写“26 宿主矩阵”，而 `README.md:42/231` 与官网 `HostCompatSection.tsx:21` 为 27。
+- **违规例子**：`AGENTS.md:11` 曾写 `v2.6.0`，而 `pyproject.toml:7`、`super_dev/__init__.py:9`、`super-dev.yaml:82` 均为 `2.7.1`；`docs/PRODUCT_BLUEPRINT_2.4.0.md`、README 与官网曾分别写死宿主数量并产生漂移，当前数量应统一引用 `super_dev/catalogs.py` 的 `PRIMARY_HOST_TOOL_IDS`。
 - **发现方式**：版本一致性断言（跨 `pyproject.toml`、`__init__.py`、`super-dev.yaml`、技能模板）+ 数字漂移扫描。
 
 > 注意：质量阈值 80 与 90 **不是**违规。`80` 是产品默认值、`90` 是本仓库覆盖值、`80/82/85` 是策略最低下限，三者语义不同，已在 `CLAUDE.md:125` 与 `super-dev.yaml:78` 明确区分。语义不同的同名数字不合并——这正是“例外必须可解释”的应用场景。
@@ -56,8 +56,28 @@
 | 语义不同的同名事实 | 数字相同但含义不同，不得机械合并 | 质量阈值 80（产品默认）/90（仓库覆盖）/80/82/85（策略下限） |
 | 测试夹具与断言 | 测试故意保留的历史值或反例 | `test_find_available_port.py` 的端口回退断言 |
 | 回滚/复现示例 | 明确标注为历史版本的固定版本示例 | `docs/INSTALL_OPTIONS.md:33-36` 保留 2.6.0 回滚示例 |
+| 历史蓝图与更新日志 | 历史内容只登记漂移，不随当前版本改写 | `docs/PRODUCT_BLUEPRINT_2.4.0.md`、`ChangelogPageContent.tsx` |
+| 经评审的知识参考 | 外部知识内容不是当前产品文案真源 | `knowledge/` |
+| 本地生成证据 | 本地运行和历史验证输出不属于发布文案 | `output/`、`artifacts-local/`、`.super-dev/extensions/`、`.super-dev/baselines/`、`.super-dev/changes/` |
+| 构建与依赖目录 | 构建输出和安装依赖不是源文案 | `build/`、`dist/`、`.next/`、`node_modules/`、`.venv/` |
+| API/JSON 字段与代码标识符 | 机器合同保留精确英文名，不按用户文案翻译 | `candidate_digest`、`EvidenceStatus.PASS` |
 
 豁免登记位置：本表即登记处；新增例外在本表追加一行并说明所属改动，不另建第二套审批流程。
+
+### 首批术语词表（10 条）
+
+| 规范说法 | 禁止别名 | 适用范围 | 已由 3.2(a) 覆盖 |
+| --- | --- | --- | --- |
+| 当前代码版本 | `候选版本` | 面向用户的报告与证据说明 | 是 |
+| 通过（`PASS`） | 裸 `PASS` | 状态展示 | 是 |
+| 失败（`FAIL`） | 裸 `FAIL` | 状态展示 | 是 |
+| 受阻（`BLOCKED`） | 裸 `BLOCKED` | 状态展示 | 否 |
+| 确认 | `校验`（用户批准场景） | 人工批准与确认门 | 否 |
+| 核对 | `确认`（事实复查场景） | 人工或机器事实复核 | 否 |
+| 校验 | `确认`（自动规则检查场景） | 自动检查与断言 | 否 |
+| 任务 | `变更`（单个执行项场景） | `tasks.md` 与执行追踪 | 否 |
+| 变更 | `任务`（整组改动场景） | change 范围与回退 | 否 |
+| 当前版本 | `最新版本`（未核实时） | 安装与版本文档 | 否 |
 
 ## 4. 适用方式
 
@@ -80,27 +100,36 @@
 
 | 编号 | 领域 | 问题 | 证据 | 状态 |
 | --- | --- | --- | --- | --- |
-| NRM-001 | 版本 | `AGENTS.md` 项目概述仍写 v2.6.0，与三处真源 2.7.1 不一致 | `AGENTS.md:11` vs `pyproject.toml:7`/`super_dev/__init__.py:9`/`super-dev.yaml:82` | 待整改 |
-| NRM-002 | 宿主数量 | 内部蓝图写“26 宿主矩阵”，与 README/官网 27 冲突 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165` vs `README.md:42,231` | 待整改（历史蓝图，登记留痕） |
+| NRM-001 | 版本 | `AGENTS.md` 项目概述曾写 v2.6.0，与三处真源 2.7.1 不一致 | `AGENTS.md:11` vs `pyproject.toml:7`/`super_dev/__init__.py:9`/`super-dev.yaml:82` | 本试点已收敛为引用 `project.version` |
+| NRM-002 | 宿主数量 | 内部蓝图与 README/官网曾分别写死宿主数量并产生漂移 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165`、`README.md:42,231`；当前真源为 `PRIMARY_HOST_TOOL_IDS` | 原则文档已改为引用真源；源文档待就近整改（历史蓝图留痕） |
 | NRM-003 | 文档副本 | 快速开始两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md:26` 与 `:34` | 待整改 |
 | NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `super_dev/host_adapters.py`、`super_dev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
-| NRM-005 | 机械检查 | 三条低误报规则尚未实现，也未完成全库试跑和 3 项试点 | `scripts/check_normalization.py`（待创建）；对应 change 的 `adoption.md` | 待实施（不视为已通过检查） |
+| NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 本分支已实现且全库 0 命中；未接入 CI |
 
-## 7. 机械检查（待实施）
+## 7. 机械检查
 
-规划中的最小检查路径为 `scripts/check_normalization.py`，当前尚未创建，以下规则尚未启用。实施时只保留低误报规则：
+最小可执行检查位于 `scripts/check_normalization.py`。三条规则已在独立分支实现并完成全库试跑，默认严格返回非零违规，可用 `--warn` 仅提示；本分支未把它们接入 CI 阻断。规则仅包括：
 
 1. **术语**：禁止别名（如用户可见文案里 `candidate` 不得译作“候选”、不得裸用 `PASS`/`FAIL`）——只扫用户可见文案，排除代码标识符、API 字段与测试断言。
 2. **版本**：断言 `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml`、技能模板版本一致（复用既有检查，不重复造）。
 3. **生成物**：Skill 副本由唯一模板渲染后逐字节比对（复用 `sync_super_dev_skills.py` 的检查模式）。
 
-实施后的运行方式：
+不加入“检测重复实现”类高误报规则；NRM-004 继续留在评审清单。
+
+运行方式：
 
 ```text
 python scripts/check_normalization.py
 ```
 
-启用条件：每条规则先在整库跑一遍，误报为 0 或已登记进第 3 节豁免表，并完成 3 项试点的前后对比与实际工时记录，方可启用。上述工作未完成前，不得把本节写成已验证或已通过。
+文件受控状态只描述现有行为与代价，不新增流程要求：
+
+- 已跟踪文件：检查。
+- 未跟踪且未被忽略：检查（提交前即可拦截）。
+- 被 `.gitignore` 忽略：跳过。
+- 无 git 或非仓库时退回目录遍历：不读取 `.gitignore`，检查更严格且更慢；实测遍历约 3 秒 → 约 112 秒，术语规则约 7–12 秒 → 分钟级。
+
+启用条件：每条规则先在整库跑一遍，误报为 0 或已登记进第 3 节豁免表，并完成 3 项试点的前后对比与实际工时记录，方可启用。本分支已完成上述试跑与试点，证据见对应 `adoption.md`；是否接入 CI 由维护者另行决定，不因脚本存在而自动成为阻断项。
 
 ## 8. 与既有准则的关系
 
