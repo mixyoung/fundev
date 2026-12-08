@@ -398,3 +398,28 @@ failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine
 本版未修改任何历史发布说明、历史回滚示例、产品方向、确认门或质量阈值。
 
 版本准备后的定向验证：`python scripts/check_normalization.py` 三条均为 0 命中、`TOTAL hits=0 mode=strict`、退出码 0；`python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py tests/unit/test_release_version.py -q` 为 `14 passed in 4.17s`；Skill 同步检查为 `SUPER_DEV_SKILLS_IN_SYNC=yes`；贡献范围检查通过。官网 `npm run type-check` 与 `next build` 通过，12 个静态页面生成成功；真实浏览器核对中文首页、中文 `/docs` 和英文 `/en/docs` 均显示 v2.7.2 与对应安装命令，新六张版本卡片生效，旧当前版本标题未出现，浏览器控制台无错误。上述定向结果不替代随后的版本提交完整预检。
+
+### 2026-12-08 候选预检与发布 PR
+
+版本准备提交为 `8965e99664642cadb0e6a26591670f61f16cf65e`，称为**发布候选提交**。完整预检于 20:22:45 开始时，`git rev-parse HEAD` 正是该提交，隔离环境中的 `git status --porcelain` 为空；运行期间没有修改工作树。
+
+本次仍使用同一台机器上的隔离用户目录 `nrmrun-1e2fcbf7a005441b87264f03eafc07ba`，设置 `HOME`、`USERPROFILE`、`DSH_HOME`、`CODEX_HOME`、`XDG_CONFIG_HOME`、`TEMP`、`TMP`、`PLAYWRIGHT_BROWSERS_PATH` 和 `UV_CACHE_DIR`，并沿用隔离 Git 忽略规则与已安装 Chromium；不是容器或干净机器。命令为不带任何跳过参数的 `bash scripts/preflight.sh`，控制台日志为隔离根目录的 `candidate-preflight-console.log`，报告目录为 `output/release/preflight-20261208-202244`，最终退出码 0。
+
+| 检查 | 候选预检结论 |
+| --- | --- |
+| ruff | 通过（PASS） |
+| type-gates | 通过（PASS） |
+| mypy-full | 通过（PASS，咨询项） |
+| pytest | 通过（PASS）：`4523 passed, 12 skipped, 1 warning in 5547.41s (1:32:27)` |
+| knowledge-audit | 通过（PASS） |
+| knowledge-gates | 通过（PASS） |
+| delivery-smoke | 通过（PASS），真实 Chromium 执行 |
+| host-compat | 通过（PASS）：detect 与 gate 均退出 0 |
+| bandit | 通过（PASS） |
+| pip-audit | 通过（PASS） |
+| benchmark | 通过（PASS） |
+| build | 通过（PASS）：build 与 twine-check 均退出 0 |
+
+该结果只绑定 `8965e99`，不与基线 `7775e05` 混用。基线只证明环境修正过程；候选结果也不替代合并后最终 main 提交上的 `release.sh` 预检。
+
+发布 PR 为 [mixyoung/super-dev#45](https://github.com/mixyoung/super-dev/pull/45)，base 为 main，版本说明仍标为“待发布”。PR 描述按类别列出 31 个文件、候选 HEAD、12 项结果和隔离环境。当前追加的是预检证据回执，不改变候选提交；PR 自身 CI 只按最新 HEAD 出结论。尚未获得本 PR 的合并授权，也未获得打标签或创建 Release 授权。
