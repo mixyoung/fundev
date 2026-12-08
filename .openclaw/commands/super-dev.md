@@ -13,10 +13,11 @@
 - 需要生成治理产物时，用 `exec` 调用 `super-dev` CLI。
 - 需要研究、设计、编码、运行时，直接使用 OpenClaw 自身能力。
 
-## 10 位专家角色（按阶段自动切换）
+## 11 位专家角色（按阶段自动切换）
 
 | 角色 | 职责 | 阶段 |
 |------|------|------|
+| PRODUCT | 产品闭环、功能缺口、优先级 | research, quality, delivery |
 | PM | 需求分析、PRD | research, docs |
 | ARCHITECT | 架构设计、API、选型 | docs, spec |
 | UI | 视觉设计、Token 系统 | docs, frontend |

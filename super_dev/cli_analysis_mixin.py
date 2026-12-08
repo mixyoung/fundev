@@ -199,7 +199,7 @@ Fill `.super-dev/project.md` with domain constraints, architecture notes, delive
             installed_items.append("`SKILL.md` — pipeline 治理技能")
         cursorrules = project_dir / ".cursorrules"
         if cursorrules.exists():
-            installed_items.append("`.cursorrules` — Cursor 编码约束")
+            installed_items.append("`.cursorrules` — Grok Build 编码约束")
         windsurfrules = project_dir / ".windsurfrules"
         if windsurfrules.exists():
             installed_items.append("`.windsurfrules` — Windsurf 编码约束")

@@ -18,7 +18,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { SLASH_HOSTS, TEXT_TRIGGER_HOSTS } from '@/lib/constants';
+import { SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger } from '@/lib/constants';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 const SLASH_HOST_NAMES = SLASH_HOSTS.map((host) => host.name);
@@ -91,7 +91,7 @@ const zhContent: Content = {
   heroBody:
     '这页不是协议字典，而是把你从安装带到“宿主第一句”和“安装后 5 分钟”的公开主路径。真正重要的是：装完就回宿主，第一轮先 research，再写三文档并等待确认。',
   sections: [
-    { id: 'highlights', label: 'v2.6.0 强化重点', icon: Zap },
+    { id: 'highlights', label: 'v2.7.1 版本重点', icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
     { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
@@ -117,12 +117,12 @@ const zhContent: Content = {
     '终端只负责接入、升级和卸载。官网首页默认展示 uv 安装；源码安装和版本锁定安装都留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
   installBullets: [
     '首页和主文档默认使用 uv 安装 Super Dev。',
-    '不会自动安装 Claude、Codex、Cursor、Trae、Gemini CLI 等宿主本体。',
+    '不会自动安装 Claude、Codex、Grok Build、Trae、Gemini CLI 等宿主本体。',
     '终端输入 super-dev 后，安装器会按项目优先写入当前宿主需要的接入文件；用户级增强面只在显式 opt-in 时补。',
-    '安装完成后会直接显示推荐宿主、标准流第一句、比赛流第一句和接入后先验；Droid CLI 已纳入统一矩阵。',
+    '安装完成后会直接显示推荐宿主、标准流第一句、比赛流第一句和接入后自检；Droid CLI 已纳入统一矩阵。',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev\n\n# 打开安装引导\nsuper-dev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nsuper-dev update\nsuper-dev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\n# 打开安装引导\nsuper-dev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nsuper-dev update\nsuper-dev uninstall',
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
     '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
@@ -194,13 +194,13 @@ const zhContent: Content = {
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md、settings、skills、subagents', grade: 'Certified', trigger: '/super-dev' },
         { host: 'Droid CLI', protocol: 'AGENTS.md、.factory/rules、.factory/skills', grade: 'Certified', trigger: '/super-dev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md、official skills、CLI $skill', grade: 'Certified', trigger: 'CLI: $super-dev' },
+        { host: 'Codex CLI', protocol: 'AGENTS.md、official skills、CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
         { host: 'OpenCode', protocol: 'AGENTS.md、commands、skills、agents', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Gemini CLI', protocol: 'GEMINI.md、settings、custom commands', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Kiro CLI', protocol: 'AGENTS.md、steering、skills、native resume', grade: 'Compatible', trigger: '/super-dev · super-dev:' },
-        { host: 'Cursor CLI', protocol: 'AGENTS.md、.cursor/rules、native resume', grade: 'Compatible', trigger: 'super-dev:' },
+        { host: 'Grok Build TUI', protocol: 'AGENTS.md、.cursor/rules、native resume', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'Qoder CLI', protocol: 'AGENTS.md、rules、commands、skills、agents', grade: 'Compatible', trigger: '/super-dev' },
-        { host: 'Copilot CLI', protocol: 'copilot-instructions、AGENTS.md、skills、agents', grade: 'Experimental', trigger: 'super-dev:' },
+        { host: 'Copilot CLI', protocol: 'copilot-instructions、AGENTS.md、skills、agents', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'CodeBuddy CLI', protocol: 'CODEBUDDY.md、rules、commands、skills、agents', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Kimi Code', protocol: 'AGENTS.md、/skill:/flow、native resume', grade: 'Compatible', trigger: 'super-dev: · /skill:super-dev' },
         { host: 'Qwen Code', protocol: 'QWEN.md、commands、skills、checkpoint/restore', grade: 'Compatible', trigger: '/super-dev' },
@@ -210,7 +210,7 @@ const zhContent: Content = {
       category: 'IDE',
       items: [
         { host: 'Antigravity', protocol: 'GEMINI.md、custom commands、workflow 增强', grade: 'Experimental', trigger: '/super-dev' },
-        { host: 'Cursor', protocol: 'Agent Chat、AGENTS.md、rules、beta commands', grade: 'Experimental', trigger: '/super-dev' },
+        { host: 'Grok Build', protocol: 'Agent Chat、AGENTS.md、rules、beta commands', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Windsurf', protocol: 'AGENTS.md、workflows、skills', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Kiro', protocol: 'AGENTS.md、steering、skills、agent continuity', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Qoder', protocol: 'AGENTS.md、rules、commands、skills、agents', grade: 'Experimental', trigger: '/super-dev' },
@@ -224,7 +224,7 @@ const zhContent: Content = {
       category: '桌面助手',
       items: [
         { host: 'Claude', protocol: 'Projects、project instructions、project knowledge、desktop extensions', grade: 'Compatible', trigger: 'super-dev:' },
-        { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: 'App/Desktop: / → super-dev' },
+        { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'WorkBuddy', protocol: 'task workbench、skills、MCP', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'Trae SOLO', protocol: 'workspace rules、optional skills', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Trae SOLOCN', protocol: '中文 workspace MTC / Code、skills', grade: 'Compatible', trigger: 'super-dev:' },
@@ -297,7 +297,7 @@ const zhContent: Content = {
   commands: [
     {
       title: '终端公开入口',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev\n\nsuper-dev          # 进入宿主安装引导\nsuper-dev update   # 更新到最新版\nsuper-dev uninstall # 清理宿主注入面',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev          # 进入宿主安装引导\nsuper-dev update   # 更新到最新版\nsuper-dev uninstall # 清理宿主注入面',
       filename: 'Terminal',
     },
     {
@@ -315,15 +315,15 @@ const zhContent: Content = {
     '先用 smoke 触发语句。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
-  highlightsTitle: 'v2.6.0 当前强化重点',
-  highlightsBody: '2.6.0 是一次可靠性收敛：流程状态、会话简报、验证证据与发布事实全部收口到单一真源；代码变化后旧验证不再支持当前通过，正式发布改走本仓库的 GitHub Release。',
+  highlightsTitle: 'v2.7.1 当前版本重点',
+  highlightsBody: '2.7.1 是安全补丁版本：适配当前 DSH 桌面宿主，关闭只读 Git 身份快照中的 textconv 与 fsmonitor 命令执行路径，并修复交付验证链。',
   highlightsCards: [
-    { title: '唯一流程状态真源', body: 'workflow-state.json 成为唯一当前流程状态：修订冲突、跨平台锁、原子提交、历史快照和恢复基础都挂在它上面；pipeline-state.json 只允许一次迁移后删除。' },
-    { title: '会话简报自动生成', body: 'SESSION_BRIEF.md 根据最新状态自动生成，携带工作项与状态修订，恢复链不再依赖旧快照。' },
-    { title: '候选绑定证据信封', body: '证据区分代码、输入与制品摘要；代码一变，旧验证不再支持当前通过，杜绝拿历史结果冒充当前代码版本。' },
-    { title: '发布观察记录', body: '正式发布只更新 released 事实，不推导部署或运营成功，避免把发布记录冒充部署证据。' },
-    { title: 'Fresh Verification 治理', body: '受控临时文件收集输出，长时运行每分钟心跳，正常结束、超时与取消时都清理子进程；目标隔离模式避免跨文件资源累积。' },
-    { title: '官方发布渠道', body: '正式版本通过 GitHub Release 发布 wheel、sdist 与 SHA256SUMS.txt；安装升级用 Git 标签或 Release wheel，不上传 PyPI。' },
+    { title: 'DSH 当前宿主适配', body: '在 DSH 0.2.3-alpha.4 完成装载、原生命令、写入门禁和 research→docs 验证；engines.dsh 使用 >=0.2.2，不使用版本豁免。' },
+    { title: '原生命令恢复', body: '移除阻止 apply() 的未使用 tools 注入，保留 commands、workingDirectory、systemPrompt、agents 与既有 dsh-primary-v1 协议。' },
+    { title: '只读 Git 快照安全', body: '工作区和暂存区 diff 禁用 textconv，固定 Git 查询禁用仓库配置的 fsmonitor 可执行钩子；回归使用 sentinel 对照验证。' },
+    { title: '当前解释器执行验证', body: 'Python 编译和 pytest 使用当前管线的 sys.executable，避免误用缺少项目依赖的其他 python3；真实失败仍保持未完成。' },
+    { title: 'UI 主题证据纠偏', body: '主题识别保留媒体查询条件，print-only 的 Token 定义和使用不再被当作屏幕 UI 证据，screen 对照继续有效。' },
+    { title: '发布维护链修复', body: '裸 pytest 只收集正式 tests/；filelock 使用安全下限，Twine 严格检查当前版本的 wheel 和 sdist，不忽略漏洞或误查校验和文件。' },
   ],
   smokeTitle: 'Smoke 验收',
   smokeCode:
@@ -336,7 +336,7 @@ const enContent: Content = {
   heroBody:
     'This page is not a protocol dictionary. It exists to move you from install to the host first prompt and the first five minutes. What matters is simple: install, go back to the host, start with research, then generate the three core docs and wait for approval.',
   sections: [
-    { id: 'highlights', label: 'v2.6.0 Highlights', icon: Zap },
+    { id: 'highlights', label: 'v2.7.1 Release Highlights', icon: Zap },
     { id: 'governance', label: 'Core path', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
     { id: 'first-minutes', label: 'First 5 Minutes', icon: Sparkles },
@@ -362,12 +362,12 @@ const enContent: Content = {
     'The terminal only handles onboarding, upgrade, and uninstall. The homepage defaults to pip; uv, source installs, and pinned versions stay in the installation docs. This section answers three public questions: which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
   installBullets: [
     'The homepage and primary docs use pip as the default install path; uv remains supported but stays in the dedicated installation guide.',
-    'Super Dev does not install Claude, Codex, Cursor, Trae, Gemini CLI, or any other host app for you.',
+    'Super Dev does not install Claude, Codex, Grok Build, Trae, Gemini CLI, or any other host app for you.',
     'Running super-dev opens the installer and writes project-first host files by default; user/global enhancements are explicit opt-ins.',
     'The installer now exposes the recommended host, first prompts, and post-onboard checks. Droid CLI is part of the unified matrix.',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev\n\n# open the installer\nsuper-dev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nsuper-dev update\nsuper-dev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\n# open the installer\nsuper-dev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nsuper-dev update\nsuper-dev uninstall',
   firstMinutesTitle: 'The first 5 minutes after install',
   firstMinutesBody:
     'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
@@ -438,10 +438,10 @@ const enContent: Content = {
       category: 'CLI',
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md, settings, skills, subagents', grade: 'Certified', trigger: '/super-dev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md, official skills, CLI $skill', grade: 'Certified', trigger: 'CLI: $super-dev' },
+        { host: 'Codex CLI', protocol: 'AGENTS.md, official skills, CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
         { host: 'CodeBuddy CLI', protocol: 'CODEBUDDY.md, skills, task continuity', grade: 'Compatible', trigger: '/super-dev' },
-        { host: 'Copilot CLI', protocol: 'copilot-instructions, AGENTS.md, skills, agents', grade: 'Experimental', trigger: 'super-dev:' },
-        { host: 'Cursor CLI', protocol: 'AGENTS.md, .cursor/rules, native resume', grade: 'Compatible', trigger: 'super-dev:' },
+        { host: 'Copilot CLI', protocol: 'copilot-instructions, AGENTS.md, skills, agents', grade: 'Compatible', trigger: 'super-dev:' },
+        { host: 'Grok Build TUI', protocol: 'AGENTS.md, .cursor/rules, native resume', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'Droid CLI', protocol: 'AGENTS.md, .factory/rules, .factory/skills', grade: 'Certified', trigger: '/super-dev' },
         { host: 'Gemini CLI', protocol: 'GEMINI.md, settings, custom commands', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Kimi Code', protocol: 'AGENTS.md, /skill:/flow, native resume', grade: 'Compatible', trigger: 'super-dev: · /skill:super-dev' },
@@ -457,7 +457,7 @@ const enContent: Content = {
         { host: 'Antigravity', protocol: 'GEMINI.md, custom commands, workflow enhancement', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'CodeBuddy', protocol: 'CODEBUDDY.md, rules, skills, workspace continuity', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'CodeBuddyCN', protocol: 'CODEBUDDY.md, rules, skills, CN workspace continuity', grade: 'Compatible', trigger: '/super-dev' },
-        { host: 'Cursor', protocol: 'Agent Chat, AGENTS.md, rules, beta commands', grade: 'Experimental', trigger: '/super-dev' },
+        { host: 'Grok Build', protocol: 'Agent Chat, AGENTS.md, rules, beta commands', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Kiro', protocol: 'AGENTS.md, steering, skills', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Qoder', protocol: 'AGENTS.md, rules, commands, skills, agents', grade: 'Experimental', trigger: '/super-dev' },
         { host: 'Trae', protocol: 'project context, compatibility rules, optional skills', grade: 'Compatible', trigger: 'super-dev:' },
@@ -469,7 +469,7 @@ const enContent: Content = {
       category: 'Desktop assistants',
       items: [
         { host: 'Claude', protocol: 'Projects, instructions, knowledge, desktop extensions', grade: 'Compatible', trigger: 'super-dev:' },
-        { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: 'App/Desktop: / → super-dev' },
+        { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'Trae SOLO', protocol: 'workspace rules, optional skills', grade: 'Compatible', trigger: '/super-dev' },
         { host: 'Trae SOLOCN', protocol: 'CN workspace MTC / Code, skills', grade: 'Compatible', trigger: 'super-dev:' },
         { host: 'WorkBuddy', protocol: 'task workbench, skills, MCP', grade: 'Compatible', trigger: 'super-dev:' },
@@ -542,7 +542,7 @@ const enContent: Content = {
   commands: [
     {
       title: 'Public terminal entrypoints',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev\n\nsuper-dev           # open the host installer\nsuper-dev update    # update to the latest version\nsuper-dev uninstall # remove injected host surfaces',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev           # open the host installer\nsuper-dev update    # update to the latest version\nsuper-dev uninstall # remove injected host surfaces',
       filename: 'Terminal',
     },
     {
@@ -560,15 +560,15 @@ const enContent: Content = {
     'Use a smoke prompt before trying the real requirement.',
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
-  highlightsTitle: 'v2.6.0 Current Focus',
-  highlightsBody: 'Version 2.6.0 is a reliability-convergence release: flow state, session briefs, verification evidence, and release facts all converge on single sources of truth; stale verifications stop counting once code changes, and official distribution moved to GitHub Releases on this repository.',
+  highlightsTitle: 'v2.7.1 Current Release Highlights',
+  highlightsBody: 'Version 2.7.1 is a security patch: it aligns the current DSH desktop host, closes textconv and fsmonitor command-execution paths in read-only Git identity snapshots, and repairs the delivery verification chain.',
   highlightsCards: [
-    { title: 'Single Flow-State Source', body: 'workflow-state.json is now the single source of current flow state, carrying revision-conflict handling, cross-platform locks, atomic commits, history snapshots, and the recovery foundation; pipeline-state.json migrates once and is removed.' },
-    { title: 'Auto-Generated Session Briefs', body: 'SESSION_BRIEF.md regenerates from the latest state with work-item and state revisions, so recovery no longer depends on stale snapshots.' },
-    { title: 'Candidate-Bound Evidence Envelopes', body: 'Evidence separates code, inputs, and artifact digests; once the code changes, old verifications no longer support the current pass, so historical results can never impersonate the current candidate.' },
-    { title: 'Release Observation Records', body: 'Official releases update only the released fact and never infer deployment or operational success, so a release record cannot masquerade as deployment evidence.' },
-    { title: 'Fresh Verification Hygiene', body: 'Controlled temporary files collect output, long runs show a per-minute heartbeat, and subprocesses are cleaned up on normal exit, timeout, and cancellation; target isolation avoids cross-file resource accumulation.' },
-    { title: 'Official Release Channel', body: 'Official versions publish wheel, sdist, and SHA256SUMS.txt through GitHub Releases; install and upgrade use Git tags or Release wheels, with nothing uploaded to PyPI.' },
+    { title: 'Current DSH Host Alignment', body: 'Verified loading, native commands, write gates, and research-to-docs flow on DSH 0.2.3-alpha.4; engines.dsh uses >=0.2.2 without a version exemption.' },
+    { title: 'Native Commands Restored', body: 'Removed the unused tools injection that blocked apply(), while preserving commands, workingDirectory, systemPrompt, agents, and the existing dsh-primary-v1 protocol.' },
+    { title: 'Read-Only Git Snapshot Safety', body: 'Workspace and staged diffs disable textconv, and fixed Git queries disable executable fsmonitor hooks from repository configuration; sentinel-based regressions cover both paths.' },
+    { title: 'Verification with the Current Interpreter', body: 'Python compilation and pytest use the pipeline\'s sys.executable instead of an unrelated python3 without project dependencies; real failures remain incomplete.' },
+    { title: 'Corrected UI Theme Evidence', body: 'Theme detection preserves media-query conditions: print-only token definitions and uses no longer count as screen UI evidence, while screen controls remain valid.' },
+    { title: 'Release Maintenance Repairs', body: 'Bare pytest collects only the formal tests/ tree, filelock uses a secure floor, and Twine strictly checks the current wheel and sdist without ignoring vulnerabilities or reading checksum files as packages.' },
   ],
   smokeTitle: 'Smoke validation',
   smokeCode:
@@ -621,7 +621,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">v2.6.0</Badge>
+                <Badge variant="certified">v2.7.1</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -665,10 +665,10 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   : '先安装 CLI。然后在终端输入 super-dev，进入宿主安装引导并写入所需接入面。'}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
-                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev' className="w-full" />
+                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev' className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
-                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev\n\nsuper-dev\nsuper-dev update\nsuper-dev uninstall`}
+                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.1" super-dev\n\nsuper-dev\nsuper-dev update\nsuper-dev uninstall`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />

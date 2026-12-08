@@ -4254,7 +4254,7 @@ class TestWebAPI:
         ("host_id", "expected_runtime_hint", "expected_resume_hint"),
         [
             ("claude-code", "当前 Claude Code 会话就在目标项目目录", "不能绕过当前确认门或返工门"),
-            ("cursor-cli", "当前 Cursor CLI 终端就在目标项目目录", "当前终端目录仍是目标项目"),
+            ("cursor-cli", "当前 Grok Build TUI 终端就在目标项目目录", "当前终端目录仍是目标项目"),
             ("gemini-cli", "当前 Gemini CLI 会话就在目标项目目录", "再次读取了 `GEMINI.md`"),
             (
                 "codebuddy",

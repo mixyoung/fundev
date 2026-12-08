@@ -31,4 +31,4 @@
 - `--allow-dirty`、`--skip-preflight`、`--skip-benchmark`、`--skip-publish`：仅供本地调试/检查，不能与 `--push-tag` 或 `--github-release` 组合。
 - 已存在的标签、版本或 Release：发布入口直接拒绝，不提供自动覆盖路径。
 
-当前已发布版本：[2.7.0（2026-12-01）](releases/2.7.0.md)，对应 [GitHub Release](https://github.com/mixyoung/super-dev/releases/tag/v2.7.0)。`v2.7.0` 已存在，不得为同步文档而重复发布、移动标签或替换附件。已经发布的 [2.6.0](releases/2.6.0.md) 仍是独立历史版本，其说明和附件保持不变。
+当前已发布版本：[2.7.1（2026-12-06）](releases/2.7.1.md)，对应 [GitHub Release](https://github.com/mixyoung/super-dev/releases/tag/v2.7.1)。`v2.7.1` 已存在，不得为同步文档而重复发布、移动标签或替换附件。历史版本的说明和附件保持不变。
