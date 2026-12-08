@@ -25,13 +25,47 @@ def test_find_available_port_occupied_auto_increment():
         s.close()
 
 
-def test_cli_parser_web_default_port():
-    """测试 CLI web 命令默认端口为 7890。"""
+def test_cli_parser_web_defers_port_default():
+    """未显式指定端口时，让环境变量与运行时默认值参与解析。"""
     cli = SuperDevCLI()
     parser = cli._create_parser()
     args = parser.parse_args(["web"])
-    assert args.port == 7890
+    assert args.port is None
     assert args.host == "127.0.0.1"
+
+
+def test_cli_cmd_web_uses_environment_port(monkeypatch):
+    """SUPER_DEV_API_PORT 不得被解析器的默认端口遮蔽。"""
+    cli = SuperDevCLI()
+    args = cli._create_parser().parse_args(["web"])
+    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+
+    with (
+        patch("super_dev.web.api.find_available_port", side_effect=lambda _host, port: port),
+        patch("uvicorn.run") as mock_run,
+    ):
+        assert cli._cmd_web(args) == 0
+
+    mock_run.assert_called_once_with(
+        "super_dev.web.api:app", host="127.0.0.1", port=18080, log_level="info"
+    )
+
+
+def test_cli_cmd_web_explicit_port_overrides_environment(monkeypatch):
+    """显式 --port 始终优先于环境变量。"""
+    cli = SuperDevCLI()
+    args = cli._create_parser().parse_args(["web", "--port", "18081"])
+    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+
+    with (
+        patch("super_dev.web.api.find_available_port", side_effect=lambda _host, port: port),
+        patch("uvicorn.run") as mock_run,
+    ):
+        assert cli._cmd_web(args) == 0
+
+    mock_run.assert_called_once_with(
+        "super_dev.web.api:app", host="127.0.0.1", port=18081, log_level="info"
+    )
 
 
 def test_cli_cmd_web_port_conflict_message():

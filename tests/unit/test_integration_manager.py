@@ -430,7 +430,7 @@ class TestIntegrationManager:
         assert codex.certification_evidence
         assert codex.usage_mode == "agents-and-skill"
         assert codex.requires_restart_after_onboard is True
-        assert codex.trigger_command == "super-dev: <需求描述>"
+        assert codex.trigger_command == "$super-dev"
         assert codex.entry_variants
         assert codex.entry_variants[0]["entry"] == "$super-dev"
         assert "重启 codex" in codex.usage_location

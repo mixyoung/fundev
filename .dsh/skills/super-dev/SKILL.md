@@ -9,7 +9,7 @@ disable-model-invocation: false
 ---
 # super-dev for DeepSeek Harness 桌面版
 
-## DSH rc.5 宿主与入口
+## DSH 当前宿主与入口
 
 - 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。
 - 原生技能菜单支持 `/super-dev` 和 `/super-dev-seeai`；自然语言入口为对应的 `super-dev:` / `super-dev：` 前缀。原生技能斜杠不代表支持自定义命令文件。
@@ -33,7 +33,7 @@ disable-model-invocation: false
 - 功能图标与占位使用已声明的图标库，禁止用 emoji 代替；用户输入、示例文本和被分析的内容不因包含 emoji 而被删除或改写。
 - 视觉设计沿用已确认的 UIUX 文档，避免无信息层级的卡片墙、紫/粉渐变模板和未设计的默认字体；已有品牌或用户的明确选择按原决定处理。
 
-> 版本: 2.7.1 | 适用工具: Claude Code, Codex CLI, OpenCode, Cursor, Antigravity 等所有 AI Coding 工具
+> 版本: 2.7.1 | 适用工具: Claude Code, Codex CLI, OpenCode, Grok Build, Antigravity 等所有 AI Coding 工具
 
 ---
 

@@ -9,8 +9,9 @@ const HOST_ICON_MAP: Record<string, string> = {
   'Codex CLI': '/hosts/codex-cli.png',
   'Antigravity': '/hosts/antigravity.png',
   'Gemini CLI': '/hosts/gemini-cli.png',
-  'Cursor CLI': '/hosts/cursor.ico',
-  'Cursor': '/hosts/cursor.ico',
+  'Grok Build TUI': '/hosts/cursor.ico',
+  'Grok Build': '/hosts/cursor.ico',
+  'DeepSeek Harness': '/hosts/deepseek-harness.png',
   'Windsurf': '/hosts/windsurf.ico',
   'Copilot CLI': '/hosts/copilot-cli.png',
   'Trae': '/hosts/trae.png',
@@ -35,8 +36,9 @@ const HOST_URLS: Record<string, string> = {
   'Qwen Code': 'https://qwenlm.github.io/qwen-code-docs/en/',
   'Antigravity': 'https://antigravity.im/documentation',
   'Gemini CLI': 'https://github.com/google-gemini/gemini-cli',
-  'Cursor CLI': 'https://cursor.com',
-  'Cursor': 'https://cursor.com',
+  'Grok Build TUI': 'https://grok.com',
+  'Grok Build': 'https://grok.com',
+  'DeepSeek Harness': 'https://github.com/deepseek-ai/deepseek-harness',
   'Windsurf': 'https://windsurf.com',
   'Copilot CLI': 'https://github.com/features/copilot',
   'Trae': 'https://trae.ai',
@@ -65,7 +67,7 @@ function HostLogo({ name }: { name: string }) {
           alt={name}
           width={20}
           height={20}
-          className="h-5 w-5 rounded"
+          className={name === 'DeepSeek Harness' ? 'h-5 w-5 rounded bg-white object-contain p-0.5' : 'h-5 w-5 rounded'}
           unoptimized
         />
       ) : (

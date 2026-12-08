@@ -18,8 +18,8 @@ const CATEGORY_LABELS: Record<HostCategory, string> = {
 const COPY = {
   zh: {
     eyebrow: 'Host Support',
-    title: '26 个宿主不是一张支持列表，而是一张“接入后怎么立刻开工”的地图。',
-    body: '首页只保留用户第一眼真需要的信息：这个宿主属于哪一类、第一句怎么说、它会先读什么、最适合拿来做哪种工作。更细的接入后先验、官方工作流检查和双模式准备度，留给安装器与文档中心。',
+    title: '27 个宿主不是一张支持列表，而是一张“接入后怎么立刻开工”的地图。',
+    body: '首页只保留用户第一眼真需要的信息：这个宿主属于哪一类、第一句怎么说、它会先读什么、最适合拿来做哪种工作。更细的接入后自检、官方工作流检查和双模式准备度，留给安装器与文档中心。',
     matrixTitle: '宿主矩阵',
     protocol: '会先读什么',
     category: '分组',
@@ -27,6 +27,8 @@ const COPY = {
     fit: '最适合',
     readiness: '状态',
     labels: { recommended: '推荐', compatible: '兼容' },
+    dshTitle: 'DSH 已完成适配',
+    dshBody: '已在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执和 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述已完成适配的结论。',
   },
   en: {
     eyebrow: 'Host Support',
@@ -39,6 +41,8 @@ const COPY = {
     fit: 'Best for',
     readiness: 'Status',
     labels: { recommended: 'Recommended', compatible: 'Compatible' },
+    dshTitle: 'DSH adaptation completed',
+    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization are separate desktop-capability checks and remain blocked; they do not change the completed adaptation result.',
   },
 } as const;
 
@@ -92,6 +96,11 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
             </article>
           ))}
         </div>
+
+        <aside className="mt-6 rounded-2xl border border-border-default bg-bg-primary/70 p-5" aria-label={copy.dshTitle}>
+          <h3 className="text-base font-semibold text-text-primary">{copy.dshTitle}</h3>
+          <p className="mt-2 text-sm leading-7 text-text-secondary">{copy.dshBody}</p>
+        </aside>
 
         <div className="mt-12 rounded-2xl border border-border-default bg-bg-primary/70 p-6">
           <div className="mb-5 flex items-center justify-between gap-3">

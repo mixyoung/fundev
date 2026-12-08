@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   keywords: [
     'AI 编程',
     'Claude Code',
-    'Cursor',
+    'Grok Build',
     'Windsurf',
     'AI 开发流程',
     '代码质量门禁',
