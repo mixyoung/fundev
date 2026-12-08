@@ -261,3 +261,51 @@ Black 对 3 个 Python 文件输出 `3 files would be left unchanged`；`python 
 | 3 项试点前后对比与工时 | 是，0.9/0.8/2.5 分钟 | 迁移后 Black、贡献检查及定向验证通过 | 否，#43 待维护者决定 |
 
 版本未擅自变更，仍为 2.7.1。是否只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，或另开 2.7.2 发布 PR，由维护者按既有发布流程选择；本迁移不夹带版本或发布改动。
+
+### 2026-12-08 #43 合并后的最终交付验收
+
+本节是最终状态，取代上一节中“#43 待维护者决定”的当时状态；此前的中间证据保留不改。
+
+#### 合并前检查与合并事实
+
+#43 最终 HEAD 为 `dd6ff9e8ec677ccf62520f8e3077a2ea926571a4`，合并前 `mergeStateStatus=CLEAN`。按该完整哈希读取的 14 项 `check-runs` 均为 `completed / success`：Core verification（Windows Python 3.10/3.11/3.12/3.13、Ubuntu Python 3.13）、Quality（Python 3.10/3.11/3.12）、Windows baseline evidence（Python 3.10/3.11/3.12）、Contribution policy（Windows、Ubuntu）和 Security Scan。没有沿用任何旧提交的结论。
+
+合并前远端 main 为 `d9b3a52ce2cf338f89eda8d3e1d8eb7a652db97c`，与本地核对基线一致；相对 main 的 diff 恰好为既定 6 个文件。随后按本轮明确授权使用普通 squash merge，未使用管理员、自动合并、强推或分支保护变更。#43 合并提交为 `ae3d15364959544c9dfe349f2107b822a44c1366`，合并时间为 `2026-12-08T07:14:21Z`。
+
+#### main 工作树核对与实跑
+
+本地 main 已 fast-forward 到 `ae3d15364959544c9dfe349f2107b822a44c1366`，核对结果如下：
+
+- `scripts/check_normalization.py`、`scripts/run_isolated_pytest.py`、`tests/unit/test_normalization_checker.py`、`docs/NORMALIZATION_PRINCIPLE.md`、`AGENTS.md` 和本回执均存在。
+- `AGENTS.md:11` 引用 `pyproject.toml` 的 `project.version`，全文不再有写死的语义版本号。
+- `CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23` 各保留 1 处归一性原则引用，没有新增重复。
+- `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` 均为 2.7.1。
+
+在 main 工作树实际运行 `python scripts/check_normalization.py`，结果为：
+
+```text
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+EXIT_CODE=0
+```
+
+#### 四项验收终态
+
+| 验收项 | 已实现 | 已验证 | 已合并 |
+| --- | --- | --- | --- |
+| 原则文档能判定违规，每条规则有正反例 | 是，四条规则均有合规与违规例子 | #41/#43 各自最终 HEAD 的 14 项检查均成功；main 文档落位复核通过 | 是，原则文档在 main |
+| 至少 3 处真实漂移登记为待整改 | 是，NRM-002 源文档、NRM-003、NRM-004 仍分别登记；NRM-001 已收敛 | `docs/NORMALIZATION_PRINCIPLE.md:103-107` 在 main 可核对 | 是，登记内容在 main |
+| 新检查全库跑过，误报 0 或有豁免清单 | 是，术语、版本、生成物三条规则及显式豁免均已实现 | main 工作树三条各 0 命中、退出码 0；#43 最终 HEAD 的 14 项检查成功 | 是，随 #43 合入 `ae3d153` |
+| 3 项试点完成并有前后对比与工时 | 是，版本、宿主数量、术语词表三项；0.9/0.8/2.5 分钟 | 前后差异、命令输出与工时记录已在本回执和原则文档中核对 | 是，随 #43 合入 `ae3d153` |
+
+这里的“已合并”只表示进入 main，不表示已交付用户。当前版本与已发布制品仍为 2.7.1，已发布制品不含 #40、#41、#43 的这些后续改动。
+
+未完成或不在本轮范围：未跑全量 pytest；三条检查未接入 CI 或 preflight；NRM-003（`docs/QUICKSTART.md:26` 与 `:34` 命令重复）仍待整改；NRM-004（`host_adapters` 与 `integrations/manager` 两套机制）仍留在评审清单。
+
+#### 三项待维护者决定事项
+
+1. **版本出口**：(a) 只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，成本较低，但 main 已含 #40 的用户可见修复，用户安装正式 2.7.1 仍拿不到这些修复；(b) 开 2.7.2 发布 PR，按 `docs/PUBLISHING.md` 执行，需承担版本、变更记录、制品与发布验证成本，但能提供正式用户出口。本轮未选择、未升版。
+2. **是否启用检查**：(a) 加入既有 `scripts/preflight.sh`，复用发布前检查、不新增阶段，但只在发布前拦截，问题可能先进入 main；(b) 加入既有 CI 作业的一个步骤，可覆盖每个 PR，但会增加 CI 时长，后续命中也需按规则修复或登记豁免。本轮未修改 preflight 或工作流文件。
+3. **NRM-003 最小修复**：(a) 把方式 B 改为真正且已核实存在的历史版本安装示例，能区分复现/回滚语义，但需保留明确的历史版本说明并核对对应制品；(b) 明确标注方式 B 与方式 A 当前使用同一命令，改动最小，但仍保留重复且不能真正演示回滚。本轮不修改 `docs/QUICKSTART.md`。
