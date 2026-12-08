@@ -276,7 +276,7 @@ class SuperDevSkillContent:
     def _section_dsh_runtime(self) -> str:
         return (
             f"# {self.skill_name} for DeepSeek Harness 桌面版\n\n"
-            "## DSH rc.5 宿主与入口\n\n"
+            "## DSH 当前宿主与入口\n\n"
             "- 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。\n"
             "- 原生技能菜单支持 `/super-dev` 和 `/super-dev-seeai`；自然语言入口为对应的 `super-dev:` / `super-dev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
             "- 本宿主使用项目 `.dsh/skills` 双技能与 `AGENTS.local.md` 的 DSH 限定块；用户级技能只在明确授权时使用 DSH_HOME（默认用户 .dsh 目录）。\n"
@@ -498,7 +498,7 @@ class SuperDevSkillContent:
     def _section_version_banner(self) -> str:
         return (
             f"> 版本: {SUPER_DEV_VERSION} | 适用工具:"
-            " Claude Code, Codex CLI, OpenCode, Cursor, Antigravity 等所有 AI Coding 工具"
+            " Claude Code, Codex CLI, OpenCode, Grok Build, Antigravity 等所有 AI Coding 工具"
         )
 
     def _section_role_definition(self) -> str:
@@ -1935,8 +1935,8 @@ class SuperDevSkillContent:
             "codex": "Codex",
             "codex-cli": "Codex",
             "claude-code": "Claude Code",
-            "cursor": "Cursor",
-            "cursor-cli": "Cursor",
+            "cursor": "Grok Build",
+            "cursor-cli": "Grok Build TUI",
             "windsurf": "Windsurf",
         }
         return display_map.get(self.host, "the host")

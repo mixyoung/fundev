@@ -94,7 +94,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             display_name="DeepSeek Harness（桌面版）",
             install_mode=HostInstallMode.HYBRID,
             protocol_mode="official-skill",
-            protocol_summary="DSH rc.5 原生技能菜单 + .dsh/skills + AGENTS.local.md",
+            protocol_summary="DSH 原生技能菜单 + .dsh/skills + AGENTS.local.md",
             supports_slash=True,
             triggers=_tuple("/super-dev", "/super-dev-seeai", "super-dev:", "super-dev："),
             docs=_tuple(
@@ -302,7 +302,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="cursor-cli",
-            display_name="Cursor CLI",
+            display_name="Grok Build TUI",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="official-context",
             protocol_summary="官方 AGENTS.md + .cursor/rules + native resume",
@@ -312,12 +312,12 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
                 "Project root `AGENTS.md`",
                 "Project-level `.cursor/rules/`",
                 "Optional root `CLAUDE.md` compatibility context",
-                "Cursor Settings > User Rules",
+                "Grok Build Settings > User Rules",
             ),
         ),
         HostDefinition(
             host_id="cursor",
-            display_name="Cursor",
+            display_name="Grok Build",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="official-context",
             protocol_summary="官方 Agent Chat + AGENTS.md + rules (+ beta commands)",
@@ -328,7 +328,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
                 "Project-level `.cursor/rules/`",
                 "Optional root `CLAUDE.md` compatibility context",
                 "Optional project-level `.cursor/commands/` (beta)",
-                "Cursor Settings > User Rules",
+                "Grok Build Settings > User Rules",
             ),
         ),
         HostDefinition(

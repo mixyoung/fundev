@@ -1,6 +1,6 @@
 # Super Dev 快速开始
 
-> 面向本 fork 的 `2.6.0` 版本。只在 GitHub 发布，安装/升级使用下方标签命令，不使用 PyPI 版本号。
+> 当前版本为 `2.7.1`。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
 
 ## 1. 一句话理解
 
@@ -23,7 +23,7 @@ python3 --version
 ### 方式 A：uv 安装（推荐）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev
+uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.1/super_dev-2.7.1-py3-none-any.whl" super-dev
 ```
 
 源码安装、指定版本回滚等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
@@ -31,7 +31,7 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 ### 方式 B：安装指定版本（复现/回滚）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev
+uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.1/super_dev-2.7.1-py3-none-any.whl" super-dev
 ```
 
 ## 4. 5 分钟路径
@@ -50,7 +50,7 @@ super-dev uninstall
 2. 在安装器里选择目标宿主，让系统默认先写项目级接入面
 3. 打开 `output/maintenance/host-onboard-smoke-*.md`
 4. 先看 `标准流第一句` / `比赛流第一句`
-5. 再看 `接入后先验`、`框架焦点`、`官方工作流检查`
+5. 再看 `接入后自检`、`框架焦点`、`官方工作流检查`
 6. 回到宿主里输入第一句
 
 宿主里的推荐表达：

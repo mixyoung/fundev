@@ -10,7 +10,7 @@ const COPY = {
       {
         icon: Bot,
         title: '宿主负责模型和编码',
-        body: 'Claude Code、Cursor、Codex、Trae 这些宿主继续负责联网、调用工具、改代码和运行项目。',
+        body: 'Claude Code、Grok Build、Codex、Trae 这些宿主继续负责联网、调用工具、改代码和运行项目。',
       },
       {
         icon: ShieldCheck,
@@ -32,7 +32,7 @@ const COPY = {
       {
         icon: Bot,
         title: 'The host handles models and coding',
-        body: 'Claude Code, Cursor, Codex, and Trae still handle browsing, tool calls, file edits, and runtime execution.',
+        body: 'Claude Code, Grok Build, Codex, and Trae still handle browsing, tool calls, file edits, and runtime execution.',
       },
       {
         icon: ShieldCheck,

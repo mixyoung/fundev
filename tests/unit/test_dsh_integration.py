@@ -20,7 +20,10 @@ from super_dev.skills.skill_template import SkillTemplate
 from super_dev.update_hosts import refresh_hosts, snapshot_hosts
 from super_dev.user_directories import UserDirectoryContext
 from tests.support.frozen_skill_template import frozen_skill_template
-from tests.support.skill_version_comparison import version_only_comparison
+from tests.support.skill_version_comparison import (
+    intentional_copy_comparison,
+    version_only_comparison,
+)
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -161,7 +164,7 @@ def test_dsh_identity_and_native_skill_entry(tmp_path):
     assert manager.setup_slash_command(HOST) is None
     profile = manager.get_adapter_profile(HOST)
     assert profile.slash_command_file == ""
-    assert profile.certification_level == "experimental"
+    assert profile.certification_level == "compatible"
     assert profile.trigger_command == "/super-dev"
     assert not (tmp_path / ".dsh/commands").exists()
 
@@ -356,7 +359,15 @@ def test_old_render_bytes_match_preimplementation_evidence():
         reference_template = frozen_skill_template("56c9e46").for_builtin(name, host)
         reference = reference_template.render(host)
         current = SkillTemplate.for_builtin(name, host).render(host)
-        assert version_only_comparison(current, reference_template.frontmatter.version) == reference
+        comparable = version_only_comparison(
+            intentional_copy_comparison(current), reference_template.frontmatter.version
+        )
+        assert comparable == reference
+        unexpected = version_only_comparison(
+            intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
+            reference_template.frontmatter.version,
+        )
+        assert unexpected != reference
 
 
 @pytest.mark.parametrize(
@@ -705,7 +716,7 @@ def test_dsh_global_legacy_cleanup_preserves_unknown_content(tmp_path):
     assert SkillManager(tmp_path, directories).legacy_skill_cleanup_paths(HOST) == []
 
 
-def test_dsh_silent_refresh_does_not_touch_user_skill(tmp_path, monkeypatch):
+def test_dsh_install_intro_does_not_refresh_user_skill(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     SkillManager(tmp_path).install("super-dev", HOST)
     path = UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md"
@@ -716,8 +727,13 @@ def test_dsh_silent_refresh_does_not_touch_user_skill(tmp_path, monkeypatch):
         return original_render(template, host) + ("\nNEW VERSION\n" if host == HOST else "")
 
     monkeypatch.setattr(SkillTemplate, "render", changed_render)
+    monkeypatch.setattr(
+        SkillManager,
+        "cleanup_all_legacy",
+        lambda *args, **kwargs: pytest.fail("安装介绍不应清理旧 Skill"),
+    )
     cli = SuperDevCLI()
-    cli._auto_refresh_outdated_skills()
+    cli._render_install_intro(args=SimpleNamespace(auto=False, host=None, all=False))
     assert path.read_bytes() == original
 
 

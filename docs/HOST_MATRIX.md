@@ -9,6 +9,7 @@
 - 当前矩阵按 `CLI / IDE / 桌面助手` 分组
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
 - 默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面
+- Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容
 
 ### CLI 宿主（12 个）
 
@@ -20,7 +21,7 @@
 | Droid CLI | `/super-dev 需求`；比赛模式 `/super-dev-seeai`；回退 `super-dev: 需求` | `super-dev` |
 | Gemini CLI | `/super-dev 需求` | `super-dev` |
 | Kiro CLI | `/super-dev 需求` | `super-dev` |
-| Cursor CLI | `super-dev: 需求` | `super-dev` |
+| Grok Build TUI | `super-dev: 需求` | `super-dev` |
 | Copilot CLI | `super-dev: 需求` | `super-dev` |
 | Qoder CLI | `/super-dev 需求` | `super-dev` |
 | CodeBuddy CLI | `/super-dev 需求` | `super-dev` |
@@ -32,7 +33,7 @@
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
 | Antigravity | `/super-dev 需求` | `super-dev` |
-| Cursor | `/super-dev 需求` | `super-dev` |
+| Grok Build | `/super-dev 需求` | `super-dev` |
 | Windsurf | `/super-dev 需求` | `super-dev` |
 | Kiro | `/super-dev 需求` | `super-dev` |
 | Trae IDE | `super-dev: 需求` | `super-dev` |
@@ -41,10 +42,11 @@
 | CodeBuddyCN | `/super-dev 需求` | `super-dev` |
 | Qoder | `/super-dev 需求` | `super-dev` |
 
-### 桌面助手（5 个）
+### 桌面助手（6 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
+| DeepSeek Harness（桌面版） | 在当前项目选择 `/super-dev` 或 `/super-dev-seeai`；自然语言 `super-dev:` 为回退入口 | `super-dev` |
 | Claude | `super-dev: 需求` | `super-dev` |
 | Codex | App/Desktop: 在 `/` 列表里选择 `super-dev` | `super-dev` |
 | WorkBuddy | `super-dev: 需求` | `super-dev` |
@@ -182,7 +184,7 @@ super-dev
 2. 官方接入面是 `AGENTS.md` + `.kiro/steering/super-dev.md` + `.kiro/skills/super-dev/SKILL.md`；全局增强面是 `~/.kiro/steering/super-dev.md` 与 `~/.kiro/skills/super-dev/SKILL.md`。
 3. 完成接入后建议重开 Kiro CLI，让 steering 上下文与 skills 在新会话里一起生效。
 
-#### 6. Cursor CLI
+#### 6. Grok Build TUI
 
 安装：
 ```bash
@@ -190,7 +192,7 @@ super-dev
 ```
 
 触发位置：
-在项目目录启动 Cursor CLI 当前会话后触发。
+在项目目录启动 Grok Build TUI 当前会话后触发。
 
 触发命令：
 ```text
@@ -202,7 +204,7 @@ super-dev: 你的需求
 补充说明：
 1. 适合终端内连续执行研究、文档和编码。
 2. 官方项目上下文面是项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只继续作为兼容上下文，不再当默认主协议面。
-3. 若项目上下文或规则面未刷新，可重开一次 Cursor CLI 会话；恢复已有流程时优先使用 Cursor CLI 自身的会话连续性。
+3. 若项目上下文或规则面未刷新，可重开一次 Grok Build TUI 会话；恢复已有流程时优先使用 Grok Build TUI 自身的会话连续性。
 
 #### 7. Qoder CLI
 
@@ -294,7 +296,7 @@ super-dev
 3. 默认只写项目级 `GEMINI.md` 与项目内命令面；用户级 `~/.gemini/GEMINI.md` 与 `~/.gemini/commands/` 仅在显式 `--with-user-surfaces` 时写入，`~/.gemini/skills/` 继续只作为兼容增强层。
 4. 完成接入后请重开 Antigravity 或至少新开一个 Agent Chat，再输入 `/super-dev 你的需求`。
 
-#### 11. Cursor
+#### 11. Grok Build
 
 安装：
 ```bash
@@ -302,7 +304,7 @@ super-dev
 ```
 
 触发位置：
-打开 Cursor 的 Agent Chat，并确保当前工作区就是目标项目。
+打开 Grok Build 的 Agent Chat，并确保当前工作区就是目标项目。
 
 触发命令：
 ```text

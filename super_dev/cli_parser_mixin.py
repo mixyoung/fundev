@@ -1376,7 +1376,11 @@ class CliParserMixin:
             "--host", default="127.0.0.1", help="监听主机地址 (默认: 127.0.0.1)"
         )
         web_parser.add_argument(
-            "-p", "--port", type=int, default=7890, help="监听端口 (默认: 7890，遇冲突自动递增)"
+            "-p",
+            "--port",
+            type=int,
+            default=None,
+            help="监听端口（默认: 7890；也可使用 SUPER_DEV_API_PORT，遇冲突自动递增）",
         )
 
         # parking 命令 — 管理跨会话未决事项登记簿 (.super-dev/parking-lot.json)

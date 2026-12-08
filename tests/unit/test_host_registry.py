@@ -179,7 +179,7 @@ def test_registry_helpers_return_expected_host_metadata():
 
     cursor_ide = get_host_definition("cursor")
     assert cursor_ide is not None
-    assert get_display_name("cursor") == "Cursor"
+    assert get_display_name("cursor") == "Grok Build"
     assert get_protocol_summary("cursor") == "官方 Agent Chat + AGENTS.md + rules (+ beta commands)"
     assert "Optional project-level `.cursor/commands/` (beta)" in get_docs("cursor")
 

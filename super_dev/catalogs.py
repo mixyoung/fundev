@@ -162,7 +162,7 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "codex", "name": "Codex"},
     {"id": "codex-cli", "name": "Codex CLI"},
     {"id": "copilot-cli", "name": "Copilot CLI"},
-    {"id": "cursor-cli", "name": "Cursor CLI"},
+    {"id": "cursor-cli", "name": "Grok Build TUI"},
     {"id": "windsurf", "name": "Windsurf"},
     {"id": "gemini-cli", "name": "Gemini CLI"},
     {"id": "kimi-code", "name": "Kimi Code"},
@@ -173,7 +173,7 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "qwen-code", "name": "Qwen Code"},
     {"id": "roo-code", "name": "Roo Code"},
     {"id": "vscode-copilot", "name": "Copilot"},
-    {"id": "cursor", "name": "Cursor"},
+    {"id": "cursor", "name": "Grok Build"},
     {"id": "kiro", "name": "Kiro"},
     {"id": "qoder", "name": "Qoder"},
     {"id": "trae", "name": "Trae"},
@@ -431,15 +431,15 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     },
     "cursor-cli": {
         "runtime_checklist": [
-            "确认当前 Cursor CLI 终端就在目标项目目录，并已读取项目根 `AGENTS.md` / `CLAUDE.md` 与 `.cursor/rules/`。",
-            "如果命令列表未刷新，先重开一次 Cursor CLI 会话再验收。",
+            "确认当前 Grok Build TUI 终端就在目标项目目录，并已读取项目根 `AGENTS.md` / `CLAUDE.md` 与 `.cursor/rules/`。",
+            "如果命令列表未刷新，先重开一次 Grok Build TUI 会话再验收。",
             "确认规则来自当前项目而不是其他工作区残留上下文。",
         ],
         "pass_criteria": [
-            "Cursor CLI 使用的是当前项目规则，而不是错误目录或旧会话上下文。",
+            "Grok Build TUI 使用的是当前项目规则，而不是错误目录或旧会话上下文。",
         ],
         "resume_checklist": [
-            "Cursor CLI 恢复时要确认当前终端目录仍是目标项目。",
+            "Grok Build TUI 恢复时要确认当前终端目录仍是目标项目。",
         ],
     },
     "cursor": {
@@ -449,10 +449,10 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
             "确认用户持续修改 UI / 文档时仍然留在 Super Dev 流程中。",
         ],
         "pass_criteria": [
-            "Cursor Agent Chat 绑定到正确工作区，并在返工阶段保持流程连续性。",
+            "Grok Build Agent Chat 绑定到正确工作区，并在返工阶段保持流程连续性。",
         ],
         "resume_checklist": [
-            "Cursor Agent Chat 恢复时要确认仍在正确工作区。",
+            "Grok Build Agent Chat 恢复时要确认仍在正确工作区。",
         ],
     },
     "gemini-cli": {

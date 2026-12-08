@@ -51,7 +51,7 @@ stop_trigger: "报告渲染完成即停止"
 
 专家画像契约模型**是 Super Dev 专家系统的底层建筑构架，而非一个对话时需要手动挂载的外挂 Prompt**：
 
-- **生效位置**：`super_dev/experts/builtin/` 目录下所有专家角色定义（`PM.md`、`ARCHITECT.md`、`DEV.md`、`QA.md`、`SECURITY.md` 等）。
+- **生效位置**：`super_dev/experts/builtin/` 目录下所有专家角色定义（`PM.md`、`ARCHITECT.md`、`CODE.md`、`QA.md`、`SECURITY.md` 等）。
 - **底层机制**：
   - 流水线引擎（`orchestrator/engine.py`）按阶段自动分派具有对应权限契约的专家；
   - 专家角色严格受其 `authority`（权限红线）、`focus_areas`（聚焦维度）与 `handoff_checklist`（交接清单）约束；

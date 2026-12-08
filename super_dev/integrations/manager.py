@@ -1391,13 +1391,13 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "usage_location": usage_location,
                 "usage_notes": usage_notes,
                 "requires_restart_after_onboard": False,
-                "notes": "文件和静态接口已接通；双模式桌面、确认门、active/armed 与卸载回退未验证。",
+                "notes": "当前版本已完成 DSH 适配；遮挡场景与 computer-use 授权属于额外桌面能力复核，单独记录。",
             }
         if target == "codex":
             return {
                 "usage_mode": "desktop-skill-and-agents",
                 "primary_entry": "Codex App/Desktop 优先从 `/` 列表选择 `super-dev`；自然语言回退入口是 `super-dev: <需求描述>`。",
-                "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
+                "trigger_command": "/super-dev",
                 "entry_variants": [
                     {
                         "surface": "desktop",
@@ -1431,7 +1431,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return {
                 "usage_mode": "agents-and-skill",
                 "primary_entry": "Codex CLI 优先显式输入 `$super-dev`；回退可用 `super-dev: <需求描述>` 作为 AGENTS 驱动的自然语言入口。",
-                "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
+                "trigger_command": "$super-dev",
                 "entry_variants": [
                     {
                         "surface": "cli",

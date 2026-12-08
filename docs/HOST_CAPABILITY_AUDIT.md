@@ -1,4 +1,4 @@
-# Super Dev 宿主能力审计（2.6.0）
+# Super Dev 宿主能力审计（2.7.1）
 
 > 维护者文档。普通用户优先看 `docs/HOST_USAGE_GUIDE.md`，不需要先读这份审计表。
 
@@ -18,8 +18,8 @@
 | Cline | official rules + official skills + AGENTS compatibility | `super-dev: 你的需求` | [Cline documentation](https://docs.cline.bot/) | 当前按 `.clinerules/super-dev.md` + `.cline/skills/` / `~/.cline/skills/` 建模，`AGENTS.md` 作为兼容增强面保留 |
 | CodeBuddy CLI | native slash + official CODEBUDDY.md/skills/task continuity | `/super-dev 你的需求` | [CodeBuddy CLI slash commands](https://www.codebuddy.ai/docs/cli/slash-commands) / [CodeBuddy skills](https://www.codebuddy.ai/docs/cli/skills) / [CodeBuddy memory](https://www.codebuddy.ai/docs/cli/memory-and-rules) | CLI 模式已对齐 `CODEBUDDY.md` + `.codebuddy/commands/` + `.codebuddy/skills/`，任务连续性是主要官方闭环；`.codebuddy/AGENTS.md` 仅保留兼容观察面 |
 | CodeBuddy | native slash + official CODEBUDDY.md/rules/skills/workspace continuity | `/super-dev 你的需求` | [CodeBuddy IDE integrations](https://www.codebuddy.ai/docs/cli/ide-integrations) / [CodeBuddy Subagents](https://www.codebuddy.ai/docs/ide/Features/Subagents) / [CodeBuddy skills](https://www.codebuddy.ai/docs/cli/skills) / [CodeBuddy IDE Rules](https://www.codebuddy.ai/docs/zh/ide/User-guide/Rules) | IDE 已收敛到 `CODEBUDDY.md` + `.codebuddy/rules/` + `.codebuddy/skills/` + workspace/task continuity，commands/agents 只作为当前增强层 |
-| Cursor CLI | native slash + AGENTS compatibility | `/super-dev 你的需求` | [Cursor CLI slash commands](https://docs.cursor.com/en/cli/reference/slash-commands) / [Cursor CLI using](https://docs.cursor.com/en/cli/using) | slash 模式成立，官方文档确认 `.cursor/rules/` 之外还会读取项目根 `AGENTS.md` / `CLAUDE.md` |
-| Cursor IDE | native slash + AGENTS compatibility | `/super-dev 你的需求` | [Cursor Agent commands](https://docs.cursor.com/en/agent/chat/commands) / [Cursor rules](https://docs.cursor.com/en/context/rules) | Agent Chat 命令模式可用，官方 rules 面与 `AGENTS.md` compatibility 已补进仓库模型 |
+| Grok Build TUI | native slash + AGENTS compatibility | `/super-dev 你的需求` | [Grok Build TUI slash commands](https://docs.cursor.com/en/cli/reference/slash-commands) / [Grok Build TUI using](https://docs.cursor.com/en/cli/using) | slash 模式成立，官方文档确认 `.cursor/rules/` 之外还会读取项目根 `AGENTS.md` / `CLAUDE.md` |
+| Grok Build IDE | native slash + AGENTS compatibility | `/super-dev 你的需求` | [Grok Build Agent commands](https://docs.cursor.com/en/agent/chat/commands) / [Grok Build rules](https://docs.cursor.com/en/context/rules) | Agent Chat 命令模式可用，官方 rules 面与 `AGENTS.md` compatibility 已补进仓库模型 |
 | Gemini CLI | native slash + official commands/GEMINI.md | `/super-dev 你的需求` | [Gemini CLI docs](https://google-gemini.github.io/gemini-cli/docs/) / [Gemini commands](https://google-gemini.github.io/gemini-cli/docs/cli/custom-commands.html) | 维持 slash 模式，项目级 `GEMINI.md` + `.gemini/commands/super-dev.toml` 与用户级 `~/.gemini/commands/` 已纳入正式接入面 |
 | Kiro CLI | AGENTS.md + steering + skills + native resume | `/super-dev 你的需求` | [Kiro CLI](https://kiro.dev/docs/cli/) / [Kiro skills](https://kiro.dev/docs/cli/skills/) / [Kiro steering](https://kiro.dev/docs/steering/) / [Kiro slash entry changelog](https://kiro.dev/changelog/powers-auto-summarization-and-slash-commands) | 当前按 `.kiro/steering/` + `.kiro/skills/` + `~/.kiro/steering/` + `~/.kiro/skills/` 建模；steering 是长期上下文层，skills / slash 才是显式执行面 |
 | Kiro IDE | AGENTS.md + steering + skills + agent continuity | `/super-dev 你的需求` | [Kiro steering](https://kiro.dev/docs/steering/) / [Kiro skills](https://kiro.dev/docs/cli/skills/) / [Kiro slash entry changelog](https://kiro.dev/changelog/powers-auto-summarization-and-slash-commands) | 当前按 project steering + project/global skills + `~/.kiro/steering/` 建模，不再把 steering 自身写成 slash entry |
@@ -54,7 +54,7 @@
 
 1. Claude Code
 2. Codex CLI
-3. Cursor / Cursor CLI
+3. Grok Build / Grok Build TUI
 4. Qoder / Qoder CLI
 5. VS Code Copilot / Trae
 

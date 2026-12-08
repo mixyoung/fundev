@@ -461,8 +461,8 @@ class IntegrationCatalogMixin:
         "codex": "打开 Codex App/Desktop 当前会话，并确保工作区就是目标项目后触发。",
         "codex-cli": "在项目目录完成接入后，重启 codex，然后在新的 Codex 会话里触发。",
         "copilot-cli": "在项目目录启动 Copilot CLI 会话后触发。",
-        "cursor-cli": "在项目目录启动 Cursor CLI 当前会话后触发。",
-        "cursor": "打开 Cursor 的 Agent Chat，并确保当前工作区就是目标项目。",
+        "cursor-cli": "在项目目录启动 Grok Build TUI 当前会话后触发。",
+        "cursor": "打开 Grok Build 的 Agent Chat，并确保当前工作区就是目标项目。",
         "windsurf": "打开 Windsurf 的 Agent Chat 或 Workflow 入口，在项目上下文内触发。",
         "gemini-cli": "在项目目录启动 Gemini CLI 会话后触发。",
         "kimi-code": "在项目目录启动 Kimi Code 会话后触发，优先沿用同一个 session。",
@@ -577,13 +577,13 @@ class IntegrationCatalogMixin:
         ],
         "cursor-cli": [
             "适合终端内连续执行研究、文档和编码。",
-            "若命令列表未刷新，可重开一次 Cursor CLI 会话。",
-            "官方文档确认 Cursor CLI 会读取项目根 `AGENTS.md` 与 `.cursor/rules/` 作为规则上下文；根 `CLAUDE.md` 只保留为兼容说明。",
+            "若命令列表未刷新，可重开一次 Grok Build TUI 会话。",
+            "官方文档确认 Grok Build TUI 会读取项目根 `AGENTS.md` 与 `.cursor/rules/` 作为规则上下文；根 `CLAUDE.md` 只保留为兼容说明。",
         ],
         "cursor": [
             "建议固定在同一个 Agent Chat 会话里完成整条流水线。",
             "如果项目规则没加载，先重新打开工作区或重新发起聊天。",
-            "Cursor 官方项目上下文面是项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只保留为兼容说明，`.cursor/commands/` 作为 beta 增强面使用。",
+            "Grok Build 官方项目上下文面是项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只保留为兼容说明，`.cursor/commands/` 作为 beta 增强面使用。",
         ],
         "windsurf": [
             "当前按 IDE slash/workflow 模式适配。",
@@ -696,10 +696,10 @@ class IntegrationCatalogMixin:
             "触发前确认当前 Agent Chat 绑定的是目标项目工作区。",
         ],
         "cursor": [
-            "Cursor 需要在目标项目工作区的 Agent Chat 中触发，避免把 `AGENTS.md`、`.cursor/rules/` 与 beta `.cursor/commands/` 加载到错误工作区。",
+            "Grok Build 需要在目标项目工作区的 Agent Chat 中触发，避免把 `AGENTS.md`、`.cursor/rules/` 与 beta `.cursor/commands/` 加载到错误工作区。",
         ],
         "cursor-cli": [
-            "Cursor CLI 触发前确认当前终端已进入目标项目目录，并让会话读取项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只保留为兼容说明。",
+            "Grok Build TUI 触发前确认当前终端已进入目标项目目录，并让会话读取项目根 `AGENTS.md` 与 `.cursor/rules/`；根 `CLAUDE.md` 只保留为兼容说明。",
         ],
         "gemini-cli": [
             "Gemini CLI 触发前确认当前终端已进入目标项目目录，并让新的会话读取 `GEMINI.md`、可选 `.gemini/settings.json` 与 `.gemini/commands/`。",
@@ -982,7 +982,7 @@ class IntegrationCatalogMixin:
         ),
         "cursor-cli": IntegrationTarget(
             name="cursor-cli",
-            description="Cursor CLI 项目规则注入",
+            description="Grok Build TUI 项目规则注入",
             files=["AGENTS.md", ".cursor/rules/super-dev.mdc"],
         ),
         "windsurf": IntegrationTarget(
@@ -1062,7 +1062,7 @@ class IntegrationCatalogMixin:
         ),
         "cursor": IntegrationTarget(
             name="cursor",
-            description="Cursor IDE 规则注入",
+            description="Grok Build IDE 规则注入",
             files=["AGENTS.md", ".cursor/rules/super-dev.mdc"],
         ),
         "kiro": IntegrationTarget(
@@ -1334,11 +1334,12 @@ class IntegrationCatalogMixin:
 
     HOST_CERTIFICATIONS: dict[str, dict[str, object]] = {
         "deepseek-harness": {
-            "level": "experimental",
-            "reason": "rc.5 技能和规则接口已有固定源码依据；正式双模式桌面、确认等待、active/armed 续跑及卸载回退尚待验收。",
+            "level": "compatible",
+            "reason": "DSH 0.2.3-alpha.4 桌面已完成装载、原生命令、写入门禁、回执与 research→docs 验证；额外桌面能力复核单列，不改变已完成适配的结论。",
             "evidence": [
-                "固定官方提交 b830ec950faba0a46dda564be3e2d854afed94f1",
-                "静态能力核实不等于当前代码真实桌面验收",
+                "engines.dsh >=0.2.2 通过当前宿主正常引擎检查，未使用版本豁免",
+                "六点实机证据与 dsh-primary-v1 协议记录见 .super-dev/changes/super-dev-dsh-desktop/adoption.md",
+                "遮挡场景与 computer-use 授权属于额外桌面能力复核，单独标注",
             ],
         },
         "antigravity": {
@@ -1450,9 +1451,9 @@ class IntegrationCatalogMixin:
         },
         "cursor-cli": {
             "level": "compatible",
-            "reason": "Cursor CLI 官方文档已明确项目根 AGENTS.md 与 `.cursor/rules/` 的上下文模型，当前接入链路完整；根 `CLAUDE.md` 仅保留为兼容说明，但仍需更多运行级认证样本。",
+            "reason": "Grok Build TUI 官方文档已明确项目根 AGENTS.md 与 `.cursor/rules/` 的上下文模型，当前接入链路完整；根 `CLAUDE.md` 仅保留为兼容说明，但仍需更多运行级认证样本。",
             "evidence": [
-                "官方文档公开 Cursor CLI 会读取项目根 `AGENTS.md` 与 `.cursor/rules/`",
+                "官方文档公开 Grok Build TUI 会读取项目根 `AGENTS.md` 与 `.cursor/rules/`",
                 "Super Dev 已改为共享 AGENTS.md + `.cursor/rules/` 宿主模型，并保留根 `CLAUDE.md` 作为兼容说明",
             ],
         },

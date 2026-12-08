@@ -10,6 +10,20 @@ import yaml
 
 from super_dev import __version__
 
+# Current-to-historical comparison only. Never use this to render a historical install.
+# Both names are intentional current-product copy changes; every other byte still matters.
+_INTENTIONAL_COPY_TO_HISTORICAL = {
+    "OpenCode, Grok Build, Antigravity": "OpenCode, Cursor, Antigravity",
+    "## DSH 当前宿主与入口": "## DSH rc.5 宿主与入口",
+}
+
+
+def intentional_copy_comparison(text: str) -> str:
+    """Normalize only the declared current-product naming changes for historical comparison."""
+    for current, historical in _INTENTIONAL_COPY_TO_HISTORICAL.items():
+        text = text.replace(current, historical)
+    return text
+
 
 def version_only_comparison(text: str, historical_version: str) -> str:
     start, frontmatter, body = text.split("---", 2)
