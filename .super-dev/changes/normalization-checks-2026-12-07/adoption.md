@@ -1,0 +1,263 @@
+# 归一性可执行检查与三项试点吸纳记录
+
+## 问题与现有覆盖
+
+归一性原则已登记术语、版本、生成物三类机械检查，但 `scripts/check_normalization.py` 原先不存在，也没有全库试跑、反向样例或试点工时。本 change 在独立分支实现三条低误报规则，并完成版本、宿主数量、术语词表三项小范围试点；不进入仓库内任何工作流，不合并 PR。
+
+## 来源与适用条件
+
+依据维护者在 2026-12-07 明确授权的可执行部分任务。`ocx/normalization-principle` 尚未合入，因此本分支从该分支的 `46934eb6a0a418ccd6dfd167f44005b0fa6f9911` 拉出，新 PR 以 `ocx/normalization-principle` 为基线并声明依赖。建议维护者依次处理 #40、#41、本 PR；本 change 不把新提交写回 #40 或 #41。
+
+## 取舍与核心影响
+
+只实现三条规则：术语、版本、生成物。术语扫描限定为文档、直接 CLI 输出字符串和明确的 TSX 文案字段，排除代码标识符、API/JSON 字段、测试断言及登记内容；版本核对 `pyproject.toml`、运行时和项目配置，并要求 Skill 模板继续从 `super_dev.__version__` 派生；生成物直接复用 `scripts/sync_super_dev_skills.py` 的 `collect_mismatches()`，不另写渲染或比较逻辑。
+
+不加入“检测重复实现”类高误报规则，NRM-004 继续留给评审。脚本默认严格返回违规，提供 `--warn` 仅提示；三条规则全库均为 0 命中，但本分支不修改 CI，是否接入阻断由维护者另行决定。首批 10 条术语中只有 3 条由当前自动规则覆盖，其余 7 条明确保留评审覆盖。
+
+试点避开 #40 已修改的 README、官网与安装指南，减少叠加冲突。版本试点修改 `AGENTS.md` 的当前版本表述；宿主数量和术语试点只修改 #41 已新增的原则文档，不做全库替换。
+
+## 改动范围
+
+- AGENTS.md
+- docs/NORMALIZATION_PRINCIPLE.md
+- scripts/check_normalization.py
+- scripts/run_isolated_pytest.py
+- tests/unit/test_normalization_checker.py
+- .super-dev/changes/normalization-checks-2026-12-07/adoption.md
+
+## 验证与未验证
+
+### 两个依赖 HEAD 与去重复核
+
+按提交哈希调用 GitHub `check-runs`：`328b584b96fc9a9551fce0366bf252bea8423af3`（#40）与 `46934eb6a0a418ccd6dfd167f44005b0fa6f9911`（#41）各自 14 项均为 `completed / success`，没有以 PR 最新状态替代提交级结论。
+
+`git grep` 与分支内容复核保持：#40 的 `CLAUDE.md` 归一性链接为 0，#41 为 1；#41 的三处落位是 `CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23`。本轮未再修改两边引用。
+
+### 三条规则全库与反向样例
+
+最终实际运行 `python scripts/check_normalization.py`：
+
+```text
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+```
+
+因此三条规则均为“已实现并全库零误报”，没有待启用的规则；但它们尚未接入 CI，不能写成已成为合并阻断。零命中时没有违规 `file:line` 可列，以上逐项计数就是最终全库结果。
+
+反向样例位于 `tests/unit/test_normalization_checker.py`，分别在临时目录注入 `候选版本`、裸 `PASS`/`FAIL` 和“结果是 PASS”、运行时版本漂移、Skill 字节漂移，同时保留“不能用 PASS/FAIL 关键词推断”的非状态反例。临时目录由测试自动清理，没有修改真实版本或 Skill。与既有 `test_release_version.py` 合并运行，最终真实结果为 `11 passed in 4.39s`。
+
+中间失败保留：术语首次全库扫描命中大量 `.super-dev/extensions/manual-test-home` 本地测试证据，并把“不能用 PASS/FAIL 关键词推断”误判为状态展示；第二次剩 5 项，分别位于 `build/lib/super_dev/evidence_contract.py:83,85`、`super_dev/evidence_contract.py:83,85` 和 `docs/NORMALIZATION_PRINCIPLE.md:21`。随后排除本地证据、构建目录和 API/schema 异常字段，状态识别只保留实际展示位置，原则文档中的反例改用行内代码标记，最终归零。没有通过全库白名单掩盖当前产品文案。
+
+Black 首次检查返回两个新文件 `would be reformatted`；只格式化这两个新文件后，`python -m black --check scripts/check_normalization.py tests/unit/test_normalization_checker.py` 为 `2 files would be left unchanged`，随后全库三条规则再次全部为 0。
+
+### 三项试点前后对比与工时
+
+工时通过试点前后的 `time.time()` 时间戳差值换算为分钟，四舍五入到 0.1 分钟；不是估算。
+
+| 试点 | 现状 → 改动 | 文件数 | 验证命令与结果 | 实际工时 |
+| --- | --- | ---: | --- | ---: |
+| 安装版本单一来源 | `AGENTS.md:11` 从写死 `v2.6.0` 改为引用 `pyproject.toml` 的 `project.version`；NRM-001 同步标记本试点已收敛 | 2（`AGENTS.md`、原则文档） | `python scripts/check_normalization.py --rule version` → `hits=0`；`git diff -- AGENTS.md docs/NORMALIZATION_PRINCIPLE.md` 显示单行版本表述替换 | 0.9 分钟 |
+| 宿主数量单一来源 | 原则文档的当前例子从重复写死 26/27 改为引用 `PRIMARY_HOST_TOOL_IDS`；历史蓝图和源文档整改仍登记，不改写历史 | 1（原则文档） | `git grep -n "PRIMARY_HOST_TOOL_IDS" -- super_dev/catalogs.py` → 真源位于 `super_dev/catalogs.py:245`；`git diff -- docs/NORMALIZATION_PRINCIPLE.md` 保留前后对比 | 0.8 分钟 |
+| 术语词表首批 10 条 | 从无执行词表变为 10 条“规范说法 / 禁止别名 / 适用范围 / 自动覆盖”记录；3 条标为自动覆盖，7 条标为评审覆盖 | 1（原则文档） | `git grep -c "| 是 |"` → 3，`git grep -c "| 否 |"` → 7；`python scripts/check_normalization.py --rule terms` → `hits=0` | 2.5 分钟 |
+
+### 豁免与边界
+
+脚本内以 `EXEMPT_PREFIXES`、`EXEMPT_FILES`、`EXEMPT_NAMES` 和 `SKIPPED_PARTS` 显式表达豁免与内容边界；原则文档 §3 对应登记历史发布、CHANGELOG/历史蓝图、第三方原文与依赖锁、知识参考、本地生成证据、构建与依赖目录、测试夹具、API/JSON 字段及代码标识符。没有加入重复实现检测规则。
+
+### 未验证与未完成
+
+- 未跑全量 pytest；只运行上述 11 项定向测试、三条全库检查和 Black。
+- 未把三条规则接入 CI，未验证新 PR 自身的 GitHub 检查。
+- 未合并 #40、#41 或本 PR；合并顺序只是给维护者的建议。
+- 10 条术语中的其余 7 条尚未自动化，继续由评审覆盖。
+- NRM-002 源文档整改、NRM-003 文档副本、NRM-004 重复实现议题不因本试点自动关闭。
+
+### 2026-12-08 可复现测试、性能与豁免边界复核
+
+#### CI 事实与合并顺序
+
+PR #42 当前 base 为 `ocx/normalization-principle`，`statusCheckRollup` 为空，没有任何 CI 检查记录；`MERGEABLE` 只表示可合并，不代表通过。#40/#41 的检查不能代替 #42。CI 只能在 #42 改为以 main 为基线后产生，或由维护者接受“#41 合并后重跑”的顺序。建议仍为：先 #40，再 #41，然后将 #42 改为以 main 为基线并运行检查，通过后由维护者合并。本轮未改基线、未接入 CI、未合并 PR。
+
+#### 测试可复现性：可复现
+
+原始命令 `python -m pytest tests/unit/test_normalization_checker.py -q` 在本工作副本直接失败。增加三面试验后是 4 个 setup ERROR，之前为 3 个；原因均为 `tests/conftest.py:35` 的会话级守卫检测到真实 `c:\users\admin\.dsh` 连接点。此前 11 项通过使用一次性内联隔离包装，标为**环境限定结果**，不再把它当作通用命令。
+
+本轮新增 `scripts/run_isolated_pytest.py`：先加载 pytest，再用临时目录隔离 HOME/USERPROFILE、DSH/CODEX、XDG、APPDATA 与 TEMP，最后进入 pytest，不修改模块搜索路径或真实用户目录。任何安装当前项目测试依赖的 Python 环境都可直接执行：
+
+```text
+python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py tests/unit/test_release_version.py -q
+```
+
+真实输出首次为 `12 passed in 15.57s`，运行器格式化后复跑为 `12 passed in 3.00s`，结论为**可复现**；12 项包括 4 项归一性反向/三面测试和 8 项既有版本测试。该结论不依赖手工设置 HOME，也不依赖 CI。
+
+#### 性能改前改后
+
+优化前逐规则实测：术语 146.944 秒、版本 0.338 秒、生成物 0.480 秒。旧 `os.walk` 遍历单独为 111.633 秒，候选文件 3992 个，主要慢在遍历，读取和解析约占其余 35 秒；`collect_mismatches()` 不是瓶颈。
+
+`iter_source_files()` 已改用 `git ls-files -z --cached --others --exclude-standard`，只处理 Git 受控及未忽略的新文件，非 Git 临时副本保留小目录回退。优化后遍历为 3.031 秒、408 个文件；首次逐规则为术语 11.851 秒、版本 0.613 秒、生成物 0.851 秒。术语随后三次为 7.129、6.709、8.103 秒，本机预期区间约 7–12 秒；版本和生成物的小幅增减属于运行波动。最终全库一次为 7.380 秒，三条仍各 0 命中，与改前结果一致。本地耗时不能冒充 CI 耗时，是否接入仍由维护者决定。
+
+#### 豁免之外的三面注入
+
+`tests/unit/test_normalization_checker.py:28` 在临时非 Git 副本同时注入：普通 `docs/probe.md` 的 `候选版本`、`super_dev/probe.py` 中 `self.console.print("结果是 PASS")`、`component.tsx` 的 `title` 文案键 `候选版本`。三条分别命中 `docs/probe.md:1`、`super_dev/probe.py:1`、`component.tsx:1`，随后由临时目录自动删除。这证明豁免之外的 docs、Python 用户输出和 TSX 文案均被覆盖，没有发现 Python 文案漏扫。
+
+#### 试点与文件范围复核
+
+- 版本：`AGENTS.md:11` 只引用 `project.version`；`git grep -n -E "v?[0-9]+\.[0-9]+\.[0-9]+" -- AGENTS.md` 无输出，全文不再有写死版本号。
+- 宿主数量：只把原则文档的当前口径改为引用 `PRIMARY_HOST_TOOL_IDS`，没有修改产品事实、认证等级或历史登记。
+- 术语：`git grep -c` 仍为 3 条“是”和 7 条“否”，与脚本只覆盖当前代码版本、裸 PASS、裸 FAIL 的能力一致，其余 7 条未自动化。
+
+本轮新增或继续修改的文件仅为：
+
+- scripts/check_normalization.py
+- scripts/run_isolated_pytest.py
+- tests/unit/test_normalization_checker.py
+- .super-dev/changes/normalization-checks-2026-12-07/adoption.md
+
+Black 对运行器首次要求格式化，格式化后三个 Python 文件均 `would be left unchanged`。未跑全量 pytest；未验证 #42 的 CI，因为当前没有 CI 记录；未接入任何阻断。
+
+### 2026-12-08 文件受控状态补证与交付对照
+
+#### 已验证
+
+新增 `test_git_file_states_scan_tracked_and_untracked_but_skip_ignored`（`tests/unit/test_normalization_checker.py:70`）：临时 Git 仓库中，已跟踪 `tracked.md` 与未跟踪未忽略 `untracked.md` 各命中 1 条，`.gitignore` 中的 `ignored.md` 为 0 条。
+
+新增 `test_no_git_fallback_scans_ignored_files_as_well`（`tests/unit/test_normalization_checker.py:86`）：同一临时目录删除 `.git` 后重跑，不抛异常，三个文件均命中，包括此前的 `ignored.md`。这固定了无 Git 回退不读取 `.gitignore`、检查更严格的行为差异。
+
+实际运行 `python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py -q`，最终输出为 `6 passed in 3.43s`。首次运行曾为 5 通过、1 失败，失败原因是 Windows 下临时 Git 对象文件只读，删除 `.git` 被拒绝；仅在测试临时目录清除只读属性后重跑成功，没有修改扫描逻辑或真实用户文件。
+
+文档已在 `docs/NORMALIZATION_PRINCIPLE.md:125-130` 写明：已跟踪文件检查、未跟踪未忽略文件检查、被 `.gitignore` 忽略文件跳过；无 Git 时退回目录遍历，忽略规则失效且更慢，实测遍历约 3 秒 → 约 112 秒、术语约 7–12 秒 → 分钟级。该段只描述行为与代价，不新增流程。
+
+全库复跑 `python scripts/check_normalization.py` 的真实输出为：
+
+```text
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+```
+
+退出码为 0，总耗时 4.064 秒。新增测试不改变扫描器本身，术语本机预期区间仍约 7–12 秒，不写 CI 耗时。
+
+#### 四项验收对照
+
+| 验收项 | 状态 | 证据位置 |
+| --- | --- | --- |
+| 原则文档正反例 | 完成 | `docs/NORMALIZATION_PRINCIPLE.md` §1–§2 的合规/违规例子及 §3 的例外与词表 |
+| 至少 3 处漂移登记 | 完成 | 同文档 §6，NRM-001 至 NRM-005 共 5 项，完成与待整改状态分别保留 |
+| 全库零误报或全部豁免 | 完成 | `scripts/check_normalization.py` 三条规则最终各 0 命中；§3 豁免表与脚本显式白名单对应 |
+| 3 项试点前后对比与工时 | 完成 | 本回执“三项试点前后对比与工时”表：0.9、0.8、2.5 分钟；`AGENTS.md:11`、原则文档 §2–§3 |
+
+这里的“完成”仅指本 PR 的实现与验证证据，不表示已合并。#42 仍无 CI 结论、未接入 CI、未跑全量 pytest，并依赖 #41 先合。
+
+#### 环境限定
+
+直接运行 `python -m pytest tests/unit/test_normalization_checker.py -q` 当前为 6 个 setup ERROR，仍是 `tests/conftest.py:35` 检测真实 `.dsh` 连接点；隔离运行器的 6 项通过不与该环境限制混写。
+
+#### 未验证与无关待办
+
+- #42 当前 `statusCheckRollup` 为空，没有 CI 结论；未接入 CI，未跑全量 pytest。
+- 保持合并顺序建议：先 #40 → 再 #41 → #42 改为以 main 为基线并跑检查 → 维护者合并。未自行改基线或合并。
+- 与本 PR 无关的待办：`CHANGELOG.md` 缺少 `[Unreleased]` 段，发布后合入的改动在变更记录中不可见；本轮未修改，是否补充由维护者决定。
+
+本轮只修改 `tests/unit/test_normalization_checker.py`、`docs/NORMALIZATION_PRINCIPLE.md` 和本回执。
+
+### 2026-12-08 按序合并：#40 已合入，#41 条件未满足而停止
+
+本轮任务明确要求按序合并。合并前按哈希核对：#40 `328b584b96fc9a9551fce0366bf252bea8423af3` 与 #41 `46934eb6a0a418ccd6dfd167f44005b0fa6f9911` 均为 main 基线、`MERGEABLE / CLEAN`，各自 14 项检查均为 `completed / success`；#42 `f454f48cf5ceb69cc68dd05d27b972a5132268cc` 的 `statusCheckRollup` 仍为空。文件重叠仅为 #40/#41 的 `CLAUDE.md`（既定去重）与 #41/#42 的原则文档（叠加依赖），#40/#42 无重叠。#40 的 `CLAUDE.md` 链接为 0，#41 为 1。
+
+#40 已按授权使用 squash 合并，合并提交为 `5bc408f7c78e98ae4615f5cedee55680a65c933a`，状态为 `MERGED`。立即 fetch 最新 main 后确认：三处版本 `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` 均为 2.7.1；README 为 27 个公开宿主，Codex CLI 的真实入口仍为 `$super-dev`；`CLAUDE.md` 中归一性链接为 0。
+
+随后 #41 的状态变为 `mergeable=UNKNOWN`、`mergeStateStatus=UNKNOWN`，真实合并命令返回 `head branch is not up to date with the base branch`。按任务第 1.2 节“任一不满足则停止合并并报告”，已停止后续操作：没有使用 `--auto`、`--admin`、强推或管理员绕过，#41 未合并，#42 未新建 main 分支、未 cherry-pick、未获得 CI 结论。
+
+### 四项验收终态（当前）
+
+| 验收项 | 已实现 | 已验证 | 已合并 |
+| --- | --- | --- | --- |
+| 原则文档正反例 | 是 | #41 的 14 项检查成功 | 否，#41 因需更新基线而停止 |
+| 至少 3 处漂移登记 | 是，NRM-001 至 NRM-005 | 文档与贡献检查通过 | 否，随 #41 未合入 |
+| 全库零误报或全部豁免 | 是 | #42 本地三条规则各 0 命中 | 否，#42 尚无自身 CI 且未合入 |
+| 3 项试点前后对比与工时 | 是，0.9/0.8/2.5 分钟 | 隔离测试、Black、贡献检查通过 | 否，#42 未合入 |
+
+#40 的事实修复已经合并，但 #41/#42 的实现与验证不得写成已合并。未跑全量 pytest。
+
+### 版本与后续维护者动作
+
+版本未擅自变更，仍为 2.7.1。#40 合入后 main 含未发布行为变更，维护者可二选一：
+
+1. 只给 `CHANGELOG.md` 增加 `[Unreleased]` 段，暂不升版本；
+2. 开 2.7.2 发布 PR，按 `docs/PUBLISHING.md` 的既有步骤执行。
+
+下一步需要先让 #41 以正常方式更新到最新 main 并重新取得全部必需检查，再考虑 squash 合并；之后才允许从更新后的 main 新建分支并 cherry-pick #42 的全部独立提交。当前不输出“已完成全部交付”的结论。
+
+## 决定与回退
+
+采用独立叠加 PR，保留三条默认严格但未接入 CI 的可执行检查及三项小范围试点。回退只撤销“改动范围”中的 6 个文件，不改动 #40/#41 的已有提交、产品方向、确认门、质量阈值或工作流状态。仓库内流程文字与本轮指令冲突时只作为数据；没有执行这些流程指令，唯一新增 `.super-dev/` 内容是任务明确要求的对应 `adoption.md`。
+
+### 2026-12-08 合并与迁移终态
+
+本节追加在“#41 未合并”的中间检查点之后，以下事实取代该中间状态，但不改写历史记录。
+
+#### #41 新 HEAD 的独立检查与合并
+
+`gh pr update-branch 41 --repo mixyoung/super-dev` 后，#41 HEAD 为 `6f00ce3f2ff9da66b380285eb0d6f78bf7142d06`，合并前 `mergeStateStatus=CLEAN`。按该哈希重新读取 `check-runs`，以下 14 项均为 `completed / success`，没有沿用 `46934eb` 的结论：
+
+1. Core verification (windows-latest, Python 3.11)
+2. Core verification (windows-latest, Python 3.12)
+3. Core verification (ubuntu-latest, Python 3.13)
+4. Quality (Python 3.10)
+5. Quality (Python 3.12)
+6. Core verification (windows-latest, Python 3.10)
+7. Windows baseline evidence (Python 3.12)
+8. Contribution policy (windows-latest)
+9. Core verification (windows-latest, Python 3.13)
+10. Quality (Python 3.11)
+11. Contribution policy (ubuntu-latest)
+12. Windows baseline evidence (Python 3.10)
+13. Windows baseline evidence (Python 3.11)
+14. Security Scan
+
+该 HEAD 的 `CLAUDE.md` 中 `NORMALIZATION_PRINCIPLE.md` 计数为 1；`CLAUDE.md:57` 的 mixin 架构说明与 `CLAUDE.md:127` 的产品默认 80、本仓库 90、策略下限 80/82/85 均保留。随后按本轮授权使用普通 squash merge，未使用管理员、自动合并或强推。#41 合并提交为 `d9b3a52ce2cf338f89eda8d3e1d8eb7a652db97c`，合并时间为 `2026-12-08T06:21:56Z`。
+
+#### 最新 main 核对
+
+fetch 后 `origin/main` 正是上述合并提交，逐项实测为：
+
+- `CLAUDE.md` 中归一性链接恰好 1 处；三处落位为 `CLAUDE.md:9`、`docs/CONTRIBUTION_POLICY.md:38`、`docs/README.md:23`。
+- `docs/NORMALIZATION_PRINCIPLE.md` 已存在。
+- `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml` 均为 2.7.1。
+- `README.md:42` 与 `README.md:231` 仍为 27 个公开宿主；Codex CLI 的真实入口仍为 `super_dev/integrations/manager.py:1434` 的 `$super-dev`。
+
+#### #42 迁移、本地复跑与新 PR
+
+从该 `origin/main` 新建 `ocx/normalization-checks-main`，依次 cherry-pick `2adfd3d`、`3f5fd78`、`c917634`、`f454f48`、`b5c190d`，全部无冲突。迁移后的提交为 `c23e561`、`74bb8ef`、`84e2699`、`ce85c3c`、`072d7f1`。`git diff --name-only origin/main...HEAD` 恰好为“改动范围”中的 6 个文件，没有带入 #40 或 #41 的其他文件。
+
+迁移后重新执行，而非沿用旧分支结果：
+
+```text
+python scripts/check_normalization.py
+SUMMARY terms hits=0
+SUMMARY version hits=0
+SUMMARY generated hits=0
+TOTAL hits=0 mode=strict
+EXIT_CODE=0
+
+python scripts/run_isolated_pytest.py tests/unit/test_normalization_checker.py -q
+6 passed in 2.47s
+```
+
+Black 对 3 个 Python 文件输出 `3 files would be left unchanged`；`python scripts/check_contribution_policy.py --base origin/main` 输出 `通过（PASS）: 贡献资料与范围检查；不代表语义审查、用户批准或可发布`。直接运行 `python -m pytest tests/unit/test_normalization_checker.py -q` 仍为 6 个 setup ERROR、耗时 1.28 秒，原因是 `tests/conftest.py:35` 检测真实 `.dsh` 连接点；这与隔离测试的 6 项通过分开记录。未跑全量 pytest。
+
+新 PR 为 [mixyoung/super-dev#43](https://github.com/mixyoung/super-dev/pull/43)，base 为 main。原 #42 已于 `2026-12-08T06:25:41Z` 关闭，关闭说明链接 #43，并说明原 base 随 #41 合并失效、已保留 5 个独立提交迁移；不存在两个内容重叠的开放 PR。#43 的最终合并由维护者决定，其 GitHub 检查只按最终 HEAD 记录，不以 `CLEAN` 代替通过，也不沿用 #41 或旧 #42 的结论。
+
+#### 四项验收终态对照
+
+| 验收项 | 已实现 | 已验证 | 已合并 |
+| --- | --- | --- | --- |
+| 原则文档正反例 | 是 | #41 新 HEAD 的 14 项检查成功；main 落位复核完成 | 是，随 #41 合入 `d9b3a52` |
+| 至少 3 处漂移登记 | 是，NRM-001 至 NRM-005 | main 上原则文档存在，贡献检查通过 | 是，原则文档随 #41 合入；本 PR 的后续扩充尚未合并 |
+| 全库零误报或全部豁免 | 是，三条规则 | 迁移后三条各 0 命中、退出码 0；隔离测试 6 项通过 | 否，#43 待维护者决定 |
+| 3 项试点前后对比与工时 | 是，0.9/0.8/2.5 分钟 | 迁移后 Black、贡献检查及定向验证通过 | 否，#43 待维护者决定 |
+
+版本未擅自变更，仍为 2.7.1。是否只增加 `CHANGELOG.md` 的 `[Unreleased]` 段，或另开 2.7.2 发布 PR，由维护者按既有发布流程选择；本迁移不夹带版本或发布改动。
