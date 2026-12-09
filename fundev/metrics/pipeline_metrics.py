@@ -603,7 +603,7 @@ class PipelineMetricsAnalyzer:
             lines.append(f"- {s}")
         lines.append("")
 
-        # --- Super Dev Governance Value ---
+        # --- Fundev Governance Value ---
         lines.extend(self._generate_governance_value(history, dora, dora_levels))
 
         return "\n".join(lines)
@@ -618,9 +618,9 @@ class PipelineMetricsAnalyzer:
         dora: dict,
         dora_levels: dict[str, str],
     ) -> list[str]:
-        """生成 Super Dev 治理价值证明章节"""
+        """生成 Fundev 治理价值证明章节"""
         lines: list[str] = [
-            "## Super Dev Governance Value",
+            "## Fundev Governance Value",
             "",
         ]
 

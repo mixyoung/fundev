@@ -1,7 +1,7 @@
-"""Structured JSON logging support for the Super Dev pipeline.
+"""Structured JSON logging support for the Fundev pipeline.
 
-Configuration is driven by environment variables ``SUPER_DEV_LOG_LEVEL`` and
-``SUPER_DEV_LOG_FORMAT``. JSON output is single-line for log aggregation tools.
+Configuration is driven by environment variables ``FUNDEV_LOG_LEVEL`` and
+``FUNDEV_LOG_FORMAT``. JSON output is single-line for log aggregation tools.
 
 Usage::
 
@@ -51,11 +51,11 @@ _TEXT_FMT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 def setup_structured_logging(level: str | None = None, fmt: str | None = None) -> None:
     """Configure the root logger for structured or text output.
 
-    Falls back to env vars ``SUPER_DEV_LOG_LEVEL`` / ``SUPER_DEV_LOG_FORMAT``
+    Falls back to env vars ``FUNDEV_LOG_LEVEL`` / ``FUNDEV_LOG_FORMAT``
     when *level* or *fmt* are not provided explicitly.
     """
-    resolved_level = (level or os.environ.get("SUPER_DEV_LOG_LEVEL") or "INFO").upper()
-    resolved_fmt = (fmt or os.environ.get("SUPER_DEV_LOG_FORMAT") or "text").lower()
+    resolved_level = (level or os.environ.get("FUNDEV_LOG_LEVEL") or "INFO").upper()
+    resolved_fmt = (fmt or os.environ.get("FUNDEV_LOG_FORMAT") or "text").lower()
 
     root = logging.getLogger()
     root.setLevel(getattr(logging, resolved_level, logging.INFO))

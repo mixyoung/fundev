@@ -68,8 +68,8 @@ def _prepare_release_ready_project(
             [
                 "output/",
                 "artifacts/",
-                ".super-dev/runs/",
-                ".super-dev/review-state/",
+                ".fundev/runs/",
+                ".fundev/review-state/",
                 "/.agent/",
                 "/.claude/",
                 "/.codebuddy/",
@@ -92,11 +92,11 @@ def _prepare_release_ready_project(
         f'__version__ = "{__version__}"\n', encoding="utf-8"
     )
     (project_dir / "README.md").write_text(
-        f"当前版本：`{__version__}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
+        f"当前版本：`{__version__}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "README_EN.md").write_text(
-        f"Current version: `{__version__}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
+        f"Current version: `{__version__}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "INSTALL_OPTIONS.md").write_text(
@@ -104,7 +104,7 @@ def _prepare_release_ready_project(
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
-        "Smoke\n/super-dev\nsuper-dev:\n",
+        "Smoke\n/fundev\nfundev:\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_CAPABILITY_AUDIT.md").write_text(
@@ -116,7 +116,7 @@ def _prepare_release_ready_project(
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_INSTALL_SURFACES.md").write_text(
-        "Codex CLI\nsuper-dev:\n继续当前流程\n",
+        "Codex CLI\nfundev:\n继续当前流程\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "README.md").write_text("用户文档\n维护者文档\n", encoding="utf-8")
@@ -473,7 +473,7 @@ def test_release_readiness_fails_when_bound_spec_quality_is_weak(temp_project_di
         title="Weak Change",
         description="弱规格",
     )
-    change_dir = temp_project_dir / ".super-dev" / "changes" / change.id
+    change_dir = temp_project_dir / ".fundev" / "changes" / change.id
     (change_dir / "tasks.md").write_text("# Tasks\n\n", encoding="utf-8")
     save_workflow_state(temp_project_dir, {"active_change_id": change.id})
 
@@ -489,7 +489,7 @@ def test_release_readiness_fails_when_host_runtime_validation_repo_probe_breaks(
     temp_project_dir: Path,
 ) -> None:
     _prepare_release_ready_project(temp_project_dir)
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: web\nfrontend: uni-app\nbackend: python\n",
         encoding="utf-8",
     )
@@ -514,7 +514,7 @@ def test_release_readiness_fails_when_host_runtime_validation_repo_probe_breaks(
         ),
         encoding="utf-8",
     )
-    (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
+    (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
     save_workflow_state(
         temp_project_dir,
         {
@@ -563,7 +563,7 @@ def test_release_readiness_fails_when_compliance_closure_detects_spec_gap(
     )
     target = resolve_active_change_id(temp_project_dir)
     (
-        temp_project_dir / ".super-dev" / "changes" / target / "specs" / target / "spec.md"
+        temp_project_dir / ".fundev" / "changes" / target / "specs" / target / "spec.md"
     ).write_text(
         "# Spec\n\n## ADDED Requirements\n\n"
         "### Requirement: auditable-delivery\n"
@@ -593,13 +593,13 @@ def test_release_readiness_executive_summary_exposes_workflow_and_baseline_conte
         workflow_context={
             "workflow_status": "waiting_baseline_confirmation",
             "blocking_gate": "waiting_baseline_confirmation",
-            "recommended_host_action": "/super-dev-review baseline confirm",
+            "recommended_host_action": "/fundev-review baseline confirm",
         },
         baseline_governance={
             "status": "pending_confirmation",
             "entry_gate": "waiting_baseline_confirmation",
             "ready": False,
-            "next_host_action": "/super-dev-review baseline confirm",
+            "next_host_action": "/fundev-review baseline confirm",
         },
     )
     assert "当前流程状态为 waiting_baseline_confirmation" in report.executive_summary
@@ -1131,7 +1131,7 @@ def test_release_readiness_fails_when_bound_spec_contains_tbd_placeholders(
     _prepare_spec_quality_change(temp_project_dir, change_id="placeholder-change")
 
     spec_file = next(
-        (temp_project_dir / ".super-dev" / "changes" / "placeholder-change" / "specs").rglob(
+        (temp_project_dir / ".fundev" / "changes" / "placeholder-change" / "specs").rglob(
             "spec.md"
         )
     )
@@ -1176,7 +1176,7 @@ def test_release_readiness_fails_when_scope_coverage_has_high_priority_gap(
         encoding="utf-8",
     )
     change_dir = (
-        temp_project_dir / ".super-dev" / "changes" / resolve_active_change_id(temp_project_dir)
+        temp_project_dir / ".fundev" / "changes" / resolve_active_change_id(temp_project_dir)
     )
     (change_dir / "tasks.md").write_text(
         "# Tasks\n\n- [x] 用户登录\n- [ ] Canvas 工作台\n",

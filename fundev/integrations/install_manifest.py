@@ -13,7 +13,7 @@ def _utc_now() -> str:
 
 
 def install_manifest_path(project_dir: Path) -> Path:
-    return project_dir / ".super-dev" / "install-manifest.json"
+    return project_dir / ".fundev" / "install-manifest.json"
 
 
 def load_install_manifest(project_dir: Path) -> dict[str, Any]:

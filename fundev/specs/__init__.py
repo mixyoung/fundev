@@ -1,5 +1,5 @@
 """
-Super Dev Spec-Driven Development (SDD) 模块
+Fundev Spec-Driven Development (SDD) 模块
 
 开发：Excellent（11964948@qq.com）
 功能：规范驱动开发工具

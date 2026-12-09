@@ -1,4 +1,4 @@
-"""Authoritative local workflow-state persistence for Super Dev 2.6.
+"""Authoritative local workflow-state persistence for Fundev 2.6.
 
 Requirement traceability: STATE-002 owns revision conflicts and atomic commits.
 """
@@ -127,7 +127,7 @@ class StateStore:
 
     def __init__(self, project_dir: Path, *, lock_timeout_seconds: float = 5.0) -> None:
         self.project_dir = Path(project_dir).resolve()
-        self.state_dir = self.project_dir / ".super-dev"
+        self.state_dir = self.project_dir / ".fundev"
         self.workflow_path = self.state_dir / "workflow-state.json"
         self.history_dir = self.state_dir / "workflow-history"
         self.latest_path = self.history_dir / "latest.json"
@@ -370,17 +370,17 @@ class StateStore:
         reason = str(payload.get("reason", "")).strip()
         evidence = str(payload.get("evidence", "")).strip()
         lines = [
-            "# Super Dev Session Brief",
+            "# Fundev Session Brief",
             "",
             f"- 来源工作项: {work_item_id}",
             f"- 状态修订: {revision}",
             f"- 当前步骤: {step}",
             f"- 当前状态: {status}",
             f"- 下一步: {next_action}",
-            "- 流程状态卡: .super-dev/SESSION_BRIEF.md",
-            "- 工作流状态: .super-dev/workflow-state.json",
-            "- 状态事件: .super-dev/workflow-events.jsonl",
-            "- Hook 审计日志: .super-dev/hook-history.jsonl",
+            "- 流程状态卡: .fundev/SESSION_BRIEF.md",
+            "- 工作流状态: .fundev/workflow-state.json",
+            "- 状态事件: .fundev/workflow-events.jsonl",
+            "- Hook 审计日志: .fundev/hook-history.jsonl",
         ]
         if reason:
             lines.append(f"- 原因: {reason}")
@@ -408,12 +408,12 @@ class StateStore:
                 "- 详细结果以 output/ 中的最新验证报告为准。",
                 "",
                 "## 最近 Hook 事件",
-                "- 详细记录见 `.super-dev/hook-history.jsonl`。",
+                "- 详细记录见 `.fundev/hook-history.jsonl`。",
                 "",
                 "## 最近关键时间线",
-                "- 当前状态与时间线以 `.super-dev/workflow-state.json` 和事件日志为准。",
+                "- 当前状态与时间线以 `.fundev/workflow-state.json` 和事件日志为准。",
                 "",
-                "该文件根据 `.super-dev/workflow-state.json` 自动生成，不是独立状态源。",
+                "该文件根据 `.fundev/workflow-state.json` 自动生成，不是独立状态源。",
                 "",
             ]
         )
@@ -495,9 +495,9 @@ class StateStore:
         receipt = {
             "schema_version": 1,
             "status": "prepared",
-            "source_path": ".super-dev/pipeline-state.json",
+            "source_path": ".fundev/pipeline-state.json",
             **migration,
-            "target_path": ".super-dev/workflow-state.json",
+            "target_path": ".fundev/workflow-state.json",
             "target_revision": target_revision,
             "migrated_at": updated_at,
             "legacy_file_removed": False,

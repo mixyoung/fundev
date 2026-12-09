@@ -24,7 +24,7 @@ def test_workbuddy_special_adapter_builds_manual_usage_profile():
     assert profile is not None
     assert profile["usage_mode"] == "manual-workbench-skill"
     assert profile["trigger_context"] == "WorkBuddy 当前任务/对话会话"
-    assert profile["entry_variants"][1]["entry"] == "super-dev-seeai: <需求描述>"
+    assert profile["entry_variants"][1]["entry"] == "fundev-seeai: <需求描述>"
     assert "WorkBuddy" in profile["notes"]
 
 
@@ -45,8 +45,8 @@ def test_codebuddy_special_adapter_exposes_competition_steps_and_surfaces():
     assert any("P0/P1/P2" in step for step in steps)
     assert any("12 分钟内先跑出首个可见界面" in step for step in steps)
     assert surfaces is not None
-    assert ".codebuddy/commands/super-dev-seeai.md" in surfaces["optional_project_surfaces"]
-    assert "~/.codebuddy/skills/super-dev-seeai/SKILL.md" in surfaces["official_user_surfaces"]
+    assert ".codebuddy/commands/fundev-seeai.md" in surfaces["optional_project_surfaces"]
+    assert "~/.codebuddy/skills/fundev-seeai/SKILL.md" in surfaces["official_user_surfaces"]
 
 
 def test_workbuddy_adapter_mode_override_is_skill_only():
@@ -74,13 +74,13 @@ def test_kimi_and_trae_solo_special_adapters_expose_official_entry_models():
 
     assert kimi is not None
     assert kimi["usage_mode"] == "agents-skills-native-resume"
-    assert any(item["entry"] == "/skill:super-dev <需求描述>" for item in kimi["entry_variants"])
+    assert any(item["entry"] == "/skill:fundev <需求描述>" for item in kimi["entry_variants"])
     assert "kimi --continue" in kimi["notes"]
 
     assert trae_solo is not None
     assert trae_solo["usage_mode"] == "workspace-rules-slash-skill"
-    assert trae_solo["trigger_command"] == "/super-dev <需求描述>"
-    assert any(item["entry"] == "/super-dev-seeai" for item in trae_solo["entry_variants"])
+    assert trae_solo["trigger_command"] == "/fundev <需求描述>"
+    assert any(item["entry"] == "/fundev-seeai" for item in trae_solo["entry_variants"])
 
 
 def test_kimi_special_adapter_treats_dot_kimi_agents_as_compatibility_surface():
@@ -88,8 +88,8 @@ def test_kimi_special_adapter_treats_dot_kimi_agents_as_compatibility_surface():
 
     assert surfaces is not None
     assert "AGENTS.md" in surfaces["official_project_surfaces"]
-    assert ".kimi/skills/super-dev/SKILL.md" in surfaces["optional_project_surfaces"]
-    assert "~/.kimi/skills/super-dev/SKILL.md" in surfaces["optional_user_surfaces"]
+    assert ".kimi/skills/fundev/SKILL.md" in surfaces["optional_project_surfaces"]
+    assert "~/.kimi/skills/fundev/SKILL.md" in surfaces["optional_user_surfaces"]
     assert ".kimi/AGENTS.md" not in surfaces["official_project_surfaces"]
     assert ".kimi/AGENTS.md" in surfaces["observed_compatibility_surfaces"]
 
@@ -128,7 +128,7 @@ def test_runtime_validation_payload_is_present_in_usage_profiles():
 
     assert profile is not None
     assert profile["usage_mode"] == "factory-slash-and-skill"
-    assert profile["trigger_command"] == "/super-dev <需求描述>"
+    assert profile["trigger_command"] == "/fundev <需求描述>"
     runtime_validation = profile["runtime_validation"]
     assert runtime_validation["runtime_checklist"]
     assert runtime_validation["pass_criteria"]

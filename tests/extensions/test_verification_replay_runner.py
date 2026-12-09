@@ -11,7 +11,7 @@ from tests.support import run_verification_replays as replay_runner
 
 def _copy_contract(project_dir: Path) -> Path:
     contract_path = (
-        project_dir / ".super-dev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
+        project_dir / ".fundev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
     )
     contract_path.parent.mkdir(parents=True)
     contract_path.write_text(
@@ -90,7 +90,7 @@ def test_batch_failure_never_partially_appends_replays(
     project_dir = tmp_path / "project"
     project_dir.mkdir()
     contract_path = _copy_contract(project_dir)
-    ledger_path = project_dir / ".super-dev" / "extensions" / "metrics" / "verification-pilot.jsonl"
+    ledger_path = project_dir / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl"
     ledger_path.parent.mkdir(parents=True)
     original = '{"record_type":"sentinel"}\n'
     ledger_path.write_text(original, encoding="utf-8")
@@ -133,7 +133,7 @@ def test_missing_verification_release_report_never_appends_replays(
             replay_run_id="controlled-missing-report-batch",
         )
 
-    ledger_path = project_dir / ".super-dev" / "extensions" / "metrics" / "verification-pilot.jsonl"
+    ledger_path = project_dir / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl"
     assert not ledger_path.exists()
 
 
@@ -153,7 +153,7 @@ def test_batch_appends_ten_records_with_one_batch_and_candidate(
         replay_run_id="controlled-complete-batch",
     )
 
-    ledger_path = project_dir / ".super-dev" / "extensions" / "metrics" / "verification-pilot.jsonl"
+    ledger_path = project_dir / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl"
     records = [json.loads(line) for line in ledger_path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 10
     assert {item["replay_run_id"] for item in records} == {"controlled-complete-batch"}
@@ -201,7 +201,7 @@ def test_completion_report_write_failure_rolls_back_ledger(
     project_dir.mkdir()
     contract_path = _copy_contract(project_dir)
     _disable_real_surface_scan(monkeypatch)
-    metrics_dir = project_dir / ".super-dev" / "extensions" / "metrics"
+    metrics_dir = project_dir / ".fundev" / "extensions" / "metrics"
     metrics_dir.mkdir(parents=True)
     ledger_path = metrics_dir / "verification-pilot.jsonl"
     summary_path = metrics_dir / "verification-pilot-summary.json"
@@ -303,7 +303,7 @@ def test_scenario_uses_external_temp_root_when_process_temp_is_inside_repository
     )
     nested_process_temp = (
         replay_runner.PROJECT_ROOT
-        / ".super-dev"
+        / ".fundev"
         / "extensions"
         / "runs"
         / "controlled-outer-run"

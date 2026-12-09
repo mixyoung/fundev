@@ -238,7 +238,7 @@ class RequirementTracer:
 
     def __init__(self, project_dir: Path | str):
         self.project_dir = Path(project_dir).resolve()
-        self.changes_dir = self.project_dir / ".super-dev" / "changes"
+        self.changes_dir = self.project_dir / ".fundev" / "changes"
 
     def extract_requirements(self, change_id: str) -> list[TracedRequirement]:
         """从 proposal.md 和 spec.md 提取 SHALL/MUST/SHOULD/MAY 需求"""
@@ -428,10 +428,10 @@ class RequirementTracer:
     def generate_governance_report(self) -> str:
         """生成治理总报告，汇总所有变更的追溯情况"""
         if not self.changes_dir.exists():
-            return "# 治理报告\n\n> 未找到 .super-dev/changes/ 目录。\n"
+            return "# 治理报告\n\n> 未找到 .fundev/changes/ 目录。\n"
 
         lines: list[str] = []
-        lines.append("# Super Dev 治理总报告")
+        lines.append("# Fundev 治理总报告")
         lines.append("")
         lines.append(
             f"> 生成时间: " f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"

@@ -1,5 +1,5 @@
 """
-Plan-Execute engine for Super Dev.
+Plan-Execute engine for Fundev.
 
 Description: Scheduler + Wave style plan execution with topological wave
 sorting, verification gates, persistence, and optional Codex review support.
@@ -211,7 +211,7 @@ class ExecutionPlan:
 class PlanExecutor:
     def __init__(self, project_dir: str | Path):
         self.project_dir = Path(project_dir).resolve()
-        self.plans_dir = self.project_dir / ".super-dev" / "plans"
+        self.plans_dir = self.project_dir / ".fundev" / "plans"
         self.plans_dir.mkdir(parents=True, exist_ok=True)
 
     def create_plan(

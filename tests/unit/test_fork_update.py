@@ -153,7 +153,7 @@ def test_installer_is_bound_to_verified_local_wheel(tmp_path, method):
     wheel = tmp_path / "fundev-9.0.0-py3-none-any.whl"
     command = installation.command(wheel)
     assert command[-1] == str(wheel)
-    assert "super-dev" not in command  # no unpinned PyPI package request
+    assert "fundev" not in command  # no unpinned PyPI package request
     if method == "pip":
         assert command[:3] == [str(installation.python), "-m", "pip"]
 
@@ -201,10 +201,10 @@ def test_new_interpreter_owns_post_install_and_partial_failure(tmp_path, monkeyp
 
 
 def _skill(project):
-    path = project / ".agents/skills/super-dev/SKILL.md"
+    path = project / ".agents/skills/fundev/SKILL.md"
     path.parent.mkdir(parents=True)
     path.write_text(
-        SkillTemplate.for_builtin("super-dev", "codex-cli").render("codex-cli"), encoding="utf-8"
+        SkillTemplate.for_builtin("fundev", "codex-cli").render("codex-cli"), encoding="utf-8"
     )
     return path
 

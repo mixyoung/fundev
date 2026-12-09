@@ -1173,7 +1173,7 @@ class UIReviewExecutionMixin:
                     UIReviewFinding(
                         level="critical",
                         title="检测到 emoji 功能图标或表情占位",
-                        description="UI 产物中出现 emoji 字符，说明图标系统没有在开始阶段被锁定，已违反 Super Dev 的 UI 硬约束。",
+                        description="UI 产物中出现 emoji 字符，说明图标系统没有在开始阶段被锁定，已违反 Fundev 的 UI 硬约束。",
                         recommendation="删除所有 emoji 字符，改用 Lucide / Heroicons / Tabler / 官方组件图标，并在 UI/UX 文档里明确图标库与替换策略。",
                         evidence=emoji_hits,
                     )

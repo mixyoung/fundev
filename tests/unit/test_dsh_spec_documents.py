@@ -38,7 +38,7 @@ def call(project, op, mode="standard", **fields):
 
 
 def prepare(project, mode="standard", prd=PRD):
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         "name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n", encoding="utf-8"
     )
     item = call(project, "start", mode)["item"]
@@ -71,7 +71,7 @@ def test_native_spec_has_business_scenarios_references_and_real_dependencies(tmp
     assert change.get_task_by_id("3.2").dependencies == ["1.2"]
     assert all(task.status.value == "pending" for task in change.tasks)
     assert SpecValidator(tmp_path).validate_change(item).is_valid
-    content = (tmp_path / ".super-dev/changes" / item / "specs" / item / "spec.md").read_text(
+    content = (tmp_path / ".fundev/changes" / item / "specs" / item / "spec.md").read_text(
         encoding="utf-8"
     )
     assert "系统必须保存新建任务" in content and "待填写结构" not in content
@@ -93,7 +93,7 @@ def test_ambiguous_or_invalid_document_does_not_create_an_executable_shell(tmp_p
     with pytest.raises(ValueError):
         call(tmp_path, "spec", item=item)
     assert files(tmp_path) == before
-    assert not (tmp_path / ".super-dev/changes" / item).exists()
+    assert not (tmp_path / ".fundev/changes" / item).exists()
 
 
 def test_new_approved_version_refreshes_only_untouched_generated_spec(tmp_path):
@@ -142,7 +142,7 @@ def test_document_refresh_does_not_reset_existing_progress(tmp_path, mode, kind,
 def test_independent_task_edit_is_preserved_and_cannot_substitute_for_current_spec(tmp_path):
     item = prepare(tmp_path)
     call(tmp_path, "spec", item=item)
-    task_file = tmp_path / ".super-dev/changes" / item / "tasks.md"
+    task_file = tmp_path / ".fundev/changes" / item / "tasks.md"
     task_file.write_text(
         task_file.read_text(encoding="utf-8") + "\n- [ ] **9.1: 用户独有任务**\n", encoding="utf-8"
     )
@@ -159,7 +159,7 @@ def test_core_task_progress_keeps_current_spec_and_next_dependency_bound(tmp_pat
     call(tmp_path, "spec", mode, item=item)
     original = load_workflow_state(tmp_path)[bridge.SPEC_BINDING]
     preserved = {
-        name: (tmp_path / ".super-dev/changes" / item / name).read_bytes()
+        name: (tmp_path / ".fundev/changes" / item / name).read_bytes()
         for name in original["files"]
         if name not in {"tasks.md", "change.yaml"}
     }
@@ -176,7 +176,7 @@ def test_core_task_progress_keeps_current_spec_and_next_dependency_bound(tmp_pat
     binding = load_workflow_state(tmp_path)[bridge.SPEC_BINDING]
     assert binding["docs_digest"] == original["docs_digest"]
     assert all(
-        (tmp_path / ".super-dev/changes" / item / name).read_bytes() == data
+        (tmp_path / ".fundev/changes" / item / name).read_bytes() == data
         for name, data in preserved.items()
     )
     assert binding["files"]["tasks.md"] != original["files"]["tasks.md"]
@@ -188,7 +188,7 @@ def test_progress_does_not_overwrite_independent_task_body(tmp_path):
     manager = ChangeManager(tmp_path)
     loaded = manager.load_change(item)
     loaded.get_task_by_id("1.1").status = TaskStatus.COMPLETED
-    task_file = tmp_path / ".super-dev/changes" / item / "tasks.md"
+    task_file = tmp_path / ".fundev/changes" / item / "tasks.md"
     task_file.write_text(
         task_file.read_text(encoding="utf-8") + "\n独立业务说明\n", encoding="utf-8"
     )
@@ -246,7 +246,7 @@ def test_confirmation_change_before_bind_keeps_intent_and_allows_same_version_re
         with pytest.raises(bridge.WorkflowGateError):
             call(tmp_path, "spec", item=item)
     assert load_workflow_state(tmp_path)["active_change_id"] == ""
-    proposal = (tmp_path / ".super-dev/changes" / item / "proposal.md").read_bytes()
+    proposal = (tmp_path / ".fundev/changes" / item / "proposal.md").read_bytes()
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "synthetic-operator"})
     assert call(tmp_path, "spec", item=item)["policy"] == "implement"
-    assert (tmp_path / ".super-dev/changes" / item / "proposal.md").read_bytes() == proposal
+    assert (tmp_path / ".fundev/changes" / item / "proposal.md").read_bytes() == proposal

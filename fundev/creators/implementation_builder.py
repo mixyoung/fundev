@@ -37,7 +37,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
     def _sanitize_package_name(self, value: str) -> str:
         cleaned = re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-")
         cleaned = re.sub(r"-{2,}", "-", cleaned)
-        return cleaned or "super-dev-app"
+        return cleaned or "fundev-app"
 
     def _load_ui_contract(self) -> dict[str, Any]:
         contract_path = self.project_dir / "output" / ui_contract_filename(self.name)
@@ -230,7 +230,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
             files.append(str(app_file))
         elif backend_kind == "java":
             app_file = (
-                backend_dir / "src" / "main" / "java" / "com" / "superdev" / "Application.java"
+                backend_dir / "src" / "main" / "java" / "com" / "fundev" / "Application.java"
             )
             app_file.parent.mkdir(parents=True, exist_ok=True)
             app_file.write_text(self._build_java_app(), encoding="utf-8")
@@ -570,7 +570,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
                 '    implementation("ch.qos.logback:logback-classic:1.4.14")\n'
                 "}\n\n"
                 "application {\n"
-                '    mainClass.set("com.superdev.ApplicationKt")\n'
+                '    mainClass.set("com.fundev.ApplicationKt")\n'
                 "}\n"
             ),
             encoding="utf-8",
@@ -583,11 +583,11 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
         )
         files.append(str(settings_file))
 
-        app_file = backend_dir / "src" / "main" / "kotlin" / "com" / "superdev" / "Application.kt"
+        app_file = backend_dir / "src" / "main" / "kotlin" / "com" / "fundev" / "Application.kt"
         app_file.parent.mkdir(parents=True, exist_ok=True)
         app_file.write_text(
             (
-                "package com.superdev\n\n"
+                "package com.fundev\n\n"
                 "import io.ktor.serialization.kotlinx.json.*\n"
                 "import io.ktor.server.application.*\n"
                 "import io.ktor.server.engine.*\n"
@@ -773,7 +773,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
                 "import scala.concurrent.ExecutionContextExecutor\n\n"
                 "object Main {\n"
                 "  def main(args: Array[String]): Unit = {\n"
-                '    implicit val system: ActorSystem[Nothing] = ActorSystem(Behaviors.empty, "super-dev-backend")\n'
+                '    implicit val system: ActorSystem[Nothing] = ActorSystem(Behaviors.empty, "fundev-backend")\n'
                 "    implicit val executionContext: ExecutionContextExecutor = system.executionContext\n\n"
                 "    val route = concat(\n"
                 '      path("health") {\n'
@@ -803,7 +803,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
         pubspec_file.write_text(
             (
                 f"name: {self.package_name.replace('-', '_')}_backend\n"
-                "description: Super Dev generated backend scaffold\n"
+                "description: Fundev generated backend scaffold\n"
                 "version: 0.1.0\n"
                 "environment:\n"
                 "  sdk: '>=3.3.0 <4.0.0'\n"
@@ -1170,7 +1170,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
             "  return (\n"
             f"    <main style={{maxWidth: 960, margin: '40px auto', fontFamily: \"{self._font_stack()}\"}}>\n"
             f"      <h1>{safe_name} 实现参考模板</h1>\n"
-            "      <p>该页面由 Super Dev 生成作为宿主实施参考，按模块分区承接需求实现。</p>\n"
+            "      <p>该页面由 Fundev 生成作为宿主实施参考，按模块分区承接需求实现。</p>\n"
             "      <div style={{display: 'flex', gap: 12, margin: '16px 0 24px', flexWrap: 'wrap'}}>\n"
             "        <Button>查看核心文档</Button>\n"
             '        <Button variant="secondary">进入模块实现</Button>\n'
@@ -1265,7 +1265,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
 
         return (
             "from fastapi import FastAPI\n" + "\n".join(imports) + "\n\n"
-            "app = FastAPI(title='Super Dev Backend Scaffold')\n\n"
+            "app = FastAPI(title='Fundev Backend Scaffold')\n\n"
             "@app.get('/health')\n"
             "def health():\n"
             "    return {'status': 'ok'}\n\n" + "\n".join(include_routes) + "\n"
@@ -1275,7 +1275,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
         lines = [
             "# API Contract (Scaffold)",
             "",
-            "以下接口由 Super Dev 根据需求模块生成，后续请补充字段和鉴权细节。",
+            "以下接口由 Fundev 根据需求模块生成，后续请补充字段和鉴权细节。",
             "",
             "| Module | Method | Path | Purpose |",
             "|:---|:---|:---|:---|",
@@ -1504,7 +1504,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
             file_path = migrations_dir / f"{index:03d}_create_{route_segment}.sql"
             file_path.write_text(
                 (
-                    f"-- Super Dev scaffold migration for module: {module_name}\n"
+                    f"-- Fundev scaffold migration for module: {module_name}\n"
                     f"CREATE TABLE IF NOT EXISTS {route_segment}_items (\n"
                     "  id INTEGER PRIMARY KEY,\n"
                     "  name VARCHAR(255) NOT NULL,\n"
@@ -1551,7 +1551,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
 
     def _build_java_app(self) -> str:
         return (
-            "package com.superdev;\n\n"
+            "package com.fundev;\n\n"
             "import org.springframework.boot.SpringApplication;\n"
             "import org.springframework.boot.autoconfigure.SpringBootApplication;\n\n"
             "@SpringBootApplication\n"
@@ -1569,7 +1569,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
             'xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 '
             'http://maven.apache.org/xsd/maven-4.0.0.xsd">\n'
             "  <modelVersion>4.0.0</modelVersion>\n"
-            "  <groupId>com.superdev</groupId>\n"
+            "  <groupId>com.fundev</groupId>\n"
             f"  <artifactId>{xml_escape(self.name)}-backend</artifactId>\n"
             "  <version>0.1.0</version>\n"
             "  <parent>\n"

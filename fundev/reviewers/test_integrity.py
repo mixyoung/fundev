@@ -46,7 +46,7 @@ IGNORE_DIRS = {
     "output",
     "__pycache__",
     "site-packages",
-    ".super-dev",
+    ".fundev",
     ".claude",
     ".agents",
     ".codex",
@@ -521,7 +521,23 @@ class TestIntegrityChecker:
         # Prune the existing exclusions before descending: filtering rglob's
         # output still enumerates complete virtualenvs and nested worktrees.
         for directory, dirnames, filenames in os.walk(root, followlinks=False):
-            dirnames[:] = [name for name in dirnames if name not in IGNORE_DIRS]
+            kept_dirs = []
+            for name in dirnames:
+                if name in IGNORE_DIRS:
+                    continue
+                candidate = Path(directory) / name
+                if (
+                    name.startswith(".")
+                    and name != ".fundev"
+                    and (
+                        (candidate / "changes").is_dir()
+                        or (candidate / "SESSION_BRIEF.md").exists()
+                        or (candidate / "workflow-state.json").exists()
+                    )
+                ):
+                    continue
+                kept_dirs.append(name)
+            dirnames[:] = kept_dirs
             for filename in filenames:
                 name = filename.lower()
                 if (

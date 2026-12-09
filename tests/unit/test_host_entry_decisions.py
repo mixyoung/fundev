@@ -11,9 +11,9 @@ from fundev.host_entry_decisions import (
 def test_build_host_repair_action_prefers_kimi_skill_and_native_resume():
     usage = {
         "host": "Kimi Code",
-        "trigger_command": "super-dev: <需求描述>",
+        "trigger_command": "fundev: <需求描述>",
         "experience_profile": {
-            "preferred_entries": ["super-dev: 你的需求", "/skill:super-dev 你的需求"],
+            "preferred_entries": ["fundev: 你的需求", "/skill:fundev 你的需求"],
             "native_resume": ["kimi --continue", "kimi --resume"],
         },
     }
@@ -27,16 +27,16 @@ def test_build_host_repair_action_prefers_kimi_skill_and_native_resume():
 
     assert "Kimi Code" in action
     assert "kimi --continue" in action
-    assert "/skill:super-dev" in action
+    assert "/skill:fundev" in action
 
 
 def test_build_host_repair_action_prefers_droid_slash_for_surface_repair():
     usage = {
         "host": "Droid CLI",
-        "trigger_command": "/super-dev <需求描述>",
+        "trigger_command": "/fundev <需求描述>",
         "experience_profile": {
-            "preferred_entries": ["/super-dev 你的需求", "/super-dev-seeai 比赛需求"],
-            "native_resume": ["droid exec --session-id <id>", "/super-dev 继续当前流程"],
+            "preferred_entries": ["/fundev 你的需求", "/fundev-seeai 比赛需求"],
+            "native_resume": ["droid exec --session-id <id>", "/fundev 继续当前流程"],
         },
     }
 
@@ -47,18 +47,18 @@ def test_build_host_repair_action_prefers_droid_slash_for_surface_repair():
         host_name="Droid CLI",
     )
 
-    assert "重新运行 super-dev" in action
-    assert "/super-dev 你的需求" in action
+    assert "重新运行 fundev" in action
+    assert "/fundev 你的需求" in action
     assert "Factory session" in action
 
 
 def test_build_host_repair_action_prefers_claude_slash_resume_for_validation():
     usage = {
         "host": "Claude Code",
-        "trigger_command": "/super-dev <需求描述>",
+        "trigger_command": "/fundev <需求描述>",
         "experience_profile": {
-            "preferred_entries": ["/super-dev 你的需求"],
-            "native_resume": ["/super-dev 继续当前流程", "回当前 Claude Code 会话继续"],
+            "preferred_entries": ["/fundev 你的需求"],
+            "native_resume": ["/fundev 继续当前流程", "回当前 Claude Code 会话继续"],
         },
     }
 
@@ -70,7 +70,7 @@ def test_build_host_repair_action_prefers_claude_slash_resume_for_validation():
     )
 
     assert "Claude Code" in action
-    assert "/super-dev 继续当前流程" in action
+    assert "/fundev 继续当前流程" in action
     assert "重开当前 Claude Code 会话" in action
 
 
@@ -113,10 +113,10 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
             "compatibility_slash": [],
         },
         managed_competition_project_surfaces=lambda _target: [
-            ".kimi/skills/super-dev-seeai/SKILL.md"
+            ".kimi/skills/fundev-seeai/SKILL.md"
         ],
         managed_competition_user_surfaces=lambda _target: [
-            "~/.kimi/skills/super-dev-seeai/SKILL.md"
+            "~/.kimi/skills/fundev-seeai/SKILL.md"
         ],
         _resolve_surface_declaration=lambda **kwargs: Path(
             str(kwargs["surface"]).replace("~/", "/tmp/home/")
@@ -125,8 +125,8 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
     )
     usage = {
         "host": "Kimi Code",
-        "trigger_command": "super-dev: <需求描述>",
-        "primary_entry": "super-dev: 你的需求",
+        "trigger_command": "fundev: <需求描述>",
+        "primary_entry": "fundev: 你的需求",
         "precondition_label": "ready",
         "path_override": {},
         "experience_profile": {
@@ -134,15 +134,15 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
             "best_for": "中文项目协作",
             "resume_style": "native-resume",
             "strengths": ["中文协作体验"],
-            "preferred_entries": ["super-dev: 你的需求", "/skill:super-dev 你的需求"],
+            "preferred_entries": ["fundev: 你的需求", "/skill:fundev 你的需求"],
             "native_resume": ["kimi --continue", "kimi --resume"],
         },
-        "managed_competition_project_surfaces": [".kimi/skills/super-dev-seeai/SKILL.md"],
+        "managed_competition_project_surfaces": [".kimi/skills/fundev-seeai/SKILL.md"],
         "host_protocol_mode": "official-agents-entry",
         "official_project_surfaces": ["AGENTS.md"],
         "official_user_surfaces": [],
-        "optional_project_surfaces": [".kimi/skills/super-dev/SKILL.md"],
-        "optional_user_surfaces": ["~/.kimi/skills/super-dev/SKILL.md"],
+        "optional_project_surfaces": [".kimi/skills/fundev/SKILL.md"],
+        "optional_user_surfaces": ["~/.kimi/skills/fundev/SKILL.md"],
     }
     card = build_detected_host_decision_card(
         project_dir=project_dir,
@@ -154,12 +154,12 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
         session_resume_card_fn=lambda _project_dir, _target: {"enabled": False},
         explain_detection_details_fn=lambda _meta: {"kimi-code": ["PATH"]},
         workflow_mode_label_fn=lambda _mode: "开始新流程",
-        candidate_trigger_fn=lambda _target, _usage, _profile: "super-dev: 你的需求",
-        first_action_fn=lambda _target, _usage, _profile, _card: "先用 super-dev: 你的需求",
-        first_suggestion_text_fn=lambda _target, _candidates: "super-dev: 你的需求",
-        default_action_examples=["super-dev: 做一个新项目"],
+        candidate_trigger_fn=lambda _target, _usage, _profile: "fundev: 你的需求",
+        first_action_fn=lambda _target, _usage, _profile, _card: "先用 fundev: 你的需求",
+        first_suggestion_text_fn=lambda _target, _candidates: "fundev: 你的需求",
+        default_action_examples=["fundev: 做一个新项目"],
         no_host_card_fn=lambda: {},
     )
 
     assert any("官方补充检查" in line for line in card["lines"])
-    assert any("super-dev-seeai" in line for line in card["lines"])
+    assert any("fundev-seeai" in line for line in card["lines"])

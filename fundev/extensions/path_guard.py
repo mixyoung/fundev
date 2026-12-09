@@ -78,7 +78,7 @@ class PathGuard:
         )
         self.permanent_forbidden = (
             self.project_dir / ".git",
-            self.project_dir / ".super-dev" / "workflow-state.json",
+            self.project_dir / ".fundev" / "workflow-state.json",
         )
 
     def check_write(self, value: Path | str) -> PathDecision:

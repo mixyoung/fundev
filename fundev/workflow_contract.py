@@ -564,7 +564,7 @@ SEEAI_AGENT_TEAM: tuple[WorkflowAgent, ...] = (
 STANDARD_WORKFLOW_CONTRACT = WorkflowContractSpec(
     flow_variant="standard",
     name="standard-workflow-contract",
-    summary="适用于标准 Super Dev 的研究-文档-确认-实现-预览-后端-质量-交付流程。",
+    summary="适用于标准 Fundev 的研究-文档-确认-实现-预览-后端-质量-交付流程。",
     sprint_horizon_minutes=240,
     phase_chain=STANDARD_PHASE_CHAIN,
     gates=STANDARD_GATES,
@@ -673,7 +673,7 @@ def readonly_request_guidance(language: str = "zh") -> str:
             "file changes or workflow state transitions, even when workflow artifacts exist. "
             "Keep existing state unchanged. In mixed requests, act only on explicitly authorized "
             "changes; do not ask again for authority already given. Reading these rules as review "
-            "material does not activate their workflow. For execution requests, continue Super Dev "
+            "material does not activate their workflow. For execution requests, continue Fundev "
             "from the valid recorded change and phase rather than restarting."
         )
     return (

@@ -1,5 +1,5 @@
 """
-Super Dev 项目类型检测器
+Fundev 项目类型检测器
 """
 
 import json

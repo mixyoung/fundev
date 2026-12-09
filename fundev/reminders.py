@@ -3,14 +3,14 @@
 
 核心设计原则（成熟产品模式）:
   - 技术栈规则从 knowledge/ 文件加载，不写死在代码中
-  - 图标/emoji 策略从 super-dev.yaml 配置加载，可覆盖默认值
-  - 项目级自定义约束从 .super-dev/reminders/ 加载
+  - 图标/emoji 策略从 fundev.yaml 配置加载，可覆盖默认值
+  - 项目级自定义约束从 .fundev/reminders/ 加载
   - 代码只提供加载、合并、注入机制，不提供具体规则内容
 
 数据源优先级:
-  1. .super-dev/reminders/*.md (项目级自定义，最高优先级)
+  1. .fundev/reminders/*.md (项目级自定义，最高优先级)
   2. knowledge/{domain}/01-standards/{tech}.md (知识库)
-  3. super-dev.yaml → ui.icon_policy / ui.style_policy (配置)
+  3. fundev.yaml → ui.icon_policy / ui.style_policy (配置)
   4. 内置默认值 (最低优先级，仅在所有数据源缺失时使用)
 """
 
@@ -167,9 +167,9 @@ _DEFAULT_STYLE_POLICY = (
 
 
 def load_ui_policy(project_dir: Path | None = None, *, scoped: bool = False) -> dict[str, str]:
-    """从 super-dev.yaml 加载 UI 策略配置。
+    """从 fundev.yaml 加载 UI 策略配置。
 
-    配置示例 (super-dev.yaml):
+    配置示例 (fundev.yaml):
     ```yaml
     ui:
       icon_policy: "功能图标使用 Phosphor Icons，允许品牌 emoji"
@@ -187,7 +187,7 @@ def load_ui_policy(project_dir: Path | None = None, *, scoped: bool = False) -> 
         style_policy = "沿用已确认品牌、字体和设计变量，避免无层级卡片墙及无依据的模板化视觉。"
 
     if project_dir:
-        config_path = project_dir / "super-dev.yaml"
+        config_path = project_dir / "fundev.yaml"
         if config_path.exists():
             try:
                 import yaml  # type: ignore[import-untyped]
@@ -218,18 +218,18 @@ def load_ui_policy(project_dir: Path | None = None, *, scoped: bool = False) -> 
 
 
 def load_project_reminders(project_dir: Path | None = None) -> str:
-    """从 .super-dev/reminders/*.md 加载项目级自定义约束。
+    """从 .fundev/reminders/*.md 加载项目级自定义约束。
 
     用户可以在此目录放置任意 .md 文件，内容会被合并注入到 prompt。
     例如：
-      .super-dev/reminders/brand-rules.md — 品牌视觉约束
-      .super-dev/reminders/api-conventions.md — API 命名约定
-      .super-dev/reminders/security-policy.md — 安全策略
+      .fundev/reminders/brand-rules.md — 品牌视觉约束
+      .fundev/reminders/api-conventions.md — API 命名约定
+      .fundev/reminders/security-policy.md — 安全策略
     """
     if not project_dir:
         return ""
 
-    reminders_dir = project_dir / ".super-dev" / "reminders"
+    reminders_dir = project_dir / ".fundev" / "reminders"
     if not reminders_dir.is_dir():
         return ""
 
@@ -267,7 +267,7 @@ def build_full_reminders(
       2. UI 策略（从 config 或默认值）
       3. 前端技术栈知识（从 knowledge/frontend/ 加载）
       4. 后端技术栈知识（从 knowledge/backend/ 加载）
-      5. 项目自定义提醒（从 .super-dev/reminders/ 加载）
+      5. 项目自定义提醒（从 .fundev/reminders/ 加载）
 
     Args:
         frontend: 前端技术名

@@ -451,23 +451,23 @@ class SpecGenerator:
         self.change_manager.init()
 
         # 创建 AGENTS.md 文件
-        agents_path = self.project_dir / ".super-dev" / "AGENTS.md"
+        agents_path = self.project_dir / ".fundev" / "AGENTS.md"
         if not agents_path.exists():
-            agents_content = """# Super Dev Spec-Driven Development
+            agents_content = """# Fundev Spec-Driven Development
 
-This project uses Super Dev's Spec-Driven Development (SDD) workflow.
+This project uses Fundev's Spec-Driven Development (SDD) workflow.
 
 ## Workflow
 
-1. **Propose**: Create a change proposal with `super-dev spec propose <id>`
+1. **Propose**: Create a change proposal with `fundev spec propose <id>`
 2. **Review**: Review the generated specs and tasks
 3. **Implement**: Work through the tasks with AI assistance
-4. **Archive**: Archive the change with `super-dev spec archive <id>`
+4. **Archive**: Archive the change with `fundev spec archive <id>`
 
 ## Directory Structure
 
 ```
-.super-dev/
+.fundev/
 ├── specs/          # Current specifications (source of truth)
 ├── changes/        # Proposed changes (proposals + tasks + deltas)
 └── archive/        # Archived changes
@@ -475,21 +475,21 @@ This project uses Super Dev's Spec-Driven Development (SDD) workflow.
 
 ## Commands
 
-- `super-dev spec show <id>` - Show change details
-- `super-dev spec propose <id>` - Create new change proposal
-- `super-dev spec apply <id>` - Start implementing a change
-- `super-dev spec archive <id>` - Archive completed change
+- `fundev spec show <id>` - Show change details
+- `fundev spec propose <id>` - Create new change proposal
+- `fundev spec apply <id>` - Start implementing a change
+- `fundev spec archive <id>` - Archive completed change
 
 ## AI Integration
 
 When working with AI coding assistants, reference the change:
 
-"Please help me implement change `add-user-auth`. The tasks are in `.super-dev/changes/add-user-auth/tasks.md` and the specs are in `.super-dev/changes/add-user-auth/specs/`."
+"Please help me implement change `add-user-auth`. The tasks are in `.fundev/changes/add-user-auth/tasks.md` and the specs are in `.fundev/changes/add-user-auth/specs/`."
 """
             agents_path.write_text(agents_content, encoding="utf-8")
 
         # 创建 project.md 模板
-        project_path = self.project_dir / ".super-dev" / "project.md"
+        project_path = self.project_dir / ".fundev" / "project.md"
         if not project_path.exists():
             project_content = """# Project Context
 
@@ -601,7 +601,7 @@ _Add domain-specific information here_
             "## Before Merge\n"
             "- [ ] 规范与任务一致\n"
             "- [ ] 已确认的 MUST 场景有适用验证，受影响旧行为已复核\n"
-            "- [ ] 核心 PRD/架构文档无未入账的未决/待定占位，`.super-dev/parking-lot.json` 合规\n"
+            "- [ ] 核心 PRD/架构文档无未入账的未决/待定占位，`.fundev/parking-lot.json` 合规\n"
             "- [ ] 风险与适用恢复策略已确认\n\n"
             "## Release Readiness\n"
             "仅在本轮涉及发布时使用；不适用须说明，不能勾选作通过。\n"

@@ -5,7 +5,7 @@ version: "1.0.0"
 phase: docs
 description: UI/UX 设计文档生成 Prompt 模板，覆盖设计系统、页面结构、交互规范、响应式方案等
 variables: [name, description, platform, frontend, ui_library, style_solution, domain, knowledge_summary]
-author: Super Dev
+author: Fundev
 quality_score: 0
 usage_count: 0
 created_at: "2026-03-28"

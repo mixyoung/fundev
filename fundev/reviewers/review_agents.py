@@ -2,9 +2,9 @@
 三 Agent 并行审查框架。
 
 使用三个并行 agent 分别审查代码复用、代码质量和效率。
-Super Dev 将此模式适配到 pipeline 的 redteam 和 qa 阶段。
+Fundev 将此模式适配到 pipeline 的 redteam 和 qa 阶段。
 
-开发：Super Dev Team
+开发：Fundev Team
 创建时间：2026-03-31
 """
 

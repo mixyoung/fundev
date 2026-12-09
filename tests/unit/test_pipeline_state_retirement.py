@@ -14,7 +14,7 @@ def test_engine_records_progress_without_pipeline_state_file(tmp_path: Path) -> 
 
     engine._record_engine_progress("discovery", [Phase.DISCOVERY, Phase.DRAFTING], {})
 
-    assert not (tmp_path / ".super-dev" / "pipeline-state.json").exists()
+    assert not (tmp_path / ".fundev" / "pipeline-state.json").exists()
     state = load_workflow_state(tmp_path) or {}
     assert state["current_stage"] == "research"
     assert state["engine_progress"]["current_phase"] == "discovery"

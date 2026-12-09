@@ -94,14 +94,14 @@ class DeliveryPackager:
         spec_task_summary = self._collect_spec_task_summary()
         target_change = str(spec_task_summary.get("target_change", "")).strip()
         if target_change:
-            task_file = self.project_dir / ".super-dev" / "changes" / target_change / "tasks.md"
+            task_file = self.project_dir / ".fundev" / "changes" / target_change / "tasks.md"
             if task_file.is_file():
                 included_files.append(self._relative(task_file))
         if int(spec_task_summary["task_files"]) > 0:
             if int(spec_task_summary["pending"]) > 0:
-                target_path = ".super-dev/changes/*/tasks.md"
+                target_path = ".fundev/changes/*/tasks.md"
                 if target_change:
-                    target_path = f".super-dev/changes/{target_change}/tasks.md"
+                    target_path = f".fundev/changes/{target_change}/tasks.md"
                 missing_required.append(
                     {
                         "path": target_path,
@@ -111,14 +111,14 @@ class DeliveryPackager:
         elif not (self.project_dir / "output" / f"{self.name}-execution-plan.md").is_file():
             missing_required.append(
                 {
-                    "path": f"output/{self.name}-execution-plan.md or .super-dev/changes/*/tasks.md",
+                    "path": f"output/{self.name}-execution-plan.md or .fundev/changes/*/tasks.md",
                     "reason": "缺少执行路线图或 Spec 任务清单",
                 }
             )
 
         from ..parking_lot import summarize_parking_lot
 
-        parking_lot_path = self.project_dir / ".super-dev" / "parking-lot.json"
+        parking_lot_path = self.project_dir / ".fundev" / "parking-lot.json"
         parking_summary = summarize_parking_lot(
             self.project_dir,
             artifact_prefix=self.name,
@@ -137,7 +137,7 @@ class DeliveryPackager:
                 )
                 missing_required.append(
                     {
-                        "path": ".super-dev/parking-lot.json",
+                        "path": ".fundev/parking-lot.json",
                         "reason": f"未决事项登记簿硬门禁未通过: {'; '.join(issue_parts)}",
                     }
                 )
@@ -1070,10 +1070,10 @@ LOG_MAX_FILES=5
         return written
 
     def _collect_spec_task_summary(self) -> dict[str, int | str]:
-        task_files = list((self.project_dir / ".super-dev" / "changes").glob("*/tasks.md"))
+        task_files = list((self.project_dir / ".fundev" / "changes").glob("*/tasks.md"))
         selected_files: list[Path] = []
         selected_change = ""
-        named_file = self.project_dir / ".super-dev" / "changes" / self.name / "tasks.md"
+        named_file = self.project_dir / ".fundev" / "changes" / self.name / "tasks.md"
         if named_file.exists():
             selected_files = [named_file]
             selected_change = self.name

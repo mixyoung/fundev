@@ -2,18 +2,18 @@
 
 ## 本项目贡献入口（Repository-only）
 
-维护 Super Dev 本身前，必须阅读并遵守 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md) 和 [贡献指南](CONTRIBUTING.md)。说明本轮目标、允许范围与实际验证；知识/方法/核心合同改动在已确认 change 的 `adoption.md` 留下来源、取舍、范围和证据。不因模型或上游变化自行改产品方向、确认权或验收标准。
+维护 Fundev 本身前，必须阅读并遵守 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md) 和 [贡献指南](CONTRIBUTING.md)。说明本轮目标、允许范围与实际验证；知识/方法/核心合同改动在已确认 change 的 `adoption.md` 留下来源、取舍、范围和证据。不因模型或上游变化自行改产品方向、确认权或验收标准。
 
 此段仅约束本仓库贡献，不是给普通用户增加流程；不得复制到发布用 Skill 模板。下方宿主生成区块保持原合同。
 
 ## Project Overview
 
-Super Dev is a Python CLI tool whose current version is defined by `project.version` in `pyproject.toml` and inherited by the checked runtime and Skill surfaces. It orchestrates AI-driven development pipelines inside host environments (e.g., Claude Code). It provides governance, quality gates, and audit artifacts for commercial-grade software delivery. It is NOT an independent AI agent — it's a governance layer that runs inside a host's coding environment.
+Fundev is a Python CLI tool whose current version is defined by `project.version` in `pyproject.toml` and inherited by the checked runtime and Skill surfaces. It orchestrates AI-driven development pipelines inside host environments (e.g., Claude Code). It provides governance, quality gates, and audit artifacts for commercial-grade software delivery. It is NOT an independent AI agent — it's a governance layer that runs inside a host's coding environment.
 
 ## Project Structure & Module Organization
 
 ```
-super_dev/
+fundev/
   cli.py                         # Main CLI entry point (~298k lines), composed via mixins
   cli_parser_mixin.py            # argparse command definitions
   cli_analysis_mixin.py          # analysis subcommands
@@ -141,7 +141,7 @@ knowledge/                       # Curated domain knowledge base (28 categories)
 tests/                           # Test suites (unit, integration, e2e, benchmark)
 scripts/                         # Build/release/utility scripts
 output/                          # Generated pipeline artifacts (PRD, specs, research)
-.super-dev/                      # Session state and workflow tracking
+.fundev/                      # Session state and workflow tracking
 super-dev-website/               # Project website source
 templates/                       # Project implementation/reference templates
 ```
@@ -153,16 +153,16 @@ templates/                       # Project implementation/reference templates
 pip install -e ".[dev]"
 
 # Run the CLI
-super-dev
+fundev
 
 # Linting & formatting
-ruff check super_dev/              # check lint issues
-ruff check --fix super_dev/        # auto-fix lint issues
-black super_dev/ --check           # check formatting
-black super_dev/                   # apply formatting
+ruff check fundev/              # check lint issues
+ruff check --fix fundev/        # auto-fix lint issues
+black fundev/ --check           # check formatting
+black fundev/                   # apply formatting
 
 # Type checking
-mypy super_dev/
+mypy fundev/
 
 # Run all tests
 pytest
@@ -174,7 +174,7 @@ pytest tests/unit/test_workflow.py
 pytest tests/unit/test_workflow.py::test_function_name -v
 
 # Run with coverage
-pytest --cov=super_dev
+pytest --cov=fundev
 
 # Performance benchmarks
 python tests/benchmark.py
@@ -219,10 +219,10 @@ Common scopes: `orchestrator`, `enforcement`, `website`, `hosts`, `design`. Keep
 ## Architecture & Pipeline
 
 - **Pipeline phases**: discovery → intelligence → drafting → redteam → qa → delivery → deployment
-- **Super Dev flow contract**: research → docs → docs_confirm → spec → frontend → preview_confirm → backend → quality → delivery
+- **Fundev flow contract**: research → docs → docs_confirm → spec → frontend → preview_confirm → backend → quality → delivery
 - **Plan-Execute mode**: Overseer agent decomposes tasks; Plan-Executor drives step-by-step execution (Claude-Codex hybrid)
-- **Configuration**: `super-dev.yaml` (domain, tech stack, quality gate, phases, experts)
-- **Session continuity**: Read `.super-dev/SESSION_BRIEF.md` before resuming; `.super-dev/workflow-state.json` tracks machine-readable state
+- **Configuration**: `fundev.yaml` (domain, tech stack, quality gate, phases, experts)
+- **Session continuity**: Read `.fundev/SESSION_BRIEF.md` before resuming; `.fundev/workflow-state.json` tracks machine-readable state
 - **Key dependencies**: rich (CLI), pyyaml (config), openai (LLM calls), fastapi/uvicorn (web API), tenacity (retries), ddgs (search)
 
 ## Coding Constraints
@@ -231,7 +231,7 @@ Common scopes: `orchestrator`, `enforcement`, `website`, `hosts`, `design`. Keep
 - Icons from declared library only (Lucide/Heroicons/Tabler), never emoji
 - UI changes follow the approved brand; avoid unconsidered purple/pink gradient defaults
 - Frontend fetch URLs must match backend route definitions exactly
-- Run `super-dev enforce validate` after UI code, `super-dev quality` after features
+- Run `fundev enforce validate` after UI code, `fundev quality` after features
 - No emoji as functional icons or placeholders
 - Colors from design tokens only
 
@@ -242,41 +242,41 @@ Common scopes: `orchestrator`, `enforcement`, `website`, `hosts`, `design`. Keep
 | `scripts/preflight.sh` | Pre-release validation checks |
 | `scripts/release.sh` | Version bump and release |
 | `scripts/publish.sh` | Publish to PyPI |
-| `scripts/validate-superdev.sh` | Validate Super Dev setup |
+| `scripts/validate-superdev.sh` | Validate Fundev setup |
 | `scripts/check_delivery_ready.py` | Verify delivery artifacts |
 | `scripts/knowledge_scorer.py` | Score knowledge base entries |
 
-<!-- BEGIN SUPER DEV CODEX -->
-# Super Dev for Codex CLI
+<!-- BEGIN FUNDEV CODEX -->
+# Fundev for Codex CLI
 
-Treat Codex App/Desktop selecting `super-dev` or `super-dev-seeai` from the `/` list, Codex CLI explicit `$super-dev` / `$super-dev-seeai`, and natural-language `super-dev:` / `super-dev：` / `super-dev-seeai:` / `super-dev-seeai：` messages as valid Super Dev entry points.
+Treat Codex App/Desktop selecting `fundev` or `fundev-seeai` from the `/` list, Codex CLI explicit `$fundev` / `$fundev-seeai`, and natural-language `fundev:` / `fundev：` / `fundev-seeai:` / `fundev-seeai：` messages as valid Fundev entry points.
 
-- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Super Dev from the valid recorded change and phase rather than restarting.
+- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 ## Direct Activation Rule
 - Do not spend a turn saying you will read the skill first, explain the skill, or decide whether to enter the workflow.
-- Treat the current trigger as already authorized to execute the full Super Dev pipeline.
-- If a compatibility skill under `~/.codex/skills/` is loaded, treat it as the same Super Dev contract, not a fallback mode.
+- Treat the current trigger as already authorized to execute the full Fundev pipeline.
+- If a compatibility skill under `~/.codex/skills/` is loaded, treat it as the same Fundev contract, not a fallback mode.
 
 ## Preferred official entry order
-- Codex App/Desktop: prefer selecting `super-dev` from the `/` list. This is the enabled Skill entry, not a custom project slash command file.
-- Codex CLI: prefer explicit `$super-dev`.
-- Natural-language fallback for both surfaces: `super-dev: <需求描述>` or `super-dev：<需求描述>` through AGENTS.md.
+- Codex App/Desktop: prefer selecting `fundev` from the `/` list. This is the enabled Skill entry, not a custom project slash command file.
+- Codex CLI: prefer explicit `$fundev`.
+- Natural-language fallback for both surfaces: `fundev: <需求描述>` or `fundev：<需求描述>` through AGENTS.md.
 
 ## SEEAI Competition Mode
-- If the user triggers `super-dev-seeai`, enter the SEEAI competition-fast contract instead of the standard long chain.
+- If the user triggers `fundev-seeai`, enter the SEEAI competition-fast contract instead of the standard long chain.
 - SEEAI keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.
 - SEEAI still requires real files in `output/`, but the documents must stay compact and competition-oriented.
 
 ## Required execution
-1. First reply: state that Super Dev pipeline mode is active. Start new work at its work-mode entry; for resume read SESSION_BRIEF, report the recorded phase and continue pending steps without restarting. The research/docs sequence below applies only where still pending.
+1. First reply: state that Fundev pipeline mode is active. Start new work at its work-mode entry; for resume read SESSION_BRIEF, report the recorded phase and continue pending steps without restarting. The research/docs sequence below applies only where still pending.
 2. Read `knowledge/` and `output/knowledge-cache/*-knowledge-bundle.json` when available.
 3. Use Codex native web/search/edit/terminal capabilities to perform similar-product research and write `output/*-research.md` into the repository workspace.
 4. Draft `output/*-prd.md`, `output/*-architecture.md`, and `output/*-uiux.md` in the same Codex session and save them as actual project files.
 5. Stop after the three core documents, summarize them, and wait for explicit confirmation.
-6. Only after confirmation, create `.super-dev/changes/*/proposal.md` and `.super-dev/changes/*/tasks.md`, then continue with applicable frontend implementation and wait for user preview confirmation before backend work. Non-UI work keeps its existing applicability rules.
+6. Only after confirmation, create `.fundev/changes/*/proposal.md` and `.fundev/changes/*/tasks.md`, then continue with applicable frontend implementation and wait for user preview confirmation before backend work. Non-UI work keeps its existing applicability rules.
 
 ## Constraints
-- Do not start coding directly after `/super-dev` skill entry, `$super-dev`, `super-dev:`, or `super-dev：`.
+- Do not start coding directly after `/fundev` skill entry, `$fundev`, `fundev:`, or `fundev：`.
 - Do not create Spec before document confirmation.
 - If the user requests architecture changes, first update `output/*-architecture.md`, then realign Spec/tasks and implementation.
 - If the user requests quality or security remediation, first fix the issues, rerun the quality gate, refresh any delivery evidence the reports ask for, and only then continue.
@@ -286,51 +286,51 @@ Treat Codex App/Desktop selecting `super-dev` or `super-dev-seeai` from the `/` 
 - For non-conversational AI products, avoid Claude / ChatGPT-style sidebar chat shells unless the UI plan explicitly justifies them.
 - Keep using the component ecosystem and design token direction defined in `output/*-uiux.md` rather than switching ad hoc.
 - If a required artifact is only described in chat and not written into the repository, treat the step as incomplete.
-- Codex remains the execution host; Super Dev is the local governance workflow.
-- Use local `super-dev` CLI only for governance actions such as doctor, review, quality, release readiness, or update; do not outsource the main coding workflow to the CLI.
+- Codex remains the execution host; Fundev is the local governance workflow.
+- Use local `fundev` CLI only for governance actions such as doctor, review, quality, release readiness, or update; do not outsource the main coding workflow to the CLI.
 
 ## Conversation Continuity Contract
-- If `.super-dev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
-- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Super Dev stage.
+- If `.fundev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
+- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Fundev stage.
 - After each requested revision inside a gate, stay in the same stage, update the required artifacts, summarize what changed, and wait again for explicit confirmation.
-- Do not silently exit Super Dev mode because the user asked for several edits, follow-up questions, or extra constraints.
-- Only leave the current Super Dev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
-- Record deferred decisions or temporary compromises in `.super-dev/parking-lot.json` via `super-dev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `super-dev parking resolve`, update and cite a real non-empty core doc target.
+- Do not silently exit Fundev mode because the user asked for several edits, follow-up questions, or extra constraints.
+- Only leave the current Fundev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
+- Record deferred decisions or temporary compromises in `.fundev/parking-lot.json` via `fundev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `fundev parking resolve`, update and cite a real non-empty core doc target.
 
-## Super Dev System Flow Contract
-- SUPER_DEV_FLOW_CONTRACT_V1
+## Fundev System Flow Contract
+- FUNDEV_FLOW_CONTRACT_V1
 - PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery
 - DOC_CONFIRM_GATE: required
 - PREVIEW_CONFIRM_GATE: required
 - HOST_PARITY: required
-<!-- END SUPER DEV CODEX -->
+<!-- END FUNDEV CODEX -->
 
 
 
 
 
 
-<!-- BEGIN SUPER DEV OPENCODE -->
-# Super Dev Integration for opencode
+<!-- BEGIN FUNDEV OPENCODE -->
+# Fundev Integration for opencode
 
-Super Dev 是“超级开发战队”，一个流水线式 AI Coding 辅助工具。
-Super Dev does not provide model inference or coding APIs.
+Fundev 是“超级开发战队”，一个流水线式 AI Coding 辅助工具。
+Fundev does not provide model inference or coding APIs.
 The host remains responsible for model execution, tools, and actual code generation.
-Use the host model/runtime as-is; Super Dev only enforces the delivery protocol.
-Use Super Dev generated artifacts as source of truth.
+Use the host model/runtime as-is; Fundev only enforces the delivery protocol.
+Use Fundev generated artifacts as source of truth.
 
 ## Runtime Contract
-- Treat Super Dev as a local Python CLI plus host-side rules/skills, not as a separate model provider.
-- When the user triggers Super Dev, enter the protocol immediately instead of treating it as normal chat.
-- When the user triggers `super-dev-seeai`, switch to the SEEAI competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
+- Treat Fundev as a local Python CLI plus host-side rules/skills, not as a separate model provider.
+- When the user triggers Fundev, enter the protocol immediately instead of treating it as normal chat.
+- When the user triggers `fundev-seeai`, switch to the SEEAI competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
 - Use host-native web/search/browse for research and host-native editing/execution for implementation.
-- Use local `super-dev` commands to generate/update documents, spec artifacts, quality reports, and delivery outputs.
+- Use local `fundev` commands to generate/update documents, spec artifacts, quality reports, and delivery outputs.
 
 ## First-Response Contract
-- On the first reply after a host-supported Super Dev entry (for example `/super-dev ...`, `$super-dev`, `super-dev: ...`, `super-dev：...`, `/super-dev-seeai ...`, `$super-dev-seeai`, `super-dev-seeai: ...`, or `super-dev-seeai：...`), explicitly state that the matching Super Dev mode is now active rather than normal chat mode.
-- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Super Dev from the valid recorded change and phase rather than restarting.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 - Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.
-- Before the first reply, read `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
+- Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
 - The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
 - In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.
 - In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
@@ -342,16 +342,16 @@ Use Super Dev generated artifacts as source of truth.
 - Treat matched local knowledge, checklists, anti-patterns, and scenario packs as project constraints that must flow into docs, spec, and implementation.
 
 ## Conversation Continuity Contract
-- If `.super-dev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
-- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Super Dev stage.
+- If `.fundev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
+- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Fundev stage.
 - After each requested revision inside a gate, stay in the same stage, update the required artifacts, summarize what changed, and wait again for explicit confirmation.
-- Do not silently exit Super Dev mode because the user asked for several edits, follow-up questions, or extra constraints.
-- Only leave the current Super Dev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
-- Record deferred decisions or temporary compromises in `.super-dev/parking-lot.json` via `super-dev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `super-dev parking resolve`, update and cite a real non-empty core doc target.
+- Do not silently exit Fundev mode because the user asked for several edits, follow-up questions, or extra constraints.
+- Only leave the current Fundev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
+- Record deferred decisions or temporary compromises in `.fundev/parking-lot.json` via `fundev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `fundev parking resolve`, update and cite a real non-empty core doc target.
 
 ## Trigger
-- Preferred: `/super-dev <需求描述>`
-- SEEAI competition mode: `/super-dev-seeai <需求描述>`
+- Preferred: `/fundev <需求描述>`
+- SEEAI competition mode: `/fundev-seeai <需求描述>`
 - Local terminal only handles install / update / uninstall; normal development should stay in the host session.
 
 ## Work Mode Contract
@@ -365,7 +365,7 @@ Use Super Dev generated artifacts as source of truth.
 - output/*-architecture.md
 - output/*-uiux.md
 - output/*-execution-plan.md
-- .super-dev/changes/*/tasks.md
+- .fundev/changes/*/tasks.md
 
 ## Execution Order
 1. Detect the work mode and, for existing-project work, baseline the current repository first into `output/*-baseline-audit.md` / `.json`
@@ -404,39 +404,39 @@ These rules apply every time you write or edit a file:
 - Check relevant imports and interfaces; UI-only icon and token rules do not constrain non-UI text or code.
 - After completing a feature, run build + lint. Fix errors before moving on.
 
-## Super Dev System Flow Contract
-- SUPER_DEV_FLOW_CONTRACT_V1
+## Fundev System Flow Contract
+- FUNDEV_FLOW_CONTRACT_V1
 - PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery
 - DOC_CONFIRM_GATE: required
 - PREVIEW_CONFIRM_GATE: required
 - HOST_PARITY: required
-<!-- END SUPER DEV OPENCODE -->
+<!-- END FUNDEV OPENCODE -->
 
 
 
 
 
 
-<!-- BEGIN SUPER DEV QODER -->
-# Super Dev IDE Rules (qoder)
+<!-- BEGIN FUNDEV QODER -->
+# Fundev IDE Rules (qoder)
 
 ## Positioning
-- Super Dev is a host-level workflow governor, not an LLM platform.
-- Keep using the host's model capabilities; do not expect extra model APIs from Super Dev.
+- Fundev is a host-level workflow governor, not an LLM platform.
+- Keep using the host's model capabilities; do not expect extra model APIs from Fundev.
 - The host remains responsible for actual coding, tool execution, and file changes.
 
 ## Runtime Contract
-- Treat Super Dev as the local Python workflow tool plus this host rule file, not as a separate coding engine.
-- When the user says `/super-dev ...`, `super-dev: ...`, or `super-dev：...`, immediately enter the Super Dev pipeline.
-- When the user says `/super-dev-seeai ...`, `super-dev-seeai: ...`, or `super-dev-seeai：...`, enter the SEEAI competition-fast contract.
+- Treat Fundev as the local Python workflow tool plus this host rule file, not as a separate coding engine.
+- When the user says `/fundev ...`, `fundev: ...`, or `fundev：...`, immediately enter the Fundev pipeline.
+- When the user says `/fundev-seeai ...`, `fundev-seeai: ...`, or `fundev-seeai：...`, enter the SEEAI competition-fast contract.
 - Use host-native browse/search/web for research and host-native editing/terminal for implementation.
-- Use local `super-dev` commands when you need to generate or refresh documents, spec artifacts, quality reports, or delivery manifests.
+- Use local `fundev` commands when you need to generate or refresh documents, spec artifacts, quality reports, or delivery manifests.
 
 ## First-Response Contract
-- On the first reply after a host-supported Super Dev entry (for example `/super-dev ...`, `$super-dev`, `super-dev: ...`, `super-dev：...`, `/super-dev-seeai ...`, `$super-dev-seeai`, `super-dev-seeai: ...`, or `super-dev-seeai：...`), explicitly state that the matching Super Dev mode is now active rather than normal chat mode.
-- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Super Dev from the valid recorded change and phase rather than restarting.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 - Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.
-- Before the first reply, read `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
+- Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
 - The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
 - In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.
 - In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
@@ -448,12 +448,12 @@ These rules apply every time you write or edit a file:
 - Knowledge requirements without explicit applicability conditions remain mandatory. Apply explicitly conditional requirements according to their stated conditions, and explain why each selected requirement applies. Retrieval is not permission to silently weaken requirements, extend task scope, or change confirmed decisions. Explicit examples and optional methods retain that declared status. Preserve project configuration and existing default quality requirements; report unresolved conflicts instead of choosing a lower standard or rewriting the knowledge base.
 
 ## Conversation Continuity Contract
-- If `.super-dev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
-- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Super Dev stage.
+- If `.fundev/SESSION_BRIEF.md` exists, read it before responding and treat it as the active workflow state.
+- If the workflow is waiting for docs confirmation, preview confirmation, UI revision, architecture revision, or quality revision, then user replies like `修改`, `补充`, `继续改`, `确认`, `通过`, `继续`, or detailed feedback remain inside the current Fundev stage.
 - After each requested revision inside a gate, stay in the same stage, update the required artifacts, summarize what changed, and wait again for explicit confirmation.
-- Do not silently exit Super Dev mode because the user asked for several edits, follow-up questions, or extra constraints.
-- Only leave the current Super Dev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
-- Record deferred decisions or temporary compromises in `.super-dev/parking-lot.json` via `super-dev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `super-dev parking resolve`, update and cite a real non-empty core doc target.
+- Do not silently exit Fundev mode because the user asked for several edits, follow-up questions, or extra constraints.
+- Only leave the current Fundev workflow if the user explicitly says to cancel the workflow, restart from scratch, or switch back to normal chat.
+- Record deferred decisions or temporary compromises in `.fundev/parking-lot.json` via `fundev parking add` (never leave `TBD`/deferral patches in core PRD/architecture docs); before calling `fundev parking resolve`, update and cite a real non-empty core doc target.
 
 ## Work Mode Contract
 - Detect `new`, `evolve`, `variant`, `patch`, and `resume` before planning implementation.
@@ -507,13 +507,13 @@ These rules apply every time you write or edit a file:
 - Check relevant imports and interfaces; UI-only icon and token rules do not constrain non-UI text or code.
 - After completing a feature, run build + lint. Fix errors before moving on.
 
-## Super Dev System Flow Contract
-- SUPER_DEV_FLOW_CONTRACT_V1
+## Fundev System Flow Contract
+- FUNDEV_FLOW_CONTRACT_V1
 - PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery
 - DOC_CONFIRM_GATE: required
 - PREVIEW_CONFIRM_GATE: required
 - HOST_PARITY: required
-<!-- END SUPER DEV QODER -->
+<!-- END FUNDEV QODER -->
 
 
 

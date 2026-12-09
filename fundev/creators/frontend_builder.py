@@ -323,7 +323,7 @@ class FrontendScaffoldBuilder(FrontendFrameworkProjectsMixin, FrontendQualityCon
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">Super Dev Frontend First Delivery</p>
+          <p class="eyebrow">Fundev Frontend First Delivery</p>
           <h1 id="hero-title">{html.escape(self.name)}</h1>
           <p class="summary">{html.escape(self.description)}</p>
           <p class="style-direction">{html.escape(style_direction.get('direction', ''))}</p>

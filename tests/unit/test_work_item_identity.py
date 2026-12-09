@@ -39,7 +39,7 @@ def _write_docs(project_dir: Path, prefix: str, marker: str) -> None:
 
 
 def test_pre_spec_work_item_hides_old_delivery_ready_change(tmp_path: Path) -> None:
-    old_change = tmp_path / ".super-dev" / "changes" / "old-delivery"
+    old_change = tmp_path / ".fundev" / "changes" / "old-delivery"
     old_change.mkdir(parents=True)
     _write_docs(tmp_path, "old-delivery", "old")
     save_workflow_state(
@@ -82,7 +82,7 @@ def test_native_start_labels_the_flow_in_the_saved_brief(
         "session_id": session_id,
     }
     assert state["reason"].startswith(f"{label}工作项已建立；")
-    brief = (tmp_path / ".super-dev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+    brief = (tmp_path / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
     assert f"- 原因: {state['reason']}" in brief.splitlines()
 
 
@@ -114,7 +114,7 @@ def test_binding_transitions_same_identity_without_guessing(tmp_path: Path) -> N
     _write_docs(tmp_path, "right-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
     require_spec_work_item_binding(tmp_path, "right-change")
-    (tmp_path / ".super-dev" / "changes" / "right-change").mkdir(parents=True)
+    (tmp_path / ".fundev" / "changes" / "right-change").mkdir(parents=True)
 
     state = bind_standard_work_item(tmp_path, "right-change")
     assert state["active_change_id"] == "right-change"
@@ -123,9 +123,9 @@ def test_binding_transitions_same_identity_without_guessing(tmp_path: Path) -> N
 
 
 def test_legacy_state_without_identity_remains_readable(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "legacy-change"
+    change = tmp_path / ".fundev" / "changes" / "legacy-change"
     change.mkdir(parents=True)
-    state_file = tmp_path / ".super-dev" / "workflow-state.json"
+    state_file = tmp_path / ".fundev" / "workflow-state.json"
     state_file.write_text(
         json.dumps({"active_change_id": "legacy-change", "status": "delivery_ready"}),
         encoding="utf-8",
@@ -227,7 +227,7 @@ def test_spec_propose_binds_the_confirmed_pre_spec_identity(
     assert state is not None
     assert state["binding_status"] == "bound"
     assert state["active_change_id"] == "confirmed-change"
-    assert (tmp_path / ".super-dev" / "changes" / "confirmed-change" / "proposal.md").is_file()
+    assert (tmp_path / ".fundev" / "changes" / "confirmed-change" / "proposal.md").is_file()
 
 
 def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> None:
@@ -246,13 +246,13 @@ def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> N
     )
 
     assert change_id == "ABC-change"
-    assert (tmp_path / ".super-dev" / "changes" / "ABC-change").is_dir()
+    assert (tmp_path / ".fundev" / "changes" / "ABC-change").is_dir()
 
 
 def test_seeai_identity_and_binding_path_remains_legacy_compatible(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "seeai-change"
+    change = tmp_path / ".fundev" / "changes" / "seeai-change"
     change.mkdir(parents=True)
-    state_file = tmp_path / ".super-dev" / "workflow-state.json"
+    state_file = tmp_path / ".fundev" / "workflow-state.json"
     state_file.write_text(
         json.dumps(
             {
@@ -275,7 +275,7 @@ def test_start_does_not_downgrade_the_same_bound_work_item(tmp_path: Path) -> No
     start_standard_work_item(tmp_path, "bound-change")
     _write_docs(tmp_path, "bound-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
-    (tmp_path / ".super-dev" / "changes" / "bound-change").mkdir(parents=True)
+    (tmp_path / ".fundev" / "changes" / "bound-change").mkdir(parents=True)
     bound = bind_standard_work_item(tmp_path, "bound-change")
 
     resumed = start_standard_work_item(tmp_path, "bound-change")
@@ -302,7 +302,7 @@ def test_start_does_not_reset_the_same_pre_spec_work_item(tmp_path: Path) -> Non
 
 
 def test_standard_start_refuses_to_overwrite_active_seeai_state(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "seeai-active"
+    change = tmp_path / ".fundev" / "changes" / "seeai-active"
     change.mkdir(parents=True)
     save_workflow_state(
         tmp_path,

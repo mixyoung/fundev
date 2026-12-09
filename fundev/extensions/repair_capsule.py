@@ -3,7 +3,7 @@
 借鉴 DeepSeek Harness / UMA Studio 的自我修复抽取思路：
 - 自动识别同一检查项的 ``FAIL -> PASS`` 序列并提炼可复用修复经验；
 - 对用户绝对路径、API Token、AKIA/PAT 密钥与 Bearer 凭据做强制脱敏；
-- 默认以 ``status="proposed"`` 写入 ``.super-dev/memory/proposals/``，必须经过人类或维护者批准才进入长期记忆，绝不静默污染执行基线。
+- 默认以 ``status="proposed"`` 写入 ``.fundev/memory/proposals/``，必须经过人类或维护者批准才进入长期记忆，绝不静默污染执行基线。
 """
 
 from __future__ import annotations
@@ -152,11 +152,11 @@ def extract_repair_capsules(
 
 
 class RepairTransitionTracker:
-    """持久化检查运行轨迹（``.super-dev/repair-history.json``）以增量捕捉 FAIL->PASS。"""
+    """持久化检查运行轨迹（``.fundev/repair-history.json``）以增量捕捉 FAIL->PASS。"""
 
     def __init__(self, project_dir: Path) -> None:
         self.project_dir = Path(project_dir).resolve()
-        self.history_file = self.project_dir / ".super-dev" / "repair-history.json"
+        self.history_file = self.project_dir / ".fundev" / "repair-history.json"
 
     def load_runs(self) -> list[dict[str, Any]]:
         if not self.history_file.is_file():

@@ -108,7 +108,7 @@ def test_adjust_resume_stage_validates_current_runtime_if_required(
     for path in required.values():
         if not path.exists():
             path.write_text("ok", encoding="utf-8")
-    change_dir = temp_project_dir / ".super-dev" / "changes" / evidence.prefix
+    change_dir = temp_project_dir / ".fundev" / "changes" / evidence.prefix
     (change_dir / "proposal.md").write_text("# proposal", encoding="utf-8")
     (change_dir / "tasks.md").write_text("# tasks", encoding="utf-8")
     if runtime_state == "current":
@@ -330,7 +330,7 @@ def test_run_status_json_exposes_shadow_ledger_as_read_only_observation(
         scope_complete=True,
         generated_at="2026-08-23T00:00:00+00:00",
     )
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "cli-ledger" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "cli-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(
         json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2),
@@ -358,7 +358,7 @@ def test_finalized_next_step_payload_includes_shadow_ledger(temp_project_dir, mo
         governance_depth="bounded",
         work_mode="patch",
     )
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "next-ledger" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "next-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(
         json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2),
@@ -390,9 +390,9 @@ def test_next_step_uses_active_artifact_prefix_when_repo_name_differs(
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
     change_id = "completion-verification"
-    change_dir = temp_project_dir / ".super-dev" / "changes" / change_id
+    change_dir = temp_project_dir / ".fundev" / "changes" / change_id
     change_dir.mkdir(parents=True, exist_ok=True)
-    workflow_state_path = temp_project_dir / ".super-dev" / "workflow-state.json"
+    workflow_state_path = temp_project_dir / ".fundev" / "workflow-state.json"
     workflow_state_path.write_text(
         json.dumps({"active_change_id": change_id}),
         encoding="utf-8",

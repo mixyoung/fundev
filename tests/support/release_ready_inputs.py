@@ -56,7 +56,7 @@ def write_release_ready_docs(
         path = output / f"{name}-{doc}.md"
         if not path.exists():
             path.write_text(f"# {doc}\n", encoding="utf-8")
-    change_dir = project_dir / ".super-dev" / "changes" / target
+    change_dir = project_dir / ".fundev" / "changes" / target
     artifacts["spec.md"].write_text(
         "# 版本信息展示\n\n## ADDED Requirements\n\n"
         "### Requirement: package-version\n"

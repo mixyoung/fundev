@@ -93,7 +93,7 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     report = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,
@@ -104,12 +104,12 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     assert all(path.is_relative_to(tmp_path) for path in groups["official_skill"])
     assert report["injection_closure"]["standard_flow_ready"] is True
     assert report["injection_closure"]["explicit_user_surfaces_ready"] is False
-    skill = tmp_path / ".claude/skills/super-dev/SKILL.md"
+    skill = tmp_path / ".claude/skills/fundev/SKILL.md"
     skill.unlink()
     broken = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,
@@ -117,11 +117,11 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     )["hosts"]["claude-code"]
     assert broken["ready"] is False
     assert broken["checks"]["skill"]["ok"] is False
-    skill.write_text("not the Super Dev contract", encoding="utf-8")
+    skill.write_text("not the Fundev contract", encoding="utf-8")
     invalid = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,

@@ -1,22 +1,22 @@
-# CODEOWNERS — Super Dev
+# CODEOWNERS — Fundev
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 # Default owners for everything
 *       @justeasy82
 
 # Core pipeline
-/super_dev/orchestrator/  @justeasy82
-/super_dev/cli.py         @justeasy82
+/fundev/orchestrator/  @justeasy82
+/fundev/cli.py         @justeasy82
 
 # Creators and generators
-/super_dev/creators/      @justeasy82
+/fundev/creators/      @justeasy82
 
 # Web API
-/super_dev/web/           @justeasy82
+/fundev/web/           @justeasy82
 
 # Review and quality
-/super_dev/reviewers/     @justeasy82
-/super_dev/enforcement/   @justeasy82
+/fundev/reviewers/     @justeasy82
+/fundev/enforcement/   @justeasy82
 
 # Knowledge base
 /knowledge/               @justeasy82

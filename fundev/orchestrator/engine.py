@@ -110,7 +110,7 @@ except ImportError:
 def _record_governance_gap(project_dir: Path, component: str, reason: str) -> None:
     """可选治理组件降级继续时留下可审计记录；降级不等于确认门放行。"""
     try:
-        gap_path = project_dir / ".super-dev" / "governance-gaps.jsonl"
+        gap_path = project_dir / ".fundev" / "governance-gaps.jsonl"
         gap_path.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -176,7 +176,7 @@ class WorkflowEngine:
 
         # 阶段注册表
         self._phase_handlers: dict[Phase, Callable] = {}
-        self._checkpoint_dir = self.project_dir / ".super-dev" / "checkpoints"
+        self._checkpoint_dir = self.project_dir / ".fundev" / "checkpoints"
 
         # 注册默认阶段处理器
         self._register_default_handlers()
@@ -214,7 +214,7 @@ class WorkflowEngine:
             try:
                 import yaml
 
-                config_path = self.project_dir / "super-dev.yaml"
+                config_path = self.project_dir / "fundev.yaml"
                 yaml_config: dict[str, Any] = {}
                 if config_path.exists():
                     with open(config_path, encoding="utf-8") as f:
@@ -237,7 +237,7 @@ class WorkflowEngine:
         self.memory_consolidator = None
         if MEMORY_AVAILABLE:
             try:
-                memory_dir = self.project_dir / ".super-dev" / "memory"
+                memory_dir = self.project_dir / ".fundev" / "memory"
                 self.memory_store = MemoryStore(memory_dir)
                 self.memory_extractor = MemoryExtractor(self.memory_store)
                 self.memory_consolidator = MemoryConsolidator(memory_dir)
@@ -319,7 +319,7 @@ class WorkflowEngine:
         if event == "phase_failed":
             # Persist error state so resume can report the failure reason
             try:
-                err_dir = self.project_dir / ".super-dev" / "errors"
+                err_dir = self.project_dir / ".fundev" / "errors"
                 err_dir.mkdir(parents=True, exist_ok=True)
                 err_file = err_dir / f"{phase}.json"
                 err_file.write_text(
@@ -1963,7 +1963,7 @@ class WorkflowEngine:
         # 优先尝试 Tavily（如配置了 API Key）
         import os
 
-        tavily_key = os.environ.get("TAVILY_API_KEY") or os.environ.get("SUPER_DEV_TAVILY_KEY")
+        tavily_key = os.environ.get("TAVILY_API_KEY") or os.environ.get("FUNDEV_TAVILY_KEY")
         if tavily_key:
             try:
                 return await self._search_tavily(query, tavily_key, max_results)
@@ -2098,7 +2098,7 @@ class WorkflowEngine:
             parsed = urlparse(url)
             if parsed.scheme not in {"http", "https"}:
                 return None
-            req = urllib.request.Request(url, headers={"User-Agent": "super-dev/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "fundev/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
                 raw: bytes = resp.read()
                 decoded = raw.decode("utf-8", errors="ignore")
@@ -2157,7 +2157,7 @@ class WorkflowEngine:
             except ImportError:
                 self.console.print(
                     Panel.fit(
-                        f"[bold cyan]Super Dev 工作流引擎[/bold cyan]\n\n"
+                        f"[bold cyan]Fundev 工作流引擎[/bold cyan]\n\n"
                         f"项目: {self.config_manager.config.name}\n"
                         f"阶段: {len(phases)} 个",
                         title="启动",

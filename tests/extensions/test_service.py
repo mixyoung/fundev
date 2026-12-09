@@ -11,7 +11,7 @@ from fundev.user_directories import UserDirectoryContext
 
 
 def _write_config(project: Path, *, enabled: bool, allowed: list[str]) -> None:
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "extension-test",
@@ -57,7 +57,7 @@ def test_enabled_contract_probe_writes_core_owned_result_and_events(tmp_path: Pa
     assert outcome.status == ExtensionStatus.PASS
     assert outcome.result_path is not None and outcome.result_path.exists()
     payload = json.loads(outcome.result_path.read_text(encoding="utf-8"))
-    assert payload["next_action"] == "return-control-to-super-dev"
+    assert payload["next_action"] == "return-control-to-fundev"
     assert payload["commands"] == []
     history = service.store.load_recent(limit=10)
     events = {item["event"] for item in history.events}

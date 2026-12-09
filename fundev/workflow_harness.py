@@ -163,7 +163,7 @@ class WorkflowHarnessBuilder:
         state_path = workflow_state_file(self.project_dir)
         latest_snapshot = latest_workflow_snapshot_file(self.project_dir)
         event_log = workflow_event_log_file(self.project_dir)
-        session_brief = self.project_dir / ".super-dev" / "SESSION_BRIEF.md"
+        session_brief = self.project_dir / ".fundev" / "SESSION_BRIEF.md"
         session_brief_health = StateStore(self.project_dir).session_brief_health(repair=True)
         report.source_files = {
             "workflow_state": str(state_path),
@@ -191,15 +191,15 @@ class WorkflowHarnessBuilder:
 
         if not report.checks["workflow_state_present"]:
             report.next_actions.append(
-                "重新写入 .super-dev/workflow-state.json，确保当前 workflow status、mode、step 已正式落盘。"
+                "重新写入 .fundev/workflow-state.json，确保当前 workflow status、mode、step 已正式落盘。"
             )
         if not report.checks["workflow_snapshots_present"]:
             report.next_actions.append(
-                "补齐 .super-dev/workflow-history 快照，确保恢复链能回退到最近有效状态。"
+                "补齐 .fundev/workflow-history 快照，确保恢复链能回退到最近有效状态。"
             )
         if not report.checks["workflow_events_present"]:
             report.next_actions.append(
-                "补齐 .super-dev/workflow-events.jsonl，确保恢复、返工和次日继续有正式事件轨迹。"
+                "补齐 .fundev/workflow-events.jsonl，确保恢复、返工和次日继续有正式事件轨迹。"
             )
         if not report.checks["operational_timeline_present"]:
             report.next_actions.append(

@@ -139,7 +139,7 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
         if active:
             if recorded and recorded != active:
                 return _workflow("invalid")
-            ensure_plain_path(project / ".super-dev" / "changes" / active)
+            ensure_plain_path(project / ".fundev" / "changes" / active)
         identity = work_item_identity_from_snapshot(project, payload)
         if not identity.valid or (active and identity.active_change_id != active):
             return _workflow("invalid")
@@ -169,8 +169,8 @@ def collect_snapshot(project: Path) -> dict[str, Any]:
         return _result("workspace")
 
     result = _result()
-    result["checks"]["standard"] = _checks(project, "super-dev")
-    result["checks"]["seeai"] = _checks(project, "super-dev-seeai")
+    result["checks"]["standard"] = _checks(project, "fundev")
+    result["checks"]["seeai"] = _checks(project, "fundev-seeai")
     result["workflow"] = _committed_workflow(project)
     if (
         result["checks"]["standard"] == result["checks"]["seeai"] == "missing"

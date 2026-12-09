@@ -46,7 +46,7 @@ from .edit_debt import EditDebtTracker
 _DEVELOPMENT_STAGES = frozenset({"frontend", "backend"})
 _COVERAGE_OPTIONS = frozenset({"-q", "-v", "-vv", "-s", "--disable-warnings"})
 _WRITES = WriteSpec(
-    allowed=(".super-dev/edit-debt.json", "output/edit-debt-verification/**"),
+    allowed=(".fundev/edit-debt.json", "output/edit-debt-verification/**"),
     forbidden=("$USER_SURFACES/**",),
 )
 
@@ -131,7 +131,7 @@ class DebtVerificationService:
             raise ValueError("当前工作项缺少有效规格或任务")
         if not SpecValidator(self.project_dir).validate_change(identity.active_change_id).is_valid:
             raise ValueError("当前工作项规格校验未通过")
-        change_dir = self.project_dir / ".super-dev" / "changes" / identity.active_change_id
+        change_dir = self.project_dir / ".fundev" / "changes" / identity.active_change_id
         spec_paths = [change_dir / name for name in ("change.yaml", "tasks.md")]
         spec_paths.extend(sorted((change_dir / "specs").rglob("*.md")))
         fingerprints: dict[str, str | None] = {}
@@ -170,8 +170,8 @@ class DebtVerificationService:
         return {
             name: _optional_bytes(self.project_dir / name)
             for name in (
-                "super-dev.yaml",
-                "super-dev.yml",
+                "fundev.yaml",
+                "fundev.yml",
                 "pyproject.toml",
                 "pytest.ini",
                 ".pytest.ini",
@@ -257,7 +257,7 @@ class DebtVerificationService:
             if any(
                 re.search(rb"(?m)^\s*addopts\s*=", content)
                 for name, content in config_bytes.items()
-                if name != "super-dev.yaml" and content
+                if name != "fundev.yaml" and content
             ):
                 continue
             # Console summaries (especially -qq) are not collection evidence.
@@ -331,7 +331,7 @@ class DebtVerificationService:
         from ..user_directories import ensure_plain_path
 
         self._guard_path(self.tracker.debt_file)
-        ensure_plain_path(self.project_dir / ".super-dev/extensions/command-captures")
+        ensure_plain_path(self.project_dir / ".fundev/extensions/command-captures")
         with StateStore(self.project_dir).exclusive_commit():
             context = self._context()
             plan = self._plan()
@@ -429,7 +429,7 @@ class DebtVerificationService:
             "blocking_findings": blocking_findings,
             "covered_test_files": sorted(covered),
             "pending_file_versions": pending_versions,
-            "application_record": ".super-dev/edit-debt.json",
+            "application_record": ".fundev/edit-debt.json",
             "application_note": "执行证据本身不声明已清除；实际提交记录保存在原账本的同一运行编号中。",
             "batches": [
                 {

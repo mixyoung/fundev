@@ -1,7 +1,7 @@
 """
 Spec 任务执行器
 
-根据 `.super-dev/changes/*/tasks.md` 的任务列表执行实现收敛动作，
+根据 `.fundev/changes/*/tasks.md` 的任务列表执行实现收敛动作，
 并在必要时做一次自动修复后重试，输出任务执行报告。
 """
 

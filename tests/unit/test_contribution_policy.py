@@ -23,7 +23,7 @@ from scripts.check_contribution_policy import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-NOTE = ".super-dev/changes/example/adoption.md"
+NOTE = ".fundev/changes/example/adoption.md"
 
 
 def write(root: Path, relative: str, text: str) -> None:
@@ -78,7 +78,7 @@ def test_records_do_not_cover_unlisted_files(repo: Path) -> None:
 
 
 def test_multiple_changes_cannot_claim_the_same_file(repo: Path) -> None:
-    another = ".super-dev/changes/another/adoption.md"
+    another = ".fundev/changes/another/adoption.md"
     for note in (NOTE, another):
         write(repo, note, record("knowledge/a.md"))
     assert any("归属重复" in error for error in check(repo, {NOTE, another, "knowledge/a.md"}))

@@ -1,7 +1,7 @@
 {
-  "name": "@local/super-dev-dsh-primary",
+  "name": "@local/fundev-dsh-primary",
   "version": "0.1.0",
-  "description": "Super Dev 的 DSH 原生开发入口与 Core 门禁",
+  "description": "Fundev 的 DSH 原生开发入口与 Core 门禁",
   "license": "MIT",
   "private": true,
   "type": "module",

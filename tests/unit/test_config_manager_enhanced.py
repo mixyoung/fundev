@@ -122,7 +122,7 @@ class TestConfigManagerFileOps:
             domain: fintech
             quality_gate: 90
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "my-project"
@@ -141,7 +141,7 @@ class TestConfigManagerFileOps:
         manager = ConfigManager(tmp_path)
         config = ProjectConfig(name="saved-project", version="2.0.0")
         manager.save(config)
-        config_file = tmp_path / "super-dev.yaml"
+        config_file = tmp_path / "fundev.yaml"
         assert config_file.exists()
         data = yaml.safe_load(config_file.read_text())
         assert data["name"] == "saved-project"
@@ -163,7 +163,7 @@ class TestConfigManagerFileOps:
         assert loaded.frontend == "flutter"
 
     def test_load_partial_yaml(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: minimal\n")
+        (tmp_path / "fundev.yaml").write_text("name: minimal\n")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "minimal"
@@ -177,7 +177,7 @@ class TestConfigManagerFileOps:
             unknown_field: should_be_ignored
             another_unknown: true
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "extra-fields"
@@ -197,7 +197,7 @@ class TestConfigManagerFileOps:
               - jest
               - playwright
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert "zustand" in config.state_management
@@ -213,7 +213,7 @@ class TestConfigManagerValidation:
     def test_valid_platform_ids(self, tmp_path):
         for platform in ["web", "mobile", "wechat", "desktop"]:
             config_content = f"name: test\nplatform: {platform}\n"
-            (tmp_path / "super-dev.yaml").write_text(config_content)
+            (tmp_path / "fundev.yaml").write_text(config_content)
             manager = ConfigManager(tmp_path)
             config = manager.load()
             assert config.platform == platform
@@ -221,14 +221,14 @@ class TestConfigManagerValidation:
     def test_valid_backend_ids(self, tmp_path):
         for backend in ["node", "python", "go", "java", "rust"]:
             config_content = f"name: test\nbackend: {backend}\n"
-            (tmp_path / "super-dev.yaml").write_text(config_content)
+            (tmp_path / "fundev.yaml").write_text(config_content)
             manager = ConfigManager(tmp_path)
             config = manager.load()
             assert config.backend == backend
 
     def test_quality_gate_integer(self, tmp_path):
         config_content = "name: test\nquality_gate: 95\n"
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.quality_gate == 95
@@ -242,7 +242,7 @@ class TestConfigManagerValidation:
 
 class TestConfigManagerSingleton:
     def test_same_dir_returns_consistent_config(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: singleton-test\n")
+        (tmp_path / "fundev.yaml").write_text("name: singleton-test\n")
         m1 = ConfigManager(tmp_path)
         m2 = ConfigManager(tmp_path)
         c1 = m1.load()
@@ -254,8 +254,8 @@ class TestConfigManagerSingleton:
         dir2 = tmp_path / "project2"
         dir1.mkdir()
         dir2.mkdir()
-        (dir1 / "super-dev.yaml").write_text("name: project1\n")
-        (dir2 / "super-dev.yaml").write_text("name: project2\n")
+        (dir1 / "fundev.yaml").write_text("name: project1\n")
+        (dir2 / "fundev.yaml").write_text("name: project2\n")
         c1 = ConfigManager(dir1).load()
         c2 = ConfigManager(dir2).load()
         assert c1.name == "project1"
@@ -277,7 +277,7 @@ class TestConfigManagerTechStack:
             database: postgresql
             domain: fintech
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         tech_stack = {
@@ -293,7 +293,7 @@ class TestConfigManagerTechStack:
         assert tech_stack["domain"] == "fintech"
 
     def test_default_tech_stack(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: default-stack\n")
+        (tmp_path / "fundev.yaml").write_text("name: default-stack\n")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.platform == "web"
@@ -309,13 +309,13 @@ class TestConfigManagerTechStack:
 
 class TestConfigManagerEdgeCases:
     def test_empty_yaml_file(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("")
+        (tmp_path / "fundev.yaml").write_text("")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config is not None
 
     def test_yaml_with_only_comments(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("# This is a comment\n# Another comment\n")
+        (tmp_path / "fundev.yaml").write_text("# This is a comment\n# Another comment\n")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config is not None
@@ -326,7 +326,7 @@ class TestConfigManagerEdgeCases:
             description: null
             domain: null
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content)
+        (tmp_path / "fundev.yaml").write_text(config_content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "null-test"
@@ -336,13 +336,13 @@ class TestConfigManagerEdgeCases:
             name: 中文项目名
             description: 这是一个测试项目
         """)
-        (tmp_path / "super-dev.yaml").write_text(config_content, encoding="utf-8")
+        (tmp_path / "fundev.yaml").write_text(config_content, encoding="utf-8")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "中文项目名"
 
     def test_numeric_name(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: 12345\n")
+        (tmp_path / "fundev.yaml").write_text("name: 12345\n")
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "12345" or config.name == 12345
@@ -427,14 +427,14 @@ class TestProjectConfigFields:
 class TestYAMLCompatibility:
     def test_boolean_values(self, tmp_path):
         content = "name: test\nhost_profile_enforce_selected: true\n"
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.host_profile_enforce_selected is True
 
     def test_integer_values(self, tmp_path):
         content = "name: test\nquality_gate: 95\nknowledge_cache_ttl_seconds: 7200\n"
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.quality_gate == 95
@@ -450,7 +450,7 @@ class TestYAMLCompatibility:
               verbose: false
               output_format: json
         """)
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.cli.get("auto_approve") is True
@@ -464,14 +464,14 @@ class TestYAMLCompatibility:
               This is a multiline
               description for the project.
         """)
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert "multiline" in config.description
 
     def test_quoted_version(self, tmp_path):
         content = 'name: test\nversion: "2.0.0"\n'
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.version == "2.0.0"
@@ -498,7 +498,7 @@ class TestYAMLCompatibility:
               - discovery
               - delivery
         """)
-        (tmp_path / "super-dev.yaml").write_text(content)
+        (tmp_path / "fundev.yaml").write_text(content)
         manager = ConfigManager(tmp_path)
         config = manager.load()
         assert config.name == "roundtrip-test"

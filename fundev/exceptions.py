@@ -10,7 +10,7 @@ from typing import Any
 
 
 class FundevError(Exception):
-    """Super Dev 基础异常类"""
+    """Fundev 基础异常类"""
 
     def __init__(
         self, message: str, code: str | None = None, details: dict[str, Any] | None = None

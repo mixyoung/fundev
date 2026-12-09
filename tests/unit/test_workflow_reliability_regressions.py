@@ -157,7 +157,7 @@ async def test_confirmation_is_rechecked_after_document_generation(
 
     assert blocked.value.gate == "docs_confirmation"
     assert calls == ["drafting"]
-    assert not (tmp_path / ".super-dev" / "checkpoints" / "redteam.json").exists()
+    assert not (tmp_path / ".fundev" / "checkpoints" / "redteam.json").exists()
 
 
 @pytest.mark.parametrize("phase", ["backend", "quality", "delivery"])
@@ -178,8 +178,8 @@ def test_run_override_cannot_remove_configured_preview_gate(
     tmp_path: Path, frontend_override: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend="react")
-    config_before = (tmp_path / "super-dev.yaml").read_bytes()
-    state_before = (tmp_path / ".super-dev/workflow-state.json").read_bytes()
+    config_before = (tmp_path / "fundev.yaml").read_bytes()
+    state_before = (tmp_path / ".fundev/workflow-state.json").read_bytes()
 
     with pytest.raises(WorkflowGateError) as blocked:
         require_preview_confirmation(
@@ -190,8 +190,8 @@ def test_run_override_cannot_remove_configured_preview_gate(
         )
 
     assert blocked.value.gate == "preview_confirmation"
-    assert (tmp_path / "super-dev.yaml").read_bytes() == config_before
-    assert (tmp_path / ".super-dev/workflow-state.json").read_bytes() == state_before
+    assert (tmp_path / "fundev.yaml").read_bytes() == config_before
+    assert (tmp_path / ".fundev/workflow-state.json").read_bytes() == state_before
 
 
 @pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "seeai")])
@@ -221,7 +221,7 @@ def test_unready_runtime_cannot_be_confirmed(tmp_path: Path, runtime: str | None
 
     assert blocked.value.gate == "preview_confirmation"
     assert preview_gate_status(tmp_path)["confirmed"] is False
-    assert not (tmp_path / ".super-dev/review-state/preview-confirmation.json").exists()
+    assert not (tmp_path / ".fundev/review-state/preview-confirmation.json").exists()
 
 
 def test_previously_confirmed_failed_runtime_cannot_allow_backend(tmp_path: Path) -> None:
@@ -265,7 +265,7 @@ async def test_failed_acceptance_does_not_leave_a_success_checkpoint(
 ) -> None:
     _prepare_work_item(tmp_path)
     if malformed_session:
-        session_path = tmp_path / ".super-dev/checkpoints/sessions/latest.json"
+        session_path = tmp_path / ".fundev/checkpoints/sessions/latest.json"
         session_path.parent.mkdir(parents=True)
         session_path.write_text('{"completed_phases": null}', encoding="utf-8")
     calls: list[str] = []
@@ -291,7 +291,7 @@ async def test_failed_acceptance_does_not_leave_a_success_checkpoint(
         checkpoint = engine._load_checkpoint(phase)
         assert checkpoint is None or checkpoint["success"] is False
         assert load_stage_ledger(tmp_path)["quality"]["status"] != "completed"
-        session_path = tmp_path / ".super-dev/checkpoints/sessions/latest.json"
+        session_path = tmp_path / ".fundev/checkpoints/sessions/latest.json"
         if session_path.exists():
             assert phase.value not in json.loads(session_path.read_text())["completed_phases"]
 
@@ -746,7 +746,7 @@ async def test_corrupt_state_stops_engine_before_phase_dispatch(
     tmp_path: Path, isolated_engine: Callable[[], WorkflowEngine]
 ) -> None:
     _prepare_work_item(tmp_path)
-    state = tmp_path / ".super-dev" / "workflow-state.json"
+    state = tmp_path / ".fundev" / "workflow-state.json"
     state.write_text("null", encoding="utf-8")
     calls: list[str] = []
 
@@ -766,7 +766,7 @@ async def test_corrupt_state_stops_engine_before_phase_dispatch(
 
 def test_invalid_explicit_identity_never_scans_other_work_items(tmp_path: Path) -> None:
     _prepare_work_item(tmp_path, frontend="react", work_item_id="old")
-    state = tmp_path / ".super-dev" / "workflow-state.json"
+    state = tmp_path / ".fundev" / "workflow-state.json"
     state.write_text(
         json.dumps({"work_item_id": "../invalid", "binding_status": "pre_spec"}), encoding="utf-8"
     )

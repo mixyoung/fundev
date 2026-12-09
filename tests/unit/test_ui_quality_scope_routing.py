@@ -23,7 +23,7 @@ from fundev.reviewers.ui_review_evidence import RUNTIME, SOURCE, UIResult, UIRev
 def test_quality_scoped_contract_routes_the_bound_source_result(
     tmp_path, monkeypatch, source_status, expected
 ):
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: scoped\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     out = tmp_path / "output"
@@ -77,7 +77,7 @@ def test_quality_scoped_contract_routes_the_bound_source_result(
 def test_scoped_quality_never_accepts_stale_unconfirmed_or_invalid_inputs(
     tmp_path, monkeypatch, fault
 ):
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: scoped\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     out = tmp_path / "output"

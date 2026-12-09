@@ -21,7 +21,7 @@ def project(
     platform: str = "web",
     scoped: bool = True,
 ) -> UIReviewReviewer:
-    (root / "super-dev.yaml").write_text(
+    (root / "fundev.yaml").write_text(
         f"name: scoped-ui\ndescription: task workspace\nplatform: {platform}\nfrontend: react\nbackend: none\n",
         encoding="utf-8",
     )

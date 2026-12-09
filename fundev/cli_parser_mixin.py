@@ -40,13 +40,13 @@ class CliParserMixin:
                 "  fundev uninstall  清理已注入的宿主接入面\n"
                 "\n"
                 "宿主内主入口:\n"
-                "  /super-dev <需求>\n"
-                "  /super-dev-seeai <需求>\n"
+                "  /fundev <需求>\n"
+                "  /fundev-seeai <需求>\n"
                 "  在宿主里说“继续当前流程”\n"
                 "  在宿主里说“现在下一步是什么”\n"
                 "\n"
                 "高级维护口令:\n"
-                "  /super-dev-work / /super-dev-run / /super-dev-review\n"
+                "  /fundev-work / /fundev-run / /fundev-review\n"
                 "\n"
                 "使用 'fundev <command> -h' 查看单个命令的详细帮助\n"
                 "使用 'fundev --help-all' 查看所有命令\n"
@@ -75,7 +75,7 @@ class CliParserMixin:
 
         # init 命令
         init_parser = subparsers.add_parser(
-            "init", help="初始化新项目", description="创建一个新的 Super Dev 项目"
+            "init", help="初始化新项目", description="创建一个新的 Fundev 项目"
         )
         init_parser.add_argument(
             "name", nargs="?", default=None, help="项目名称（默认使用当前目录名）"
@@ -244,7 +244,7 @@ class CliParserMixin:
         skill_parser.add_argument(
             "source_or_name",
             nargs="?",
-            help="install 时为来源（目录/git/super-dev），uninstall 时为 skill 名称",
+            help="install 时为来源（目录/git/fundev），uninstall 时为 skill 名称",
         )
         skill_parser.add_argument(
             "-t",
@@ -331,7 +331,7 @@ class CliParserMixin:
         onboard_parser = subparsers.add_parser(
             "onboard",
             help="内部维护：首次接入向导",
-            description="选择宿主 AI Coding 工具并自动完成集成、Skill 安装与 /super-dev 命令映射（内部维护入口）",
+            description="选择宿主 AI Coding 工具并自动完成集成、Skill 安装与 /fundev 命令映射（内部维护入口）",
         )
         onboard_parser.add_argument(
             "--host",
@@ -345,15 +345,15 @@ class CliParserMixin:
         )
         onboard_parser.add_argument(
             "--skill-name",
-            default="super-dev",
-            help="安装后的 Skill 名称（默认: super-dev）",
+            default="fundev",
+            help="安装后的 Skill 名称（默认: fundev）",
         )
         onboard_parser.add_argument(
             "--skip-integrate", action="store_true", help="跳过规则文件集成"
         )
         onboard_parser.add_argument("--skip-skill", action="store_true", help="跳过内置 Skill 安装")
         onboard_parser.add_argument(
-            "--skip-slash", action="store_true", help="跳过 /super-dev 命令映射文件生成"
+            "--skip-slash", action="store_true", help="跳过 /fundev 命令映射文件生成"
         )
         onboard_parser.add_argument(
             "--with-user-surfaces",
@@ -378,7 +378,7 @@ class CliParserMixin:
         doctor_parser = subparsers.add_parser(
             "doctor",
             help="内部维护：接入状态诊断",
-            description="诊断当前项目在各宿主 AI Coding 工具中的集成、Skill、/super-dev 命令映射状态（内部维护入口）",
+            description="诊断当前项目在各宿主 AI Coding 工具中的集成、Skill、/fundev 命令映射状态（内部维护入口）",
         )
         doctor_parser.add_argument(
             "--host",
@@ -392,15 +392,15 @@ class CliParserMixin:
         )
         doctor_parser.add_argument(
             "--skill-name",
-            default="super-dev",
-            help="需要校验的 Skill 名称（默认: super-dev）",
+            default="fundev",
+            help="需要校验的 Skill 名称（默认: fundev）",
         )
         doctor_parser.add_argument(
             "--skip-integrate", action="store_true", help="跳过集成规则文件检查"
         )
         doctor_parser.add_argument("--skip-skill", action="store_true", help="跳过 Skill 检查")
         doctor_parser.add_argument(
-            "--skip-slash", action="store_true", help="跳过 /super-dev 命令映射检查"
+            "--skip-slash", action="store_true", help="跳过 /fundev 命令映射检查"
         )
         doctor_parser.add_argument(
             "--with-user-surfaces",
@@ -423,7 +423,7 @@ class CliParserMixin:
         setup_parser = subparsers.add_parser(
             "setup",
             help="内部维护：一步接入安装",
-            description="一步完成宿主接入（规则 + Skill + /super-dev）并执行诊断（内部维护入口）",
+            description="一步完成宿主接入（规则 + Skill + /fundev）并执行诊断（内部维护入口）",
         )
         setup_parser.add_argument(
             "target",
@@ -444,13 +444,13 @@ class CliParserMixin:
         )
         setup_parser.add_argument(
             "--skill-name",
-            default="super-dev",
-            help="安装后的 Skill 名称（默认: super-dev）",
+            default="fundev",
+            help="安装后的 Skill 名称（默认: fundev）",
         )
         setup_parser.add_argument("--skip-integrate", action="store_true", help="跳过规则文件集成")
         setup_parser.add_argument("--skip-skill", action="store_true", help="跳过内置 Skill 安装")
         setup_parser.add_argument(
-            "--skip-slash", action="store_true", help="跳过 /super-dev 命令映射文件生成"
+            "--skip-slash", action="store_true", help="跳过 /fundev 命令映射文件生成"
         )
         setup_parser.add_argument(
             "--with-user-surfaces",
@@ -482,17 +482,17 @@ class CliParserMixin:
         )
         install_parser.add_argument(
             "--skill-name",
-            default="super-dev",
-            help="安装后的 Skill 名称（默认: super-dev）",
+            default="fundev",
+            help="安装后的 Skill 名称（默认: fundev）",
         )
         install_parser.add_argument(
-            "--no-skill", action="store_true", help="只安装规则与 /super-dev 映射，不安装 skill"
+            "--no-skill", action="store_true", help="只安装规则与 /fundev 映射，不安装 skill"
         )
         install_parser.add_argument(
             "--skip-integrate", action="store_true", help="跳过规则文件集成"
         )
         install_parser.add_argument(
-            "--skip-slash", action="store_true", help="跳过 /super-dev 命令映射文件生成"
+            "--skip-slash", action="store_true", help="跳过 /fundev 命令映射文件生成"
         )
         install_parser.add_argument(
             "--with-user-surfaces",
@@ -510,7 +510,7 @@ class CliParserMixin:
         uninstall_parser = subparsers.add_parser(
             "uninstall",
             help="完整卸载与宿主清理",
-            description="卸载 Super Dev 注入到宿主的规则、skill、slash 映射与插件增强层",
+            description="卸载 Fundev 注入到宿主的规则、skill、slash 映射与插件增强层",
         )
         uninstall_parser.add_argument(
             "--host",
@@ -552,7 +552,7 @@ class CliParserMixin:
             help="只输出起步步骤，不自动写入规则、Skill 与命令映射",
         )
         start_parser.add_argument(
-            "--no-save-profile", action="store_true", help="不写入 super-dev.yaml 的宿主画像"
+            "--no-save-profile", action="store_true", help="不写入 fundev.yaml 的宿主画像"
         )
         start_parser.add_argument(
             "--force", action="store_true", help="覆盖已存在的规则、Skill 或命令映射"
@@ -584,8 +584,8 @@ class CliParserMixin:
         )
         detect_parser.add_argument(
             "--skill-name",
-            default="super-dev",
-            help="用于兼容性评分的 Skill 名称（默认: super-dev）",
+            default="fundev",
+            help="用于兼容性评分的 Skill 名称（默认: fundev）",
         )
         detect_parser.add_argument(
             "--skip-integrate", action="store_true", help="评分时跳过集成规则文件检查"
@@ -594,7 +594,7 @@ class CliParserMixin:
             "--skip-skill", action="store_true", help="评分时跳过 Skill 检查"
         )
         detect_parser.add_argument(
-            "--skip-slash", action="store_true", help="评分时跳过 /super-dev 命令映射检查"
+            "--skip-slash", action="store_true", help="评分时跳过 /fundev 命令映射检查"
         )
         detect_parser.add_argument("--json", action="store_true", help="输出 JSON 结果")
         detect_parser.add_argument(
@@ -603,7 +603,7 @@ class CliParserMixin:
         detect_parser.add_argument(
             "--save-profile",
             action="store_true",
-            help="将本次 selected_targets 保存到 super-dev.yaml 的 host_profile_targets，并启用 host_profile_enforce_selected",
+            help="将本次 selected_targets 保存到 fundev.yaml 的 host_profile_targets，并启用 host_profile_enforce_selected",
         )
 
         update_parser = subparsers.add_parser(
@@ -620,7 +620,7 @@ class CliParserMixin:
         update_parser.add_argument(
             "--include-user",
             action="store_true",
-            help="显式允许刷新已存在且未被修改的用户级 Super Dev 文本；默认仅当前项目",
+            help="显式允许刷新已存在且未被修改的用户级 Fundev 文本；默认仅当前项目",
         )
 
         clean_parser = subparsers.add_parser(
@@ -779,7 +779,7 @@ class CliParserMixin:
         spec_subparsers = spec_parser.add_subparsers(
             dest="spec_action",
             title="SDD 命令",
-            description="使用 'super-dev spec <command> -h' 查看帮助",
+            description="使用 'fundev spec <command> -h' 查看帮助",
         )
 
         # spec init
@@ -872,7 +872,7 @@ class CliParserMixin:
         spec_trace_parser.add_argument(
             "--save",
             action="store_true",
-            help="保存追溯矩阵到 .super-dev/changes/<id>/traceability.md",
+            help="保存追溯矩阵到 .fundev/changes/<id>/traceability.md",
         )
 
         # spec consistency
@@ -884,7 +884,7 @@ class CliParserMixin:
         spec_consistency_parser.add_argument(
             "--save",
             action="store_true",
-            help="保存报告到 .super-dev/changes/<id>/consistency.md",
+            help="保存报告到 .fundev/changes/<id>/consistency.md",
         )
 
         # spec acceptance
@@ -893,7 +893,7 @@ class CliParserMixin:
         spec_acceptance_parser.add_argument(
             "--save",
             action="store_true",
-            help="保存验收清单到 .super-dev/changes/<id>/acceptance.md",
+            help="保存验收清单到 .fundev/changes/<id>/acceptance.md",
         )
 
         # extension 命令 - 最小扩展平台维护入口
@@ -942,7 +942,7 @@ class CliParserMixin:
         task_parser = subparsers.add_parser(
             "task",
             help="Spec 任务闭环执行",
-            description="执行或查看 `.super-dev/changes/*/tasks.md` 的任务状态",
+            description="执行或查看 `.fundev/changes/*/tasks.md` 的任务状态",
         )
         task_parser.add_argument("action", choices=["run", "status", "list"], help="任务操作类型")
         task_parser.add_argument("change_id", nargs="?", help="变更 ID（run/status 必填）")
@@ -979,7 +979,7 @@ class CliParserMixin:
         design_subparsers = design_parser.add_subparsers(
             dest="design_command",
             title="设计命令",
-            description="使用 'super-dev design <command> -h' 查看帮助",
+            description="使用 'fundev design <command> -h' 查看帮助",
         )
 
         design_list_parser = design_subparsers.add_parser(
@@ -1003,7 +1003,7 @@ class CliParserMixin:
         design_recommend_parser.add_argument(
             "--idea",
             default="",
-            help="显式需求描述；未提供时优先读取 super-dev.yaml 中的 description",
+            help="显式需求描述；未提供时优先读取 fundev.yaml 中的 description",
         )
         design_recommend_parser.add_argument("--product-type", help="显式指定产品类型")
         design_recommend_parser.add_argument("--industry", help="显式指定行业")
@@ -1097,7 +1097,7 @@ class CliParserMixin:
             "--quality-threshold",
             type=int,
             default=None,
-            help="质量门禁阈值（可选；默认读取 super-dev.yaml 的 quality_gate）",
+            help="质量门禁阈值（可选；默认读取 fundev.yaml 的 quality_gate）",
         )
         pipeline_parser.add_argument(
             "--skip-rehearsal-verify",
@@ -1161,7 +1161,7 @@ class CliParserMixin:
         status_parser = subparsers.add_parser(
             "status",
             help="查看当前流程状态",
-            description="快捷别名，等同于 super-dev run --status",
+            description="快捷别名，等同于 fundev run --status",
         )
         status_parser.add_argument(
             "--json",
@@ -1182,7 +1182,7 @@ class CliParserMixin:
 
         continue_parser = subparsers.add_parser(
             "continue",
-            help="继续当前仓库的 Super Dev 流程",
+            help="继续当前仓库的 Fundev 流程",
             description="比 next 更自然的继续入口，会直接告诉你当前步骤、下一步动作和宿主里第一句该发什么。",
         )
         continue_parser.add_argument(
@@ -1193,7 +1193,7 @@ class CliParserMixin:
 
         resume_parser = subparsers.add_parser(
             "resume",
-            help="回到当前仓库的 Super Dev 流程",
+            help="回到当前仓库的 Fundev 流程",
             description="面向真实恢复场景的直觉入口。适合下班关掉、重开电脑、第二天回来继续开发时使用。",
         )
         resume_parser.add_argument(
@@ -1205,7 +1205,7 @@ class CliParserMixin:
         jump_parser = subparsers.add_parser(
             "jump",
             help="跳转到指定阶段",
-            description="快捷别名，等同于 super-dev run --jump <stage>",
+            description="快捷别名，等同于 fundev run --jump <stage>",
         )
         jump_parser.add_argument(
             "stage",
@@ -1215,7 +1215,7 @@ class CliParserMixin:
         confirm_parser = subparsers.add_parser(
             "confirm",
             help="确认指定阶段",
-            description="快捷别名，等同于 super-dev run --confirm <phase>",
+            description="快捷别名，等同于 fundev run --confirm <phase>",
         )
         confirm_parser.add_argument(
             "phase",
@@ -1241,7 +1241,7 @@ class CliParserMixin:
         enforce_subparsers = enforce_parser.add_subparsers(
             dest="enforce_action",
             title="Enforce 命令",
-            description="使用 'super-dev enforce <command> -h' 查看帮助",
+            description="使用 'fundev enforce <command> -h' 查看帮助",
         )
         enforce_install_parser = enforce_subparsers.add_parser(
             "install", help="安装宿主 hooks 和验证脚本"
@@ -1301,7 +1301,7 @@ class CliParserMixin:
         generate_subparsers = generate_parser.add_subparsers(
             dest="generate_action",
             title="生成命令",
-            description="使用 'super-dev generate <command> -h' 查看帮助",
+            description="使用 'fundev generate <command> -h' 查看帮助",
         )
         scaffold_parser = generate_subparsers.add_parser("scaffold", help="生成内部实施参考模板")
         scaffold_parser.add_argument(
@@ -1380,10 +1380,10 @@ class CliParserMixin:
             "--port",
             type=int,
             default=None,
-            help="监听端口（默认: 7890；也可使用 SUPER_DEV_API_PORT，遇冲突自动递增）",
+            help="监听端口（默认: 7890；也可使用 FUNDEV_API_PORT，遇冲突自动递增）",
         )
 
-        # parking 命令 — 管理跨会话未决事项登记簿 (.super-dev/parking-lot.json)
+        # parking 命令 — 管理跨会话未决事项登记簿 (.fundev/parking-lot.json)
         parking_parser = subparsers.add_parser(
             "parking",
             help="管理未决事项登记簿 (Parking Lot)",
@@ -1392,7 +1392,7 @@ class CliParserMixin:
         parking_subparsers = parking_parser.add_subparsers(
             dest="parking_action",
             title="未决事项操作",
-            description="使用 'super-dev parking <action> -h' 查看详情",
+            description="使用 'fundev parking <action> -h' 查看详情",
         )
 
         parking_list = parking_subparsers.add_parser("list", help="查看未决事项列表")
@@ -1457,7 +1457,7 @@ class CliParserMixin:
         session_reorient.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
         session_pin = session_subparsers.add_parser(
-            "pin-objective", help="写入/查看不可变主目标锚点 (.super-dev/primary-task.json)"
+            "pin-objective", help="写入/查看不可变主目标锚点 (.fundev/primary-task.json)"
         )
         session_pin.add_argument("objective", nargs="?", default="", help="用户原始核心目标")
         session_pin.add_argument(

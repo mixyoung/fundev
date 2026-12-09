@@ -1,5 +1,5 @@
 """
-Super Dev 分析器单元测试
+Fundev 分析器单元测试
 """
 
 import json
@@ -543,7 +543,7 @@ class TestRepoMapBuilder:
         self,
         temp_project_dir: Path,
     ) -> None:
-        state_dir = temp_project_dir / ".super-dev"
+        state_dir = temp_project_dir / ".fundev"
         state_dir.mkdir(parents=True, exist_ok=True)
         change_dir = state_dir / "changes" / "Current_Change"
         change_dir.mkdir(parents=True, exist_ok=True)
@@ -604,7 +604,7 @@ class TestFeatureChecklistBuilder:
             ),
             encoding="utf-8",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / "demo-change"
+        change_dir = temp_project_dir / ".fundev" / "changes" / "demo-change"
         change_dir.mkdir(parents=True, exist_ok=True)
         (change_dir / "tasks.md").write_text(
             "\n".join(
@@ -643,10 +643,10 @@ class TestFeatureChecklistBuilder:
             "# PRD\n\n## 2. 功能范围\n\n### 核心能力\n\n- 候选身份确定性\n",
             encoding="utf-8",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / "current-change"
+        change_dir = temp_project_dir / ".fundev" / "changes" / "current-change"
         change_dir.mkdir(parents=True)
         (change_dir / "tasks.md").write_text("# Tasks\n\n- [x] 候选身份确定性\n", encoding="utf-8")
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"active_change_id": "current-change"}), encoding="utf-8"
         )
         (output_dir / "current-change-research.md").write_text(
@@ -672,10 +672,10 @@ class TestFeatureChecklistBuilder:
             "# PRD\n\n## 2. 功能范围\n\n### 核心能力\n\n- 候选身份确定性\n",
             encoding="utf-8",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / "current-change"
+        change_dir = temp_project_dir / ".fundev" / "changes" / "current-change"
         change_dir.mkdir(parents=True)
         (change_dir / "tasks.md").write_text("# Tasks\n\n- [ ] 候选身份确定性\n", encoding="utf-8")
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"active_change_id": "current-change"}), encoding="utf-8"
         )
         (output_dir / "current-change-research.md").write_text(
@@ -707,7 +707,7 @@ class TestFeatureChecklistBuilder:
             ),
             encoding="utf-8",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / "demo-change"
+        change_dir = temp_project_dir / ".fundev" / "changes" / "demo-change"
         change_dir.mkdir(parents=True, exist_ok=True)
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n- [x] 支持邮箱密码登录\n", encoding="utf-8"
@@ -727,12 +727,12 @@ class TestFeatureChecklistBuilder:
     def test_feature_checklist_uses_only_active_change_inputs(self, temp_project_dir: Path) -> None:
         output_dir = temp_project_dir / "output"
         output_dir.mkdir(parents=True)
-        changes_dir = temp_project_dir / ".super-dev" / "changes"
+        changes_dir = temp_project_dir / ".fundev" / "changes"
         current_dir = changes_dir / "current-change"
         historical_dir = changes_dir / "historical"
         current_dir.mkdir(parents=True)
         historical_dir.mkdir(parents=True)
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"active_change_id": "current-change"}),
             encoding="utf-8",
         )

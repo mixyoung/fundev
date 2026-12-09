@@ -1,21 +1,21 @@
-# Super Dev + Claude Code 集成说明
+# Fundev + Claude Code 集成说明
 
-## Super Dev 是什么？
+## Fundev 是什么？
 
-**Super Dev** 是一个 **AI 编程流水线辅助工具**，具有两种形态：
+**Fundev** 是一个 **AI 编程流水线辅助工具**，具有两种形态：
 
 ### 定位
 
-- ✅ **CLI 工具**：`super-dev` 命令行工具
+- ✅ **CLI 工具**：`fundev` 命令行工具
 - ✅ **Agent Skills**：Claude Code 中的增强技能
 - ✅ **规范驱动开发**：从 PRD 到代码的全流程支持
 
 ### 核心价值
 
 ```
-用户需求 → Super Dev CLI → 生成文档 + 提示词 → 复制到 Claude Code → 代码实现
+用户需求 → Fundev CLI → 生成文档 + 提示词 → 复制到 Claude Code → 代码实现
          ↓
-    Agent Skills 自动增强 → Claude Code 直接调用 Super Dev 能力
+    Agent Skills 自动增强 → Claude Code 直接调用 Fundev 能力
 ```
 
 ---
@@ -24,17 +24,17 @@
 
 ### 双重架构
 
-**Super Dev** 采用 **CLI 工具 + Agent Skills** 的双重架构：
+**Fundev** 采用 **CLI 工具 + Agent Skills** 的双重架构：
 
 | 形态 | 用途 | 触发方式 |
 |:---|:---|:---|
-| **CLI 工具** | 生成 PRD、架构、UI/UX 文档 | 终端执行 `super-dev` |
+| **CLI 工具** | 生成 PRD、架构、UI/UX 文档 | 终端执行 `fundev` |
 | **Agent Skills** | 增强 Claude Code 的开发能力 | 自动调用或手动触发 |
 
 ### Agent Skills 工作原理
 
 ```
-.claude/skills/super-dev/
+.claude/skills/fundev/
 ├── SKILL.md              # 技能定义（自动检测）
 ├── experts/              # 11 位专家（PRODUCT、PM、架构、UI、UX、安全、代码、DBA、QA、DevOps、RCA）
 ├── scripts/              # Python 工具（市场调研、竞品分析、领域研究）
@@ -44,7 +44,7 @@
 ```
 
 **自动检测机制**：
-- 当你在 Claude Code 中描述相关任务时，Claude 会自动检测并加载 Super Dev Skill
+- 当你在 Claude Code 中描述相关任务时，Claude 会自动检测并加载 Fundev Skill
 - 例如："帮我设计一个电商平台的架构" → 自动激活架构师专家
 - 例如："帮我评审这段代码的安全性" → 自动激活安全专家
 
@@ -61,9 +61,9 @@
 我需要开发一个用户认证系统，包含注册、登录、密码重置功能
 ```
 
-2. **Claude 自动检测并激活 Super Dev Skill**
+2. **Claude 自动检测并激活 Fundev Skill**
 
-3. **Claude 使用 Super Dev 的专家能力**：
+3. **Claude 使用 Fundev 的专家能力**：
 - 产品经理专家会问你"关键 7 问"
 - 架构师专家设计技术方案
 - UI/UX 专家提供设计建议
@@ -73,8 +73,8 @@
 **步骤 1**: 在终端生成文档
 
 ```bash
-# 使用 Super Dev CLI 生成完整文档
-super-dev create "用户认证系统" \
+# 使用 Fundev CLI 生成完整文档
+fundev create "用户认证系统" \
   --platform web \
   --frontend react \
   --backend node
@@ -86,7 +86,7 @@ ls output/
 **步骤 2**: 在 Claude Code 中使用
 
 ```
-我使用 Super Dev 生成了项目文档，在 output/ 目录。
+我使用 Fundev 生成了项目文档，在 output/ 目录。
 请阅读所有文档（PRD、架构、UI/UX）并帮我实现代码。
 ```
 
@@ -95,21 +95,21 @@ ls output/
 如果自动检测没有激活，你可以：
 
 ```
-请使用 Super Dev Skill 来帮我设计这个功能的架构
+请使用 Fundev Skill 来帮我设计这个功能的架构
 ```
 
 或明确指定专家：
 
 ```
-请激活 Super Dev 的架构师专家，帮我设计这个系统的技术架构
+请激活 Fundev 的架构师专家，帮我设计这个系统的技术架构
 ```
 
 ---
 
 ## 为什么推荐 Slash Command？
 
-Super Dev 的目标是把开发过程强制约束为可审计流水线。  
-`/super-dev` 命令会把需求自动拉入固定阶段：
+Fundev 的目标是把开发过程强制约束为可审计流水线。
+`/fundev` 命令会把需求自动拉入固定阶段：
 
 1. 先生成三文档（PRD / 架构 / UIUX）
 2. 再创建 Spec 与 tasks
@@ -121,7 +121,7 @@ Super Dev 的目标是把开发过程强制约束为可审计流水线。
 
 ## 快速开始
 
-### 测试 Super Dev Agent Skills
+### 测试 Fundev Agent Skills
 
 在 Claude Code 中直接对话：
 
@@ -129,16 +129,16 @@ Super Dev 的目标是把开发过程强制约束为可审计流水线。
 我想开发一个 Todo List 应用，帮我规划一下
 ```
 
-Claude 会自动激活 Super Dev 的产品经理专家，引导你完成需求分析。
+Claude 会自动激活 Fundev 的产品经理专家，引导你完成需求分析。
 
-### 测试 Super Dev CLI
+### 测试 Fundev CLI
 
 ```bash
 # 1. 确认已安装
-super-dev --version
+fundev --version
 
 # 2. 生成测试项目
-super-dev create "Todo List 应用" \
+fundev create "Todo List 应用" \
   --platform web \
   --frontend react
 
@@ -150,7 +150,7 @@ super-dev create "Todo List 应用" \
 
 ## 与其他 AI 工具一起使用
 
-Super Dev 生成的文档是**通用的**，可以在任何 AI 工具中使用：
+Fundev 生成的文档是**通用的**，可以在任何 AI 工具中使用：
 
 - **Cursor**: 复制提示词到 Composer
 - **Windsurf**: 复制提示词到 AI Chat
@@ -164,7 +164,7 @@ Super Dev 生成的文档是**通用的**，可以在任何 AI 工具中使用�
 
 ## Agent Skills 专家列表
 
-Super Dev 包含 **11 位专家**，可根据任务自动激活：
+Fundev 包含 **11 位专家**，可根据任务自动激活：
 
 | 专家 | 擅长领域 | 触发场景示例 |
 |:---|:---|:---|
@@ -184,7 +184,7 @@ Super Dev 包含 **11 位专家**，可根据任务自动激活：
 
 ## 总结
 
-**Super Dev** = CLI 工具 + Agent Skills + 规范驱动开发
+**Fundev** = CLI 工具 + Agent Skills + 规范驱动开发
 
 **CLI 工具**：
 - 生成 PRD、架构、UI/UX 文档

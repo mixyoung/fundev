@@ -28,7 +28,7 @@ from fundev.reviewers.redteam import (
 @pytest.fixture()
 def empty_project(tmp_path):
     """一个空项目目录（无源码文件）"""
-    (tmp_path / "super-dev.yaml").write_text("name: empty\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: empty\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -46,7 +46,7 @@ def basic_project(tmp_path):
         def health():
             return {"status": "ok"}
     """))
-    (tmp_path / "super-dev.yaml").write_text("name: basic\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: basic\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -72,7 +72,7 @@ def insecure_project(tmp_path):
             query = "select * from users where name = '" + name + "'"
             return query
     """))
-    (tmp_path / "super-dev.yaml").write_text("name: insecure\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: insecure\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -968,7 +968,7 @@ class TestArchitectureReviewEdgeCases:
         assert len(health_issues) == 0
 
     def test_tool_scans_env_var(self, basic_project, monkeypatch):
-        monkeypatch.setenv("SUPER_DEV_ENABLE_TOOL_SCANS", "0")
+        monkeypatch.setenv("FUNDEV_ENABLE_TOOL_SCANS", "0")
         reviewer = RedTeamReviewer(
             basic_project,
             "test",

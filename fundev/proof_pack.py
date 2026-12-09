@@ -200,12 +200,12 @@ class ProofPackReport:
         scope_coverage = artifact_names.get("Scope Coverage")
         if scope_coverage and scope_coverage.status != "ready":
             actions.append(
-                "先通过 `super-dev product-audit` 或交付审查确认高优先级未实现项，补齐缺口，或把未落地能力明确降级到后续版本。"
+                "先通过 `fundev product-audit` 或交付审查确认高优先级未实现项，补齐缺口，或把未落地能力明确降级到后续版本。"
             )
         product_audit = artifact_names.get("Product Audit")
         if product_audit and product_audit.status != "ready":
             actions.append(
-                "先执行 `super-dev product-audit`，把产品闭环、首次上手和缺失功能的审查结果纳入交付证据。"
+                "先执行 `fundev product-audit`，把产品闭环、首次上手和缺失功能的审查结果纳入交付证据。"
             )
         architecture_revision = artifact_names.get("Architecture Revision State")
         if architecture_revision and architecture_revision.status != "ready":
@@ -238,7 +238,7 @@ class ProofPackReport:
         ui_contract_alignment = artifact_names.get("UI Contract Alignment")
         if ui_contract_alignment and ui_contract_alignment.status != "ready":
             actions.append(
-                "重新执行 `super-dev review ui` 或 quality gate，补齐 output/*-ui-contract-alignment.json，确认源码已接入冻结后的图标、字体、组件生态和 design tokens。"
+                "重新执行 `fundev review ui` 或 quality gate，补齐 output/*-ui-contract-alignment.json，确认源码已接入冻结后的图标、字体、组件生态和 design tokens。"
             )
         framework_harness = artifact_names.get("Framework Harness")
         if framework_harness and framework_harness.status != "ready":
@@ -285,7 +285,7 @@ class ProofPackReport:
         workflow_continuity = artifact_names.get("Workflow Continuity")
         if workflow_continuity and workflow_continuity.status != "ready":
             actions.append(
-                "补齐 workflow continuity：确认 .super-dev/workflow-state.json、workflow-history 快照和 workflow-events.jsonl 都已落盘，再重新生成 proof-pack。"
+                "补齐 workflow continuity：确认 .fundev/workflow-state.json、workflow-history 快照和 workflow-events.jsonl 都已落盘，再重新生成 proof-pack。"
             )
         quality_revision = artifact_names.get("Quality Revision State")
         if quality_revision and quality_revision.status != "ready":
@@ -316,7 +316,7 @@ class ProofPackReport:
         readiness = artifact_names.get("Release Readiness")
         if readiness and readiness.status != "ready":
             actions.append(
-                "重新执行 `super-dev release readiness --verify-tests`，确认当前仓库达到发布阈值。"
+                "重新执行 `fundev release readiness --verify-tests`，确认当前仓库达到发布阈值。"
             )
         if not actions:
             actions.append(
@@ -936,7 +936,7 @@ class ProofPackBuilder:
             self._latest("*-release-readiness.json"),
             self._latest("*-host-runtime-validation.json"),
             self._latest("*-baseline-audit.json") or self._latest("*-baseline-audit.md"),
-            self.project_dir / ".super-dev" / "review-state" / "stage-ledger.json",
+            self.project_dir / ".fundev" / "review-state" / "stage-ledger.json",
         ]
         if self.frontend_required:
             dependencies[2:2] = UIReviewEvidence(
@@ -988,7 +988,7 @@ class ProofPackBuilder:
 
     def _docs_confirmation_artifact(self) -> ProofPackArtifact:
         payload = load_docs_confirmation(self.project_dir)
-        file_path = self.project_dir / ".super-dev" / "review-state" / "document-confirmation.json"
+        file_path = self.project_dir / ".fundev" / "review-state" / "document-confirmation.json"
         if not payload:
             return ProofPackArtifact(
                 name="Docs Confirmation",
@@ -1049,7 +1049,7 @@ class ProofPackBuilder:
         if not self.frontend_required:
             return self._not_applicable_artifact("UI Revision State")
         payload = load_ui_revision(self.project_dir)
-        file_path = self.project_dir / ".super-dev" / "review-state" / "ui-revision.json"
+        file_path = self.project_dir / ".fundev" / "review-state" / "ui-revision.json"
         if not payload:
             return ProofPackArtifact(
                 name="UI Revision State",
@@ -1077,7 +1077,7 @@ class ProofPackBuilder:
 
     def _architecture_revision_artifact(self) -> ProofPackArtifact:
         payload = load_architecture_revision(self.project_dir)
-        file_path = self.project_dir / ".super-dev" / "review-state" / "architecture-revision.json"
+        file_path = self.project_dir / ".fundev" / "review-state" / "architecture-revision.json"
         if not payload:
             return ProofPackArtifact(
                 name="Architecture Revision State",
@@ -1105,7 +1105,7 @@ class ProofPackBuilder:
 
     def _quality_revision_artifact(self) -> ProofPackArtifact:
         payload = load_quality_revision(self.project_dir)
-        file_path = self.project_dir / ".super-dev" / "review-state" / "quality-revision.json"
+        file_path = self.project_dir / ".fundev" / "review-state" / "quality-revision.json"
         if not payload:
             return ProofPackArtifact(
                 name="Quality Revision State",
@@ -1151,7 +1151,7 @@ class ProofPackBuilder:
             )
 
         report = SpecValidator(self.project_dir).assess_change_quality(self.active_change_id)
-        change_dir = self.project_dir / ".super-dev" / "changes" / report.change_id
+        change_dir = self.project_dir / ".fundev" / "changes" / report.change_id
         return ProofPackArtifact(
             name="Spec Quality",
             status="ready" if report.passed else "pending",
@@ -1581,7 +1581,7 @@ class ProofPackBuilder:
             status=status,
             summary=summary,
             path=str(
-                self.project_dir / ".super-dev" / "review-state" / "host-runtime-validation.json"
+                self.project_dir / ".fundev" / "review-state" / "host-runtime-validation.json"
             ),
             details={
                 "hosts": hosts,
@@ -1975,7 +1975,7 @@ class ProofPackBuilder:
                     status="pending",
                     summary=(
                         f"release readiness report is stale: {stale_reason}; "
-                        "run `super-dev release readiness` first"
+                        "run `fundev release readiness` first"
                     ),
                     path=str(existing_path),
                     details=payload,
@@ -1996,7 +1996,7 @@ class ProofPackBuilder:
                 status="pending",
                 summary=(
                     "release readiness evidence for the current code version is missing; "
-                    "run `super-dev release readiness` first"
+                    "run `fundev release readiness` first"
                 ),
                 path=str(existing_path),
             )
@@ -2194,7 +2194,7 @@ class ProofPackBuilder:
             )
 
         # 4. ADR 决策记录
-        adr_dir = self.project_dir / ".super-dev" / "decisions"
+        adr_dir = self.project_dir / ".fundev" / "decisions"
         if adr_dir.exists():
             adr_files = list(adr_dir.glob("*.md"))
             if adr_files:

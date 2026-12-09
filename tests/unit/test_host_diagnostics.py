@@ -77,7 +77,7 @@ def test_build_host_injection_closure_marks_missing_competition_project_surfaces
     tmp_path: Path,
 ) -> None:
     project_surface = tmp_path / "AGENTS.md"
-    competition_surface = tmp_path / ".qoder" / "skills" / "super-dev-seeai" / "SKILL.md"
+    competition_surface = tmp_path / ".qoder" / "skills" / "fundev-seeai" / "SKILL.md"
     project_surface.write_text("# agents\n", encoding="utf-8")
 
     closure = build_host_injection_closure(
@@ -99,10 +99,10 @@ def test_build_host_injection_closure_marks_missing_competition_project_surfaces
 def test_build_host_injection_closure_keeps_standard_ready_when_competition_user_surface_missing(
     tmp_path: Path,
 ) -> None:
-    user_skill_surface = tmp_path / ".workbuddy" / "skills" / "super-dev" / "SKILL.md"
+    user_skill_surface = tmp_path / ".workbuddy" / "skills" / "fundev" / "SKILL.md"
     user_skill_surface.parent.mkdir(parents=True, exist_ok=True)
     user_skill_surface.write_text("# skill\n", encoding="utf-8")
-    seeai_user_surface = tmp_path / ".workbuddy" / "skills" / "super-dev-seeai" / "SKILL.md"
+    seeai_user_surface = tmp_path / ".workbuddy" / "skills" / "fundev-seeai" / "SKILL.md"
 
     closure = build_host_injection_closure(
         host_ready=True,

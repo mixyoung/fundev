@@ -88,7 +88,7 @@ def test_integration_manager_uses_injected_user_directories(tmp_path: Path):
     )
 
     codex_paths = manager.expected_skill_paths("codex-cli")
-    assert context.home / ".agents" / "skills" / "super-dev" / "SKILL.md" in codex_paths
+    assert context.home / ".agents" / "skills" / "fundev" / "SKILL.md" in codex_paths
 
     surfaces = manager.collect_managed_surface_paths("codex-cli")
     assert any(path == context.codex_home / "AGENTS.md" for path in surfaces.values())

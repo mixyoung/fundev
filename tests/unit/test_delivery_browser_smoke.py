@@ -113,7 +113,7 @@ def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path
         return result
 
     monkeypatch.setattr(browser_smoke, "verify_in_browser", verify_then_write_user_cache)
-    state = tmp_path / ".super-dev/workflow-state.json"
+    state = tmp_path / ".fundev/workflow-state.json"
     state.parent.mkdir()
     original = b'{"sentinel":"real caller state must remain unchanged"}'
     state.write_bytes(original)
@@ -126,7 +126,7 @@ def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path
     assert result["status"] == "PASS"
     assert result["browser_runs"]
     for name in ("document-confirmation.json", "preview-confirmation.json"):
-        confirmation = manifest.parent / "fixture/.super-dev/review-state" / name
+        confirmation = manifest.parent / "fixture/.fundev/review-state" / name
         assert (
             json.loads(confirmation.read_text(encoding="utf-8"))["actor"] == "release-smoke-fixture"
         )

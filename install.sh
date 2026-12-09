@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Super Dev 宿主安装向导
+# Fundev 宿主安装向导
 #
 # 用法:
 #   ./install.sh                                # 交互式向导（支持多选宿主）
@@ -9,7 +9,7 @@
 #
 # 说明:
 #   这是仓库内的 macOS/Linux 便捷入口。
-#   Windows、已安装 PyPI/uv 工具的用户，直接运行 `super-dev` 即可。
+#   Windows、已安装 PyPI/uv 工具的用户，直接运行 `fundev` 即可。
 #
 
 set -euo pipefail
@@ -295,12 +295,12 @@ run_guided_selector() {
   local target=""
 
   echo ""
-  echo -e "${GREEN}Super Dev 安装向导${NC}"
+  echo -e "${GREEN}Fundev 安装向导${NC}"
   echo "=================================="
   echo "定位：终端只负责接入；真正开发回到宿主里。"
   echo "默认：先选择并核对范围；确认前不执行安装。"
   echo "顺序：DSH / Claude Code / Codex / Codex CLI 置顶，其余按当前排名。"
-  echo "触发：支持 slash 的宿主用 /super-dev；其他宿主使用 super-dev: 或 super-dev："
+  echo "触发：支持 slash 的宿主用 /fundev；其他宿主使用 fundev: 或 fundev："
   echo "当前宿主矩阵：${HOST_TOTAL_COUNT} 个（CLI ${CLI_HOST_COUNT} / IDE ${IDE_HOST_COUNT} / 桌面助手 ${ASSISTANT_HOST_COUNT}）"
   echo "请选择要接入的宿主工具（支持多选）"
   echo ""
@@ -415,12 +415,12 @@ while [[ $# -gt 0 ]]; do
       ;;
     --help|-h)
       cat <<'EOF'
-Super Dev Installer
+Fundev Installer
 
 Options:
   --targets <list>   目标平台，逗号分隔，或 all/cli/ide/assistant
                      可选: claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code,antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder,deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn
-  --no-skill         只生成宿主集成和 /super-dev 映射，不安装内置 skill
+  --no-skill         只生成宿主集成和 /fundev 映射，不安装内置 skill
   --with-user-surfaces
                      显式补齐用户级增强面（跨项目共享 rules / commands / skills）
   --guided           强制进入交互式安装向导
@@ -441,10 +441,10 @@ if [[ "$GUIDED" == "false" && "$TARGETS_EXPLICIT" == "false" ]]; then
   exit 2
 fi
 
-if ! command -v super-dev >/dev/null 2>&1; then
-  error "未检测到 super-dev 命令。请先安装 super-dev 后再运行本脚本。"
-  error "示例: uv tool install --force --from \"git+https://github.com/mixyoung/super-dev.git@v2.7.2\" super-dev"
-  error "开发模式: uv sync && uv run super-dev"
+if ! command -v fundev >/dev/null 2>&1; then
+  error "未检测到 fundev 命令。请先安装 fundev 后再运行本脚本。"
+  error "示例: uv tool install --force --from \"git+https://github.com/mixyoung/super-dev.git@v2.7.2\" fundev"
+  error "开发模式: uv sync && uv run fundev"
   error "或使用 pip 开发安装: pip install -e ."
   exit 1
 fi
@@ -466,12 +466,12 @@ if ! parse_targets_csv "$TARGETS"; then
 fi
 
 echo ""
-echo -e "${GREEN}Super Dev Installer${NC}"
+echo -e "${GREEN}Fundev Installer${NC}"
 echo "=================================="
 echo "Targets: $TARGETS"
 echo "Install skill: $WITH_SKILL"
 echo "User surfaces opt-in: $WITH_USER_SURFACES"
-echo "触发规则: slash 宿主 => /super-dev 你的需求；非 slash 宿主 => super-dev: 你的需求"
+echo "触发规则: slash 宿主 => /fundev 你的需求；非 slash 宿主 => fundev: 你的需求"
 echo ""
 
 if [[ -t 0 ]]; then
@@ -490,8 +490,8 @@ for target in "${target_list[@]}"; do
   fi
 
   info "接入宿主: $target"
-  onboard_cmd=(super-dev onboard --host "$target" --yes --force)
-  doctor_cmd=(super-dev doctor --host "$target")
+  onboard_cmd=(fundev onboard --host "$target" --yes --force)
+  doctor_cmd=(fundev doctor --host "$target")
 
   if [[ "$WITH_SKILL" != "true" ]]; then
     onboard_cmd+=(--skip-skill)
@@ -511,7 +511,7 @@ for target in "${target_list[@]}"; do
     fi
   else
     warning "接入失败: $target"
-    warning "先不要继续开发；回终端执行: super-dev doctor --host $target --repair --force"
+    warning "先不要继续开发；回终端执行: fundev doctor --host $target --repair --force"
     continue
   fi
 
@@ -519,7 +519,7 @@ for target in "${target_list[@]}"; do
     success "诊断通过: $target"
   else
     warning "诊断未通过: $target"
-    warning "先不要继续开发；回终端执行: super-dev doctor --host $target --repair --force"
+    warning "先不要继续开发；回终端执行: fundev doctor --host $target --repair --force"
   fi
 
   print_host_usage_summary "$target"
@@ -553,7 +553,7 @@ echo "  - 宿主第一轮回复明确说：当前阶段是 research"
 echo "  - 宿主先写三份核心文档，并在三文档后停下来等你确认"
 echo ""
 echo "终端维护入口:"
-echo "  - super-dev doctor --host <host> --repair --force"
-echo "  - super-dev update"
-echo "  - super-dev uninstall --dry-run"
-echo "  - super-dev uninstall"
+echo "  - fundev doctor --host <host> --repair --force"
+echo "  - fundev update"
+echo "  - fundev uninstall --dry-run"
+echo "  - fundev uninstall"

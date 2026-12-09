@@ -21,7 +21,7 @@ from fundev.reviewers.uiux_compliance import run_uiux_compliance
 
 def prepare(root: Path) -> None:
     (root / "output").mkdir()
-    (root / "super-dev.yaml").write_text(
+    (root / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\nquality_gate: 90\n",
         encoding="utf-8",
     )
@@ -127,7 +127,7 @@ def test_config_change_during_scan_invalidates_pending_report(tmp_path):
     with pytest.raises(SourceScanError, match="当前代码版本发生变化"):
         with source_scan_scope(tmp_path):
             run_spec_compliance(tmp_path)
-            with (tmp_path / "super-dev.yaml").open("a", encoding="utf-8") as stream:
+            with (tmp_path / "fundev.yaml").open("a", encoding="utf-8") as stream:
                 stream.write("# Concurrent change\n")
     assert not (tmp_path / "output/demo-spec-compliance.json").exists()
 

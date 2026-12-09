@@ -419,7 +419,7 @@ Nice-to-have（后续迭代）:
 
 ## 知识依据
 
-- **闭环审查**：Super Dev产品审计方法论、双钻石设计模型
+- **闭环审查**：Fundev产品审计方法论、双钻石设计模型
 - **FTUE**：Nir Eyal《Hooked》、Samuel Hulick《The Elements of User Onboarding》
 - **优先级**：RICE框架（Intercom）、MoSCoW方法、Kano模型
 - **断链分析**：认知走查法（Cognitive Walkthrough）、启发式评估

@@ -42,7 +42,7 @@ def handle_cli_error(error: Exception, command: str = "") -> int:
         console.print(f"[yellow]{t('error:user_interrupted')}[/yellow]")
         return EXIT_INTERRUPTED
 
-    # ── 已知的 Super Dev 异常 ─────────────────────────────────
+    # ── 已知的 Fundev 异常 ─────────────────────────────────
     from .exceptions import FundevError
 
     if isinstance(error, FundevError):

@@ -131,7 +131,7 @@ def build_host_injection_closure(
         competition_flow_label = f"SEEAI 比赛模式待补齐{gap_text}"
 
     recommended_opt_in = (
-        "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 super-dev。"
+        "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 fundev。"
         if optional_user_available and not explicit_user_surfaces_ready
         else ""
     )
@@ -254,7 +254,7 @@ def collect_host_diagnostics(
             host_report["ready"] = False
             host_report["missing"].append("contract")
             host_report["suggestions"].append(
-                "重新运行 super-dev，补齐并刷新当前宿主接入面，然后回到宿主里继续当前流程。"
+                "重新运行 fundev，补齐并刷新当前宿主接入面，然后回到宿主里继续当前流程。"
             )
         if invalid_optional_surfaces:
             host_report["optional_missing"].append("contract_optional_surfaces")
@@ -280,7 +280,7 @@ def collect_host_diagnostics(
                     host_report["ready"] = False
                     host_report["missing"].append("integrate")
                     host_report["suggestions"].append(
-                        "重新运行 super-dev，把当前项目需要的宿主接入文件补齐。"
+                        "重新运行 fundev，把当前项目需要的宿主接入文件补齐。"
                     )
             user_surface_files = surface_groups["official_user"]
             optional_user_surface_files = surface_groups["optional_user"]
@@ -336,13 +336,13 @@ def collect_host_diagnostics(
                 host_report["ready"] = False
                 host_report["missing"].append("skill")
                 host_report["suggestions"].append(
-                    "重新运行 super-dev，补齐当前宿主的必需 Skill 接入面。"
+                    "重新运行 fundev，补齐当前宿主的必需 Skill 接入面。"
                 )
 
         if target == "codex-cli":
             plugin_marketplace = project_dir / ".agents" / "plugins" / "marketplace.json"
             plugin_manifest = (
-                project_dir / "plugins" / "super-dev-codex" / ".codex-plugin" / "plugin.json"
+                project_dir / "plugins" / "fundev-codex" / ".codex-plugin" / "plugin.json"
             )
             plugin_ok = plugin_marketplace.exists() and plugin_manifest.exists()
             host_report["checks"]["plugin_enhancement"] = {
@@ -357,7 +357,7 @@ def collect_host_diagnostics(
         if target == "claude-code":
             plugin_marketplace = project_dir / ".claude-plugin" / "marketplace.json"
             plugin_manifest = (
-                project_dir / "plugins" / "super-dev-claude" / ".claude-plugin" / "plugin.json"
+                project_dir / "plugins" / "fundev-claude" / ".claude-plugin" / "plugin.json"
             )
             plugin_ok = plugin_marketplace.exists() and plugin_manifest.exists()
             host_report["checks"]["plugin_enhancement"] = {
@@ -420,7 +420,7 @@ def collect_host_diagnostics(
                     host_report["ready"] = False
                     host_report["missing"].append("slash")
                     host_report["suggestions"].append(
-                        "重新运行 super-dev，确保当前宿主的 /super-dev 入口已经写入。"
+                        "重新运行 fundev，确保当前宿主的 /fundev 入口已经写入。"
                     )
             else:
                 host_report["checks"]["slash"] = {
@@ -435,7 +435,7 @@ def collect_host_diagnostics(
             from .skills.skill_template import SkillTemplate
 
             checks: dict[str, bool] = {}
-            for name in ("super-dev", "super-dev-seeai"):
+            for name in ("fundev", "fundev-seeai"):
                 skill_file = project_dir / ".dsh/skills" / name / "SKILL.md"
                 try:
                     checks[name] = skill_file.read_bytes() == SkillTemplate.for_builtin(
@@ -486,7 +486,7 @@ def collect_host_diagnostics(
             if not bool(injection_closure.get("competition_project_surfaces_ready", False)):
                 host_report["optional_missing"].append("competition_project_surfaces")
                 host_report["suggestions"].append(
-                    "如需启用 SEEAI 比赛模式，先重新运行 super-dev，补齐当前项目的 SEEAI 补充面。"
+                    "如需启用 SEEAI 比赛模式，先重新运行 fundev，补齐当前项目的 SEEAI 补充面。"
                 )
         if bool(injection_closure.get("managed_competition_user_surfaces")):
             host_report["checks"]["competition_user_surfaces"] = {
@@ -504,7 +504,7 @@ def collect_host_diagnostics(
                     )
                 else:
                     host_report["suggestions"].append(
-                        "如需启用 SEEAI 比赛模式，先补齐当前宿主的 Super Dev SEEAI 用户级 Skill 或补充面。"
+                        "如需启用 SEEAI 比赛模式，先补齐当前宿主的 Fundev SEEAI 用户级 Skill 或补充面。"
                     )
 
         host_report["usage_profile"] = build_usage_profile_fn(integration_manager, target)
@@ -532,7 +532,7 @@ def collect_host_diagnostics(
                 host_report["suggestions"].append("接入后先关闭旧宿主会话，再开一个新会话后重试。")
             if precondition_status == "project-context-required":
                 host_report["suggestions"].append(
-                    "确认当前聊天/终端绑定的是目标项目，再重新触发 Super Dev。"
+                    "确认当前聊天/终端绑定的是目标项目，再重新触发 Fundev。"
                 )
 
         if build_diagnosis_fn is not None:

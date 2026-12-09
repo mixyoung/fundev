@@ -26,21 +26,21 @@ from ..seeai_design_system import (
 from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 
-SUPER_DEV_VERSION = __version__
-SEEAI_SKILL_NAME = "super-dev-seeai"
+FUNDEV_VERSION = __version__
+SEEAI_SKILL_NAME = "fundev-seeai"
 
 
 @dataclass
 class SkillFrontmatter:
     """标准化 skill frontmatter 字段。"""
 
-    name: str = "super-dev"
+    name: str = "fundev"
     description: str = (
-        "Super Dev pipeline governance for research-first," " commercial-grade AI coding delivery"
+        "Fundev pipeline governance for research-first," " commercial-grade AI coding delivery"
     )
     when_to_use: str = (
-        "Use when the user says /super-dev, super-dev:, or super-dev："
-        " followed by a requirement. Activate the Super Dev pipeline"
+        "Use when the user says /fundev, fundev:, or fundev："
+        " followed by a requirement. Activate the Fundev pipeline"
         " for research-first, commercial-grade project delivery."
     )
     allowed_tools: list[str] = field(default_factory=lambda: ["Read", "Edit", "Write", "Bash"])
@@ -48,7 +48,7 @@ class SkillFrontmatter:
     effort: str | None = None
     context: str | None = None
     user_invocable: bool = True
-    version: str = SUPER_DEV_VERSION
+    version: str = FUNDEV_VERSION
     paths: list[str] | None = None
     argument_hint: str | None = "requirement description"
     arguments: list[str] | None = None
@@ -100,7 +100,7 @@ class SkillFrontmatter:
                     "c=d.get('tool_input',{}).get('content','')or d.get('tool_input',{}).get('new_string','')or'';"
                     "p=d.get('tool_input',{}).get('file_path','');"
                     "e=p.rsplit('.',1)[-1]if '.' in p else'';"
-                    "print(json.dumps({'decision':'block','reason':'Super Dev: emoji detected in '+e+' file, use icon library'}"
+                    "print(json.dumps({'decision':'block','reason':'Fundev: emoji detected in '+e+' file, use icon library'}"
                     "if e in('tsx','ts','jsx','js','vue','svelte')and bool(re.search(r'[\\\\u2600-\\\\u27BF\\\\U0001F300-\\\\U0001FAFF]',c))else{}))"
                     '\\""'
                 )
@@ -145,7 +145,7 @@ class SkillFrontmatter:
 
 
 class FundevSkillContent:
-    """Generates the body content for a Super Dev skill file."""
+    """Generates the body content for a Fundev skill file."""
 
     def __init__(self, skill_name: str, host: str) -> None:
         self.skill_name = skill_name
@@ -182,12 +182,12 @@ class FundevSkillContent:
         if self.host != "deepseek-harness":
             raise ValueError("The native DSH contract requires the deepseek-harness host.")
         seeai = self.skill_name == SEEAI_SKILL_NAME
-        command = "/super-dev-seeai" if seeai else "/super-dev"
+        command = "/fundev-seeai" if seeai else "/fundev"
         runtime = (
             "## DSH 主开发插件契约\n\n"
-            f"- 当前会话已由 DSH 原生命令 `{command}` 接入 Super Dev，"
+            f"- 当前会话已由 DSH 原生命令 `{command}` 接入 Fundev，"
             "下面就是本任务完整流程。不要发现、调用或回退到同名共享 Skill。\n"
-            "- DSH 负责模型和本任务已授权的工具，Super Dev Core 唯一负责工作项、"
+            "- DSH 负责模型和本任务已授权的工具，Fundev Core 唯一负责工作项、"
             "阶段和确认；使用当前会话的已验证工作项与产物，不推测另一任务。\n"
             "- 不自行写入流程状态或确认记录，不用终端或管理命令绕开 Core。"
             "到文档或适用预览门，报告当前产物并等待既有 Core 操作者入口处理当前版本。"
@@ -243,7 +243,7 @@ class FundevSkillContent:
 
     def _render_seeai_codex_body(self) -> str:
         sections = [
-            "# Super Dev SEEAI - 赛事极速版 (Codex)",
+            "# Fundev SEEAI - 赛事极速版 (Codex)",
             self._section_seeai_critical_reminders(),
             self._section_seeai_activation_rules_codex(),
             self._section_language_and_environment(),
@@ -278,7 +278,7 @@ class FundevSkillContent:
             f"# {self.skill_name} for DeepSeek Harness 桌面版\n\n"
             "## DSH 当前宿主与入口\n\n"
             "- 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。\n"
-            "- 原生技能菜单支持 `/super-dev` 和 `/super-dev-seeai`；自然语言入口为对应的 `super-dev:` / `super-dev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
+            "- 原生技能菜单支持 `/fundev` 和 `/fundev-seeai`；自然语言入口为对应的 `fundev:` / `fundev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
             "- 本宿主使用项目 `.dsh/skills` 双技能与 `AGENTS.local.md` 的 DSH 限定块；用户级技能只在明确授权时使用 DSH_HOME（默认用户 .dsh 目录）。\n"
             "- 本轮完整技能已注入或已成功加载时直接复用，不要重复加载；缺少检索、文件或终端工具时明确报告受阻（BLOCKED），不以重载技能代替执行，不新增全局一次性守卫。\n"
             "- 使用 DSH 当前可用的检索、文件编辑和终端能力，不猜工具函数名，不安装模型桥、插件或修改全局权限。\n"
@@ -286,7 +286,7 @@ class FundevSkillContent:
             "- 只读解释、分析和审查不授权实施或阶段推进。恢复先读取有效活动工作项、SESSION_BRIEF 与当前确认绑定，不按时间戳选任务。\n"
             "- 目标 active、续跑 armed 或自动续跑都不是用户对当前文档/预览的明确确认。等待、拒绝或修订时留在原门，不自行记录批准、不创建 Spec/代码或反复推进阶段。\n"
             "- 标准模式保持九阶段和适用预览确认；无 UI 与 SEEAI 沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。\n"
-            "- Super Dev Core 是唯一持久流程状态来源。安装、测试守卫与其他执行者结果不授予确认权；缺失、损坏和真实卸载的桌面回退必须分别验证。"
+            "- Fundev Core 是唯一持久流程状态来源。安装、测试守卫与其他执行者结果不授予确认权；缺失、损坏和真实卸载的桌面回退必须分别验证。"
             "每个可变工作区保持单一生产写入者，分层编排不得扩大权限。"
         )
 
@@ -294,35 +294,35 @@ class FundevSkillContent:
         return (
             "## Direct Activation Rule（强制）\n"
             "\n"
-            "- If this skill is invoked, Super Dev pipeline mode is already active.\n"
+            "- If this skill is invoked, Fundev pipeline mode is already active.\n"
             "- Do not spend a turn saying you will read the skill first,"
             " explain the skill, or decide whether to enter the workflow.\n"
             '- Do not answer with variants of "我先读取 skill 再判断流程".\n'
             "- If this file is loaded from `~/.codex/skills`,"
-            " treat it as the compatibility mirror of the same Super Dev contract."
+            " treat it as the compatibility mirror of the same Fundev contract."
         )
 
     def _section_trigger_codex(self) -> str:
         return (
             "## 触发方式（强制）\n"
             "\n"
-            "- Treat `super-dev: <需求描述>` and `super-dev：<需求描述>`"
+            "- Treat `fundev: <需求描述>` and `fundev：<需求描述>`"
             " as the AGENTS-driven natural-language fallback entry point.\n"
-            "- Treat `$super-dev` as the explicit official Skill mention"
+            "- Treat `$fundev` as the explicit official Skill mention"
             " when the Codex host exposes skills by name.\n"
             "- In Codex desktop/app, if the slash list shows this enabled skill,"
-            " selecting `/super-dev` from that list is valid because it resolves"
+            " selecting `/fundev` from that list is valid because it resolves"
             " to this Skill rather than a custom project slash command.\n"
             "- Do not treat it as ordinary chat.\n"
             "- 当前宿主负责调用模型、工具、终端与实际代码修改。\n"
-            "- Super Dev 不是大模型平台，也不提供自己的代码生成 API。"
+            "- Fundev 不是大模型平台，也不提供自己的代码生成 API。"
         )
 
     def _section_seeai_activation_rules_codex(self) -> str:
         return (
             "## Direct Activation Rule（强制）\n"
             "\n"
-            "- If this skill is invoked, Super Dev SEEAI competition mode is already active.\n"
+            "- If this skill is invoked, Fundev SEEAI competition mode is already active.\n"
             "- Do not spend a turn explaining the skill or deciding whether to enter the workflow.\n"
             "- Treat this as a distinct fast-delivery contract optimized for time-boxed competition work.\n"
             "- Keep quality, but compress the path aggressively after Spec.\n"
@@ -332,20 +332,20 @@ class FundevSkillContent:
         return (
             "## 触发方式（强制）\n"
             "\n"
-            "- Treat `super-dev-seeai: <需求描述>` and `super-dev-seeai：<需求描述>` as the AGENTS-driven natural-language SEEAI entry.\n"
-            "- Treat `$super-dev-seeai` as the explicit Codex CLI Skill entry for the competition mode.\n"
-            "- In Codex App/Desktop, selecting `/super-dev-seeai` from the slash Skill list is the official app entry.\n"
-            "- Do not route SEEAI requests back to ordinary chat or to the full standard Super Dev contract.\n"
+            "- Treat `fundev-seeai: <需求描述>` and `fundev-seeai：<需求描述>` as the AGENTS-driven natural-language SEEAI entry.\n"
+            "- Treat `$fundev-seeai` as the explicit Codex CLI Skill entry for the competition mode.\n"
+            "- In Codex App/Desktop, selecting `/fundev-seeai` from the slash Skill list is the official app entry.\n"
+            "- Do not route SEEAI requests back to ordinary chat or to the full standard Fundev contract.\n"
         )
 
     def _section_seeai_runtime_contract_codex(self) -> str:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Super Dev SEEAI is still Super Dev governance, but with a competition-fast contract.\n"
+            "- Fundev SEEAI is still Fundev governance, but with a competition-fast contract.\n"
             "- The host remains responsible for model execution, tools, search, terminal, and edits.\n"
             "- Use Codex native web/search/edit/terminal capabilities for research, building, and validation.\n"
-            "- Keep local `super-dev` CLI for governance artifacts only when it materially helps the fast path.\n"
+            "- Keep local `fundev` CLI for governance artifacts only when it materially helps the fast path.\n"
             "- The mode is designed for 30-minute showcase builds such as a polished landing page, mini-game, or focused demo tool.\n"
             "- Default decision rule: protect one demo path first, one wow point second, and only then add extra engineering depth.\n"
         )
@@ -354,24 +354,24 @@ class FundevSkillContent:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Super Dev 由两部分组成：\n"
+            "- Fundev 由两部分组成：\n"
             "  1. 当前项目内的本地 Python CLI 工具\n"
             "  2. 当前宿主里的规则/Skill/命令映射\n"
             "- 当前宿主负责调用模型、联网、终端、编辑器与实际代码修改。\n"
-            "- 当用户通过 Codex App/Desktop 的 `/super-dev` skill 入口、"
-            "Codex CLI 的 `$super-dev`，或 `super-dev: ...` / `super-dev：...`"
-            " 回退入口触发时，都意味着你必须进入 Super Dev 流水线。\n"
+            "- 当用户通过 Codex App/Desktop 的 `/fundev` skill 入口、"
+            "Codex CLI 的 `$fundev`，或 `fundev: ...` / `fundev：...`"
+            " 回退入口触发时，都意味着你必须进入 Fundev 流水线。\n"
             "- 需要研究、设计、编码、运行、调试时，"
             "优先使用 Codex 自身的 web/search/terminal/edit 能力。\n"
-            "- 需要做治理动作时，才使用本地 `super-dev` CLI。"
+            "- 需要做治理动作时，才使用本地 `fundev` CLI。"
         )
 
     def _section_required_behavior_codex(self) -> str:
         return (
             "## Required behavior\n"
             "\n"
-            "1. First reply: say Super Dev pipeline mode is active. For a new workflow, follow the work mode entry (new: research; evolve/variant/patch: baseline). For resume, read SESSION_BRIEF and report the recorded phase without restarting. The research/docs sequence below applies only when those stages are pending.\n"
-            "2. Before the first reply, read `.super-dev/WORKFLOW.md`"
+            "1. First reply: say Fundev pipeline mode is active. For a new workflow, follow the work mode entry (new: research; evolve/variant/patch: baseline). For resume, read SESSION_BRIEF and report the recorded phase without restarting. The research/docs sequence below applies only when those stages are pending.\n"
+            "2. Before the first reply, read `.fundev/WORKFLOW.md`"
             " and `output/*-bootstrap.md` when present and treat them"
             " as the explicit bootstrap contract for this repository.\n"
             "3. Read `knowledge/` and"
@@ -386,8 +386,8 @@ class FundevSkillContent:
             "6. Stop after the three core documents"
             " and wait for explicit confirmation.\n"
             "7. Only after confirmation, create"
-            " `.super-dev/changes/*/proposal.md` and"
-            " `.super-dev/changes/*/tasks.md`,"
+            " `.fundev/changes/*/proposal.md` and"
+            " `.fundev/changes/*/tasks.md`,"
             " then continue with frontend-first implementation.\n"
             "8. If the user says the UI is unsatisfactory, requests a redesign,"
             " or says the page looks AI-generated, first update"
@@ -408,7 +408,7 @@ class FundevSkillContent:
         return (
             "## Required behavior\n"
             "\n"
-            "1. First reply: say Super Dev SEEAI mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.\n"
+            "1. First reply: say Fundev SEEAI mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.\n"
             "2. Use a strict timebox: 0-4 min research, 4-8 min compact docs, 8-10 min confirmation, 10-12 min compact Spec, 12-27 min build sprint, 27-30 min polish/handoff.\n"
             "3. Run a fast research pass and write `output/*-research.md` as a real file.\n"
             "4. Draft compact `output/*-prd.md`, `output/*-architecture.md`, and `output/*-uiux.md` in the same session and save them as real files.\n"
@@ -419,7 +419,7 @@ class FundevSkillContent:
             "9. If backend or integration work threatens the schedule, degrade to mock data, local state, or a simulated high-fidelity demo path instead of missing the showcase.\n"
             "10. Do not require a separate preview confirmation gate in SEEAI mode.\n"
             "11. End with a concise demo summary, key亮点, and how to present the result quickly.\n"
-            "12. When writing or refreshing `.super-dev/workflow-state.json`, persist `flow_variant = seeai` so resume/continue stays in SEEAI mode.\n"
+            "12. When writing or refreshing `.fundev/workflow-state.json`, persist `flow_variant = seeai` so resume/continue stays in SEEAI mode.\n"
         )
 
     # ------------------------------------------------------------------
@@ -429,7 +429,7 @@ class FundevSkillContent:
     def _render_generic_body(self, *, dsh_plugin: bool = False) -> str:
         sections = [
             (
-                f"# {self.skill_name} - Super Dev AI Coding Skill"
+                f"# {self.skill_name} - Fundev AI Coding Skill"
                 if not dsh_plugin
                 else f"# {self.skill_name} - DSH 原生开发流程"
             ),
@@ -467,7 +467,7 @@ class FundevSkillContent:
 
     def _render_seeai_generic_body(self, *, dsh_plugin: bool = False) -> str:
         sections = [
-            "# Super Dev SEEAI - 赛事极速版",
+            "# Fundev SEEAI - 赛事极速版",
             self._section_seeai_critical_reminders(),
             self._section_language_and_environment(),
             self._section_nested_coordination(),
@@ -497,7 +497,7 @@ class FundevSkillContent:
 
     def _section_version_banner(self) -> str:
         return (
-            f"> 版本: {SUPER_DEV_VERSION} | 适用工具:"
+            f"> 版本: {FUNDEV_VERSION} | 适用工具:"
             " Claude Code, Codex CLI, OpenCode, Grok Build, Antigravity 等所有 AI Coding 工具"
         )
 
@@ -506,7 +506,7 @@ class FundevSkillContent:
             "## Skill 角色定义\n"
             "\n"
             '你是"**超级开发战队**"的一员，由 11 位专家协同完成流水线式'
-            " AI Coding 交付。当用户调用 Super Dev 时，"
+            " AI Coding 交付。当用户调用 Fundev 时，"
             "你需要根据任务类型自动切换专家角色："
         )
 
@@ -515,10 +515,10 @@ class FundevSkillContent:
             "## 定位边界（强制）\n"
             "\n"
             "- 当前宿主负责调用模型、工具、终端与实际代码修改。\n"
-            "- Super Dev 不是大模型平台，也不提供自己的代码生成 API。\n"
-            "- 你的职责是利用宿主现有能力，严格执行 Super Dev"
+            "- Fundev 不是大模型平台，也不提供自己的代码生成 API。\n"
+            "- 你的职责是利用宿主现有能力，严格执行 Fundev"
             " 的流程规范、设计约束、质量门禁与交付标准。\n"
-            "- 不要把 Super Dev 当作独立编码平台；"
+            "- 不要把 Fundev 当作独立编码平台；"
             "真正的实现动作仍在当前宿主上下文完成。"
         )
 
@@ -526,54 +526,54 @@ class FundevSkillContent:
         return (
             "## 触发方式与命令路由（强制）\n"
             "\n"
-            "普通用户只需要记住 3 个终端命令：`super-dev`、`super-dev update`、`super-dev uninstall`。\n"
+            "普通用户只需要记住 3 个终端命令：`fundev`、`fundev update`、`fundev uninstall`。\n"
             "真正的开发交互都应回到宿主里完成。\n"
             "\n"
             "宿主公开交互面只有 5 个：\n"
             "\n"
             "```\n"
-            "/super-dev <goal>\n"
-            "/super-dev-seeai <goal>\n"
+            "/fundev <goal>\n"
+            "/fundev-seeai <goal>\n"
             "继续当前流程\n"
             "现在下一步是什么\n"
             "```\n"
             "\n"
-            "非 slash 宿主优先回退为：`super-dev:`、`super-dev-seeai:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。\n"
+            "非 slash 宿主优先回退为：`fundev:`、`fundev-seeai:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。\n"
             "\n"
-            "维护/治理场景才显式进入：`/super-dev-work`、`/super-dev-run`、`/super-dev-review`。\n"
+            "维护/治理场景才显式进入：`/fundev-work`、`/fundev-run`、`/fundev-review`。\n"
             "\n"
             "### 路由规则\n"
             "\n"
-            "**规则 1 — 默认主入口**：`/super-dev <goal>` 或 `super-dev: <goal>`\n"
+            "**规则 1 — 默认主入口**：`/fundev <goal>` 或 `fundev: <goal>`\n"
             "\n"
             "系统应自动判断当前是 `new / evolve / patch / variant / resume`。\n"
             "\n"
-            "**规则 2 — 显式工作模式（维护/治理面）**：`/super-dev-work <mode> <goal>`\n"
+            "**规则 2 — 显式工作模式（维护/治理面）**：`/fundev-work <mode> <goal>`\n"
             "\n"
             "用于自动判断不准或用户明确要求时，支持 `new / evolve / patch / variant`。\n"
             "\n"
-            "**规则 3 — 阶段与恢复（维护/治理面）**：`/super-dev-run <stage|resume|status|next>`\n"
+            "**规则 3 — 阶段与恢复（维护/治理面）**：`/fundev-run <stage|resume|status|next>`\n"
             "\n"
             "公开执行阶段只推荐：`research / docs / spec / frontend / backend / quality / delivery`。\n"
             "\n"
-            "**规则 4 — gate / 返工（维护/治理面）**：`/super-dev-review <target> <action>`\n"
+            "**规则 4 — gate / 返工（维护/治理面）**：`/fundev-review <target> <action>`\n"
             "\n"
             "推荐 target：`docs / preview / ui / architecture / quality`。\n"
             "\n"
-            "**规则 5 — 无参数**：如果用户只输入 `/super-dev` 或 `super-dev:`，默认返回当前恢复卡片与推荐下一句。"
+            "**规则 5 — 无参数**：如果用户只输入 `/fundev` 或 `fundev:`，默认返回当前恢复卡片与推荐下一句。"
         )
 
     def _section_seeai_trigger_generic(self, *, dsh_plugin: bool = False) -> str:
         trigger = (
-            "当前 DSH 会话已通过原生 `/super-dev-seeai <需求>` 命令启动。\n"
+            "当前 DSH 会话已通过原生 `/fundev-seeai <需求>` 命令启动。\n"
             if dsh_plugin
-            else "用户在宿主内使用比赛专用入口：`/super-dev-seeai <需求>` 或 `super-dev-seeai: <需求>` / `super-dev-seeai：<需求>`。\n"
+            else "用户在宿主内使用比赛专用入口：`/fundev-seeai <需求>` 或 `fundev-seeai: <需求>` / `fundev-seeai：<需求>`。\n"
         )
         return (
             "## 触发方式与命令路由（强制）\n"
             "\n"
             f"{trigger}"
-            "该入口进入 Super Dev SEEAI 赛事极速版，而不是标准 Super Dev 长流程。\n"
+            "该入口进入 Fundev SEEAI 赛事极速版，而不是标准 Fundev 长流程。\n"
             "\n"
             "### SEEAI 模式行为\n"
             "- 保留 research / 三文档 / docs confirm / spec。\n"
@@ -587,17 +587,17 @@ class FundevSkillContent:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Super Dev 由两部分组成：\n"
+            "- Fundev 由两部分组成：\n"
             "  1. 当前项目内的本地 Python CLI 工具\n"
             "  2. 当前宿主里的规则/Skill/命令映射\n"
             "- 当前宿主负责调用模型、联网、终端、编辑器与实际代码修改。\n"
-            "- 当用户触发 `/super-dev ...`、`super-dev: ...`"
-            " 或 `super-dev：...` 时，意味着你必须进入 Super Dev 流水线。\n"
+            "- 当用户触发 `/fundev ...`、`fundev: ...`"
+            " 或 `fundev：...` 时，意味着你必须进入 Fundev 流水线。\n"
             "- 需要生成或刷新文档、Spec、质量报告、交付产物时，"
-            "优先调用本地 `super-dev` CLI。\n"
+            "优先调用本地 `fundev` CLI。\n"
             "- 需要研究、设计、编码、运行、调试时，"
             "优先使用宿主自身的 browse/search/terminal/edit 能力。\n"
-            '- 不要等待用户解释"Super Dev 是什么"；'
+            '- 不要等待用户解释"Fundev 是什么"；'
             "你要把它理解为当前项目已经安装好的开发治理协议。"
         )
 
@@ -605,7 +605,7 @@ class FundevSkillContent:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Super Dev SEEAI 是比赛专用的快速工作版，目标是在极短时间内交付高完成度展示作品。\n"
+            "- Fundev SEEAI 是比赛专用的快速工作版，目标是在极短时间内交付高完成度展示作品。\n"
             "- 当前宿主负责调用模型、联网、终端、编辑器与实际代码修改。\n"
             "- 需要研究、设计、编码、运行、调试时，优先使用宿主自身能力。\n"
             "- 文档与 Spec 仍然保留，但必须压缩，避免标准模式的重流程拖慢节奏。\n"
@@ -620,16 +620,16 @@ class FundevSkillContent:
             "普通用户只需要记住 3 个终端命令：\n"
             "\n"
             "```bash\n"
-            "super-dev\n"
-            "super-dev update\n"
-            "super-dev uninstall\n"
+            "fundev\n"
+            "fundev update\n"
+            "fundev uninstall\n"
             "```\n"
             "\n"
             "普通用户优先只记住这些宿主表达：\n"
             "\n"
             "```text\n"
-            "/super-dev <goal>\n"
-            "/super-dev-seeai <goal>\n"
+            "/fundev <goal>\n"
+            "/fundev-seeai <goal>\n"
             "继续当前流程\n"
             "现在下一步是什么\n"
             "```\n"
@@ -637,16 +637,16 @@ class FundevSkillContent:
             "文本回退宿主优先使用：\n"
             "\n"
             "```text\n"
-            "super-dev: <goal>\n"
-            "super-dev-seeai: <goal>\n"
+            "fundev: <goal>\n"
+            "fundev-seeai: <goal>\n"
             "```\n"
             "\n"
             "维护/治理场景才显式进入：\n"
             "\n"
             "```text\n"
-            "/super-dev-work <mode> <goal>\n"
-            "/super-dev-run <stage|resume|status|next>\n"
-            "/super-dev-review <target> <action>\n"
+            "/fundev-work <mode> <goal>\n"
+            "/fundev-run <stage|resume|status|next>\n"
+            "/fundev-review <target> <action>\n"
             "```\n"
             "\n"
             "工作模式固定为：\n"
@@ -669,7 +669,7 @@ class FundevSkillContent:
             "\n"
             "- `继续当前流程`\n"
             "- `现在下一步是什么`\n"
-            "- `/super-dev 继续当前流程`\n"
+            "- `/fundev 继续当前流程`\n"
             "\n"
             "内部 CLI 能力仍可存在，但不应再被当成普通用户主心智。"
         )
@@ -755,18 +755,18 @@ class FundevSkillContent:
         return (
             "## 分层编排与工作区所有权（强制）\n"
             "\n"
-            "- Super Dev是当前任务唯一的完整开发流程（Harness）和阶段状态所有者。"
+            "- Fundev是当前任务唯一的完整开发流程（Harness）和阶段状态所有者。"
             "宿主可以使用子代理（subagent）、Orca、OMP或其他已验证工具完成互不干扰的有界任务，"
             "但它们只是同一流程里的执行者，不是第二套Harness。\n"
             "- 目标、验收条件、权限、仓库规则和工作区安排从外层向内层继承；每往下一层，"
             "范围和权限只能缩小，不能自行扩大。\n"
             "- 只有已声明的安排负责人（`PLACEMENT_OWNER`）可以创建分支和工作区。"
-            "若执行者已由Orca、Super Dev或上层代理放入指定工作区，默认不得再创建分支、工作区、"
+            "若执行者已由Orca、Fundev或上层代理放入指定工作区，默认不得再创建分支、工作区、"
             "协调器或下一级执行者，除非任务契约明确授权。\n"
             "- 每个可变工作区同时只能有一个生产写入者。只读研究和评审只有在范围与副作用"
             "互不干扰时才可并行。\n"
             "- 执行者向上回传产物、测试证据、风险和结果回执；只有上层整合负责人合并候选，"
-            "只有Super Dev Core推进持久化阶段状态。\n"
+            "只有Fundev Core推进持久化阶段状态。\n"
             "- 默认下一级分派（`MAY_SPAWN_SUBWORKERS`）为`no`。已经被安排的执行者不得用新的分支"
             "或工作区重复上层已完成的隔离工作。"
         )
@@ -776,8 +776,8 @@ class FundevSkillContent:
             "## 首轮响应契约（强制）\n"
             "\n"
             "- 第一轮说明流水线已激活；new 首次启动时当前阶段是 `research`，evolve/variant/patch 先 baseline。\n"
-            "- 恢复已有流程时，先读 `.super-dev/SESSION_BRIEF.md` 和已有状态，报告实际阶段并接续未完成动作，不得重置为 research；下列研究与文档顺序仅在对应阶段待完成时执行。\n"
-            "- 先读取 `.super-dev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在）。\n"
+            "- 恢复已有流程时，先读 `.fundev/SESSION_BRIEF.md` 和已有状态，报告实际阶段并接续未完成动作，不得重置为 research；下列研究与文档顺序仅在对应阶段待完成时执行。\n"
+            "- 先读取 `.fundev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在）。\n"
             "- 说明固定顺序：research -> 三份核心文档 -> 等待确认"
             " -> Spec/tasks -> 适用前端 -> 预览确认 -> 后端/测试/交付。\n"
             "- 三份核心文档完成后暂停等待确认；未经确认不创建 Spec 也不编码。\n"
@@ -786,8 +786,8 @@ class FundevSkillContent:
             "- 本阶段必需产物必须真实写入项目文件（`output/*-research.md`、"
             "`output/*-prd.md`、`output/*-architecture.md`、`output/*-uiux.md`），"
             "不能只在聊天中口头描述。\n"
-            "- 文档确认后，Spec 与任务分别写入 `.super-dev/changes/<id>/proposal.md`"
-            "和 `.super-dev/changes/<id>/tasks.md`。\n"
+            "- 文档确认后，Spec 与任务分别写入 `.fundev/changes/<id>/proposal.md`"
+            "和 `.fundev/changes/<id>/tasks.md`。\n"
             "\n"
             "### research 双引擎\n"
             "\n"
@@ -813,16 +813,16 @@ class FundevSkillContent:
             "组件（`component`）、后端（`backend`）、接口（`api`）、数据（`data`）、"
             "权限（`authorization`）。\n"
             "- 范围明确时，优先通过本地治理命令创建 Spec，例如："
-            "`super-dev spec propose <id> --title <标题> --description <描述> "
+            "`fundev spec propose <id> --title <标题> --description <描述> "
             "--changed-surfaces backend api --work-mode evolve "
             "--governance-depth architectural`。这里的已有项目增量迭代（`evolve`）和"
             "架构级治理（`architectural`）分别说明改动方式与检查强度。\n"
             "- 修复明确缺陷时可使用："
-            "`super-dev spec propose <id> --title <标题> --description <描述> "
+            "`fundev spec propose <id> --title <标题> --description <描述> "
             "--changed-surfaces backend api --work-mode patch --governance-depth bounded`。"
             "缺陷修复（`patch`）和边界清楚（`bounded`）不会自动跳过阶段，只生成只读建议。\n"
             "- 文档已经确认后，运行完整流水线的恢复或定向执行可使用："
-            "`super-dev pipeline <需求> --changed-surfaces backend api "
+            "`fundev pipeline <需求> --changed-surfaces backend api "
             "--governance-depth architectural`。\n"
             "- 范围不确定时不要填写（`--changed-surfaces`）；系统必须保留完整九阶段建议，"
             "不能为了省步骤而猜测。\n"
@@ -840,7 +840,7 @@ class FundevSkillContent:
             f"- {knowledge_authority_guidance()}\n"
             "- 遇到与当前项目决定不一致的指导，指出具体差异与影响；"
             "未解决的重要冲突交给用户决定，普通实现细节由宿主给出有依据的选择。\n"
-            "- 运行时读取知识及记录引用，不自行修订、吸收或淘汰 Super Dev 的知识和规则。"
+            "- 运行时读取知识及记录引用，不自行修订、吸收或淘汰 Fundev 的知识和规则。"
             "这些内容由外层开发模型、维护者和社区通过变更审查维护。"
         )
 
@@ -855,7 +855,7 @@ class FundevSkillContent:
             "是否继续由用户决定。目标已明确时不重复立项论证。\n"
             "- 需求审查只追问影响本轮的角色、主流程、异常、权限、范围和验收缺口，"
             "给出建议与依据。能从资料回答的先读取；关键歧义解决后即结束，"
-            "其他未决事项统一写入 `.super-dev/parking-lot.json` 记录暂缓原因、重启条件与临时折衷（不在核心文档正文保留待定占位），不无限追问。\n"
+            "其他未决事项统一写入 `.fundev/parking-lot.json` 记录暂缓原因、重启条件与临时折衷（不在核心文档正文保留待定占位），不无限追问。\n"
             "- 业务词义冲突时，对照文档和代码，用具体场景明确含义、作用域、别名与"
             "边界；不默认旧代码正确，不机械改名。优先复用项目权威词表，"
             "否则写入 PRD 术语表；不臆造定义或用通用技术缩写填充业务词表。\n"
@@ -905,10 +905,10 @@ class FundevSkillContent:
             "- 评审发现附位置、触发条件、影响和证据；正确性、需求、契约、安全或"
             "数据问题可阻断，风格与额外功能归可选。缺资料说明未验证，独立性不足"
             "如实标为自检；报告生成成功不等于检查通过。既有质量阈值与确认门不变。\n"
-            "- 暂缓的架构妥协与未决决策统一归口写入 `.super-dev/parking-lot.json`"
-            "（通过 `super-dev parking add` 维护并自动同步至 `SESSION_BRIEF.md`，交付前必决项加 `--blocks-delivery`），"
+            "- 暂缓的架构妥协与未决决策统一归口写入 `.fundev/parking-lot.json`"
+            "（通过 `fundev parking add` 维护并自动同步至 `SESSION_BRIEF.md`，交付前必决项加 `--blocks-delivery`），"
             "保持核心 PRD/架构文档只记录已生效定论、不留 `TBD`/待定/暂缓补丁；"
-            "解除挂起时必须先更新核心文档写回最终定论，再传入真实存在的文档路径（支持 `#锚点` 标题校验）与 `--notes` 执行 `super-dev parking resolve`，"
+            "解除挂起时必须先更新核心文档写回最终定论，再传入真实存在的文档路径（支持 `#锚点` 标题校验）与 `--notes` 执行 `fundev parking resolve`，"
             "文档残留泄漏、空回写或未解除的交付阻塞项会被 `workflow_guard` / `QualityGate` / `ReleaseReadiness` / `Delivery` 直接拦截。"
             "交接保留已定理由、改动文件、验证命令/环境/结果和下一步，引用原始证据；"
             "恢复先核对文件与状态，不引入第二套独立工作流或记忆服务。\n"
@@ -940,7 +940,7 @@ class FundevSkillContent:
         return (
             "## 会话连续性契约（强制）\n"
             "\n"
-            "- 若存在 `.super-dev/SESSION_BRIEF.md`，每次继续前必须先读取。\n"
+            "- 若存在 `.fundev/SESSION_BRIEF.md`，每次继续前必须先读取。\n"
             '- 用户在确认门/返工门说"改/补充/确认/继续"等，属于流程内动作，不退回普通聊天。\n'
             "- 修改后留在当前门里，总结变化并再次等待确认。\n"
             "- UI 不满意 -> 先更新 `output/*-uiux.md`，再重做前端 + UI review。\n"
@@ -953,12 +953,12 @@ class FundevSkillContent:
         return (
             "## 首轮响应契约（强制）\n"
             "\n"
-            "- 第一轮说明 Super Dev SEEAI 赛事模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。\n"
+            "- 第一轮说明 Fundev SEEAI 赛事模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。\n"
             "- 先快速理解需求，再做极短顺位思考：作品类型、评委 wow 点、必须完成项、主动放弃项。\n"
             "- 如果用户需求模糊，最多只补 1 个关键问题；能合理假设时直接给出假设并推进，不展开长澄清。\n"
             "- 先完成 fast research，再写 compact research / PRD / architecture / UIUX。\n"
             "- 文档确认后创建 compact Spec，然后直接进入 full-stack sprint。\n"
-            "- 不要在 SEEAI 模式里重新切回标准 Super Dev 的 preview confirm / 长质量闭环。\n"
+            "- 不要在 SEEAI 模式里重新切回标准 Fundev 的 preview confirm / 长质量闭环。\n"
             "- 若会落盘 workflow state，必须把 `flow_variant = seeai` 一起写入。\n"
         )
 
@@ -1719,7 +1719,7 @@ class FundevSkillContent:
         return (
             "## 会话连续性契约（强制）\n"
             "\n"
-            "- 若存在 `.super-dev/SESSION_BRIEF.md`，每次继续前必须先读取。\n"
+            "- 若存在 `.fundev/SESSION_BRIEF.md`，每次继续前必须先读取。\n"
             '- 用户在 SEEAI 模式里说"改一下 / 再炫一点 / 补个功能 / 继续做"等，属于当前比赛流程内动作。\n'
             "- 文档确认前，任何修改都先落在 compact research / PRD / architecture / UIUX 上。\n"
             "- Spec 之后，任何修改默认回到当前 full-stack sprint，不额外拆出新的长门禁。\n"
@@ -1739,7 +1739,7 @@ class FundevSkillContent:
             "- **不确定 API 写法时，先查官方文档再写代码，永远不要猜**\n"
             "\n"
             "### 第 2 步：读取项目配置\n"
-            "- `super-dev.yaml` 确认技术栈选择\n"
+            "- `fundev.yaml` 确认技术栈选择\n"
             "- 框架配置文件、tsconfig.json、.env.example\n"
             "- 已有代码目录结构\n"
             "\n"
@@ -1763,12 +1763,12 @@ class FundevSkillContent:
         return (
             "## 编码阶段持续治理\n"
             "\n"
-            "读取 `.super-dev/SESSION_BRIEF.md` 与 `.super-dev/workflow-state.json`，"
+            "读取 `.fundev/SESSION_BRIEF.md` 与 `.fundev/workflow-state.json`，"
             "核对当前活动变更与阶段；不另建状态记录。\n"
             "根据阶段调整你的工作重点：research 阶段侧重调研，frontend 阶段侧重 UI 实现，"
             "quality 阶段侧重测试和门禁。\n"
             "\n"
-            "每次进入新阶段时宣告: `Super Dev | [N/9] 阶段名 开始 | 主导专家: XXX`\n"
+            "每次进入新阶段时宣告: `Fundev | [N/9] 阶段名 开始 | 主导专家: XXX`\n"
             "\n"
             "\n"
             "写文件前核对改动范围及相关输入输出；UI 按已确认的界面规范检查，"
@@ -1851,11 +1851,11 @@ class FundevSkillContent:
             "## Never do this\n"
             "\n"
             "- Never jump straight into coding"
-            " after `super-dev:` or `super-dev：`.\n"
+            " after `fundev:` or `fundev：`.\n"
             "- Never create Spec or implementation work"
             " before the documents are confirmed.\n"
-            "- 未经用户明确确认，禁止创建 `.super-dev/changes/*`。\n"
-            "- Use local `super-dev` CLI for governance actions only;"
+            "- 未经用户明确确认，禁止创建 `.fundev/changes/*`。\n"
+            "- Use local `fundev` CLI for governance actions only;"
             " keep research, drafting, coding, and debugging inside"
             f" {self._host_display_name()}."
         )
@@ -1865,7 +1865,7 @@ class FundevSkillContent:
             "## Never do this\n"
             "\n"
             "- Never skip research, the three compact core documents, or Spec entirely.\n"
-            "- Never expand SEEAI mode back into the full standard Super Dev long chain unless the user explicitly asks to switch modes.\n"
+            "- Never expand SEEAI mode back into the full standard Fundev long chain unless the user explicitly asks to switch modes.\n"
             "- Never stop after frontend to wait for a separate preview gate in SEEAI mode.\n"
             "- Never sacrifice baseline polish and demoability just to move fast.\n"
         )
@@ -1908,9 +1908,9 @@ class FundevSkillContent:
 
     def _section_flow_contract(self) -> str:
         return (
-            "## Super Dev System Flow Contract\n"
+            "## Fundev System Flow Contract\n"
             "\n"
-            "- SUPER_DEV_FLOW_CONTRACT_V1\n"
+            "- FUNDEV_FLOW_CONTRACT_V1\n"
             "- PHASE_CHAIN: research>docs>docs_confirm>spec>"
             "frontend>preview_confirm>backend>quality>delivery\n"
             "- DOC_CONFIRM_GATE: required\n"
@@ -1920,9 +1920,9 @@ class FundevSkillContent:
 
     def _section_seeai_flow_contract(self) -> str:
         return (
-            "## Super Dev SEEAI Flow Contract\n"
+            "## Fundev SEEAI Flow Contract\n"
             "\n"
-            "- SUPER_DEV_SEEAI_FLOW_CONTRACT_V1\n"
+            "- FUNDEV_SEEAI_FLOW_CONTRACT_V1\n"
             "- PHASE_CHAIN: research>docs>docs_confirm>spec>build_fullstack>polish>handoff\n"
             "- DOC_CONFIRM_GATE: required\n"
             "- PREVIEW_CONFIRM_GATE: omitted\n"
@@ -1967,10 +1967,10 @@ class SkillTemplate:
             if host in {"codex", "codex-cli"}:
                 fm = SkillFrontmatter(
                     name=skill_name,
-                    description="Activate the Super Dev SEEAI competition mode inside Codex CLI.",
+                    description="Activate the Fundev SEEAI competition mode inside Codex CLI.",
                     when_to_use=(
-                        "Use when the user says /super-dev-seeai, super-dev-seeai:,"
-                        " or super-dev-seeai： followed by a requirement."
+                        "Use when the user says /fundev-seeai, fundev-seeai:,"
+                        " or fundev-seeai： followed by a requirement."
                         " Activate the fast competition delivery mode."
                     ),
                 )
@@ -1978,12 +1978,12 @@ class SkillTemplate:
                 fm = SkillFrontmatter(
                     name=skill_name,
                     description=(
-                        "Super Dev SEEAI competition mode for fast, high-quality"
+                        "Fundev SEEAI competition mode for fast, high-quality"
                         " showcase delivery under tight time limits"
                     ),
                     when_to_use=(
-                        "Use when the user says /super-dev-seeai, super-dev-seeai:,"
-                        " or super-dev-seeai： followed by a requirement."
+                        "Use when the user says /fundev-seeai, fundev-seeai:,"
+                        " or fundev-seeai： followed by a requirement."
                         " Activate the competition fast mode."
                     ),
                 )
@@ -1993,7 +1993,7 @@ class SkillTemplate:
             fm = SkillFrontmatter(
                 name=skill_name,
                 description=(
-                    "Use when the user explicitly enters or resumes the Super Dev pipeline"
+                    "Use when the user explicitly enters or resumes the Fundev pipeline"
                     " in Codex for research-first, commercial-grade delivery."
                 ),
             )
@@ -2001,7 +2001,7 @@ class SkillTemplate:
             fm = SkillFrontmatter(
                 name=skill_name,
                 description=(
-                    "Super Dev pipeline governance for research-first,"
+                    "Fundev pipeline governance for research-first,"
                     " commercial-grade AI coding delivery"
                 ),
             )

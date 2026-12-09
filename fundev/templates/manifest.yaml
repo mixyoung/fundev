@@ -1,4 +1,4 @@
-# Super Dev Prompt 模板清单
+# Fundev Prompt 模板清单
 # 版本化管理所有 Prompt 模板的元数据
 
 templates:
@@ -17,7 +17,7 @@ templates:
       - domain
       - knowledge_summary
     metadata:
-      author: Super Dev
+      author: Fundev
       quality_score: 0
       usage_count: 0
       created_at: "2026-03-28"
@@ -39,7 +39,7 @@ templates:
       - domain
       - knowledge_summary
     metadata:
-      author: Super Dev
+      author: Fundev
       quality_score: 0
       usage_count: 0
       created_at: "2026-03-28"
@@ -60,7 +60,7 @@ templates:
       - domain
       - knowledge_summary
     metadata:
-      author: Super Dev
+      author: Fundev
       quality_score: 0
       usage_count: 0
       created_at: "2026-03-28"

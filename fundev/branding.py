@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from . import __version__
 
-LOGO_COMPACT = "Super Dev"
+LOGO_COMPACT = "Fundev"
 VERSION = __version__
 
 # 阶段编号和名称映射

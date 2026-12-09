@@ -35,7 +35,7 @@ class CICDGenerator:
         sanitized = re.sub(r"[^a-z0-9-]+", "-", lowered)
         sanitized = re.sub(r"-{2,}", "-", sanitized).strip("-")
         if not sanitized:
-            return "super-dev-app"
+            return "fundev-app"
         return sanitized[:63]
 
     def generate(self) -> dict[str, str]:

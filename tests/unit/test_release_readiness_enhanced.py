@@ -20,7 +20,7 @@ from fundev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessEval
 
 @pytest.fixture()
 def empty_project(tmp_path):
-    (tmp_path / "super-dev.yaml").write_text("name: test\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: test\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -32,7 +32,7 @@ def partial_project(tmp_path):
     output.mkdir()
     (output / f"{name}-prd.md").write_text("# PRD\n")
     (output / f"{name}-architecture.md").write_text("# Architecture\n")
-    (tmp_path / "super-dev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
     return tmp_path, name
 
 
@@ -71,19 +71,19 @@ def complete_project(tmp_path):
     # Quality gate JSON
     qg_data = {"score": 85, "passed": True, "threshold": 80}
     (output / f"{name}-quality-gate.json").write_text(json.dumps(qg_data))
-    (tmp_path / "super-dev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
     return tmp_path, name
 
 
 def _write_scope_config(project_dir: Path, *, frontend: str) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         f"name: demo\nplatform: cli\nfrontend: {frontend}\nbackend: python\n",
         encoding="utf-8",
     )
 
 
 def _write_fresh_scope_config(project_dir: Path) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         """name: demo
 platform: cli
 frontend: none
@@ -137,7 +137,7 @@ def _write_bound_fresh_quality_evidence(
 ) -> None:
     output_dir = project_dir / "output"
     uiux_path = output_dir / "demo-uiux.md"
-    run_dir = project_dir / ".super-dev" / "extensions" / "fresh-verification" / "runs" / run_id
+    run_dir = project_dir / ".fundev" / "extensions" / "fresh-verification" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     result_path = run_dir / "result.json"
     result_path.write_text(
@@ -242,7 +242,7 @@ class TestEdgeCases:
         assert result is not None
 
     def test_project_name_with_special_chars(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: test-project_v2\n")
+        (tmp_path / "fundev.yaml").write_text("name: test-project_v2\n")
         evaluator = ReleaseReadinessEvaluator(tmp_path)
         result = evaluator.evaluate()
         assert result is not None

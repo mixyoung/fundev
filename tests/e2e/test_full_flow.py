@@ -1,4 +1,4 @@
-"""E2E tests covering the full Super Dev workflow."""
+"""E2E tests covering the full Fundev workflow."""
 
 import os
 import subprocess
@@ -45,8 +45,8 @@ def test_init_with_template():
         )
         assert result.returncode == 0, f"init failed: {result.stderr}"
 
-        cfg_path = Path(tmpdir) / "super-dev.yaml"
-        assert cfg_path.exists(), "super-dev.yaml not created"
+        cfg_path = Path(tmpdir) / "fundev.yaml"
+        assert cfg_path.exists(), "fundev.yaml not created"
 
         content = cfg_path.read_text()
         # ecommerce template should set domain or name
@@ -58,7 +58,7 @@ def test_init_default_name():
     with tempfile.TemporaryDirectory() as tmpdir:
         result = _run(["init", "-f", "react-vite", "-b", "python"], cwd=tmpdir)
         assert result.returncode == 0
-        assert (Path(tmpdir) / "super-dev.yaml").exists()
+        assert (Path(tmpdir) / "fundev.yaml").exists()
 
 
 # ── Setup / host files ────────────────────────────────────────────
@@ -100,7 +100,7 @@ def test_setup_cursor_host():
 
 
 def test_status_before_init():
-    """Test status in a directory without super-dev.yaml shows welcome or install prompt."""
+    """Test status in a directory without fundev.yaml shows welcome or install prompt."""
     with tempfile.TemporaryDirectory() as tmpdir:
         result = _run(["status"], cwd=tmpdir)
         # Should not crash; may show welcome or error
@@ -157,7 +157,7 @@ def test_migrate():
     """Test migration from older config."""
     with tempfile.TemporaryDirectory() as tmpdir:
         # Create a minimal 2.2.0-style config
-        cfg = Path(tmpdir) / "super-dev.yaml"
+        cfg = Path(tmpdir) / "fundev.yaml"
         cfg.write_text(
             "name: migrate-test\n"
             "version: 2.2.0\n"
@@ -250,7 +250,7 @@ def test_help_flag():
     with tempfile.TemporaryDirectory() as tmpdir:
         result = _run(["--help"], cwd=tmpdir)
         assert result.returncode == 0
-        assert "super-dev" in result.stdout.lower() or "usage" in result.stdout.lower()
+        assert "fundev" in result.stdout.lower() or "usage" in result.stdout.lower()
 
 
 def test_help_command():

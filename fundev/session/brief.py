@@ -2,7 +2,7 @@
 Session Brief Manager -- 10 段标准格式的会话状态管理。
 10 段标准格式的会话状态管理。
 
-管理 .super-dev/SESSION_BRIEF.md，提供加载、保存、单段更新、
+管理 .fundev/SESSION_BRIEF.md，提供加载、保存、单段更新、
 模板生成和压缩摘要等能力，供 pipeline 各阶段和宿主集成使用。
 """
 
@@ -40,7 +40,7 @@ MAX_SECTION_TOKENS = 2000
 MAX_TOTAL_TOKENS = 12000
 
 BRIEF_FILENAME = "SESSION_BRIEF.md"
-BRIEF_DIR = ".super-dev"
+BRIEF_DIR = ".fundev"
 
 # Rough token estimator: 1 token ~ 4 chars for English, ~2 chars for CJK.
 # We use a conservative 3-char-per-token average for mixed content.
@@ -194,7 +194,7 @@ class SessionBrief:
 
     @staticmethod
     def sync_parking_lot(project_dir: str | Path) -> None:
-        """从 .super-dev/parking-lot.json 自动同步未决事项到 SESSION_BRIEF.md 的 Open Decisions 段落。"""
+        """从 .fundev/parking-lot.json 自动同步未决事项到 SESSION_BRIEF.md 的 Open Decisions 段落。"""
         from fundev.parking_lot import ParkingLotRegister
 
         project_path = Path(project_dir)
@@ -416,7 +416,7 @@ def _collect_open_spec_tasks(project_dir: Path, limit: int = 5) -> list[str]:
     identity = resolve_work_item_identity(root)
     if not identity.valid or not identity.active_change_id:
         return []
-    tasks = root / ".super-dev" / "changes" / identity.active_change_id / "tasks.md"
+    tasks = root / ".fundev" / "changes" / identity.active_change_id / "tasks.md"
     if not tasks.resolve().is_relative_to(root):
         return []
     try:
@@ -446,7 +446,7 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
     parking_reg = ParkingLotRegister.load(root)
     parking_open = [item for item in parking_reg.items if item.status == "pending"]
 
-    brief_path = root / ".super-dev" / "SESSION_BRIEF.md"
+    brief_path = root / ".fundev" / "SESSION_BRIEF.md"
     brief_sections: dict[str, str] = {}
     if brief_path.is_file():
         try:
@@ -483,7 +483,7 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
     open_tasks = _collect_open_spec_tasks(root, limit=5)
 
     lines: list[str] = [
-        "## Super Dev Post-Compaction Re-Orientation",
+        "## Fundev Post-Compaction Re-Orientation",
         f"- **Immutable Primary Objective**: {objective}",
     ]
     if anchor and anchor.constraints:

@@ -14,7 +14,7 @@ from fundev.utils.shell import resolve_bash
 @pytest.fixture()
 def project_dir(tmp_path: Path) -> Path:
     """Create a minimal project directory."""
-    (tmp_path / ".super-dev").mkdir()
+    (tmp_path / ".fundev").mkdir()
     return tmp_path
 
 

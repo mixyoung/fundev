@@ -41,7 +41,7 @@ class SpecManager:
     def __init__(self, project_dir: Path | str):
         """初始化规范管理器"""
         self.project_dir = Path(project_dir).resolve()
-        self.specs_dir = self.project_dir / ".super-dev" / "specs"
+        self.specs_dir = self.project_dir / ".fundev" / "specs"
 
     def init(self):
         """初始化规范目录"""
@@ -142,7 +142,7 @@ class ChangeManager:
     def __init__(self, project_dir: Path | str):
         """初始化变更管理器"""
         self.project_dir = Path(project_dir).resolve()
-        self.changes_dir = self.project_dir / ".super-dev" / "changes"
+        self.changes_dir = self.project_dir / ".fundev" / "changes"
 
     def init(self):
         """初始化变更目录"""

@@ -21,6 +21,15 @@ from fundev.update_hosts import refresh_hosts, snapshot_hosts
 from fundev.user_directories import UserDirectoryContext
 from tests.fixtures.frozen_skill_template import frozen_skill_template
 from tests.fixtures.historical_imports import ensure_historical_imports
+from tests.fixtures.legacy_names import (
+    HISTORICAL_INTEGRATION_FILES,
+    HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
+    HISTORICAL_INTEGRATIONS_PACKAGE,
+    LEGACY_SKILL_ALIAS,
+    current_render_text,
+    historical_render_text,
+    historical_skill_name,
+)
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
@@ -70,8 +79,8 @@ def _rework02_baseline_producers():
                 )
             ]
         namespace = {
-            "__name__": "super_dev.integrations._rework02_baseline_fixture",
-            "__package__": "super_dev.integrations",
+            "__name__": HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
+            "__package__": HISTORICAL_INTEGRATIONS_PACKAGE,
             **(supplied or {}),
         }
         exec(compile(tree, relative, "exec"), namespace)
@@ -79,21 +88,21 @@ def _rework02_baseline_producers():
             namespace["SkillTemplate"] = frozen_skill_template(commit)
         return namespace
 
-    content = load("super_dev/integrations/manager_content_mixin.py")
-    catalog = load("super_dev/integrations/catalog_mixin.py")
+    content = load(HISTORICAL_INTEGRATION_FILES["content"])
+    catalog = load(HISTORICAL_INTEGRATION_FILES["catalog"])
     manager = load(
-        "super_dev/integrations/manager.py",
+        HISTORICAL_INTEGRATION_FILES["manager"],
         {
             "IntegrationCatalogMixin": catalog["IntegrationCatalogMixin"],
             "IntegrationManagerContentMixin": content["IntegrationManagerContentMixin"],
         },
     )
-    manifest = load("super_dev/integrations/install_manifest.py")
+    manifest = load(HISTORICAL_INTEGRATION_FILES["manifest"])
     return manager["IntegrationManager"], manifest["record_install_manifest"]
 
 
 def _rework02_legacy_install(project, host, newline="windows", global_scope=False):
-    producer, record_manifest = _rework02_baseline_producers()
+    producer, historical_record_manifest = _rework02_baseline_producers()
     legacy = producer(project, user_directories=UserDirectoryContext.current())
     rules = (
         legacy.resolve_global_protocol_path(host)
@@ -110,7 +119,7 @@ def _rework02_legacy_install(project, host, newline="windows", global_scope=Fals
         for path in legacy.collect_managed_surface_paths(host).values():
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
-    record_manifest(
+    historical_record_manifest(
         project,
         host=host,
         family=legacy.host_family(host),
@@ -122,20 +131,55 @@ def _rework02_legacy_install(project, host, newline="windows", global_scope=Fals
         ],
     )
     assert "content_ownership" not in legacy.load_install_manifest()
+
+    # The current runtime must not adopt old product-name paths. Preserve the
+    # frozen producer's layout and user bytes, but normalize them to Fundev
+    # surfaces before exercising the generic managed-block safety contract.
+    manager = IntegrationManager(project, user_directories=legacy.user_directories)
+    historical_paths = legacy.collect_managed_surface_paths(host)
+    current_paths = manager.collect_managed_surface_paths(host)
+    normalized_paths: list[Path] = []
+    for key, historical_path in historical_paths.items():
+        current_path = current_paths.get(key)
+        if current_path is None and historical_path.is_relative_to(project):
+            relative = historical_path.relative_to(project).as_posix()
+            current_path = project / current_render_text(relative)
+        if current_path is None or not historical_path.is_file():
+            continue
+        raw = historical_path.read_bytes()
+        try:
+            raw = current_render_text(raw.decode("utf-8")).encode("utf-8")
+        except UnicodeDecodeError:
+            pass
+        current_path.parent.mkdir(parents=True, exist_ok=True)
+        current_path.write_bytes(raw)
+        normalized_paths.append(current_path)
+        if historical_path.absolute() != current_path.absolute():
+            historical_path.unlink()
+
+    from fundev.integrations.install_manifest import record_install_manifest
+
+    record_install_manifest(
+        project,
+        host=host,
+        family=manager.host_family(host),
+        scopes={"project": not global_scope, "global": global_scope, "runtime": False},
+        paths=[str(path) for path in normalized_paths if path.is_file()],
+    )
     installed = rules.read_bytes()
     markers = (
-        (legacy.CLAUDE_RULES_BEGIN, legacy.CLAUDE_RULES_END)
+        (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
         if host == "claude-code"
-        else legacy._managed_agents_markers(host)
+        else manager._managed_agents_markers(host)
     )
     if markers:
         from fundev.integrations.managed_content import block_span
 
-        start, stop = block_span(installed, *markers)
-        outside = installed[:start] + installed[stop:]
+        span = block_span(installed, *markers)
+        outside = b"" if span is None else installed[: span[0]] + installed[span[1] :]
     else:
         outside = b""
-    return IntegrationManager(project, user_directories=legacy.user_directories), rules, outside
+    return manager, rules, outside
 
 
 def _rework01_legacy_install(project, host, monkeypatch, newline="windows", global_scope=False):
@@ -168,11 +212,11 @@ def test_dsh_identity_and_native_skill_entry(tmp_path):
     profile = manager.get_adapter_profile(HOST)
     assert profile.slash_command_file == ""
     assert profile.certification_level == "compatible"
-    assert profile.trigger_command == "/super-dev"
+    assert profile.trigger_command == "/fundev"
     assert not (tmp_path / ".dsh/commands").exists()
 
 
-@pytest.mark.parametrize("skill_name", ["super-dev", "super-dev-seeai"])
+@pytest.mark.parametrize("skill_name", ["fundev", "fundev-seeai"])
 def test_dsh_frontmatter_and_host_contract(skill_name):
     rendered = SkillTemplate.for_builtin(skill_name, HOST).render(HOST)
     frontmatter = yaml.safe_load(rendered.split("---", 2)[1])
@@ -226,7 +270,7 @@ def test_managed_block_exact_round_trip(tmp_path, original):
         BEGIN,
         END,
         BEGIN + END + BEGIN + END,
-        BEGIN + "<!-- BEGIN SUPER DEV CODEX -->" + END + "<!-- END SUPER DEV CODEX -->",
+        BEGIN + "<!-- BEGIN FUNDEV CODEX -->" + END + "<!-- END FUNDEV CODEX -->",
     ],
 )
 def test_managed_block_rejects_ambiguous_boundaries(tmp_path, broken):
@@ -257,7 +301,7 @@ def test_dsh_real_setup_remove_preserves_other_host_and_user_bytes(tmp_path):
     first = path.read_bytes()
     manager.setup(HOST)
     assert path.read_bytes() == first
-    for skill_name in ("super-dev", "super-dev-seeai"):
+    for skill_name in ("fundev", "fundev-seeai"):
         skill_path = tmp_path / ".dsh/skills" / skill_name / "SKILL.md"
         assert (
             skill_path.read_bytes()
@@ -267,14 +311,14 @@ def test_dsh_real_setup_remove_preserves_other_host_and_user_bytes(tmp_path):
     manager.remove(HOST)
     assert path.read_bytes() == original
     assert codex_path.read_bytes() == codex_bytes
-    assert not (tmp_path / ".dsh/skills/super-dev/SKILL.md").exists()
-    assert not (tmp_path / ".dsh/skills/super-dev-seeai/SKILL.md").exists()
+    assert not (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
+    assert not (tmp_path / ".dsh/skills/fundev-seeai/SKILL.md").exists()
 
 
 def test_dsh_preserves_modified_and_unowned_skills(tmp_path):
     manager = IntegrationManager(tmp_path)
     manager.setup(HOST)
-    skill_path = tmp_path / ".dsh/skills/super-dev/SKILL.md"
+    skill_path = tmp_path / ".dsh/skills/fundev/SKILL.md"
     modified = skill_path.read_bytes() + b"USER CHANGE\r\n"
     skill_path.write_bytes(modified)
     with pytest.raises(ValueError):
@@ -284,7 +328,7 @@ def test_dsh_preserves_modified_and_unowned_skills(tmp_path):
         manager.remove(HOST)
     assert skill_path.read_bytes() == modified
     unrelated = tmp_path / "unowned"
-    unowned_path = unrelated / ".dsh/skills/super-dev/SKILL.md"
+    unowned_path = unrelated / ".dsh/skills/fundev/SKILL.md"
     unowned_path.parent.mkdir(parents=True)
     unowned_path.write_bytes(b"USER SKILL")
     with pytest.raises(ValueError):
@@ -300,7 +344,7 @@ def test_dsh_partial_failure_reruns_original_entry(tmp_path, monkeypatch):
     write_bytes = Path.write_bytes
 
     def fail_seeai(path, data):
-        if path.parent.name == "super-dev-seeai":
+        if path.parent.name == "fundev-seeai":
             raise OSError("injected write failure")
         return write_bytes(path, data)
 
@@ -324,51 +368,61 @@ def test_dsh_injected_user_directory_and_legacy_constructor(tmp_path):
     assert directories.environment({})["DSH_HOME"] == str(tmp_path / "custom-dsh")
     project = tmp_path / "project"
     skills = SkillManager(project, user_directories=directories)
-    skills.install("super-dev", HOST)
-    for name in ("super-dev", "super-dev-seeai"):
+    skills.install("fundev", HOST)
+    for name in ("fundev", "fundev-seeai"):
         path = directories.dsh_home / "skills" / name / "SKILL.md"
         assert path.exists()
-    skills.install("super-dev", HOST)
+    skills.install("fundev", HOST)
     assert not (home / ".codex").exists()
     assert not (project / ".dsh").exists()
-    skills.uninstall("super-dev", HOST)
-    skills.uninstall("super-dev-seeai", HOST)
+    skills.uninstall("fundev", HOST)
+    skills.uninstall("fundev-seeai", HOST)
 
 
 def test_old_render_bytes_match_preimplementation_evidence():
     baseline = {
-        "claude-code/super-dev": (
+        "claude-code/fundev": (
             27019,
             "288ee8c15e527b9acc3c5012387da2cfd7c27e3ad9b2189aa01ada81dd2d900b",
         ),
-        "claude-code/super-dev-seeai": (
+        "claude-code/fundev-seeai": (
             40911,
             "92dba112cf44e482262b1e38a4bbc46e79750dc114491cc9e2639bc65a700696",
         ),
-        "codex/super-dev": (
+        "codex/fundev": (
             27587,
             "3a5aa563e4dd3771dbac601a2eedf876f314a8f442799192fa0e52f3c521bd9c",
         ),
-        "codex/super-dev-seeai": (
+        "codex/fundev-seeai": (
             41521,
             "059831378ccfd07853d781911012cb383d76ac4d19e406e3f5f7b887e0fd8cd7",
         ),
     }
     for identity, (size, expected_hash) in baseline.items():
-        host, name = identity.split("/")
-        rendered = frozen_skill_template("26b0cb6").for_builtin(name, host).render(host).encode()
+        host, current_name = identity.split("/")
+        historical_name = historical_skill_name(current_name)
+        rendered = (
+            frozen_skill_template("26b0cb6")
+            .for_builtin(historical_name, host)
+            .render(host)
+            .encode()
+        )
         assert len(rendered) == size
         assert hashlib.sha256(rendered).hexdigest() == expected_hash
-        reference_template = frozen_skill_template("56c9e46").for_builtin(name, host)
-        reference = reference_template.render(host)
-        current = SkillTemplate.for_builtin(name, host).render(host)
-        comparable = version_only_comparison(
-            intentional_copy_comparison(current), reference_template.frontmatter.version
+        reference_template = frozen_skill_template("56c9e46").for_builtin(historical_name, host)
+        reference = historical_render_text(reference_template.render(host))
+        current = SkillTemplate.for_builtin(current_name, host).render(host)
+        comparable = historical_render_text(
+            version_only_comparison(
+                intentional_copy_comparison(current), reference_template.frontmatter.version
+            )
         )
         assert comparable == reference
-        unexpected = version_only_comparison(
-            intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
-            reference_template.frontmatter.version,
+        unexpected = historical_render_text(
+            version_only_comparison(
+                intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
+                reference_template.frontmatter.version,
+            )
         )
         assert unexpected != reference
 
@@ -454,7 +508,7 @@ def test_dsh_cli_project_default_doctor_and_real_uninstall(tmp_path, monkeypatch
     assert "competition_user_surfaces" in host_report["optional_missing"]
     assert any("用户级 SEEAI 接入为可选项" in item for item in host_report["suggestions"])
     assert not any(
-        "先补齐当前宿主的 Super Dev SEEAI 用户级" in item for item in host_report["suggestions"]
+        "先补齐当前宿主的 Fundev SEEAI 用户级" in item for item in host_report["suggestions"]
     )
     assert not home.exists()
     assert host_report["desktop_validation"]["status"] == "unverified"
@@ -464,7 +518,7 @@ def test_dsh_cli_project_default_doctor_and_real_uninstall(tmp_path, monkeypatch
         == 0
     )
     assert not (tmp_path / "AGENTS.local.md").exists()
-    assert not (tmp_path / ".dsh/skills/super-dev/SKILL.md").exists()
+    assert not (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
     assert not home.exists()
 
 
@@ -473,7 +527,7 @@ def test_dsh_cli_opt_in_user_and_modified_content_failure(tmp_path, monkeypatch,
     cli = FundevCLI()
     args = cli.parser.parse_args(["onboard", "--host", "dsh", "--yes", "--with-user-surfaces"])
     assert cli._cmd_onboard(args) == 0
-    path = UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md"
+    path = UserDirectoryContext.current().dsh_home / "skills/fundev/SKILL.md"
     assert path.exists()
     original = path.read_bytes() + b"USER CHANGE"
     path.write_bytes(original)
@@ -498,10 +552,10 @@ def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatc
     original_rules = b"\xef\xbb\xbf# User rules\r\nKeep my bytes.\r\n"
     rules.write_bytes(original_rules)
     IntegrationManager(project).setup(HOST)
-    modified_skill = project / ".dsh/skills/super-dev/SKILL.md"
+    modified_skill = project / ".dsh/skills/fundev/SKILL.md"
     edited = modified_skill.read_bytes() + b"\r\nUser addition.\r\n"
     modified_skill.write_bytes(edited)
-    clean_skill = project / ".dsh/skills/super-dev-seeai/SKILL.md"
+    clean_skill = project / ".dsh/skills/fundev-seeai/SKILL.md"
     capsys.readouterr()
     cli = FundevCLI()
 
@@ -520,7 +574,7 @@ def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatc
     assert report["removed_path_count"] == 2
 
 
-@pytest.mark.parametrize("skill_name", ["super-dev", "super-dev-seeai"])
+@pytest.mark.parametrize("skill_name", ["fundev", "fundev-seeai"])
 def test_dsh_doctor_reports_flows_not_ready_when_project_skill_content_is_modified(
     tmp_path, monkeypatch, capsys, skill_name
 ):
@@ -550,7 +604,7 @@ def test_dsh_doctor_repair_preserves_modified_project_skill(tmp_path, monkeypatc
     monkeypatch.chdir(tmp_path)
     manager = IntegrationManager(tmp_path)
     manager.setup(HOST)
-    path = tmp_path / ".dsh/skills/super-dev/SKILL.md"
+    path = tmp_path / ".dsh/skills/fundev/SKILL.md"
     modified = path.read_bytes() + b"USER MODIFICATION"
     path.write_bytes(modified)
     cli = FundevCLI()
@@ -568,11 +622,11 @@ def test_dsh_doctor_requires_a_complete_dsh_project_rule_block(
     IntegrationManager(tmp_path).setup(HOST)
     rules_file = tmp_path / "AGENTS.local.md"
     rules = rules_file.read_bytes().replace(
-        IntegrationManager.DSH_AGENTS_END.encode(), b"<!-- END SUPER DEV OTHER -->"
+        IntegrationManager.DSH_AGENTS_END.encode(), b"<!-- END FUNDEV OTHER -->"
     )
     if not keep_begin:
         rules = rules.replace(
-            IntegrationManager.DSH_AGENTS_BEGIN.encode(), b"<!-- BEGIN SUPER DEV OTHER -->"
+            IntegrationManager.DSH_AGENTS_BEGIN.encode(), b"<!-- BEGIN FUNDEV OTHER -->"
         )
     rules_file.write_bytes(rules)
     cli = FundevCLI()
@@ -601,7 +655,7 @@ def test_dsh_corrupt_manifest_and_modified_block_are_preserved(tmp_path):
     with pytest.raises(ValueError):
         manager.setup(HOST)
     assert path.read_bytes() == modified
-    manifest = tmp_path / ".super-dev/install-manifest.json"
+    manifest = tmp_path / ".fundev/install-manifest.json"
     manifest.write_bytes(b"{broken manifest")
     with pytest.raises(ValueError):
         manager.setup(HOST)
@@ -650,7 +704,7 @@ def test_dsh_builtin_name_cannot_escape_injected_home(tmp_path):
     directories = UserDirectoryContext.from_home(tmp_path / "home")
     manager = SkillManager(tmp_path / "project", user_directories=directories)
     with pytest.raises(ValueError):
-        manager.install("super-dev", HOST, name="../../other-file", force=True)
+        manager.install("fundev", HOST, name="../../other-file", force=True)
     assert not directories.home.exists()
 
 
@@ -686,7 +740,7 @@ def test_dsh_reinstall_after_uninstall_clears_old_ownership(tmp_path):
 def test_dsh_cli_does_not_rewrite_corrupt_ownership_manifest(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     IntegrationManager(tmp_path).setup(HOST)
-    manifest = tmp_path / ".super-dev/install-manifest.json"
+    manifest = tmp_path / ".fundev/install-manifest.json"
     original = b"{broken ownership manifest"
     manifest.write_bytes(original)
     cli = FundevCLI()
@@ -700,29 +754,30 @@ def test_dsh_api_repair_is_project_only(tmp_path, monkeypatch):
     monkeypatch.setattr(api_host_support, "_detect_host_targets", lambda targets: ([], {}))
     report = api_host_support.run_host_doctor(tmp_path, host=HOST, repair=True)
     assert report["report"]["hosts"][HOST]["ready"]
-    assert (tmp_path / ".dsh/skills/super-dev/SKILL.md").exists()
+    assert (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
     assert not UserDirectoryContext.current().dsh_home.exists()
 
 
-def test_dsh_global_legacy_cleanup_preserves_unknown_content(tmp_path):
+def test_dsh_install_preserves_historical_files(tmp_path):
     directories = UserDirectoryContext.from_home(
         tmp_path / "home", dsh_home=tmp_path / "home/.custom-dsh"
     )
-    default = directories.home / ".dsh/skills/super-dev-core/SKILL.md"
-    custom = directories.dsh_home / "skills/super-dev-core/SKILL.md"
+    default = directories.home / ".dsh/skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
+    custom = directories.dsh_home / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
     for path in (default, custom):
         path.parent.mkdir(parents=True)
-        path.write_bytes(b"USER LEGACY CONTENT")
-    SkillManager.cleanup_all_legacy(user_directories=directories)
+        path.write_bytes(b"USER HISTORICAL CONTENT")
+
+    SkillManager(tmp_path, directories).install("fundev", HOST)
+
     for path in (default, custom):
-        assert path.read_bytes() == b"USER LEGACY CONTENT"
-    assert SkillManager(tmp_path, directories).legacy_skill_cleanup_paths(HOST) == []
+        assert path.read_bytes() == b"USER HISTORICAL CONTENT"
 
 
 def test_dsh_install_intro_does_not_refresh_user_skill(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    SkillManager(tmp_path).install("super-dev", HOST)
-    path = UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md"
+    SkillManager(tmp_path).install("fundev", HOST)
+    path = UserDirectoryContext.current().dsh_home / "skills/fundev/SKILL.md"
     original = path.read_bytes()
     original_render = SkillTemplate.render
 
@@ -730,11 +785,6 @@ def test_dsh_install_intro_does_not_refresh_user_skill(tmp_path, monkeypatch):
         return original_render(template, host) + ("\nNEW VERSION\n" if host == HOST else "")
 
     monkeypatch.setattr(SkillTemplate, "render", changed_render)
-    monkeypatch.setattr(
-        SkillManager,
-        "cleanup_all_legacy",
-        lambda *args, **kwargs: pytest.fail("安装介绍不应清理旧 Skill"),
-    )
     cli = FundevCLI()
     cli._render_install_intro(args=SimpleNamespace(auto=False, host=None, all=False))
     assert path.read_bytes() == original
@@ -750,7 +800,7 @@ def test_dsh_hardening_default_is_project_only(tmp_path, monkeypatch, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert not UserDirectoryContext.current().dsh_home.exists()
     assert payload["hardening_results"][HOST]["skill_install"]["scope"] == "project"
-    assert (tmp_path / ".dsh/skills/super-dev/SKILL.md").exists()
+    assert (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
 
 
 def test_dsh_migration_does_not_create_user_skill_for_unrelated_install(tmp_path):
@@ -763,7 +813,7 @@ def test_dsh_migration_does_not_create_user_skill_for_unrelated_install(tmp_path
     unrelated.write_bytes(b"USER UNRELATED SKILL")
     migrate_project(tmp_path)
     assert unrelated.read_bytes() == b"USER UNRELATED SKILL"
-    assert not (user_root / "super-dev").exists()
+    assert not (user_root / "fundev").exists()
 
 
 def test_dsh_custom_home_install_manifest_scope_is_accurate(tmp_path, monkeypatch):
@@ -775,11 +825,11 @@ def test_dsh_custom_home_install_manifest_scope_is_accurate(tmp_path, monkeypatc
     for attempt in range(2):
         assert cli._cmd_onboard(args) == 0
         manifest = json.loads(
-            (tmp_path / ".super-dev/install-manifest.json").read_text(encoding="utf-8")
+            (tmp_path / ".fundev/install-manifest.json").read_text(encoding="utf-8")
         )
         target = manifest["targets"][HOST]
         assert target["scopes"]["global"]
-        for name in ("super-dev", "super-dev-seeai"):
+        for name in ("fundev", "fundev-seeai"):
             assert str(custom / "skills" / name / "SKILL.md") in target["paths"]
 
 
@@ -787,14 +837,12 @@ def test_dsh_migration_preserves_installed_user_scope(tmp_path):
     from fundev.migrate import migrate_project
 
     IntegrationManager(tmp_path).setup(HOST)
-    SkillManager(tmp_path).install("super-dev", HOST)
+    SkillManager(tmp_path).install("fundev", HOST)
     migrate_project(tmp_path)
-    manifest = json.loads(
-        (tmp_path / ".super-dev/install-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / ".fundev/install-manifest.json").read_text(encoding="utf-8"))
     target = manifest["targets"][HOST]
     assert target["scopes"]["global"]
-    for name in ("super-dev", "super-dev-seeai"):
+    for name in ("fundev", "fundev-seeai"):
         expected = UserDirectoryContext.current().dsh_home / "skills" / name / "SKILL.md"
         assert str(expected) in target["paths"]
 
@@ -811,12 +859,10 @@ def test_dsh_real_uninstall_clears_target_and_does_not_resurrect_on_migration(
         cli._cmd_uninstall(cli.parser.parse_args(["uninstall", "--host", "dsh", "--yes", "--json"]))
         == 0
     )
-    manifest = json.loads(
-        (tmp_path / ".super-dev/install-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / ".fundev/install-manifest.json").read_text(encoding="utf-8"))
     assert HOST not in manifest["targets"]
     migrate_project(tmp_path)
-    assert not (tmp_path / ".dsh/skills/super-dev/SKILL.md").exists()
+    assert not (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
     assert not (tmp_path / "AGENTS.local.md").exists()
 
 
@@ -830,13 +876,13 @@ def test_dsh_partial_scope_removal_keeps_only_remaining_owned_scope(tmp_path, mo
         == 0
     )
     IntegrationManager(tmp_path).remove(HOST)
-    manifest_path = tmp_path / ".super-dev/install-manifest.json"
+    manifest_path = tmp_path / ".fundev/install-manifest.json"
     target = json.loads(manifest_path.read_text(encoding="utf-8"))["targets"][HOST]
     assert not target["scopes"]["project"]
     assert target["scopes"]["global"]
     skills = SkillManager(tmp_path)
-    skills.uninstall("super-dev", HOST)
-    skills.uninstall("super-dev-seeai", HOST)
+    skills.uninstall("fundev", HOST)
+    skills.uninstall("fundev-seeai", HOST)
     assert HOST not in json.loads(manifest_path.read_text(encoding="utf-8"))["targets"]
 
 
@@ -942,10 +988,10 @@ def test_rework01_shared_update_preserves_ownership_and_round_trip(tmp_path, mon
 @pytest.mark.parametrize(
     "broken",
     [
-        b"<!-- BEGIN SUPER DEV CODEX -->\nUSER\n",
-        b"<!-- END SUPER DEV CODEX -->\nUSER\n",
-        b"<!-- BEGIN SUPER DEV CODEX -->\n<!-- BEGIN SUPER DEV OPENCODE -->\n<!-- END SUPER DEV CODEX -->\n<!-- END SUPER DEV OPENCODE -->\n",
-        b"<!-- BEGIN SUPER DEV CODEX -->\nX\n<!-- END SUPER DEV CODEX -->\n<!-- BEGIN SUPER DEV CODEX -->\nY\n<!-- END SUPER DEV CODEX -->\n",
+        b"<!-- BEGIN FUNDEV CODEX -->\nUSER\n",
+        b"<!-- END FUNDEV CODEX -->\nUSER\n",
+        b"<!-- BEGIN FUNDEV CODEX -->\n<!-- BEGIN FUNDEV OPENCODE -->\n<!-- END FUNDEV CODEX -->\n<!-- END FUNDEV OPENCODE -->\n",
+        b"<!-- BEGIN FUNDEV CODEX -->\nX\n<!-- END FUNDEV CODEX -->\n<!-- BEGIN FUNDEV CODEX -->\nY\n<!-- END FUNDEV CODEX -->\n",
     ],
 )
 def test_rework01_first_append_rejects_other_broken_boundaries(tmp_path, broken):
@@ -960,8 +1006,8 @@ def test_rework01_first_append_rejects_other_broken_boundaries(tmp_path, broken)
 def test_rework01_complete_other_block_round_trips_exactly(tmp_path):
     rules = tmp_path / "AGENTS.local.md"
     original = (
-        b"\xef\xbb\xbf\r\nUSER\r\n<!-- BEGIN SUPER DEV CODEX -->\r\n"
-        b"OTHER\r\n<!-- END SUPER DEV CODEX -->\r\nTAIL"
+        b"\xef\xbb\xbf\r\nUSER\r\n<!-- BEGIN FUNDEV CODEX -->\r\n"
+        b"OTHER\r\n<!-- END FUNDEV CODEX -->\r\nTAIL"
     )
     rules.write_bytes(original)
     manager = IntegrationManager(tmp_path)
@@ -989,7 +1035,7 @@ def test_rework01_project_only_uninstall_stays_out_of_other_project_user_scope(
     )
     user_paths = [
         UserDirectoryContext.current().dsh_home / "skills" / name / "SKILL.md"
-        for name in ("super-dev", "super-dev-seeai")
+        for name in ("fundev", "fundev-seeai")
     ]
     before = {path: path.read_bytes() for path in user_paths}
     monkeypatch.chdir(project_b)
@@ -1115,7 +1161,7 @@ def test_rework01_shared_update_rejects_changes_and_bad_manifest(tmp_path, monke
         if (
             change == "race"
             and path.parent == rules.parent
-            and path.name.startswith(".super-dev-AGENTS.md-")
+            and path.name.startswith(".fundev-AGENTS.md-")
         ):
             write_bytes(rules, b"RACING_OUTSIDE\r\n" + preserved)
             mutated.append(True)
@@ -1137,7 +1183,7 @@ def test_rework01_unowned_full_file_is_not_claimed_by_update(tmp_path, monkeypat
 
     IntegrationManager(tmp_path).setup("codex")
     snapshot = snapshot_hosts(tmp_path, include_user=False)
-    skill = tmp_path / ".agents/skills/super-dev/SKILL.md"
+    skill = tmp_path / ".agents/skills/fundev/SKILL.md"
     original_render = SkillTemplate.render
 
     def upgraded(template, host):
@@ -1163,7 +1209,7 @@ def test_rework01_partial_user_install_can_be_uninstalled_without_final_target(
 
     def fail_after_user_file(path, content, **options):
         original_write(path, content, **options)
-        if path == UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md":
+        if path == UserDirectoryContext.current().dsh_home / "skills/fundev/SKILL.md":
             raise OSError("user file committed before target receipt")
 
     with monkeypatch.context() as context:
@@ -1179,7 +1225,7 @@ def test_rework01_partial_user_install_can_be_uninstalled_without_final_target(
     assert cli._cmd_uninstall(cli.parser.parse_args(["uninstall", "--host", "dsh", "--json"])) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["error_count"] == 0
-    assert not (UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md").exists()
+    assert not (UserDirectoryContext.current().dsh_home / "skills/fundev/SKILL.md").exists()
     assert not managed_content.ownership(tmp_path)
 
 
@@ -1216,10 +1262,10 @@ def test_rework02_declared_legacy_user_blocks(tmp_path, host, newline):
 )
 def test_rework02_legacy_proof_is_required(tmp_path, host, invalid):
     manager, rules, outside = _rework02_legacy_install(tmp_path, host)
-    manifest_path = tmp_path / ".super-dev/install-manifest.json"
+    manifest_path = tmp_path / ".fundev/install-manifest.json"
     payload = json.loads(manifest_path.read_bytes())
     if invalid == "modified":
-        rules.write_bytes(rules.read_bytes().replace(b"Super Dev", b"User Modified Super Dev", 1))
+        rules.write_bytes(rules.read_bytes().replace(b"Fundev", b"User Modified Fundev", 1))
     elif invalid == "missing_receipt":
         manifest_path.unlink()
     else:
@@ -1244,10 +1290,10 @@ def test_rework02_legacy_proof_is_required(tmp_path, host, invalid):
 @pytest.mark.parametrize("operation", ["reinstall", "remove", "update"])
 def test_rework02_windsurf_real_legacy_whole_layout(tmp_path, monkeypatch, operation):
     manager, rules, outside = _rework02_legacy_install(tmp_path, "windsurf")
-    assert b"<!-- BEGIN SUPER DEV WINDSURF -->" not in rules.read_bytes()
+    assert b"<!-- BEGIN FUNDEV WINDSURF -->" not in rules.read_bytes()
     if operation == "reinstall":
         manager.setup("windsurf", force=True)
-        assert rules.read_bytes().count(b"Super Dev Integration") <= 1
+        assert rules.read_bytes().count(b"Fundev Integration") <= 1
     elif operation == "update":
         snapshot = snapshot_hosts(tmp_path, include_user=False)
         assert not snapshot["issues"]
@@ -1271,7 +1317,7 @@ def test_rework02_windsurf_real_legacy_whole_layout(tmp_path, monkeypatch, opera
 
 
 @pytest.mark.parametrize(
-    "relative", ["AGENTS.md", ".windsurf/rules/super-dev.md", ".windsurf/skills/super-dev/SKILL.md"]
+    "relative", ["AGENTS.md", ".windsurf/rules/fundev.md", ".windsurf/skills/fundev/SKILL.md"]
 )
 def test_rework02_windsurf_modified_legacy_file_is_preserved(tmp_path, relative):
     manager, rules, outside = _rework02_legacy_install(tmp_path, "windsurf")
@@ -1326,7 +1372,7 @@ def test_rework02_native_junction_install_is_rejected(tmp_path, location):
     elif location == "home_root":
         link = tmp_path / "home-link"
     elif location == "manifest":
-        link = project / ".super-dev"
+        link = project / ".fundev"
     info = _rework02_junction(link, target / "missing-target" if location == "dangling" else target)
     try:
         with pytest.raises((ValueError, OSError)):
@@ -1334,7 +1380,7 @@ def test_rework02_native_junction_install_is_rejected(tmp_path, location):
                 UserDirectoryContext.from_home(link)
             elif location == "user_dsh":
                 context = UserDirectoryContext.from_home(home, dsh_home=link)
-                SkillManager(project, user_directories=context).install("super-dev", HOST)
+                SkillManager(project, user_directories=context).install("fundev", HOST)
             else:
                 IntegrationManager(
                     link if location == "project_root" else project,
@@ -1415,7 +1461,7 @@ def test_rework02_native_user_junction_update_is_rejected(tmp_path):
     with pytest.MonkeyPatch.context() as patcher:
         patcher.setattr(UserDirectoryContext, "current", classmethod(lambda cls: context))
         IntegrationManager(project).setup(HOST)
-        SkillManager(project).install("super-dev", HOST)
+        SkillManager(project).install("fundev", HOST)
         snapshot = snapshot_hosts(project, include_user=True)
         sentinel = target / "sentinel"
         sentinel.write_bytes(b"USER DATA\r\n")
@@ -1439,7 +1485,7 @@ def test_rework02_native_junction_update_is_rejected(tmp_path):
     manager = IntegrationManager(project)
     manager.setup(HOST)
     snapshot = snapshot_hosts(project, include_user=False)
-    for name in ("super-dev", "super-dev-seeai"):
+    for name in ("fundev", "fundev-seeai"):
         path = target / "skills" / name / "SKILL.md"
         path.parent.mkdir(parents=True)
         path.write_bytes((project / ".dsh/skills" / name / "SKILL.md").read_bytes())

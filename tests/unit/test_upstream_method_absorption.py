@@ -125,7 +125,7 @@ def test_engineering_contracts_embedded_in_generators_and_reviewers(
     assert "测试完整性反作弊红线" in review_md
 
     # 4. AI 提示词与专家画像契约对齐
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\ndescription: 构建SaaS平台\nplatform: web\nfrontend: react\nbackend: python\n",
         encoding="utf-8",
     )

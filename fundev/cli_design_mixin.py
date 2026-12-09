@@ -156,7 +156,7 @@ class CliDesignMixin:
             selected = advisor.get_design_reference(args.slug)
             if selected is None:
                 self.console.print(f"[red]未知设计灵感 slug: {args.slug}[/red]")
-                self.console.print("[dim]先运行 `super-dev design list` 查看可用 slug[/dim]")
+                self.console.print("[dim]先运行 `fundev design list` 查看可用 slug[/dim]")
                 return 1
             context = self._resolve_design_command_context(
                 idea=str(getattr(args, "idea", "") or "")

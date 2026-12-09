@@ -34,7 +34,7 @@ def atomic_write(
 ) -> None:
     plain_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".super-dev-{path.name}-{uuid.uuid4().hex}.tmp")
+    temporary = path.with_name(f".fundev-{path.name}-{uuid.uuid4().hex}.tmp")
     try:
         temporary.write_bytes(content)
         plain_path(path)
@@ -348,14 +348,14 @@ def block_span(content: bytes, begin: str, end: str) -> tuple[int, int] | None:
         re.escape(begin_bytes)
         + b"|"
         + re.escape(end_bytes)
-        + rb"|<!-- (?:BEGIN|END) SUPER DEV [^>]+ -->",
+        + rb"|<!-- (?:BEGIN|END) FUNDEV [^>]+ -->",
         content,
     )
     active = b""
     seen: set[bytes] = set()
     for token in tokens:
         value = token.group()
-        is_begin = value == begin_bytes or value.startswith(b"<!-- BEGIN SUPER DEV ")
+        is_begin = value == begin_bytes or value.startswith(b"<!-- BEGIN FUNDEV ")
         if is_begin:
             if value in seen:
                 raise ValueError("托管块边界重复，保留原文件")

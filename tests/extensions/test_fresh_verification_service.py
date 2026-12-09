@@ -20,7 +20,7 @@ def _configure(
     timeout: int = 30,
     isolate_targets: bool = False,
 ) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "fresh-verification-test",
@@ -352,7 +352,7 @@ def test_service_records_unreviewed_metric_without_self_adjudication(
     _configure(tmp_path, args=["-q", "test_sample.py"])
     (tmp_path / "test_sample.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
     replay_contract_path = (
-        tmp_path / ".super-dev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
+        tmp_path / ".fundev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
     )
     replay_contract_path.parent.mkdir(parents=True)
     replay_contract_path.write_text(

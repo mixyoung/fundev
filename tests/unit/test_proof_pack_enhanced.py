@@ -349,12 +349,12 @@ class TestProofPackReportStatusCombinations:
             workflow_context={
                 "workflow_status": "waiting_baseline_confirmation",
                 "blocking_gate": "waiting_baseline_confirmation",
-                "recommended_host_action": "/super-dev-review baseline confirm",
+                "recommended_host_action": "/fundev-review baseline confirm",
             },
             baseline_governance={
                 "status": "pending_confirmation",
                 "entry_gate": "waiting_baseline_confirmation",
-                "next_host_action": "/super-dev-review baseline confirm",
+                "next_host_action": "/fundev-review baseline confirm",
             },
         )
         assert "当前流程状态为 waiting_baseline_confirmation" in report.executive_summary
@@ -734,7 +734,7 @@ def test_builder_marks_expert_stage_governance_ready_when_stage_evidence_recorde
     def test_builder_marks_host_runtime_validation_pending_when_repo_probe_fails(self, tmp_path):
         project_dir = tmp_path / "demo"
         project_dir.mkdir(parents=True, exist_ok=True)
-        (project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
+        (project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
         save_workflow_state(
             project_dir,
             {
@@ -1297,7 +1297,7 @@ def test_builder_marks_expert_stage_governance_ready_when_stage_evidence_recorde
 
     def test_builder_emits_hook_audit_artifact_when_history_exists(self, tmp_path):
         project_dir = tmp_path / "demo"
-        history_file = project_dir / ".super-dev" / "hook-history.jsonl"
+        history_file = project_dir / ".fundev" / "hook-history.jsonl"
         history_file.parent.mkdir(parents=True, exist_ok=True)
         history_file.write_text(
             json.dumps(
@@ -1357,13 +1357,13 @@ def test_frontend_none_proof_pack_marks_ui_artifacts_not_applicable_and_has_no_u
     project_dir = tmp_path / "demo"
     output_dir = project_dir / "output"
     output_dir.mkdir(parents=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
-    change_dir = project_dir / ".super-dev" / "changes" / "current-change"
+    change_dir = project_dir / ".fundev" / "changes" / "current-change"
     change_dir.mkdir(parents=True)
-    (project_dir / ".super-dev" / "workflow-state.json").write_text(
+    (project_dir / ".fundev" / "workflow-state.json").write_text(
         json.dumps({"active_change_id": "current-change"}),
         encoding="utf-8",
     )
@@ -1382,7 +1382,7 @@ def test_frontend_none_proof_pack_marks_ui_artifacts_not_applicable_and_has_no_u
             "this stale UI evidence must not be read",
             encoding="utf-8",
         )
-    review_state = project_dir / ".super-dev" / "review-state"
+    review_state = project_dir / ".fundev" / "review-state"
     review_state.mkdir(parents=True, exist_ok=True)
     (review_state / "ui-revision.json").write_text(
         json.dumps({"status": "revision_requested"}),
@@ -1420,7 +1420,7 @@ def test_frontend_none_proof_pack_marks_ui_artifacts_not_applicable_and_has_no_u
 def test_frontend_project_proof_pack_keeps_ui_artifact_requirements(tmp_path: Path) -> None:
     project_dir = tmp_path / "demo"
     project_dir.mkdir()
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: web\nfrontend: react\nbackend: node\n",
         encoding="utf-8",
     )
@@ -1439,7 +1439,7 @@ def test_frontend_project_proof_pack_keeps_ui_artifact_requirements(tmp_path: Pa
 def test_cli_proof_pack_marks_service_rehearsal_not_applicable(tmp_path: Path) -> None:
     project_dir = tmp_path / "demo"
     project_dir.mkdir()
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
         encoding="utf-8",
     )
@@ -1459,7 +1459,7 @@ def test_delivery_manifest_rejects_wrong_project_applicability(tmp_path: Path) -
     project_dir = tmp_path / "demo"
     delivery_dir = project_dir / "output" / "delivery"
     delivery_dir.mkdir(parents=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
         encoding="utf-8",
     )
@@ -1491,7 +1491,7 @@ def test_quality_gate_json_uses_structured_passed_field(tmp_path: Path) -> None:
     project_dir = tmp_path / "demo"
     output_dir = project_dir / "output"
     output_dir.mkdir(parents=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
@@ -1531,7 +1531,7 @@ def _write_fresh_quality_gate(
     output_dir.mkdir(parents=True, exist_ok=True)
     uiux_path = output_dir / "demo-uiux.md"
     uiux_path.write_text("# 使用体验\n", encoding="utf-8")
-    run_dir = project_dir / ".super-dev" / "extensions" / "runs" / run_id
+    run_dir = project_dir / ".fundev" / "extensions" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     result_path = run_dir / "result.json"
     result_path.write_text(
@@ -1573,7 +1573,7 @@ def _write_fresh_quality_gate(
 
 
 def _write_fresh_proof_pack_config(project_dir: Path) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "\n".join(
             [
                 "name: demo",

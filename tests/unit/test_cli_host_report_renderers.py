@@ -43,9 +43,9 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
             "claude-code": {
                 "certification_label": "Certified",
                 "certification_level": "certified",
-                "primary_entry": "/super-dev 你的需求",
+                "primary_entry": "/fundev 你的需求",
                 "usage_mode": "native-slash-and-skill",
-                "trigger_command": "/super-dev <需求描述>",
+                "trigger_command": "/fundev <需求描述>",
                 "trigger_context": "host",
                 "restart_required_label": "否",
                 "experience_profile": {
@@ -55,8 +55,8 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
                     "resume_style": "session-first",
                     "market_focus": "global",
                     "strengths": ["长会话稳定性", "slash 触发直接", "文档到交付闭环"],
-                    "preferred_entries": ["/super-dev 你的需求", "/super-dev-seeai 比赛需求"],
-                    "native_resume": ["/super-dev 继续当前流程", "回当前 Claude Code 会话继续"],
+                    "preferred_entries": ["/fundev 你的需求", "/fundev-seeai 比赛需求"],
+                    "native_resume": ["/fundev 继续当前流程", "回当前 Claude Code 会话继续"],
                 },
                 "adaptation_contract": _adaptation_contract(),
             }
@@ -72,8 +72,8 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
     assert "Best For: 长流程商业项目开发与高密度连续协作" in markdown
     assert "Market Focus: global" in markdown
     assert "Strengths: 长会话稳定性 / slash 触发直接 / 文档到交付闭环" in markdown
-    assert "Preferred Entries: /super-dev 你的需求 / /super-dev-seeai 比赛需求" in markdown
-    assert "Native Resume: /super-dev 继续当前流程 / 回当前 Claude Code 会话继续" in markdown
+    assert "Preferred Entries: /fundev 你的需求 / /fundev-seeai 比赛需求" in markdown
+    assert "Native Resume: /fundev 继续当前流程 / 回当前 Claude Code 会话继续" in markdown
     assert "official_protocol: ready" in markdown
     assert "continuity: partial" in markdown
     assert "resume / flow probe evidence is shallow" in markdown
@@ -95,14 +95,14 @@ def test_render_host_hardening_markdown_includes_adaptation_contract():
                     "label": "Flagship",
                     "tier": "flagship",
                     "best_for": "长流程商业项目开发与高密度连续协作",
-                    "native_resume": ["/super-dev 继续当前流程", "回当前 Claude Code 会话继续"],
+                    "native_resume": ["/fundev 继续当前流程", "回当前 Claude Code 会话继续"],
                 },
                 "adaptation_contract": _adaptation_contract(),
             }
         },
         "hardening_results": {
             "claude-code": {
-                "plan": {"final_trigger": "/super-dev 你的需求", "trigger_mode": "slash"},
+                "plan": {"final_trigger": "/fundev 你的需求", "trigger_mode": "slash"},
                 "contract": {"ok": True, "invalid_surfaces": {}},
                 "official_compare": {"status": "ok", "reachable_urls": 1, "checked_urls": 1},
             }
@@ -114,7 +114,7 @@ def test_render_host_hardening_markdown_includes_adaptation_contract():
     assert "Adaptation Maturity: 92/100 (elite)" in markdown
     assert "Official Alignment: 官方明确 (official_documented)" in markdown
     assert "Experience Tier: Flagship (flagship)" in markdown
-    assert "Native Resume: /super-dev 继续当前流程 / 回当前 Claude Code 会话继续" in markdown
+    assert "Native Resume: /fundev 继续当前流程 / 回当前 Claude Code 会话继续" in markdown
     assert "Adaptation Contract:" in markdown
     assert "official_protocol: ready" in markdown
     assert "continuity: partial" in markdown
@@ -153,18 +153,18 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
                 "runtime_status_label": "待真人验收",
                 "recommended_action": "先在 Claude Code 当前会话完成真人验收，然后继续当前流程。",
                 "blocking_reason": "宿主尚未完成真人运行时验收",
-                "final_trigger": "/super-dev 你的需求",
-                "primary_entry": "在 Claude Code 当前项目会话里优先使用 /super-dev",
+                "final_trigger": "/fundev 你的需求",
+                "primary_entry": "在 Claude Code 当前项目会话里优先使用 /fundev",
                 "host_protocol_mode": "official-skills",
                 "host_protocol_summary": "CLAUDE.md + .claude/skills",
                 "certification_label": "Certified",
                 "host_start_playbook": [
-                    "起手建议: 优先在当前 Claude Code 会话里直接用 /super-dev。",
+                    "起手建议: 优先在当前 Claude Code 会话里直接用 /fundev。",
                 ],
-                "standard_flow_first_prompt": "/super-dev 你的需求",
-                "competition_flow_first_prompt": "/super-dev-seeai 比赛需求",
+                "standard_flow_first_prompt": "/fundev 你的需求",
+                "competition_flow_first_prompt": "/fundev-seeai 比赛需求",
                 "post_onboard_self_check": [
-                    "Claude Code 接入后先确认入口可用: /super-dev 你的需求 / /super-dev-seeai 比赛需求",
+                    "Claude Code 接入后先确认入口可用: /fundev 你的需求 / /fundev-seeai 比赛需求",
                 ],
                 "injection_closure": {
                     "scope": "project-first",
@@ -177,23 +177,23 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
                     "opt_in_flag": "--with-user-surfaces",
                     "missing_optional_user_surfaces": ["~/.claude/CLAUDE.md"],
                     "missing_managed_competition_project_surfaces": [
-                        ".claude/skills/super-dev-seeai/SKILL.md"
+                        ".claude/skills/fundev-seeai/SKILL.md"
                     ],
                     "missing_managed_competition_user_surfaces": [
-                        "~/.claude/skills/super-dev-seeai/SKILL.md"
+                        "~/.claude/skills/fundev-seeai/SKILL.md"
                     ],
-                    "recommended_opt_in": "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 super-dev。",
+                    "recommended_opt_in": "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 fundev。",
                 },
                 "official_workflow_checks": [
-                    "确认 Claude Code 按 official-skills 官方协议面真实加载 Super Dev。",
+                    "确认 Claude Code 按 official-skills 官方协议面真实加载 Fundev。",
                 ],
-                "host_repair_playbook": "如果 slash 或技能没刷新，先重开当前 Claude Code 会话，再回到 /super-dev。",
+                "host_repair_playbook": "如果 slash 或技能没刷新，先重开当前 Claude Code 会话，再回到 /fundev。",
                 "runtime_checklist": [
-                    "在宿主中使用最终触发命令进入 Super Dev 流水线：/super-dev 你的需求"
+                    "在宿主中使用最终触发命令进入 Fundev 流水线：/fundev 你的需求"
                 ],
                 "pass_criteria": ["Claude Code 官方工作流面、入口链和恢复链均已真人验收通过。"],
                 "resume_checklist": [
-                    "原生恢复: /super-dev 继续当前流程 / 回当前 Claude Code 会话继续"
+                    "原生恢复: /fundev 继续当前流程 / 回当前 Claude Code 会话继续"
                 ],
                 "framework_playbook": {
                     "framework": "next.js",
@@ -231,13 +231,13 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
     )
     assert "SEEAI User Supplements Ready: 0/1" in markdown
     assert "SEEAI User Supplements Ready: no" in markdown
-    assert "Missing SEEAI User Supplements: ~/.claude/skills/super-dev-seeai/SKILL.md" in markdown
-    assert "Standard Flow: /super-dev 你的需求" in markdown
-    assert "SEEAI Flow: /super-dev-seeai 比赛需求" in markdown
+    assert "Missing SEEAI User Supplements: ~/.claude/skills/fundev-seeai/SKILL.md" in markdown
+    assert "Standard Flow: /fundev 你的需求" in markdown
+    assert "SEEAI Flow: /fundev-seeai 比赛需求" in markdown
     assert "Standard Flow: 标准流可直接开工" in markdown
     assert "SEEAI Flow: SEEAI 比赛模式待补齐项目与用户级补充面" in markdown
     assert "Delivery Ready: no" in markdown
     assert "Blocking Reason: 宿主尚未完成真人运行时验收" in markdown
     assert "Management View: 当前仍缺最后一层真人验收" in markdown
     assert "SEEAI Project Supplements Ready: no" in markdown
-    assert ".claude/skills/super-dev-seeai/SKILL.md" in markdown
+    assert ".claude/skills/fundev-seeai/SKILL.md" in markdown

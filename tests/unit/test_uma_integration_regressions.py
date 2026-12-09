@@ -21,13 +21,13 @@ def test_u01_private_get_requires_key_and_is_read_only(tmp_path, monkeypatch, pr
     from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-local-key")
+    monkeypatch.setenv("FUNDEV_API_KEY", "synthetic-local-key")
     client = TestClient(app)
     url = f"{prefix}/{endpoint}"
     before = {p: p.read_bytes() if p.is_file() else None for p in tmp_path.rglob("*")}
     assert client.get(url).status_code == 401
-    assert client.get(url, headers={"X-Super-Dev-Key": "wrong"}).status_code == 401
-    headers = {"X-Super-Dev-Key": "synthetic-local-key"}
+    assert client.get(url, headers={"X-Fundev-Key": "wrong"}).status_code == 401
+    headers = {"X-Fundev-Key": "synthetic-local-key"}
     assert client.get(url, headers=headers).status_code == 200
     assert client.get(url, headers=headers, params={"project_dir": ".."}).status_code == 400
     assert {p: p.read_bytes() if p.is_file() else None for p in tmp_path.rglob("*")} == before
@@ -91,7 +91,7 @@ def test_u03_duplicate_and_unicode_proposals_remain_distinct(tmp_path, monkeypat
             )
             == 0
         )
-    store = MemoryStore(tmp_path / ".super-dev" / "memory")
+    store = MemoryStore(tmp_path / ".fundev" / "memory")
     proposals = store.list_proposals()
     assert sorted(p.name for p in proposals) == sorted(names)
     assert len({p.filename for p in proposals}) == 4
@@ -104,7 +104,7 @@ def test_u14_separator_secret_redacted_at_both_persistence_exits(tmp_path):
     from fundev.extensions.repair_capsule import RepairTransitionTracker
 
     secret = "sk-proj-" + "A" * 25 + "_" + "B" * 25 + "-" + "C" * 25
-    store = MemoryStore(tmp_path / ".super-dev" / "memory")
+    store = MemoryStore(tmp_path / ".fundev" / "memory")
     tracker = RepairTransitionTracker(tmp_path)
     tracker.record_run(check_name="lint", status="FAIL", summary=secret, memory_store=store)
     tracker.record_run(check_name="lint", status="PASS", summary="clean", memory_store=store)
@@ -115,8 +115,8 @@ def test_u14_separator_secret_redacted_at_both_persistence_exits(tmp_path):
 
 
 def bind_work(root, work="demo"):
-    (root / ".super-dev" / "changes" / work).mkdir(parents=True, exist_ok=True)
-    (root / ".super-dev/workflow-state.json").write_text(
+    (root / ".fundev" / "changes" / work).mkdir(parents=True, exist_ok=True)
+    (root / ".fundev/workflow-state.json").write_text(
         json.dumps(
             {
                 "work_item_id": work,
@@ -261,7 +261,7 @@ def test_u05_corruption_exclusions_and_concurrent_updates(tmp_path):
     from fundev.enforcement.edit_debt import EditDebtTracker
 
     tracker = EditDebtTracker(tmp_path)
-    assert tracker.normalize_rel_path(".super-dev/tasks.md") == ""
+    assert tracker.normalize_rel_path(".fundev/tasks.md") == ""
     assert tracker.normalize_rel_path(".config/tool.py") == ".config/tool.py"
     assert tracker.normalize_rel_path("../outside.py") == ""
     tracker.debt_file.parent.mkdir(exist_ok=True)
@@ -285,7 +285,7 @@ def test_u06_missing_or_stale_evidence_never_verified(tmp_path, digest):
     from fundev.orchestrator.standards_context import resolve_verification_status
 
     bind_work(tmp_path)
-    evidence = tmp_path / ".super-dev/extensions/verification-evidence.json"
+    evidence = tmp_path / ".fundev/extensions/verification-evidence.json"
     evidence.parent.mkdir()
     evidence.write_text(
         json.dumps({"passed": True, "candidate_digest": "old" if digest is None else ""}),
@@ -312,10 +312,10 @@ def test_u07_reorientation_uses_bound_identity_only(tmp_path):
     from fundev.session.brief import build_compact_reorient_card, pin_primary_objective
 
     bind_work(tmp_path, "current")
-    (tmp_path / ".super-dev/changes/current/tasks.md").write_text(
+    (tmp_path / ".fundev/changes/current/tasks.md").write_text(
         "- [ ] CURRENT TASK\n", encoding="utf-8"
     )
-    other = tmp_path / ".super-dev/changes/other"
+    other = tmp_path / ".fundev/changes/other"
     other.mkdir()
     (other / "tasks.md").write_text("- [ ] UNRELATED TASK\n", encoding="utf-8")
     pin_primary_objective(tmp_path, "OLD OBJECTIVE", work_item_id="old")
@@ -335,7 +335,7 @@ def test_u08_critical_not_offset_by_score(tmp_path, monkeypatch, severity, passe
 
     from fundev.reviewers.quality_gate import CheckStatus, QualityCheck, QualityGateChecker
 
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\nfrontend: none\nplatform: cli\n", encoding="utf-8"
     )
     checker = QualityGateChecker(tmp_path, "demo", {"frontend": "none", "platform": "cli"})
@@ -576,12 +576,12 @@ def test_u15_annotation_schema_bounds_before_save(tmp_path, monkeypatch, body):
     from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
+    monkeypatch.setenv("FUNDEV_API_KEY", "synthetic-key")
     response = TestClient(app).post(
-        "/api/ui-feedback/annotations", headers={"X-Super-Dev-Key": "synthetic-key"}, json=body
+        "/api/ui-feedback/annotations", headers={"X-Fundev-Key": "synthetic-key"}, json=body
     )
     assert response.status_code == 422
-    assert not (tmp_path / ".super-dev/ui-feedback").exists()
+    assert not (tmp_path / ".fundev/ui-feedback").exists()
 
 
 def test_u15_total_body_limit_and_invalid_image(tmp_path, monkeypatch):
@@ -590,9 +590,9 @@ def test_u15_total_body_limit_and_invalid_image(tmp_path, monkeypatch):
     from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
+    monkeypatch.setenv("FUNDEV_API_KEY", "synthetic-key")
     client = TestClient(app)
-    headers = {"X-Super-Dev-Key": "synthetic-key", "Content-Type": "application/json"}
+    headers = {"X-Fundev-Key": "synthetic-key", "Content-Type": "application/json"}
     body = b'{"note":"' + b"x" * (8 * 1024 * 1024) + b'"}'
     assert (
         client.post("/api/v1/ui-feedback/annotations", headers=headers, content=body).status_code
@@ -606,14 +606,14 @@ def test_u15_total_body_limit_and_invalid_image(tmp_path, monkeypatch):
         },
     )
     assert response.status_code == 400
-    assert not (tmp_path / ".super-dev/ui-feedback").exists()
+    assert not (tmp_path / ".fundev/ui-feedback").exists()
 
 
 def test_u15_normal_annotation_shapes(tmp_path, monkeypatch):
     from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
+    monkeypatch.setenv("FUNDEV_API_KEY", "synthetic-key")
     shapes = [
         {"tool": "rect", "x": 1, "y": 2, "w": -10, "h": 20},
         {"tool": "arrow", "x1": 1, "y1": 2, "x2": 4, "y2": 6},
@@ -622,12 +622,12 @@ def test_u15_normal_annotation_shapes(tmp_path, monkeypatch):
     ]
     response = TestClient(app).post(
         "/api/ui-feedback/annotations",
-        headers={"X-Super-Dev-Key": "synthetic-key"},
+        headers={"X-Fundev-Key": "synthetic-key"},
         json={"shapes": shapes},
     )
     assert response.status_code == 200
     saved = json.loads(
-        (tmp_path / ".super-dev/ui-feedback/annotations.json").read_text(encoding="utf-8")
+        (tmp_path / ".fundev/ui-feedback/annotations.json").read_text(encoding="utf-8")
     )
     assert [s["tool"] for s in saved[0]["shapes"]] == [s["tool"] for s in shapes]
 

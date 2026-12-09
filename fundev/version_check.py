@@ -14,7 +14,7 @@ _CACHE_TTL = 86400  # 24 小时
 
 def _cache_file() -> Path:
     # Resolve per call so an isolated host/test context cannot inherit a real-user path.
-    return Path.home() / ".super-dev" / ".version-cache"
+    return Path.home() / ".fundev" / ".version-cache"
 
 
 def check_for_update() -> str | None:

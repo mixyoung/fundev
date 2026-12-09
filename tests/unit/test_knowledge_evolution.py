@@ -29,7 +29,7 @@ def tmp_db(tmp_path):
 @pytest.fixture()
 def project_with_knowledge(tmp_path):
     """Create a minimal project with knowledge files."""
-    (tmp_path / ".super-dev").mkdir()
+    (tmp_path / ".fundev").mkdir()
     knowledge_dir = tmp_path / "knowledge"
 
     # Create a few knowledge files

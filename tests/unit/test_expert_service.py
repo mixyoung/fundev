@@ -33,7 +33,7 @@ def test_default_qa_is_not_replaced_by_verification_variant(tmp_path):
 def test_project_expert_definition_reaches_generated_prompt(tmp_path):
     from fundev.creators.prompt_generator import AIPromptGenerator
 
-    expert_dir = tmp_path / ".super-dev" / "experts"
+    expert_dir = tmp_path / ".fundev" / "experts"
     expert_dir.mkdir(parents=True)
     (expert_dir / "PM.md").write_text(
         "---\nname: PM\nrole: PM\ntitle: 预约产品顾问\n"
@@ -69,8 +69,8 @@ def test_project_role_override_takes_priority_over_global_alias(tmp_path):
     from fundev.experts.loader import load_expert_profiles
     from fundev.orchestrator.experts import ExpertRole
 
-    user_dir = Path.home() / ".super-dev" / "experts"
-    project_dir = tmp_path / ".super-dev" / "experts"
+    user_dir = Path.home() / ".fundev" / "experts"
+    project_dir = tmp_path / ".fundev" / "experts"
     user_dir.mkdir(parents=True)
     project_dir.mkdir(parents=True)
     (user_dir / "Z.md").write_text(

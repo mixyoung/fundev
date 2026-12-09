@@ -41,7 +41,7 @@ class PipelinePolicy:
 class PipelinePolicyManager:
     """加载/保存/校验 pipeline policy"""
 
-    POLICY_FILE = ".super-dev/policy.yaml"
+    POLICY_FILE = ".fundev/policy.yaml"
 
     DEFAULT_POLICY = PipelinePolicy()
     PRESET_NAMES = ("default", "balanced", "enterprise")
@@ -148,7 +148,7 @@ class PipelinePolicyManager:
             targets = [item for item in config.host_profile_targets if item]
             if not targets:
                 violations.append(
-                    "policy.require_host_profile=true，但 super-dev.yaml 未配置 host_profile_targets"
+                    "policy.require_host_profile=true，但 fundev.yaml 未配置 host_profile_targets"
                 )
             elif policy.required_hosts:
                 missing = [item for item in policy.required_hosts if item not in targets]
@@ -161,7 +161,7 @@ class PipelinePolicyManager:
             compatibility_hosts = self._load_latest_host_compatibility_hosts()
             if compatibility_hosts is None:
                 violations.append(
-                    "策略要求 required_hosts 必须 ready，但未找到宿主兼容报告。请先执行: super-dev detect --auto --save-profile"
+                    "策略要求 required_hosts 必须 ready，但未找到宿主兼容报告。请先执行: fundev detect --auto --save-profile"
                 )
             else:
                 min_score = max(0, min(100, int(policy.min_required_host_score)))

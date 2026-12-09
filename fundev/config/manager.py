@@ -1,7 +1,7 @@
 """
 开发：Excellent（11964948@qq.com）
 功能：配置管理器 - 管理项目配置
-作用：读取、验证、持久化 super-dev.yaml 配置
+作用：读取、验证、持久化 fundev.yaml 配置
 创建时间：2025-12-30
 最后修改：2025-12-30
 """
@@ -134,10 +134,10 @@ class ProjectConfig:
 class ConfigManager:
     """配置管理器"""
 
-    CONFIG_FILENAME = "super-dev.yaml"
+    CONFIG_FILENAME = "fundev.yaml"
     DEFAULT_CONFIG: dict[str, Any] = {
         "name": "my-project",
-        "description": "A Super Dev project",
+        "description": "A Fundev project",
         "version": __version__,
         "platform": "web",
         "frontend": "next",  # 默认使用 Next.js
@@ -988,7 +988,7 @@ class ConfigManager:
         base_config = self.load()
 
         # Try to load environment-specific file
-        env_file = self.project_dir / f"super-dev.{environment}.yaml"
+        env_file = self.project_dir / f"fundev.{environment}.yaml"
         env_overrides: dict[str, Any] = {}
         if env_file.exists():
             with open(env_file, encoding="utf-8") as f:
@@ -1022,7 +1022,7 @@ class ConfigManager:
             environment: 环境名
             overrides: 要覆盖的配置键值对
         """
-        env_file = self.project_dir / f"super-dev.{environment}.yaml"
+        env_file = self.project_dir / f"fundev.{environment}.yaml"
         existing: dict[str, Any] = {}
         if env_file.exists():
             with open(env_file, encoding="utf-8") as f:
@@ -1037,7 +1037,7 @@ class ConfigManager:
         """列出所有已配置的环境"""
         envs: list[dict[str, str]] = []
         for env_name in ("development", "staging", "production"):
-            env_file = self.project_dir / f"super-dev.{env_name}.yaml"
+            env_file = self.project_dir / f"fundev.{env_name}.yaml"
             status = "configured" if env_file.exists() else "default"
             envs.append(
                 {
@@ -1047,8 +1047,8 @@ class ConfigManager:
                 }
             )
         # Check for custom environments
-        for f in self.project_dir.glob("super-dev.*.yaml"):
-            env_name = f.stem.replace("super-dev.", "")
+        for f in self.project_dir.glob("fundev.*.yaml"):
+            env_name = f.stem.replace("fundev.", "")
             if env_name not in ("development", "staging", "production"):
                 envs.append(
                     {

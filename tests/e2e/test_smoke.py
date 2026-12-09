@@ -35,7 +35,7 @@ def test_full_init_to_status_flow():
             env=_subprocess_env(),
         )
         assert result.returncode == 0
-        assert (project / "super-dev.yaml").exists()
+        assert (project / "fundev.yaml").exists()
         assert not (project / ".claude").exists()
         assert not (project / ".cursor").exists()
 
@@ -87,7 +87,7 @@ def test_root_help_surfaces_public_entrypoints_only():
             env=_subprocess_env(),
         )
         assert result.returncode == 0
-        assert "Super Dev Public Help" in result.stdout
+        assert "Fundev Public Help" in result.stdout
         assert "fundev           打开宿主安装 / 接入引导" in result.stdout
         assert "fundev update    更新到最新版本" in result.stdout
         assert "fundev uninstall 完整清理宿主接入面" in result.stdout
@@ -107,9 +107,9 @@ def test_root_help_all_exposes_internal_command_index():
             env=_subprocess_env(),
         )
         assert result.returncode == 0
-        assert "Super Dev Internal Command Index" in result.stdout
+        assert "Fundev Internal Command Index" in result.stdout
         assert "内部维护命令索引" in result.stdout
         assert "普通用户公开终端入口仍然只有 fundev / fundev update / fundev" in result.stdout
         assert "uninstall" in result.stdout
         assert "onboard             内部维护：首次接入向导" in result.stdout
-        assert "resume              回到当前仓库的 Super Dev 流程" in result.stdout
+        assert "resume              回到当前仓库的 Fundev 流程" in result.stdout

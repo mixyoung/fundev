@@ -141,7 +141,7 @@ def _bind_work_item(project_dir: Path, change_id: str, flow_variant: str) -> dic
     identity = resolve_work_item_identity(project_path)
     if identity.legacy:
         return load_workflow_state(project_path) or {}
-    change_dir = project_path / ".super-dev" / "changes" / normalized_change
+    change_dir = project_path / ".fundev" / "changes" / normalized_change
     if not change_dir.is_dir():
         raise FileNotFoundError(f"formal change does not exist: {normalized_change}")
 

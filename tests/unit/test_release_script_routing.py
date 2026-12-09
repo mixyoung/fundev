@@ -217,9 +217,9 @@ def test_explicit_github_release_is_bound_to_fork_with_checksums(release_sandbox
 
 def test_explicit_github_release_records_fact_for_active_workflow(release_sandbox):
     root, run = release_sandbox
-    superdev = root / ".super-dev"
-    superdev.mkdir()
-    (superdev / "workflow-state.json").write_text(
+    fundev = root / ".fundev"
+    fundev.mkdir()
+    (fundev / "workflow-state.json").write_text(
         '{"work_item_id":"release-test","artifact_prefix":"release-test",'
         '"binding_status":"bound","active_change_id":"release-test"}',
         encoding="utf-8",
@@ -241,8 +241,8 @@ def test_tag_without_github_release_does_not_record_released_fact(release_sandbo
 
 def test_external_release_success_with_local_record_failure_stops_without_retry(release_sandbox):
     root, run = release_sandbox
-    (root / ".super-dev").mkdir()
-    (root / ".super-dev/workflow-state.json").write_text("{}", encoding="utf-8")
+    (root / ".fundev").mkdir()
+    (root / ".fundev/workflow-state.json").write_text("{}", encoding="utf-8")
     result, calls = run("--push-tag", "--github-release")
     assert result.returncode == 1
     assert calls.count("gh release create") == 1

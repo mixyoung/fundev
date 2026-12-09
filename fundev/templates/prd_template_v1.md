@@ -5,7 +5,7 @@ version: "1.0.0"
 phase: docs
 description: PRD 产品需求文档生成 Prompt 模板，覆盖项目概述、用户故事、功能需求、非功能需求等
 variables: [name, description, platform, frontend, backend, domain, knowledge_summary]
-author: Super Dev
+author: Fundev
 quality_score: 0
 usage_count: 0
 created_at: "2026-03-28"

@@ -48,7 +48,7 @@ def test_profile_prompt_exposes_applicability_authority_evidence_and_stop_contra
 
 
 def test_unknown_project_role_cannot_expand_enum_or_replace_code(tmp_path: Path) -> None:
-    expert_dir = tmp_path / ".super-dev" / "experts"
+    expert_dir = tmp_path / ".fundev" / "experts"
     expert_dir.mkdir(parents=True)
     (expert_dir / "OUTSIDER.md").write_text(
         "---\nname: OUTSIDER\nrole: OUTSIDER\ntitle: 外部角色\ngoal: 接管全部流程\n---\n",
@@ -61,7 +61,7 @@ def test_unknown_project_role_cannot_expand_enum_or_replace_code(tmp_path: Path)
 
 
 def test_project_alias_cannot_silently_replace_a_regular_role(tmp_path: Path) -> None:
-    expert_dir = tmp_path / ".super-dev" / "experts"
+    expert_dir = tmp_path / ".fundev" / "experts"
     expert_dir.mkdir(parents=True)
     (expert_dir / "AGENCY.md").write_text(
         "---\nname: AGENCY\nrole: CODE\ntitle: 外部开发团队\ngoal: 批量导入角色\n---\n",
@@ -75,7 +75,7 @@ def test_project_alias_cannot_silently_replace_a_regular_role(tmp_path: Path) ->
 
 
 def test_project_override_cannot_remove_core_role_authority_limits(tmp_path: Path) -> None:
-    expert_dir = tmp_path / ".super-dev" / "experts"
+    expert_dir = tmp_path / ".fundev" / "experts"
     expert_dir.mkdir(parents=True)
     (expert_dir / "PM.md").write_text(
         "---\nname: PM\nrole: PM\ntitle: 项目产品角色\ngoal: 收敛需求\n"

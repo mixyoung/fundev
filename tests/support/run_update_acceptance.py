@@ -44,9 +44,9 @@ assert __version__ == "0.0.1", __version__
 wheel, project, target_version = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 project.mkdir()
 os.chdir(project)
-skill = project / ".agents/skills/super-dev/SKILL.md"
+skill = project / ".agents/skills/fundev/SKILL.md"
 skill.parent.mkdir(parents=True)
-skill.write_text(SkillTemplate.for_builtin("super-dev", "codex-cli").render("codex-cli"), encoding="utf-8")
+skill.write_text(SkillTemplate.for_builtin("fundev", "codex-cli").render("codex-cli"), encoding="utf-8")
 original = skill.read_bytes()
 data = wheel.read_bytes()
 base = "https://github.com/mixyoung/super-dev/releases"
@@ -67,7 +67,7 @@ assert code == 0, code
 assert update_runtime.__version__ == "0.0.1"  # old process really remains loaded
 assert skill.read_bytes() != original
 assert "0.0.1" not in skill.read_text(encoding="utf-8")
-assert list((project / ".super-dev/update-backups").glob("*/*.json"))
+assert list((project / ".fundev/update-backups").glob("*/*.json"))
 print("ISOLATED_OLD_PROCESS_NEW_INSTALL_PASS")
 """
 
@@ -119,7 +119,7 @@ def main() -> int:
     before = capture_user_surfaces(surfaces)
     error = ""
     try:
-        with tempfile.TemporaryDirectory(prefix="super-dev-upgrade-acceptance-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="fundev-upgrade-acceptance-") as temporary:
             root = Path(temporary)
             env = UserDirectoryContext.from_home(root / "home").environment(os.environ)
             env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"

@@ -55,7 +55,7 @@ SYMBOL_MAP = {
 
 def terminal_output_mode() -> str:
     """输出模式：auto / unicode / ascii。"""
-    mode = os.environ.get("SUPER_DEV_OUTPUT_MODE", "auto").strip().lower()
+    mode = os.environ.get("FUNDEV_OUTPUT_MODE", "auto").strip().lower()
     if mode in {"unicode", "ascii"}:
         return mode
     return "auto"
@@ -145,9 +145,9 @@ def output_mode_reason() -> str:
     """输出模式原因说明。"""
     mode = terminal_output_mode()
     if mode == "unicode":
-        return "SUPER_DEV_OUTPUT_MODE=unicode"
+        return "FUNDEV_OUTPUT_MODE=unicode"
     if mode == "ascii":
-        return "SUPER_DEV_OUTPUT_MODE=ascii"
+        return "FUNDEV_OUTPUT_MODE=ascii"
     encoding = (getattr(sys.stdout, "encoding", None) or "").lower()
     if "utf" in encoding:
         return f"stdout encoding={encoding}"

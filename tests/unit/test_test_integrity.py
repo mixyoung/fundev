@@ -168,6 +168,13 @@ def test_scan_project_summary_and_ignores_host_dirs(tmp_path: Path) -> None:
     skill_scripts = tmp_path / ".claude" / "skills" / "demo" / "scripts"
     skill_scripts.mkdir(parents=True)
     (skill_scripts / "test_workflow.py").write_text("def test_demo(): pass", encoding="utf-8")
+    archive = tmp_path / ".archive" / "changes" / "old"
+    archive.mkdir(parents=True)
+    (archive / "test_archive.py").write_text("def test_archive(): pass", encoding="utf-8")
+    local = tmp_path / ".local-state"
+    local.mkdir()
+    (local / "SESSION_BRIEF.md").write_text("# local\n", encoding="utf-8")
+    (local / "test_local.py").write_text("def test_local(): pass", encoding="utf-8")
 
     report = TestIntegrityChecker.scan_project(tmp_path)
     assert report.passed is False

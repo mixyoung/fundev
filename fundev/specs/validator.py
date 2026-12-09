@@ -99,8 +99,8 @@ class SpecValidator:
     def __init__(self, project_dir: Path | str):
         """初始化验证器"""
         self.project_dir = Path(project_dir).resolve()
-        self.specs_dir = self.project_dir / ".super-dev" / "specs"
-        self.changes_dir = self.project_dir / ".super-dev" / "changes"
+        self.specs_dir = self.project_dir / ".fundev" / "specs"
+        self.changes_dir = self.project_dir / ".fundev" / "changes"
 
     def validate_change(self, change_id: str) -> ValidationResult:
         """验证变更"""
@@ -188,11 +188,11 @@ class SpecValidator:
                 level="critical",
                 checks={},
                 blockers=[f"变更目录不存在: {change_id}"],
-                suggestions=["先运行 super-dev spec propose <change_id> 创建变更。"],
+                suggestions=["先运行 fundev spec propose <change_id> 创建变更。"],
                 action_plan=[
                     {
                         "step": "创建变更提案",
-                        "command": f'super-dev spec propose {change_id} --title "<标题>" --description "<描述>"',
+                        "command": f'fundev spec propose {change_id} --title "<标题>" --description "<描述>"',
                         "priority": "P0",
                     }
                 ],
@@ -354,7 +354,7 @@ class SpecValidator:
             action_plan.append(
                 {
                     "step": "补齐规范主体",
-                    "command": f"super-dev spec scaffold {change_id}",
+                    "command": f"fundev spec scaffold {change_id}",
                     "priority": "P0",
                 }
             )
@@ -363,7 +363,7 @@ class SpecValidator:
             action_plan.append(
                 {
                     "step": "补充关键场景",
-                    "command": f'super-dev spec add-req {change_id} <spec> <req> "<包含场景的描述>"',
+                    "command": f'fundev spec add-req {change_id} <spec> <req> "<包含场景的描述>"',
                     "priority": "P1",
                 }
             )
@@ -372,7 +372,7 @@ class SpecValidator:
             action_plan.append(
                 {
                     "step": "补齐任务分解",
-                    "command": f"super-dev spec scaffold {change_id} --force",
+                    "command": f"fundev spec scaffold {change_id} --force",
                     "priority": "P0",
                 }
             )
@@ -381,16 +381,16 @@ class SpecValidator:
             action_plan.append(
                 {
                     "step": "补齐交付清单",
-                    "command": f"super-dev spec scaffold {change_id} --force",
+                    "command": f"fundev spec scaffold {change_id} --force",
                     "priority": "P1",
                 }
             )
         if validation_ok is False:
-            suggestions.append("执行 super-dev spec validate <change_id> -v 并修复结构错误。")
+            suggestions.append("执行 fundev spec validate <change_id> -v 并修复结构错误。")
             action_plan.append(
                 {
                     "step": "修复结构错误",
-                    "command": f"super-dev spec validate {change_id} -v",
+                    "command": f"fundev spec validate {change_id} -v",
                     "priority": "P0",
                 }
             )
@@ -401,7 +401,7 @@ class SpecValidator:
             action_plan.append(
                 {
                     "step": "补齐占位内容",
-                    "command": f"super-dev spec quality {change_id}",
+                    "command": f"fundev spec quality {change_id}",
                     "priority": "P0",
                 }
             )
@@ -753,7 +753,7 @@ class SpecValidator:
                 errors=[
                     ValidationError(
                         file=str(self.changes_dir),
-                        message="changes 目录不存在，请先运行 'super-dev spec init'",
+                        message="changes 目录不存在，请先运行 'fundev spec init'",
                     )
                 ],
             )

@@ -72,7 +72,7 @@ def synthetic_runtime_targets() -> list[dict[str, Any]]:
 def create_ui_project(project: Path, prefix: str = FIXTURE) -> UIReviewEvidence:
     output = project / "output"
     output.mkdir(parents=True, exist_ok=True)
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: {prefix}\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     for doc in ("research", "prd", "architecture", "uiux"):
@@ -92,7 +92,7 @@ def create_ui_project(project: Path, prefix: str = FIXTURE) -> UIReviewEvidence:
     )
     start_standard_work_item(project, prefix)
     save_bound_docs_confirmation(project, {"status": "confirmed", "actor": "pytest"})
-    (project / ".super-dev" / "changes" / prefix).mkdir(parents=True, exist_ok=True)
+    (project / ".fundev" / "changes" / prefix).mkdir(parents=True, exist_ok=True)
     bind_standard_work_item(project, prefix)
     return UIReviewEvidence(project, prefix)
 
@@ -165,7 +165,7 @@ def browser_record(
             }
         )
     raw = {
-        "format": "super-dev-browser-run/v1",
+        "format": "fundev-browser-run/v1",
         "producer": {"kind": "browser", "host": "pytest", "id": "synthetic-browser"},
         "run_id": "synthetic-browser-run",
         "observed_at": TIME,
@@ -224,7 +224,7 @@ def vision_record(
     inputs = dump(
         store / "image-input.json",
         {
-            "format": "super-dev-host-image-input/v1",
+            "format": "fundev-host-image-input/v1",
             "producer": producer,
             "run_id": run_id,
             "observed_at": TIME,
@@ -233,7 +233,7 @@ def vision_record(
         },
     )
     raw = {
-        "format": "super-dev-image-review/v1",
+        "format": "fundev-image-review/v1",
         "producer": producer,
         "run_id": run_id,
         "observed_at": TIME,

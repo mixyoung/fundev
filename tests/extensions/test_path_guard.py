@@ -18,8 +18,8 @@ def _guard(tmp_path: Path) -> PathGuard:
     return PathGuard(
         project,
         WriteSpec(
-            allowed=(".super-dev/extensions/runs/**",),
-            forbidden=(".git/**", ".super-dev/workflow-state.json", "$USER_SURFACES/**"),
+            allowed=(".fundev/extensions/runs/**",),
+            forbidden=(".git/**", ".fundev/workflow-state.json", "$USER_SURFACES/**"),
         ),
         user_directories=user,
     )
@@ -28,7 +28,7 @@ def _guard(tmp_path: Path) -> PathGuard:
 def test_allows_only_extension_run_evidence(tmp_path: Path) -> None:
     guard = _guard(tmp_path)
 
-    allowed = guard.check_write(".super-dev/extensions/runs/abc/result.json")
+    allowed = guard.check_write(".fundev/extensions/runs/abc/result.json")
     denied = guard.check_write("src/production.py")
 
     assert allowed.status == ExtensionStatus.PASS
@@ -42,13 +42,13 @@ def test_allows_chinese_and_space_in_run_path(tmp_path: Path) -> None:
     guard = PathGuard(
         project,
         WriteSpec(
-            allowed=(".super-dev/extensions/runs/**",),
-            forbidden=(".git/**", ".super-dev/workflow-state.json"),
+            allowed=(".fundev/extensions/runs/**",),
+            forbidden=(".git/**", ".fundev/workflow-state.json"),
         ),
         user_directories=user,
     )
 
-    decision = guard.check_write(".super-dev/extensions/runs/中文 记录/result.json")
+    decision = guard.check_write(".fundev/extensions/runs/中文 记录/result.json")
 
     assert decision.status == ExtensionStatus.PASS
 
@@ -58,12 +58,12 @@ def test_rejects_project_escape_and_permanent_paths(tmp_path: Path) -> None:
 
     assert guard.check_write("../outside.txt").status == ExtensionStatus.BLOCKED
     assert guard.check_write(".git/config").status == ExtensionStatus.BLOCKED
-    assert guard.check_write(".super-dev/workflow-state.json").status == ExtensionStatus.BLOCKED
+    assert guard.check_write(".fundev/workflow-state.json").status == ExtensionStatus.BLOCKED
 
 
 def test_rejects_symlink_escape_when_supported(tmp_path: Path) -> None:
     guard = _guard(tmp_path)
-    runs = guard.project_dir / ".super-dev" / "extensions" / "runs"
+    runs = guard.project_dir / ".fundev" / "extensions" / "runs"
     runs.mkdir(parents=True)
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -81,7 +81,7 @@ def test_rejects_symlink_escape_when_supported(tmp_path: Path) -> None:
 @pytest.mark.skipif(os.name != "nt", reason="Windows junction semantics")
 def test_rejects_windows_junction_escape(tmp_path: Path) -> None:
     guard = _guard(tmp_path)
-    runs = guard.project_dir / ".super-dev" / "extensions" / "runs"
+    runs = guard.project_dir / ".fundev" / "extensions" / "runs"
     runs.mkdir(parents=True)
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -111,7 +111,7 @@ def test_rejects_unc_and_different_drive(tmp_path: Path, path: str) -> None:
 @pytest.mark.skipif(os.name != "nt", reason="Windows case-insensitive paths")
 def test_windows_case_variant_does_not_raise(tmp_path: Path) -> None:
     guard = _guard(tmp_path)
-    target = guard.project_dir / ".super-dev" / "extensions" / "runs" / "abc" / "result.json"
+    target = guard.project_dir / ".fundev" / "extensions" / "runs" / "abc" / "result.json"
     case_variant = Path(str(target).swapcase())
 
     decision = guard.check_write(case_variant)

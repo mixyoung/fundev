@@ -38,8 +38,8 @@ from fundev.workflow_guard import (
 
 def _bind_parking_project(project: Path) -> None:
     """Explicit legacy binding, never inferred from file age or filenames."""
-    (project / ".super-dev/changes/demo").mkdir(parents=True, exist_ok=True)
-    (project / ".super-dev/workflow-state.json").write_text(
+    (project / ".fundev/changes/demo").mkdir(parents=True, exist_ok=True)
+    (project / ".fundev/workflow-state.json").write_text(
         json.dumps({"active_change_id": "demo", "status": "backend"}), encoding="utf-8"
     )
 
@@ -153,7 +153,7 @@ def test_session_brief_and_state_store_preserve_health_with_parking_lot(tmp_path
 
     SessionBrief.sync_parking_lot(tmp_path)
     assert store.session_brief_health()["current"] is True
-    brief_text = (tmp_path / ".super-dev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+    brief_text = (tmp_path / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
     assert "来源工作项: demo-work" in brief_text
     assert "## Open Decisions" in brief_text
     assert "微服务拆分" in brief_text
@@ -161,7 +161,7 @@ def test_session_brief_and_state_store_preserve_health_with_parking_lot(tmp_path
     # StateStore 后续提交继续保留 Open Decisions
     current = store.load_workflow()
     store.commit_workflow({**current, "status": "spec"}, expected_revision=current["revision"])
-    brief_after = (tmp_path / ".super-dev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+    brief_after = (tmp_path / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
     assert "微服务拆分" in brief_after
     assert store.session_brief_health()["current"] is True
 
@@ -211,7 +211,7 @@ def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, cap
     added = json.loads(capsys.readouterr().out)
     assert added["ok"] is True
     assert added["item"]["id"] == "PARK-001"
-    assert (tmp_path / ".super-dev" / "SESSION_BRIEF.md").exists()
+    assert (tmp_path / ".fundev" / "SESSION_BRIEF.md").exists()
 
     rc_list = cli.run(["parking", "list", "--json"])
     assert rc_list == 0
@@ -272,9 +272,9 @@ def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, cap
 
 def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatch) -> None:
     _bind_parking_project(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "test-parking-key")
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
+    monkeypatch.setenv("FUNDEV_API_KEY", "test-parking-key")
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
     client = TestClient(app)
 
     res_empty = client.get("/api/parking-lot", params={"project_dir": str(tmp_path)})
@@ -294,7 +294,7 @@ def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatc
     )
     assert res_unauth.status_code == 401
 
-    headers = {"X-Super-Dev-Key": "test-parking-key"}
+    headers = {"X-Fundev-Key": "test-parking-key"}
     res_add = client.post(
         "/api/v1/parking-lot",
         params={"project_dir": str(tmp_path)},
@@ -313,7 +313,7 @@ def test_web_api_parking_lot_read_and_write_lifecycle(tmp_path: Path, monkeypatc
     assert body["open_count"] == 1
     assert body["blocking_open_count"] == 1
     assert body["created_item"]["id"] == "PARK-001"
-    assert (tmp_path / ".super-dev" / "SESSION_BRIEF.md").exists()
+    assert (tmp_path / ".fundev" / "SESSION_BRIEF.md").exists()
 
     # 目标核心文档尚未落盘时，API resolve 必须返回 400
     res_bad_resolve = client.post(
@@ -368,7 +368,7 @@ def test_parking_lot_resolve_hard_rejects_invalid_and_self_referential_targets(
         reg.resolve_item(
             "PARK-001",
             resolution_notes="回指账本",
-            resolved_target=".super-dev/parking-lot.json",
+            resolved_target=".fundev/parking-lot.json",
             project_dir=tmp_path,
         )
 
@@ -376,7 +376,7 @@ def test_parking_lot_resolve_hard_rejects_invalid_and_self_referential_targets(
         reg.resolve_item(
             "PARK-001",
             resolution_notes="回指简报",
-            resolved_target=".super-dev/SESSION_BRIEF.md",
+            resolved_target=".fundev/SESSION_BRIEF.md",
             project_dir=tmp_path,
         )
 
@@ -464,7 +464,7 @@ def test_quality_gate_hard_fails_on_parking_lot_violations_and_tracks_dependency
     reg.save(tmp_path)
 
     deps = quality_evidence_dependency_paths(tmp_path, project_name="demo", frontend_required=False)
-    assert (tmp_path / ".super-dev" / "parking-lot.json") in deps
+    assert (tmp_path / ".fundev" / "parking-lot.json") in deps
 
     checker = QualityGateChecker(
         tmp_path,
@@ -487,7 +487,7 @@ def test_quality_gate_hard_fails_on_parking_lot_violations_and_tracks_dependency
     assert any("[documentation]" in f for f in gate_blocked.critical_failures)
 
     # 3. 损坏 JSON 也不允许静默放过
-    (tmp_path / ".super-dev" / "parking-lot.json").write_text("{broken json", encoding="utf-8")
+    (tmp_path / ".fundev" / "parking-lot.json").write_text("{broken json", encoding="utf-8")
     gate_corrupt = checker.check()
     assert gate_corrupt.passed is False
     assert [c for c in gate_corrupt.checks if c.name == "未决事项登记簿"][
@@ -496,7 +496,7 @@ def test_quality_gate_hard_fails_on_parking_lot_violations_and_tracks_dependency
 
 
 def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: Path) -> None:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
         encoding="utf-8",
     )
@@ -512,7 +512,7 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
         "task-execution.md",
     ):
         (output_dir / f"demo-{suffix}").write_text(f"# {suffix}\n\nok\n", encoding="utf-8")
-    task_file = tmp_path / ".super-dev" / "changes" / "demo" / "tasks.md"
+    task_file = tmp_path / ".fundev" / "changes" / "demo" / "tasks.md"
     task_file.parent.mkdir(parents=True, exist_ok=True)
     task_file.write_text("# Tasks\n\n- [x] **1.1: done**\n", encoding="utf-8")
 
@@ -538,7 +538,7 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
     )
     assert pkg_blocked["status"] == "incomplete"
     assert any(
-        isinstance(item, dict) and item.get("path") == ".super-dev/parking-lot.json"
+        isinstance(item, dict) and item.get("path") == ".fundev/parking-lot.json"
         for item in pkg_blocked["missing_required"]
     )
 
@@ -569,7 +569,7 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
     )
     assert pkg_ready["status"] == "ready"
     manifest = json.loads(Path(str(pkg_ready["manifest_file"])).read_text(encoding="utf-8"))
-    assert ".super-dev/parking-lot.json" in {
+    assert ".fundev/parking-lot.json" in {
         item.replace("\\", "/") for item in manifest["included_files"]
     }
 
@@ -667,7 +667,7 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
     assert len(leaks) == 2
     assert all("TODO inside code block" not in item["snippet"] for item in leaks)
 
-    # 即便 .super-dev/parking-lot.json 压根不存在，QualityGate 与 CLI check 也必须拦截泄漏
+    # 即便 .fundev/parking-lot.json 压根不存在，QualityGate 与 CLI check 也必须拦截泄漏
     cli = FundevCLI()
     assert cli.run(["parking", "check", "--json"]) == 1
     check_payload = json.loads(capsys.readouterr().out)
@@ -691,7 +691,7 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
     prd.write_text(
         "# PRD\n\n## 产品愿景\n## 功能需求\n## 验收标准\n- Given 权限角色 When 访问接口 Then 校验 RBAC。\n"
         "## 联网研究证据与方案对比\n## 关键决策账本\n## 用户到专业交付统一协议\n"
-        "- 权限模型：暂定（见 `.super-dev/parking-lot.json` (`PARK-001`)）。\n" + "正文\n" * 60,
+        "- 权限模型：暂定（见 `.fundev/parking-lot.json` (`PARK-001`)）。\n" + "正文\n" * 60,
         encoding="utf-8",
     )
     arch.write_text(
@@ -723,7 +723,7 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
 def test_workflow_guard_and_host_workflow_context_surface_and_enforce_parking_lot(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
         encoding="utf-8",
     )
@@ -766,7 +766,7 @@ def test_workflow_guard_and_host_workflow_context_surface_and_enforce_parking_lo
     assert require_docs_confirmation(tmp_path, action="create_spec")["confirmed"] is True
 
     # 确认后再注入损坏 JSON -> 确认门失效、require_docs_confirmation 立即抛 WorkflowGateError(gate="parking_lot")
-    (tmp_path / ".super-dev" / "parking-lot.json").write_text("{corrupt", encoding="utf-8")
+    (tmp_path / ".fundev" / "parking-lot.json").write_text("{corrupt", encoding="utf-8")
     gate_tampered = docs_gate_status(tmp_path)
     assert gate_tampered["confirmed"] is False
     with pytest.raises(WorkflowGateError) as exc_tampered:
@@ -808,7 +808,7 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
 
     # Bind change with clean docs and valid ledger, then test corrupt ledger interception
     prd.write_text(
-        "# PRD\n\n- 支付通道：暂用沙箱适配器（见 `.super-dev/parking-lot.json` (`PARK-001`)）。\n",
+        "# PRD\n\n- 支付通道：暂用沙箱适配器（见 `.fundev/parking-lot.json` (`PARK-001`)）。\n",
         encoding="utf-8",
     )
     reg = ParkingLotRegister()
@@ -817,7 +817,7 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
 
     start_standard_work_item(tmp_path, "demo")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
-    (tmp_path / ".super-dev" / "parking-lot.json").write_text("{corrupt", encoding="utf-8")
+    (tmp_path / ".fundev" / "parking-lot.json").write_text("{corrupt", encoding="utf-8")
 
     with pytest.raises(WorkflowGateError) as exc_corrupt:
         generator.create_change("demo", "Demo Change", "说明")
@@ -835,15 +835,15 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
     assert cli.run(["spec", "scaffold", "demo"]) == 0
     capsys.readouterr()
 
-    checklist_text = (tmp_path / ".super-dev" / "changes" / "demo" / "checklist.md").read_text(
+    checklist_text = (tmp_path / ".fundev" / "changes" / "demo" / "checklist.md").read_text(
         encoding="utf-8"
     )
     assert "第二套账本交付阻塞项" in checklist_text
-    assert ".super-dev/parking-lot.json" in checklist_text
+    assert ".fundev/parking-lot.json" in checklist_text
 
     precode_checklist = PreCodeGate()._build_checklist(frontend="react", backend="python")
-    assert "super-dev parking check" in precode_checklist
-    assert ".super-dev/parking-lot.json" in precode_checklist
+    assert "fundev parking check" in precode_checklist
+    assert ".fundev/parking-lot.json" in precode_checklist
 
 
 def test_integration_manager_host_surfaces_include_parking_lot_contract(tmp_path: Path) -> None:
@@ -863,10 +863,10 @@ def test_integration_manager_host_surfaces_include_parking_lot_contract(tmp_path
         files = IntegrationManager(project_dir).setup(target, force=True)
         texts = [f.read_text(encoding="utf-8") for f in files if f.exists() and f.is_file()]
         combined = "\n".join(texts)
-        assert ".super-dev/parking-lot.json" in combined, f"{target} missing parking-lot.json rule"
+        assert ".fundev/parking-lot.json" in combined, f"{target} missing parking-lot.json rule"
         assert (
-            "super-dev parking" in combined
-        ), f"{target} missing super-dev parking command guidance"
+            "fundev parking" in combined
+        ), f"{target} missing fundev parking command guidance"
 
 
 def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -> None:
@@ -890,4 +890,4 @@ def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "Super Dev" in proc.stdout
+    assert "Fundev" in proc.stdout

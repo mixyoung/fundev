@@ -22,7 +22,7 @@ from fundev.reviewers.quality_gate import CheckStatus, QualityGateChecker
 def test_quality_preserves_test_command_but_disables_supported_vitest_cache(
     tmp_path, monkeypatch, script, version, expect_flag
 ):
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: fixture\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     target = tmp_path / "frontend"
@@ -61,7 +61,7 @@ def test_quality_preserves_test_command_but_disables_supported_vitest_cache(
 def test_cache_control_does_not_turn_test_failure_or_timeout_into_success(
     tmp_path, monkeypatch, timed_out, expected
 ):
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: fixture\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     target = tmp_path / "frontend"

@@ -55,7 +55,7 @@ _IGNORE_DIRS: frozenset[str] = frozenset(
         ".next",
         ".nuxt",
         "coverage",
-        ".super-dev",
+        ".fundev",
         "output",
         ".pytest_cache",
         ".ruff_cache",
@@ -348,7 +348,7 @@ def _active_change_spec_files(project_dir: Path) -> list[Path]:
     active_change_id = resolve_active_change_id(project_dir)
     if not active_change_id:
         return []
-    specs_dir = project_dir / ".super-dev" / "changes" / active_change_id / "specs"
+    specs_dir = project_dir / ".fundev" / "changes" / active_change_id / "specs"
     inventory = inventory_for(project_dir, _IGNORE_DIRS)
     return sorted(
         path.resolve()

@@ -4,14 +4,14 @@ Skill 管理模块
 
 from .manager import SkillManager
 from .skill_template import (
-    SUPER_DEV_VERSION,
+    FUNDEV_VERSION,
     FundevSkillContent,
     SkillFrontmatter,
     SkillTemplate,
 )
 
 __all__ = [
-    "SUPER_DEV_VERSION",
+    "FUNDEV_VERSION",
     "SkillFrontmatter",
     "SkillManager",
     "SkillTemplate",

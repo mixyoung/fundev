@@ -36,7 +36,7 @@ class ImplementationProjectTemplatesMixin:
                 "from functools import lru_cache\n\n"
                 "from pydantic_settings import BaseSettings\n\n\n"
                 "class Settings(BaseSettings):\n"
-                "    app_name: str = 'Super Dev API'\n"
+                "    app_name: str = 'Fundev API'\n"
                 "    debug: bool = False\n"
                 "    database_url: str = 'postgresql+asyncpg://user:pass@localhost:5432/app'\n"
                 "    redis_url: str = 'redis://localhost:6379/0'\n"

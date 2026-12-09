@@ -1,6 +1,6 @@
-# Super Dev 默认验证规则
+# Fundev 默认验证规则
 # 规则引擎在每个阶段自动加载并执行匹配的规则
-# 用户可通过 .super-dev/rules/custom_rules.yaml 覆盖或扩展
+# 用户可通过 .fundev/rules/custom_rules.yaml 覆盖或扩展
 
 rules:
   # ─────────────────────────────────────────────
@@ -182,10 +182,10 @@ rules:
     category: architecture
     severity: medium
     phase: all
-    description: 项目根目录应存在 super-dev.yaml 配置文件
+    description: 项目根目录应存在 fundev.yaml 配置文件
     check_type: file_exists
     check_config:
-      file_pattern: "super-dev.yaml"
+      file_pattern: "fundev.yaml"
       min_count: 1
 
   # ─────────────────────────────────────────────

@@ -129,7 +129,7 @@ class CliExtensionMixin:
 
         if action == "probe-contract":
             outcome = service.probe_contract(
-                stage=getattr(args, "stage", "quality"), actor="super-dev-cli"
+                stage=getattr(args, "stage", "quality"), actor="fundev-cli"
             )
             self._extension_json_or_print(
                 args,

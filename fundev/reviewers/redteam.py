@@ -611,7 +611,7 @@ class RedTeamReviewer:
         "dist",
         "build",
         "output",
-        ".super-dev",
+        ".fundev",
         "logs",
         ".venv",
         "venv",
@@ -647,7 +647,7 @@ class RedTeamReviewer:
         self.domain = tech_stack.get("domain", "")
         self._source_file_cache: list[tuple[Path, str]] | None = None
         self.enable_tool_scans = os.getenv(
-            "SUPER_DEV_ENABLE_TOOL_SCANS", "1"
+            "FUNDEV_ENABLE_TOOL_SCANS", "1"
         ).strip().lower() not in {
             "0",
             "false",
@@ -948,7 +948,7 @@ class RedTeamReviewer:
             sections.append("6. Check database migrations are idempotent")
             sections.append("")
 
-        # CLI verification is always relevant for super-dev itself
+        # CLI verification is always relevant for fundev itself
         sections.append("### CLI Verification")
         sections.append("")
         sections.append("1. Run `--help` for every subcommand; must not crash")

@@ -115,8 +115,8 @@ def _run_smoke(project_root: Path) -> Path:
     browser_runs: list[dict[str, Any]] = []
     completed = False
     with (
-        tempfile.TemporaryDirectory(prefix="super-dev-delivery-smoke-") as tmp,
-        tempfile.TemporaryDirectory(prefix="super-dev-delivery-home-") as home,
+        tempfile.TemporaryDirectory(prefix="fundev-delivery-smoke-") as tmp,
+        tempfile.TemporaryDirectory(prefix="fundev-delivery-home-") as home,
     ):
         smoke_dir = Path(tmp)
         old_cwd = Path.cwd()
@@ -127,13 +127,13 @@ def _run_smoke(project_root: Path) -> Path:
                 part in key.upper() for part in ("API_KEY", "AUTH_TOKEN", "ACCESS_TOKEN")
             ) or key in {"GH_TOKEN", "GITHUB_TOKEN"}:
                 environment.pop(key)
-        environment.update(SUPER_DEV_DISABLE_WEB="1", SUPER_DEV_ALLOW_NO_HOST="1")
+        environment.update(FUNDEV_DISABLE_WEB="1", FUNDEV_ALLOW_NO_HOST="1")
         try:
             os.environ.clear()
             os.environ.update(environment)
             os.chdir(smoke_dir)
             (smoke_dir / ".release-smoke-fixture").write_text(FIXTURE_MARKER, encoding="utf-8")
-            policy_dir = smoke_dir / ".super-dev"
+            policy_dir = smoke_dir / ".fundev"
             policy_dir.mkdir(parents=True, exist_ok=True)
             (policy_dir / "policy.yaml").write_text(
                 (
@@ -261,7 +261,7 @@ def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Super Dev 交付包门禁检查")
+    parser = argparse.ArgumentParser(description="Fundev 交付包门禁检查")
     parser.add_argument(
         "--project-dir",
         default=".",

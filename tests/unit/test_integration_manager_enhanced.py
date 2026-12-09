@@ -15,7 +15,7 @@ from fundev.integrations.manager import IntegrationManager
 
 @pytest.fixture()
 def empty_project(tmp_path):
-    (tmp_path / "super-dev.yaml").write_text("name: test\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: test\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -143,13 +143,13 @@ class TestCoverageGaps:
 
 class TestIntegrationEdgeCases:
     def test_nonexistent_output_dir(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: test\n")
+        (tmp_path / "fundev.yaml").write_text("name: test\n")
         mgr = IntegrationManager(tmp_path)
         targets = mgr.list_targets()
         assert isinstance(targets, list)
 
     def test_project_with_host_configs(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: test\n")
+        (tmp_path / "fundev.yaml").write_text("name: test\n")
         for dirname in [".claude", ".cursor", ".windsurf", ".cline"]:
             (tmp_path / dirname).mkdir(exist_ok=True)
         mgr = IntegrationManager(tmp_path)

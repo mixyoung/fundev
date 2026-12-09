@@ -1,4 +1,4 @@
-# Super Dev 代码质量增强规则
+# Fundev 代码质量增强规则
 # 覆盖 console.log 残留、硬编码URL、未使用import、敏感信息泄露等
 
 rules:
@@ -271,7 +271,7 @@ rules:
     description: Spec 目录下应存在至少一个变更提案
     check_type: file_exists
     check_config:
-      file_pattern: ".super-dev/changes/*/tasks.md"
+      file_pattern: ".fundev/changes/*/tasks.md"
       min_count: 1
     tags:
       - spec

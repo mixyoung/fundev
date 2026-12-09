@@ -9,11 +9,11 @@ const run = promisify(execFile);
 const PROTOCOL = 'dsh-primary-v1';
 const HOST_CONTRACT = 'core-scopes-document-spec-v1';
 const MODULE = 'fundev.integrations.dsh_primary_bridge';
-const OWNER = 'Super Dev 已绑定 DSH 工作项 ';
-const READ_ONLY = 'Super Dev 本轮只读';
+const OWNER = 'Fundev 已绑定 DSH 工作项 ';
+const READ_ONLY = 'Fundev 本轮只读';
 const START_UNCERTAIN = '尚未核对到启动结果。请先查看当前工作项状态，再决定是否重试。';
 const LEGACY_START_UNCERTAIN = 'Core 已收到启动请求，但未核对到完整回执。';
-const MODES = { 'super-dev': 'standard', 'super-dev-seeai': 'seeai' };
+const MODES = { 'fundev': 'standard', 'fundev-seeai': 'seeai' };
 const ITEM = /^dsh-[0-9a-f]{20}$/;
 const SESSION = /^[A-Za-z0-9_.:-]{1,128}$/;
 const DIGEST = /^(?:sha256:)?[0-9a-f]{64}$/;
@@ -23,10 +23,10 @@ const LABELS = {
   spec: '执行规格', frontend: '前端', preview_confirm: '预览确认', backend: '后端与测试',
   build_fullstack: '全栈实现', polish: '收尾优化', quality: '质量检查', delivery: '交付',
 };
-const PROTECTED_NAMES = new Set(['.super-dev', '.dsh', '.agents', '.claude', '.codex', '.git',
-  'super-dev.yaml', 'agents.md', 'agents.local.md', 'claude.md', 'claude.local.md']);
+const PROTECTED_NAMES = new Set(['.fundev', '.dsh', '.agents', '.claude', '.codex', '.git',
+  'fundev.yaml', 'agents.md', 'agents.local.md', 'claude.md', 'claude.local.md']);
 const WINDOWS_DEVICES = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
-const deny = () => ({ kind: 'deny', reason: 'Super Dev 门禁未允许这个工具调用。' });
+const deny = () => ({ kind: 'deny', reason: 'Fundev 门禁未允许这个工具调用。' });
 const error = text => ({ kind: 'error', text: `受阻（BLOCKED）：${text}` });
 const success = text => ({ kind: 'success', text });
 
@@ -149,7 +149,7 @@ export function apply(ctx, config = {}) {
     const python = await plain(routerPath);
     if (!python || inside(root, python) || !(await stat(python)).isFile()
         || (process.platform === 'win32' && path.extname(python).toLowerCase() !== '.exe')) {
-      throw new Error('未配置项目之外的可信 Super Dev Python。');
+      throw new Error('未配置项目之外的可信 Fundev Python。');
     }
     if (signal?.aborted) throw new Error('操作已取消。');
     const envKeys = new Set(['SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'PATH', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'XDG_CONFIG_HOME']);
@@ -229,7 +229,7 @@ export function apply(ctx, config = {}) {
   function describe(reply) {
     if (reply.policy === 'read_only') return `${READ_ONLY}。不创建任务、不改文件或流程状态。`;
     const stage = Object.hasOwn(LABELS, reply.stage) ? LABELS[reply.stage] : '待核对阶段';
-    const command = reply.mode === 'seeai' ? '/super-dev-seeai' : '/super-dev';
+    const command = reply.mode === 'seeai' ? '/fundev-seeai' : '/fundev';
     const headline = `当前任务 ${reply.item}：${stage}`;
     if (reply.stage === 'baseline' && reply.baseline_digest) {
       return `${headline}。基线摘要 ${reply.baseline_digest}；请通过既有 Core 操作者入口处理，原生命令不写批准。`;
@@ -244,7 +244,7 @@ export function apply(ctx, config = {}) {
     return `${headline}。如需推进，请使用 ${command} 继续当前流程。`;
   }
 
-  ctx.systemPrompt.section({ name: 'super-dev:dsh-primary', order: 120, interpolate: false,
+  ctx.systemPrompt.section({ name: 'fundev:dsh-primary', order: 120, interpolate: false,
     text: context => sessions.get(context.agent?.id)?.instructions ?? '' });
   ctx.on('agent/disposed', ({ agent }) => { sessions.delete(agent.id); });
   function closeRevision(agent) {
@@ -314,13 +314,13 @@ export function apply(ctx, config = {}) {
   });
 
   for (const [name, mode] of Object.entries(MODES)) {
-    ctx.commands.register({ name, description: '在当前 DSH 会话运行 Super Dev 的开发流程',
+    ctx.commands.register({ name, description: '在当前 DSH 会话运行 Fundev 的开发流程',
       input: { hint: '<需求> | 只读审查 <范围> | 继续当前流程（确认/返工由既有 Core 操作者入口处理）' },
       async handler(invocation) {
         const { agent, rawInput, signal } = invocation;
         const raw = rawInput.trim();
         if (signal?.aborted) { closeRevision(agent); return error('本次命令已取消，未投递。'); }
-        if (activating.has(agent.id)) return error('当前会话正在处理另一条 Super Dev 命令。');
+        if (activating.has(agent.id)) return error('当前会话正在处理另一条 Fundev 命令。');
         activating.add(agent.id);
         const onCancel = () => closeRevision(agent);
         signal?.addEventListener('abort', onCancel, { once: true });
@@ -361,7 +361,7 @@ export function apply(ctx, config = {}) {
           if (reply.policy === 'wait') return success(`${OWNER}${reply.item}。${describe(reply)}`);
           let text = raw;
           if (action === 'continue' || action === 'revise') {
-            text = '继续当前已绑定的 Super Dev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。';
+            text = '继续当前已绑定的 Fundev 工作项，只消费 Core 已授权范围；命令文本不是确认或返工授权。';
             const revision = reply.revision;
             const comment = typeof revision?.comment === 'string' ? revision.comment.trim() : '';
             if (reply.policy === 'draft' && revision?.ready === true && comment) {

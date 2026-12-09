@@ -59,10 +59,10 @@ from .workflow_state import (
 
 def _trigger_matches_host_capability(trigger_command: str, slash_label: str) -> bool:
     if slash_label == "native":
-        return trigger_command.startswith("/super-dev")
+        return trigger_command.startswith("/fundev")
     if slash_label == "skill-list":
-        return trigger_command.startswith(("/super-dev", "$super-dev", "super-dev:"))
-    return trigger_command.startswith("super-dev:")
+        return trigger_command.startswith(("/fundev", "$fundev", "fundev:"))
+    return trigger_command.startswith("fundev:")
 
 
 class CliHostDiscoveryMixin:
@@ -130,13 +130,6 @@ class CliHostDiscoveryMixin:
                     continue
                 planned_skill_names.append(skill_name)
                 planned_skill_paths.extend(existing_paths)
-
-            legacy_paths = self._stringify_existing_paths(
-                skill_manager.legacy_skill_cleanup_paths(target)
-            )
-            if legacy_paths:
-                planned_legacy_skill_aliases = skill_manager.legacy_cleanup_skill_names()
-                planned_legacy_skill_paths = legacy_paths
 
         return {
             "target": target,
@@ -461,7 +454,7 @@ class CliHostDiscoveryMixin:
         if guidance is None:
             return 0
         if not RICH_AVAILABLE:
-            self.console.print(f"{host_name} 不走 super-dev {command_name} 统一安装流。")
+            self.console.print(f"{host_name} 不走 fundev {command_name} 统一安装流。")
             plain = str(guidance.get("plain_fallback", "")).strip()
             if plain:
                 self.console.print(plain)
@@ -484,7 +477,7 @@ class CliHostDiscoveryMixin:
         installed_dist_version = ""
         metadata_error = ""
         try:
-            installed_dist_version = importlib.metadata.version("super-dev")
+            installed_dist_version = importlib.metadata.version("fundev")
         except importlib.metadata.PackageNotFoundError:
             installed_dist_version = ""
         except Exception as exc:
@@ -525,7 +518,7 @@ class CliHostDiscoveryMixin:
             remediation.append("删除旧的 site-packages/fundev 目录后重新执行 pip install -e .")
         if len(dist_info_versions) > 1:
             warnings.append(
-                "检测到多个 super-dev dist-info 版本并存: " + ", ".join(dist_info_versions)
+                "检测到多个 fundev dist-info 版本并存: " + ", ".join(dist_info_versions)
             )
             remediation.append("清理旧的 fundev-*.dist-info 残留，只保留当前版本。")
         if len(editable_versions) > 1:
@@ -535,7 +528,7 @@ class CliHostDiscoveryMixin:
             warnings.append(
                 f"包元数据版本 {installed_dist_version} 与当前运行版本 {__version__} 不一致。"
             )
-            remediation.append("重新安装 super-dev，确保脚本与导入版本一致。")
+            remediation.append("重新安装 fundev，确保脚本与导入版本一致。")
         if metadata_error:
             warnings.append(f"读取安装元数据失败: {metadata_error}")
 
@@ -675,7 +668,7 @@ class CliHostDiscoveryMixin:
         ]
         trigger = str(usage.get("final_trigger", "")).strip() or "-"
         common = [
-            f"在宿主中使用最终触发命令进入 Super Dev 流水线：{trigger}",
+            f"在宿主中使用最终触发命令进入 Fundev 流水线：{trigger}",
             "确认首轮响应明确进入 research，而不是直接开始编码。",
             "确认真实写入 output/*-research.md、output/*-prd.md、output/*-architecture.md、output/*-uiux.md。",
             "确认三文档完成后暂停等待用户确认，而不是直接继续实现。",
@@ -698,7 +691,7 @@ class CliHostDiscoveryMixin:
         self, *, target: str, usage: dict[str, Any], project_dir: Path | None = None
     ) -> list[str]:
         common = [
-            "首轮响应符合 Super Dev 首轮契约。",
+            "首轮响应符合 Fundev 首轮契约。",
             "关键文档真实落盘到项目目录。",
             "确认门真实生效。",
             "后续恢复路径可用。",
@@ -715,8 +708,8 @@ class CliHostDiscoveryMixin:
     def _host_resume_checklist(self, *, target: str, project_dir: Path | None = None) -> list[str]:
         common = [
             "重开宿主或新开会话后，使用恢复探针而不是普通闲聊进入当前流程。",
-            "确认宿主先读取 `.super-dev/SESSION_BRIEF.md`，并继续当前流程而不是重新开始。",
-            "确认用户继续说“改一下 / 补充 / 继续改 / 确认 / 通过”时，宿主仍然留在当前 Super Dev 流程内。",
+            "确认宿主先读取 `.fundev/SESSION_BRIEF.md`，并继续当前流程而不是重新开始。",
+            "确认用户继续说“改一下 / 补充 / 继续改 / 确认 / 通过”时，宿主仍然留在当前 Fundev 流程内。",
         ]
         if project_dir is not None:
             framework_playbook = load_framework_playbook_summary(project_dir)
@@ -876,7 +869,7 @@ class CliHostDiscoveryMixin:
             )
             header = Panel(
                 normalize_terminal_text(subtitle),
-                title="Super Dev",
+                title="Fundev",
                 expand=True,
                 padding=(0, 1),
             )
@@ -1013,7 +1006,7 @@ class CliHostDiscoveryMixin:
                         live.update(renderable(), refresh=True)
                         continue
                     pending_uninstall = False
-                    # 卸载选中宿主的 super-dev 集成
+                    # 卸载选中宿主的 fundev 集成
                     from .skills import SkillManager
 
                     skill_manager = SkillManager(Path.cwd())
@@ -1036,9 +1029,6 @@ class CliHostDiscoveryMixin:
                                         uninstalled_count += 1
                                     except FileNotFoundError:
                                         continue
-                                uninstalled_count += len(
-                                    skill_manager.cleanup_legacy_skill_aliases(target)
-                                )
                         except Exception as exc:
                             failed_targets.add(target)
                             failure_details.append(f"{self._host_label(target)} Skill: {exc}")
@@ -1051,7 +1041,9 @@ class CliHostDiscoveryMixin:
                         if len(failure_details) > 2:
                             status_message += f"；另有 {len(failure_details) - 2} 项"
                     else:
-                        status_message = f"已从 {len(selected)} 个宿主卸载 Super Dev（{uninstalled_count} 个文件）"
+                        status_message = (
+                            f"已从 {len(selected)} 个宿主卸载 Fundev（{uninstalled_count} 个文件）"
+                        )
                         selected.clear()
                     live.update(renderable(), refresh=True)
                     continue
@@ -1096,7 +1088,7 @@ class CliHostDiscoveryMixin:
             parts.append(
                 f"Codex skill 宿主 ({len(codex_hosts)}): "
                 + ", ".join(self._host_label(target) for target in codex_hosts)
-                + "（App/Desktop 用 `/super-dev`，CLI 用 `$super-dev`）"
+                + "（App/Desktop 用 `/fundev`，CLI 用 `$fundev`）"
             )
         if text_hosts:
             parts.append(
@@ -1127,9 +1119,9 @@ class CliHostDiscoveryMixin:
 
         intro = (
             f"当前版本内置 {len(available_targets)} 个宿主适配。\n"
-            "slash 宿主: /super-dev  |  text 宿主: super-dev:  |  Codex 系列: 见各宿主真实触发入口"
+            "slash 宿主: /fundev  |  text 宿主: fundev:  |  Codex 系列: 见各宿主真实触发入口"
         )
-        self.console.print(Panel(intro, title="Super Dev 安装向导", padding=(0, 1), expand=True))
+        self.console.print(Panel(intro, title="Fundev 安装向导", padding=(0, 1), expand=True))
 
         table = Table(show_header=True, header_style="bold cyan", expand=True, padding=(0, 1))
         table.add_column("#", style="cyan", max_width=3, justify="center")
@@ -1162,26 +1154,26 @@ class CliHostDiscoveryMixin:
 
         runtime_health = self._collect_runtime_install_health()
         if not RICH_AVAILABLE:
-            self.console.print("[cyan]Super Dev 安装入口[/cyan]")
-            self.console.print("宿主负责编码与模型调用；Super Dev 负责流程、门禁、审计与交付标准。")
+            self.console.print("[cyan]Fundev 安装入口[/cyan]")
+            self.console.print("宿主负责编码与模型调用；Fundev 负责流程、门禁、审计与交付标准。")
             self.console.print("终端只负责接入；真正开发回宿主里，复制第一句并按冒烟验证指南检查。")
             self.console.print(
-                "接入完成后，slash 宿主优先输入 /super-dev；非 slash 宿主输入 super-dev: 或 super-dev："
+                "接入完成后，slash 宿主优先输入 /fundev；非 slash 宿主输入 fundev: 或 fundev："
             )
             self.console.print(
                 "默认只写当前项目内接入面；如需用户级协议面，请显式加 --with-user-surfaces。"
             )
             if not runtime_health.get("healthy", False):
                 self.console.print(
-                    "[yellow]检测到 super-dev 运行时安装残留，建议先执行 doctor 检查。[/yellow]"
+                    "[yellow]检测到 fundev 运行时安装残留，建议先执行 doctor 检查。[/yellow]"
                 )
             return
 
         integration_manager = IntegrationManager(Path.cwd())
         available_targets = self._public_host_targets(integration_manager=integration_manager)
         lines = [
-            "[bold]标准流[/bold]  /super-dev 你的需求  |  super-dev: 你的需求",
-            "[bold]SEEAI 比赛模式[/bold]  /super-dev-seeai 你的需求  |  super-dev-seeai: 你的需求",
+            "[bold]标准流[/bold]  /fundev 你的需求  |  fundev: 你的需求",
+            "[bold]SEEAI 比赛模式[/bold]  /fundev-seeai 你的需求  |  fundev-seeai: 你的需求",
             "",
             f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
             "默认只写当前项目内接入面；用户级协议面需显式使用 --with-user-surfaces。",
@@ -1193,7 +1185,7 @@ class CliHostDiscoveryMixin:
             lines.append(f"当前模式: 仅接入 {self._host_label(args.host)}。")
         elif getattr(args, "all", False):
             lines.append("当前模式: 接入全部宿主。")
-        self.console.print(Panel("\n".join(lines), title="Super Dev", padding=(1, 1), expand=True))
+        self.console.print(Panel("\n".join(lines), title="Fundev", padding=(1, 1), expand=True))
         if not runtime_health.get("healthy", False):
             self.console.print(
                 "[yellow]检测到旧版本残留；当前未自动修改。需要修复时请单独运行 doctor。[/yellow]"
@@ -1285,8 +1277,8 @@ class CliHostDiscoveryMixin:
     def _ensure_pipeline_host_ready(self, *, project_dir: Path, config: ProjectConfig) -> bool:
         from .integrations import IntegrationManager
 
-        if self._is_env_truthy("SUPER_DEV_ALLOW_NO_HOST"):
-            self.console.print("[dim]检测到 SUPER_DEV_ALLOW_NO_HOST=1，跳过宿主硬门禁[/dim]")
+        if self._is_env_truthy("FUNDEV_ALLOW_NO_HOST"):
+            self.console.print("[dim]检测到 FUNDEV_ALLOW_NO_HOST=1，跳过宿主硬门禁[/dim]")
             return True
 
         available_targets = [item.name for item in IntegrationManager(project_dir).list_targets()]
@@ -1309,16 +1301,14 @@ class CliHostDiscoveryMixin:
 
         if not candidate_targets:
             self.console.print("[red]流水线宿主校验失败：未检测到可用宿主[/red]")
-            self.console.print("[dim]请先执行: super-dev install --auto --force --yes[/dim]")
-            self.console.print(
-                "[dim]或手动接入: super-dev setup --host codex-cli --force --yes[/dim]"
-            )
+            self.console.print("[dim]请先执行: fundev install --auto --force --yes[/dim]")
+            self.console.print("[dim]或手动接入: fundev setup --host codex-cli --force --yes[/dim]")
             return False
 
         report = self._collect_host_diagnostics(
             project_dir=project_dir,
             targets=candidate_targets,
-            skill_name="super-dev",
+            skill_name="fundev",
             check_integrate=True,
             check_skill=True,
             check_slash=True,
@@ -1368,7 +1358,7 @@ class CliHostDiscoveryMixin:
                     for item in suggestions:
                         self.console.print(f"[dim]- {item}[/dim]")
 
-        self.console.print("[dim]建议先执行: super-dev detect --auto --save-profile[/dim]")
+        self.console.print("[dim]建议先执行: fundev detect --auto --save-profile[/dim]")
         return False
 
     def _collect_host_diagnostics(
@@ -1464,21 +1454,19 @@ class CliHostDiscoveryMixin:
         if "contract" in missing:
             blocker_summary = "已存在宿主接入文件，但内容版本过旧或缺少当前流水线契约。"
             if not suggested_command:
-                suggested_command = "重新运行 super-dev，补齐并刷新当前宿主接入面。"
+                suggested_command = "重新运行 fundev，补齐并刷新当前宿主接入面。"
         elif "integrate" in missing:
             blocker_summary = "当前项目里还没有写入该宿主需要的接入文件。"
             if not suggested_command:
-                suggested_command = "重新运行 super-dev，把当前项目需要的宿主接入文件补齐。"
+                suggested_command = "重新运行 fundev，把当前项目需要的宿主接入文件补齐。"
         elif "skill" in missing:
-            blocker_summary = "宿主级 Skill 目录存在，但 Super Dev Skill 还没装进去。"
+            blocker_summary = "宿主级 Skill 目录存在，但 Fundev Skill 还没装进去。"
             if not suggested_command:
-                suggested_command = (
-                    "重新运行 super-dev，确保当前宿主需要的 Skill 已安装到用户目录。"
-                )
+                suggested_command = "重新运行 fundev，确保当前宿主需要的 Skill 已安装到用户目录。"
         elif "slash" in missing:
-            blocker_summary = "宿主命令映射还没写入，所以宿主里还不能直接触发 `/super-dev`。"
+            blocker_summary = "宿主命令映射还没写入，所以宿主里还不能直接触发 `/fundev`。"
             if not suggested_command:
-                suggested_command = "重新运行 super-dev，确保当前宿主可直接触发 /super-dev。"
+                suggested_command = "重新运行 fundev，确保当前宿主可直接触发 /fundev。"
         elif precondition_status == "host-auth-required":
             blocker_summary = precondition_label or "宿主鉴权还没完成。"
         elif precondition_status == "session-restart-required":
@@ -1621,7 +1609,7 @@ class CliHostDiscoveryMixin:
                             ),
                             "",
                         )
-            commands = ["super-dev", "super-dev update"]
+            commands = ["fundev", "fundev update"]
             if preferred_prompt:
                 commands.append(preferred_prompt)
             if isinstance(usage, dict):
@@ -1632,8 +1620,8 @@ class CliHostDiscoveryMixin:
                 if fallback_prompt and fallback_prompt not in commands:
                     commands.append(fallback_prompt)
             actions = [
-                "先运行 `super-dev`，补齐当前宿主的接入面并刷新安装注入状态。",
-                "如果宿主规则或 Skill 模板需要同步到最新版本，再运行 `super-dev update`。",
+                "先运行 `fundev`，补齐当前宿主的接入面并刷新安装注入状态。",
+                "如果宿主规则或 Skill 模板需要同步到最新版本，再运行 `fundev update`。",
             ]
             if preferred_prompt:
                 actions.append(
@@ -1642,8 +1630,8 @@ class CliHostDiscoveryMixin:
             else:
                 actions.append("修复完成后回到宿主里继续当前流程。")
             checks = {
-                "has_primary_repair": commands[0] == "super-dev",
-                "has_update_path": any(cmd == "super-dev update" for cmd in commands),
+                "has_primary_repair": commands[0] == "fundev",
+                "has_update_path": any(cmd == "fundev update" for cmd in commands),
                 "has_host_resume_prompt": bool(preferred_prompt),
                 "avoids_retired_low_level_commands": not any(
                     any(
@@ -1845,7 +1833,7 @@ class CliHostDiscoveryMixin:
                         integration_manager.setup(target, force=force)
                         host_actions["project"] = "refreshed"
                     if include_user_surfaces and check_skill:
-                        skill_manager.install("super-dev", target, force=force)
+                        skill_manager.install("fundev", target, force=force)
                         host_actions["user"] = "refreshed"
                 except (OSError, ValueError) as exc:
                     host_actions["dsh"] = f"failed: {exc}"
@@ -1874,7 +1862,7 @@ class CliHostDiscoveryMixin:
                         and skill_manager.skill_surface_available(target)
                     ):
                         skill_manager.install(
-                            source="super-dev",
+                            source="fundev",
                             target=target,
                             name=effective_skill_name,
                             force=True,
@@ -1905,7 +1893,7 @@ class CliHostDiscoveryMixin:
                         and skill_manager.skill_surface_available(target)
                     ):
                         skill_manager.install(
-                            source="super-dev",
+                            source="fundev",
                             target=target,
                             name=effective_skill_name,
                             force=True,
@@ -1924,7 +1912,7 @@ class CliHostDiscoveryMixin:
                     and not contract_needs_repair
                 ):
                     skill_manager.install(
-                        source="super-dev",
+                        source="fundev",
                         target=target,
                         name=effective_skill_name,
                         force=force,

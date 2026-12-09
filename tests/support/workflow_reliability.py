@@ -24,7 +24,7 @@ def prepare_work_item(
     for suffix in ("research", "prd", "architecture", "uiux"):
         (output / f"{work_item_id}-{suffix}.md").write_text(suffix, encoding="utf-8")
     save_bound_docs_confirmation(project_dir, {"status": "confirmed", "actor": "user"})
-    change_dir = project_dir / ".super-dev" / "changes" / work_item_id
+    change_dir = project_dir / ".fundev" / "changes" / work_item_id
     change_dir.mkdir(parents=True)
     (change_dir / "change.yaml").write_text(
         f"id: {work_item_id}\ntitle: Workflow boundary regression\nstatus: proposed\n"

@@ -145,14 +145,14 @@ class ProductAuditReport:
 
 class ProductAuditBuilder:
     DOC_MARKERS = {
-        "docs/QUICKSTART.md": ["super-dev update", "/super-dev ", "继续当前流程"],
-        "docs/HOST_USAGE_GUIDE.md": ["/super-dev 你的需求", "继续当前流程", "现在下一步是什么"],
+        "docs/QUICKSTART.md": ["fundev update", "/fundev ", "继续当前流程"],
+        "docs/HOST_USAGE_GUIDE.md": ["/fundev 你的需求", "继续当前流程", "现在下一步是什么"],
         "docs/WORKFLOW_GUIDE.md": [
-            "super-dev update",
-            "/super-dev 做一个企业级项目管理系统",
+            "fundev update",
+            "/fundev 做一个企业级项目管理系统",
             "evolve / variant / patch",
         ],
-        "docs/PRODUCT_AUDIT.md": ["super-dev product-audit", "proof-pack", "release readiness"],
+        "docs/PRODUCT_AUDIT.md": ["fundev product-audit", "proof-pack", "release readiness"],
     }
 
     def __init__(self, project_dir: Path):
@@ -323,10 +323,10 @@ class ProductAuditBuilder:
                         + str(baseline.get("confirmation_status") or baseline.get("status"))
                         + "。"
                     ),
-                    recommendation="先执行 `super-dev review baseline --status confirmed`，确认当前项目边界、复用面与差量计划后再继续后续阶段。",
+                    recommendation="先执行 `fundev review baseline --status confirmed`，确认当前项目边界、复用面与差量计划后再继续后续阶段。",
                     file_refs=[
                         "output/",
-                        ".super-dev/review-state/baseline-confirmation.json",
+                        ".fundev/review-state/baseline-confirmation.json",
                     ],
                 )
             )
@@ -406,8 +406,8 @@ class ProductAuditBuilder:
                         "再重新执行宿主 runtime validation 与 product audit。"
                     ),
                     file_refs=[
-                        ".super-dev/review-state/host-runtime-validation.json",
-                        ".super-dev/workflow-state.json",
+                        ".fundev/review-state/host-runtime-validation.json",
+                        ".fundev/workflow-state.json",
                         "output/",
                     ],
                 )

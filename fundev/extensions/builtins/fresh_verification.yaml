@@ -22,11 +22,11 @@ ownership:
   may_spawn_subworkers: false
 writes:
   allowed:
-    - .super-dev/extensions/runs/**
-    - .super-dev/extensions/metrics/**
+    - .fundev/extensions/runs/**
+    - .fundev/extensions/metrics/**
   forbidden:
     - .git/**
-    - .super-dev/workflow-state.json
+    - .fundev/workflow-state.json
     - $USER_SURFACES/**
 authority:
   commit: false

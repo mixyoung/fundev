@@ -14,7 +14,7 @@ from fundev.reviewers.spec_compliance import run_spec_compliance
 def _prepare_minimal_project(project_dir: Path) -> None:
     output = project_dir / "output"
     output.mkdir(parents=True, exist_ok=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: evidence-dims\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )

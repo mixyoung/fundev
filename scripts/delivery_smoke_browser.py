@@ -204,7 +204,7 @@ def verify_in_browser(project: Path, prefix: str) -> dict[str, Any]:
     origin = f"http://127.0.0.1:{server.server_port}"
     run_id = "release-smoke-" + uuid.uuid4().hex
     record: dict[str, Any] = {
-        "format": "super-dev-browser-run/v1",
+        "format": "fundev-browser-run/v1",
         "binding": binding,
         "source_inputs": source_inputs,
         "run_id": run_id,

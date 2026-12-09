@@ -11,9 +11,9 @@ from fundev.parking_lot import ParkingLotRegister, scan_core_docs_for_untracked_
 
 
 def bind(root: Path, work_item: str = "demo") -> None:
-    directory = root / ".super-dev" / "changes" / work_item
+    directory = root / ".fundev" / "changes" / work_item
     directory.mkdir(parents=True, exist_ok=True)
-    (root / ".super-dev" / "workflow-state.json").write_text(
+    (root / ".fundev" / "workflow-state.json").write_text(
         json.dumps(
             {
                 "work_item_id": work_item,
@@ -51,7 +51,7 @@ def test_c01_unrelated_documents_cannot_close(tmp_path, target):
 
 def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
     register, _ = pending(tmp_path)
-    target = ".super-dev/changes/demo/decisions/cache.md"
+    target = ".fundev/changes/demo/decisions/cache.md"
     decision = tmp_path / target
     decision.parent.mkdir()
     decision.write_text("# Cache\nUse Redis Cluster.\n", encoding="utf-8")
@@ -73,7 +73,7 @@ def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
 
 def test_c01_existing_nested_decision_requires_actual_update(tmp_path):
     bind(tmp_path)
-    doc = tmp_path / ".super-dev/changes/demo/decisions/cache/choice.md"
+    doc = tmp_path / ".fundev/changes/demo/decisions/cache/choice.md"
     doc.parent.mkdir(parents=True)
     doc.write_text("# Cache\nUse Redis Cluster.\n", encoding="utf-8")
     register = ParkingLotRegister()

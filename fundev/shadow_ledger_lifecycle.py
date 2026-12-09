@@ -170,7 +170,7 @@ def ensure_shadow_change_ledger(
         )
 
     try:
-        changes_root = (project_dir / ".super-dev" / "changes").resolve()
+        changes_root = (project_dir / ".fundev" / "changes").resolve()
     except OSError as exc:
         return ShadowLedgerCreationResult(
             status="write_failed",

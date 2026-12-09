@@ -159,7 +159,7 @@ class CliWorkflowRuntimeMixin:
         }
         if args.review_command not in review_specs:
             self.console.print(
-                "[yellow]请指定 review 子命令，例如 `super-dev review baseline`、`super-dev review docs`、`super-dev review preview`、`super-dev review ui`、`super-dev review architecture` 或 `super-dev review quality`[/yellow]"
+                "[yellow]请指定 review 子命令，例如 `fundev review baseline`、`fundev review docs`、`fundev review preview`、`fundev review ui`、`fundev review architecture` 或 `fundev review quality`[/yellow]"
             )
             return 1
 
@@ -173,7 +173,7 @@ class CliWorkflowRuntimeMixin:
         if review_type == "baseline" and getattr(args, "prepare", False):
             if args.status:
                 self.console.print(
-                    "[red]`super-dev review baseline --prepare` 不能与 `--status` 同时使用。[/red]"
+                    "[red]`fundev review baseline --prepare` 不能与 `--status` 同时使用。[/red]"
                 )
                 return 1
             from .analyzer import BaselineAuditBuilder
@@ -371,7 +371,7 @@ class CliWorkflowRuntimeMixin:
 
         stage_selector = str(getattr(args, "stage_selector", "") or "").strip()
 
-        # 数字映射：super-dev run 1 → research, super-dev run 4 → uiux
+        # 数字映射：fundev run 1 → research, fundev run 4 → uiux
         if stage_selector in self.STAGE_NUMBER_MAP:
             stage_selector = self.STAGE_NUMBER_MAP[stage_selector]
 
@@ -399,7 +399,7 @@ class CliWorkflowRuntimeMixin:
 
                 self.console.print(
                     Panel(
-                        f"[bold cyan]Super Dev Run[/bold cyan]\n\n"
+                        f"[bold cyan]Fundev Run[/bold cyan]\n\n"
                         f"  [dim]环节[/dim]    {normalized} ({label})\n"
                         f"  [dim]专家[/dim]    [bold]{expert_role}[/bold] - {expert_title}",
                         border_style="cyan",
@@ -409,7 +409,7 @@ class CliWorkflowRuntimeMixin:
                 )
             else:
                 self.console.print(
-                    f"Super Dev Run: {normalized} ({label}) | {expert_role} - {expert_title}"
+                    f"Fundev Run: {normalized} ({label}) | {expert_role} - {expert_title}"
                 )
             self.console.print("")
 
@@ -444,10 +444,10 @@ class CliWorkflowRuntimeMixin:
         self.console.print(table)
         self.console.print("")
         self.console.print("[cyan]用法示例:[/cyan]")
-        self.console.print("  super-dev run 4          UI/UX 设计师重新生成设计文档")
-        self.console.print("  super-dev run uiux       同上")
-        self.console.print("  super-dev run --resume   从上次中断处继续")
-        self.console.print("  super-dev run --status   查看流程状态")
+        self.console.print("  fundev run 4          UI/UX 设计师重新生成设计文档")
+        self.console.print("  fundev run uiux       同上")
+        self.console.print("  fundev run --resume   从上次中断处继续")
+        self.console.print("  fundev run --status   查看流程状态")
         self.console.print("")
         return 0
 
@@ -466,7 +466,7 @@ class CliWorkflowRuntimeMixin:
             sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
             return 0
 
-        self._render_next_step_payload(payload, title="Super Dev Next")
+        self._render_next_step_payload(payload, title="Fundev Next")
         return 0
 
     def _cmd_continue(self, args) -> int:
@@ -481,7 +481,7 @@ class CliWorkflowRuntimeMixin:
             sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
             return 0
 
-        self._render_next_step_payload(payload, title="Super Dev Continue")
+        self._render_next_step_payload(payload, title="Fundev Continue")
         return 0
 
     def _cmd_resume(self, args) -> int:
@@ -496,7 +496,7 @@ class CliWorkflowRuntimeMixin:
             sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
             return 0
 
-        self._render_next_step_payload(payload, title="Super Dev Resume")
+        self._render_next_step_payload(payload, title="Fundev Resume")
         return 0
 
     def _render_next_step_payload(self, payload: dict[str, Any], *, title: str) -> None:
@@ -613,7 +613,7 @@ class CliWorkflowRuntimeMixin:
         """快捷别名：跳转到指定阶段"""
         stage = str(getattr(args, "stage", "") or "").strip()
         if not stage:
-            self.console.print("[red]请指定目标阶段，例如: super-dev jump frontend[/red]")
+            self.console.print("[red]请指定目标阶段，例如: fundev jump frontend[/red]")
             return 1
         return self._cmd_run_from_stage(stage_selector=stage, show_impact=True)
 
@@ -621,7 +621,7 @@ class CliWorkflowRuntimeMixin:
         """快捷别名：确认指定阶段"""
         phase_name = str(getattr(args, "phase", "") or "").strip()
         if not phase_name:
-            self.console.print("[red]请指定要确认的阶段，例如: super-dev confirm docs[/red]")
+            self.console.print("[red]请指定要确认的阶段，例如: fundev confirm docs[/red]")
             return 1
         return self._cmd_run_confirm_phase(
             phase_name=phase_name,
@@ -637,7 +637,7 @@ class CliWorkflowRuntimeMixin:
         if not run_state:
             self.console.print("[red]未找到最近一次 pipeline 运行记录[/red]")
             self.console.print(
-                "[dim]请先运行 `super-dev` 完成宿主接入，再在宿主里用 `/super-dev` 或 `super-dev:` 启动流程[/dim]"
+                "[dim]请先运行 `fundev` 完成宿主接入，再在宿主里用 `/fundev` 或 `fundev:` 启动流程[/dim]"
             )
             return 1
 
@@ -753,14 +753,14 @@ class CliWorkflowRuntimeMixin:
             if getattr(args, "json", False):
                 payload = {
                     "status": "not_initialized",
-                    "recommended_next": "super-dev init <项目名>",
+                    "recommended_next": "fundev init <项目名>",
                 }
                 sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
                 return 0
-            self.console.print("[cyan]Super Dev 流程状态: 尚未开始[/cyan]")
-            self.console.print("  运行 'super-dev init <项目名>' 初始化项目")
+            self.console.print("[cyan]Fundev 流程状态: 尚未开始[/cyan]")
+            self.console.print("  运行 'fundev init <项目名>' 初始化项目")
             return 0
-        # Initialized (super-dev.yaml exists) but no pipeline run yet
+        # Initialized (fundev.yaml exists) but no pipeline run yet
         if not run_state:
             try:
                 cfg = get_config_manager(project_dir).config
@@ -799,7 +799,7 @@ class CliWorkflowRuntimeMixin:
                     "project": cfg.name or project_dir.name,
                     "frontend": cfg.frontend or "-",
                     "backend": cfg.backend or "-",
-                    "recommended_next": "在宿主中输入 /super-dev <你的需求> 开始",
+                    "recommended_next": "在宿主中输入 /fundev <你的需求> 开始",
                     "framework_playbook": load_framework_playbook_summary(project_dir),
                     "recent_snapshots": recent_snapshots,
                     "recent_events": recent_events,
@@ -818,7 +818,7 @@ class CliWorkflowRuntimeMixin:
                         json.dumps(initialized_payload, ensure_ascii=False, indent=2) + "\n"
                     )
                     return 0
-                self.console.print("[cyan]Super Dev 流程状态: 已初始化，等待开始[/cyan]")
+                self.console.print("[cyan]Fundev 流程状态: 已初始化，等待开始[/cyan]")
                 self.console.print(f"  项目: {initialized_payload['project']}")
                 self.console.print(f"  前端: {initialized_payload['frontend']}")
                 self.console.print(f"  后端: {initialized_payload['backend']}")
@@ -867,7 +867,7 @@ class CliWorkflowRuntimeMixin:
                             f"{shadow_ledger['scope_advisory_summary']}"
                         )
                 self.console.print("")
-                self.console.print("  下一步: 在宿主中输入 /super-dev <你的需求> 开始")
+                self.console.print("  下一步: 在宿主中输入 /fundev <你的需求> 开始")
                 return 0
             except Exception:
                 pass
@@ -932,7 +932,7 @@ class CliWorkflowRuntimeMixin:
         if getattr(args, "json", False):
             sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
             return 0
-        self.console.print("[cyan]Super Dev 流程状态[/cyan]")
+        self.console.print("[cyan]Fundev 流程状态[/cyan]")
         self.console.print(f"  运行状态: {payload['status']}")
         self.console.print(f"  当前需求: {payload['description'] or '-'}")
         self.console.print(f"  失败阶段: {payload['failed_stage'] or '-'}")
@@ -1179,7 +1179,7 @@ class CliWorkflowRuntimeMixin:
 
             from .orchestrator.knowledge import KnowledgeAugmenter
 
-            disable_web = os.getenv("SUPER_DEV_DISABLE_WEB", "").strip().lower() in {
+            disable_web = os.getenv("FUNDEV_DISABLE_WEB", "").strip().lower() in {
                 "1",
                 "true",
                 "yes",
@@ -1267,7 +1267,7 @@ class CliWorkflowRuntimeMixin:
         if not run_state:
             self.console.print("[red]未找到可恢复运行记录，无法按阶段继续[/red]")
             self.console.print(
-                "[dim]请先运行一次 super-dev 完成宿主接入，然后回到宿主里触发 Super Dev 流程。[/dim]"
+                "[dim]请先运行一次 fundev 完成宿主接入，然后回到宿主里触发 Fundev 流程。[/dim]"
             )
             return 1
         stage_number = self._resolve_pipeline_stage_selector(stage_selector)
@@ -1381,7 +1381,7 @@ class CliWorkflowRuntimeMixin:
         return str(config.description or "").strip()
 
     def _session_brief_path(self, project_dir: Path) -> Path:
-        return Path(project_dir).resolve() / ".super-dev" / "SESSION_BRIEF.md"
+        return Path(project_dir).resolve() / ".fundev" / "SESSION_BRIEF.md"
 
     def _workflow_state_path(self, project_dir: Path) -> Path:
         return workflow_state_file(project_dir)
@@ -1577,7 +1577,7 @@ class CliWorkflowRuntimeMixin:
         if not isinstance(continuity_rules, list):
             continuity_rules = []
         lines = [
-            "# Super Dev Session Brief",
+            "# Fundev Session Brief",
             "",
             f"- 动作类型: {self._workflow_mode_label(str(payload.get('workflow_mode', '')).strip())}",
             f"- 当前步骤: {payload.get('current_step_label', payload.get('status', '-'))}",
@@ -1706,7 +1706,7 @@ class CliWorkflowRuntimeMixin:
                 "## 离开当前流程的唯一条件",
                 "- 用户明确说要取消当前流程。",
                 "- 用户明确说要重新开始一条新的流程。",
-                "- 用户明确说要切回普通聊天，而不是继续 Super Dev。",
+                "- 用户明确说要切回普通聊天，而不是继续 Fundev。",
                 "",
                 "## 下次回来怎么继续",
                 "- 回到宿主后，直接说“继续当前流程”。",
@@ -1756,14 +1756,14 @@ class CliWorkflowRuntimeMixin:
         description = self._current_workflow_description(project_dir)
         if description:
             instruction = (
-                f"继续当前项目“{description}”的 Super Dev 流程，不要当作普通聊天。"
-                "先读取 .super-dev/SESSION_BRIEF.md、.super-dev/workflow-state.json、.super-dev/WORKFLOW.md、output/*、.super-dev/review-state/* 和最近的 tasks.md。"
+                f"继续当前项目“{description}”的 Fundev 流程，不要当作普通聊天。"
+                "先读取 .fundev/SESSION_BRIEF.md、.fundev/workflow-state.json、.fundev/WORKFLOW.md、output/*、.fundev/review-state/* 和最近的 tasks.md。"
                 f"{continuity_clause}"
             )
         else:
             return (
-                "继续当前项目的 Super Dev 流程，不要当作普通聊天。"
-                "先读取 .super-dev/SESSION_BRIEF.md、.super-dev/workflow-state.json、.super-dev/WORKFLOW.md、output/*、.super-dev/review-state/* 和最近的 tasks.md。"
+                "继续当前项目的 Fundev 流程，不要当作普通聊天。"
+                "先读取 .fundev/SESSION_BRIEF.md、.fundev/workflow-state.json、.fundev/WORKFLOW.md、output/*、.fundev/review-state/* 和最近的 tasks.md。"
                 f"{continuity_clause}"
             )
         return instruction
@@ -1772,12 +1772,12 @@ class CliWorkflowRuntimeMixin:
         description = self._current_workflow_description(project_dir)
         if description:
             instruction = (
-                f"请用 Super Dev 流程开始处理当前项目“{description}”，不要当作普通聊天。"
+                f"请用 Fundev 流程开始处理当前项目“{description}”，不要当作普通聊天。"
                 "先做 research，再产出 PRD、Architecture、UIUX 三文档，完成后停下来等我确认。"
             )
         else:
             instruction = (
-                "请用 Super Dev 流程开始处理当前需求，不要当作普通聊天。"
+                "请用 Fundev 流程开始处理当前需求，不要当作普通聊天。"
                 "先做 research，再产出 PRD、Architecture、UIUX 三文档，完成后停下来等我确认。"
             )
         return str(self._build_host_trigger_example(target=target, idea=instruction))
@@ -1834,7 +1834,7 @@ class CliWorkflowRuntimeMixin:
     def _auto_migrate_if_needed(self, project_dir: Path) -> None:
         """检测项目配置版本，如果低于当前 CLI 版本则自动迁移。"""
         try:
-            config_path = project_dir / "super-dev.yaml"
+            config_path = project_dir / "fundev.yaml"
             if not config_path.exists():
                 return
             import yaml
@@ -1857,11 +1857,11 @@ class CliWorkflowRuntimeMixin:
             pass
 
     def _project_has_fundev_context(self, project_dir: Path) -> bool:
-        """只有当前目录有 super-dev.yaml 且不是家目录才算 Super Dev 项目。"""
+        """只有当前目录有 fundev.yaml 且不是家目录才算 Fundev 项目。"""
         project_dir = Path(project_dir).resolve()
         if project_dir == Path.home().resolve():
             return False
-        return (project_dir / "super-dev.yaml").exists()
+        return (project_dir / "fundev.yaml").exists()
 
     def _preferred_host_target_for_project(self, project_dir: Path) -> str:
         from .integrations import IntegrationManager
@@ -1909,11 +1909,11 @@ class CliWorkflowRuntimeMixin:
         status_map = {
             "not_initialized": (
                 "还没完成宿主接入",
-                "先把 Super Dev 装进一个宿主，并确认可以触发。",
+                "先把 Fundev 装进一个宿主，并确认可以触发。",
             ),
             "missing_core_docs": (
                 "三文档还没补齐",
-                "先让宿主按 Super Dev 流程补齐 PRD、Architecture、UIUX 三文档。",
+                "先让宿主按 Fundev 流程补齐 PRD、Architecture、UIUX 三文档。",
             ),
             "waiting_docs_confirmation": (
                 "等待三文档确认",
@@ -2098,9 +2098,9 @@ class CliWorkflowRuntimeMixin:
                 project_dir=project_dir,
                 payload={
                     "status": "not_initialized",
-                    "reason": "当前目录还没有进入 Super Dev 工作流。",
-                    "recommended_command": "super-dev",
-                    "evidence": "未检测到 super-dev.yaml / .super-dev/WORKFLOW.md / output 基础产物",
+                    "reason": "当前目录还没有进入 Fundev 工作流。",
+                    "recommended_command": "fundev",
+                    "evidence": "未检测到 fundev.yaml / .fundev/WORKFLOW.md / output 基础产物",
                 },
             )
 

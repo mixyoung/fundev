@@ -790,3 +790,60 @@
 - 其他旧名路径：124，均为第 2/3 阶段计划内配置、宿主、插件、官网、脚本、文档或测试路径；本报告不把它们列为白名单。
 
 本阶段剩余非白名单文本和路径均为后续阶段的明确工作项。本报告不声称第 2–4 阶段或最终零残留已完成。
+
+## 第 2 阶段：配置、状态、环境变量与宿主
+
+> 上一节的命中统计是第 1 阶段完成时的快照。本节记录第 2 阶段当前工作树；报告自身按 W10 排除，不重复计数。
+
+### 实施范围
+
+- 41 个 tracked 文件路径完成移动：当前配置 2 个、非历史状态 9 个、宿主文件 18 个、插件文件 12 个。`.super-dev/changes/**` 的 164 个 tracked 路径未移动、未改写。
+- 当前配置只认 `fundev.yaml`，当前状态只认 `.fundev/`，环境变量与流程合约只认 `FUNDEV_*`；没有旧名回退或双读。
+- Skill、宿主触发词、Agent/Command 文件、插件目录与清单、DSH 包和工具注册名均切换为 Fundev。
+- 删除旧产品 Skill 别名和清理路径。通用宿主兼容与非产品名版本迁移保留；内置 Skill 分派优先识别 `fundev`，避免与包目录同名冲突，默认只写主 Skill 路径，不新增兼容镜像。
+- Web API 请求头、浏览器存储键、证据格式值和模板占位符同步切换；官网当前宿主首句和 `fundev:github-stars` 缓存键与后端一致，通用官网品牌仍属第 3 阶段，第一方仓库 URL 保持不变。
+- 通用 2.6 托管面保留原哈希，并从冻结生成器的 Fundev 归一化输出为 28 个表面追加 62 个内容哈希条目。历史渲染夹具原始字节和断言哈希未改。
+- 回放合同复制为当前 `tests/fixtures/replay-scenarios.yaml`，历史 change 中的原合同保持不变；当前回放执行器不再读取历史状态目录。
+- 扩展来源锁同步当前 YAML 清单摘要，Python 源摘要不变；`uv.lock` 通过 `uv lock --offline` 更新第一方包记录。
+
+### 验证命令与结果
+
+- 隔离临时项目真实执行 `python -m fundev.cli init phase2-smoke -f next -b node`：退出码 0；仅生成 `fundev.yaml`、`.fundev/` 和 `output/`，未生成旧配置或旧状态目录。随后 `status` 退出码 0。
+- 新增负向测试证明旧配置、旧状态、旧环境变量前缀和旧内置 Skill 名不会被读取、创建或清理。
+- 关键 Skill 与托管内容回归：122 项通过；随后冻结字节与归一化等价比较 5 项通过，Windsurf 用户修改保护 3 项通过。
+- 首轮全量失败的扩展、编辑债务、发布、Kimi、Windsurf、官网镜像和完整性测试均已分组重跑；最后剩余回放与锁文件 11 项、合同路径 1 项也分别通过。
+- `node --test plugins/fundev-dsh/test/status.test.js`：5 项通过。
+- `node --check tests/integration/dsh_native_scope.mjs`：语法检查通过。该脚本运行需要显式隔离 DSH runtime，本轮未执行其运行时场景。
+- 浏览器实际打开官网：`sessionStorage` 键仅包含 `fundev:github-stars`；宿主列表使用 Fundev 首句，GitHub 演示 URL 保持原仓库地址；浏览器控制台与服务端错误均为 0。预览后已停止服务。
+- `python scripts/sync_super_dev_skills.py`：`FUNDEV_SKILLS_IN_SYNC=yes`。
+- `python scripts/check_normalization.py`：术语、版本、生成物均 0 命中。
+- `uv lock --check`：通过。
+- 手工编辑文件的 Black 检查、相关文件 Ruff 检查、`compileall` 与 `git diff --check`：通过。
+- 当前隔离测试 wheel：`fundev-2.7.2-py3-none-any.whl`，SHA-256 `b54b7770ba9af600c30c075032bb9896fcd73065e0301b1e930478b8f3f46f2f`；已安装到临时验证环境，隔离子进程不会加载第 1 阶段 wheel。
+- 全量 pytest：4538 passed, 3 skipped, 46 warnings（4554.02 秒；`python scripts/run_isolated_pytest.py -q --timeout=120`；退出码 0）。
+
+### 当前旧名扫描
+
+五种指定写法如下；不同写法可能在同一行重叠，不能直接相加。
+
+| 旧值 | 出现次数 | 命中行 | 文件数 |
+|---|---:|---:|---:|
+| `super-dev` | 3035 | 2380 | 206 |
+| `super_dev` | 986 | 819 | 101 |
+| `SUPER_DEV` | 66 | 62 | 33 |
+| `Super Dev` | 454 | 431 | 166 |
+| `superdev` | 80 | 78 | 63 |
+
+大小写补漏扫描为 349 个文件、3694 条命中行。按精确区间分类：
+
+- 第 3 阶段待改：2461 个出现次数，属于普通文档、知识库、官网通用品牌、部署/CI、生成证据，以及明确保留到第 3 阶段移动的文件名。
+- 白名单：2192 个出现次数。W01=186、W02=67、W03=75、W04=1482、W05=45、W06=12、W07/W08=228、W10=97。
+- 当前第 2 阶段额外残留：0；意外旧名 tracked 路径：0。
+- 旧名 tracked 路径共 247 个：164 个为 W04 历史 change，另外 83 个均为第 3 阶段明确路径项。
+
+### 本地状态与未验证边界
+
+- 忽略规则改名后，维护者本机既有、此前被忽略的 `.super-dev/` 未跟踪状态重新出现在 `git status` 中。这些文件没有修改、删除或纳入提交；Git tracked 扫描不包含它们。
+- 归一性与测试完整性检查只豁免非当前本地状态和归档 change，不豁免普通未跟踪源码；对应合成测试已加入。
+- `npm ci` 按锁文件安装官网依赖后报告 25 个依赖漏洞（12 moderate、11 high、2 critical）。未运行 `npm audit fix`，避免在重命名任务中升级依赖。
+- 第 3 阶段文档/官网/脚本/CI、第 4 阶段 3.0.0、真正干净的新虚拟环境安装、全量 lint/format、14 项 CI 与最终零残留仍未完成。

@@ -525,7 +525,7 @@ class DocumentGenerator(DocumentGeneratorContentMixin):
 
 | 版本 | 日期 | 变更内容 | 作者 |
 |:---|:---|:---|:---|
-| v{__version__} | {datetime.now().strftime('%Y-%m-%d')} | 初始版本 | Super Dev |
+| v{__version__} | {datetime.now().strftime('%Y-%m-%d')} | 初始版本 | Fundev |
 """
 
         # 追加 Prompt 模板版本标记
@@ -544,7 +544,7 @@ class DocumentGenerator(DocumentGeneratorContentMixin):
 
 > **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}
 > **版本**: v{__version__}
-> **架构师**: Super Dev ARCHITECT 专家
+> **架构师**: Fundev ARCHITECT 专家
 
 ---
 
@@ -1006,7 +1006,7 @@ jobs:
 
 > **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}
 > **版本**: v{__version__}
-> **设计师**: Super Dev UI/UX 专家
+> **设计师**: Fundev UI/UX 专家
 
 ---
 

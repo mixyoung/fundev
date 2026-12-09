@@ -1,5 +1,5 @@
 """
-Super Dev 项目创建器
+Fundev 项目创建器
 
 开发：Excellent（11964948@qq.com）
 功能：从一句话描述自动生成完整的项目文档和 Spec

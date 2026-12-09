@@ -452,7 +452,7 @@ class QualityGateResult:
             lines.extend(
                 [
                     "",
-                    "修复后运行: `super-dev quality --type all`",
+                    "修复后运行: `fundev quality --type all`",
                     "",
                 ]
             )

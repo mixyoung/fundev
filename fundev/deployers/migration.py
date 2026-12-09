@@ -143,14 +143,14 @@ class MigrationGenerator:
         entities = []
 
         # 1. 尝试从当前规范读取
-        spec_dir = self.project_dir / ".super-dev" / "specs"
+        spec_dir = self.project_dir / ".fundev" / "specs"
         if spec_dir.exists():
             for spec_file in spec_dir.rglob("spec.md"):
                 content = spec_file.read_text(encoding="utf-8")
                 entities.extend(self._parse_entities_from_spec(content))
 
         # 2. 尝试从变更提案规范读取（pipeline 常见路径）
-        changes_dir = self.project_dir / ".super-dev" / "changes"
+        changes_dir = self.project_dir / ".fundev" / "changes"
         change_spec_files: list[Path] = []
         if changes_dir.exists():
             change_spec_files = list(changes_dir.glob("*/specs/*/spec.md"))
@@ -173,14 +173,14 @@ class MigrationGenerator:
     def _collect_module_hints(self, change_spec_files: list[Path]) -> list[str]:
         hints: list[str] = []
 
-        # 变更规范目录名（.super-dev/changes/<id>/specs/<module>/spec.md）
+        # 变更规范目录名（.fundev/changes/<id>/specs/<module>/spec.md）
         for spec_file in change_spec_files:
             module = spec_file.parent.name.strip().lower()
             if module and module not in hints and module not in {"core", "workflow"}:
                 hints.append(module)
 
-        # 当前规范目录名（.super-dev/specs/<module>/spec.md）
-        specs_dir = self.project_dir / ".super-dev" / "specs"
+        # 当前规范目录名（.fundev/specs/<module>/spec.md）
+        specs_dir = self.project_dir / ".fundev" / "specs"
         if specs_dir.exists():
             for module_dir in specs_dir.iterdir():
                 if not module_dir.is_dir():

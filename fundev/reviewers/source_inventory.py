@@ -19,7 +19,7 @@ from typing import Any, Concatenate, NoReturn, ParamSpec, TypeVar
 _COMMON_EXCLUDED = frozenset(
     {
         ".git",
-        ".super-dev",
+        ".fundev",
         ".venv",
         "venv",
         "env",

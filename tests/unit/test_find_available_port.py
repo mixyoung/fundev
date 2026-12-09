@@ -35,10 +35,10 @@ def test_cli_parser_web_defers_port_default():
 
 
 def test_cli_cmd_web_uses_environment_port(monkeypatch):
-    """SUPER_DEV_API_PORT 不得被解析器的默认端口遮蔽。"""
+    """FUNDEV_API_PORT 不得被解析器的默认端口遮蔽。"""
     cli = FundevCLI()
     args = cli._create_parser().parse_args(["web"])
-    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+    monkeypatch.setenv("FUNDEV_API_PORT", "18080")
 
     with (
         patch("fundev.web.api.find_available_port", side_effect=lambda _host, port: port),
@@ -55,7 +55,7 @@ def test_cli_cmd_web_explicit_port_overrides_environment(monkeypatch):
     """显式 --port 始终优先于环境变量。"""
     cli = FundevCLI()
     args = cli._create_parser().parse_args(["web", "--port", "18081"])
-    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+    monkeypatch.setenv("FUNDEV_API_PORT", "18080")
 
     with (
         patch("fundev.web.api.find_available_port", side_effect=lambda _host, port: port),

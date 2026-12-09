@@ -139,8 +139,8 @@ class TestImplementationScaffoldBuilder:
 
         frontend_pkg = (temp_project_dir / "frontend" / "package.json").read_text(encoding="utf-8")
         backend_pkg = (temp_project_dir / "backend" / "package.json").read_text(encoding="utf-8")
-        assert '"name": "super-dev-app-frontend"' in frontend_pkg
-        assert '"name": "super-dev-app-backend"' in backend_pkg
+        assert '"name": "fundev-app-frontend"' in frontend_pkg
+        assert '"name": "fundev-app-backend"' in backend_pkg
 
     @pytest.mark.parametrize(
         ("backend", "expected_files"),
@@ -151,7 +151,7 @@ class TestImplementationScaffoldBuilder:
             ("csharp", ["backend/Program.cs"]),
             (
                 "kotlin",
-                ["backend/build.gradle.kts", "backend/src/main/kotlin/com/superdev/Application.kt"],
+                ["backend/build.gradle.kts", "backend/src/main/kotlin/com/fundev/Application.kt"],
             ),
             ("swift", ["backend/Package.swift", "backend/Sources/App/main.swift"]),
             ("elixir", ["backend/mix.exs", "backend/lib/fundev_backend.ex"]),

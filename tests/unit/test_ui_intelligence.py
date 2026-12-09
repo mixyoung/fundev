@@ -826,7 +826,7 @@ export function App() {
     def test_review_flags_missing_framework_playbook_for_uniapp(self, temp_project_dir: Path):
         output_dir = temp_project_dir / "output"
         output_dir.mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "frontend: uni-app\nbackend: node\ndescription: uni-app 商城\n",
             encoding="utf-8",
         )
@@ -863,7 +863,7 @@ export function App() {
         frontend_output = output_dir / "frontend"
         output_dir.mkdir(parents=True, exist_ok=True)
         frontend_output.mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "frontend: uni-app\nbackend: node\ndescription: uni-app 商城\n",
             encoding="utf-8",
         )

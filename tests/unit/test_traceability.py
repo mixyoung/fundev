@@ -16,9 +16,9 @@ from fundev.specs.traceability import (
 
 @pytest.fixture()
 def project_dir(tmp_path: Path) -> Path:
-    """创建包含 super-dev.yaml 和 .super-dev 结构的临时项目"""
-    (tmp_path / "super-dev.yaml").write_text("name: test-project\nversion: 1.0.0\n")
-    changes_dir = tmp_path / ".super-dev" / "changes"
+    """创建包含 fundev.yaml 和 .fundev 结构的临时项目"""
+    (tmp_path / "fundev.yaml").write_text("name: test-project\nversion: 1.0.0\n")
+    changes_dir = tmp_path / ".fundev" / "changes"
     changes_dir.mkdir(parents=True)
     return tmp_path
 
@@ -27,7 +27,7 @@ def project_dir(tmp_path: Path) -> Path:
 def change_with_proposal(project_dir: Path) -> str:
     """创建包含 proposal.md 的变更"""
     change_id = "add-user-auth"
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     change_dir.mkdir(parents=True)
 
     proposal = textwrap.dedent("""\
@@ -52,7 +52,7 @@ def change_with_proposal(project_dir: Path) -> str:
 def change_with_spec(project_dir: Path, change_with_proposal: str) -> str:
     """创建包含 spec.md 的变更"""
     change_id = change_with_proposal
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     specs_dir = change_dir / "specs" / "auth"
     specs_dir.mkdir(parents=True)
 
@@ -240,7 +240,7 @@ class TestRequirementTracer:
     def test_generate_acceptance_empty(self, project_dir: Path):
         # Create an empty change
         change_id = "empty-change"
-        change_dir = project_dir / ".super-dev" / "changes" / change_id
+        change_dir = project_dir / ".fundev" / "changes" / change_id
         change_dir.mkdir(parents=True)
         (change_dir / "proposal.md").write_text("# Empty\n\nNo requirements here.\n")
 
@@ -251,7 +251,7 @@ class TestRequirementTracer:
     def test_generate_governance_report(self, project_dir: Path, change_with_proposal: str):
         tracer = RequirementTracer(project_dir)
         report = tracer.generate_governance_report()
-        assert "# Super Dev 治理总报告" in report
+        assert "# Fundev 治理总报告" in report
         assert change_with_proposal in report
 
     def test_governance_report_no_changes(self, project_dir: Path):

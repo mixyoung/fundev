@@ -20,7 +20,7 @@ from tests.extensions.test_fresh_verification_service import _configure
 def test_only_owned_knowledge_database_files_are_runtime_state(tmp_path, use_git):
     project = _repo(tmp_path) if use_git else tmp_path
     before = build_candidate_identity(project)
-    state_dir = project / ".super-dev"
+    state_dir = project / ".fundev"
     state_dir.mkdir(exist_ok=True)
     for suffix in ("", "-wal", "-shm"):
         (state_dir / f"knowledge-stats.db{suffix}").write_bytes(b"runtime data")
@@ -33,7 +33,7 @@ def test_only_owned_knowledge_database_files_are_runtime_state(tmp_path, use_git
     (project / "source.tmp").write_text("new source", encoding="utf-8")
     changed = build_candidate_identity(project, file_manifest=files)
     assert changed.candidate_digest != before.candidate_digest
-    assert ".super-dev/customer.db-wal" in files
+    assert ".fundev/customer.db-wal" in files
     assert "source.tmp" in files
 
 
@@ -102,7 +102,7 @@ def test_verification_runtime_reports_do_not_invalidate_source(tmp_path):
     (tmp_path / "test_report.py").write_text(
         "from pathlib import Path\n"
         "def test_report():\n"
-        "    for name in ('output/report.txt', '.super-dev/extensions/scratch/report.txt'):\n"
+        "    for name in ('output/report.txt', '.fundev/extensions/scratch/report.txt'):\n"
         "        path = Path(name)\n"
         "        path.parent.mkdir(parents=True, exist_ok=True)\n"
         "        path.write_text('report', encoding='utf-8')\n",
@@ -113,7 +113,7 @@ def test_verification_runtime_reports_do_not_invalidate_source(tmp_path):
     assert outcome.file_changes == {"added": [], "removed": [], "modified": []}
     payload = json.loads((outcome.result_path.parent / "pytest-summary.json").read_text("utf-8"))
     assert not any(
-        path.startswith(("output/", ".super-dev/extensions/"))
+        path.startswith(("output/", ".fundev/extensions/"))
         for path in payload["file_manifest_after"]
     )
 

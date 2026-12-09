@@ -28,46 +28,43 @@ class SkillManager:
     """跨平台 AI Coding 工具 Skill 管理"""
 
     CANONICAL_SKILL_NAMES = {
-        "codex-cli": "super-dev",
-        "claude-code": "super-dev",
+        "codex-cli": "fundev",
+        "claude-code": "fundev",
     }
 
     # Default skill name for hosts not listed in CANONICAL_SKILL_NAMES.
-    DEFAULT_SKILL_NAME = "super-dev"
-    LEGACY_SKILL_SUFFIXES = ("-core",)
-
-    LEGACY_SKILL_ALIASES: dict[str, list[str]] = {}
+    DEFAULT_SKILL_NAME = "fundev"
     SUPPLEMENTAL_BUILTIN_SKILLS = {
-        "deepseek-harness": ["super-dev-seeai"],
-        "codex-cli": ["super-dev-seeai"],
-        "codex": ["super-dev-seeai"],
-        "claude-code": ["super-dev-seeai"],
-        "antigravity": ["super-dev-seeai"],
-        "cline": ["super-dev-seeai"],
-        "codebuddy-cli": ["super-dev-seeai"],
-        "codebuddy": ["super-dev-seeai"],
-        "codebuddy-cn": ["super-dev-seeai"],
-        "droid-cli": ["super-dev-seeai"],
-        "copilot-cli": ["super-dev-seeai"],
-        "cursor-cli": ["super-dev-seeai"],
-        "cursor": ["super-dev-seeai"],
-        "gemini-cli": ["super-dev-seeai"],
-        "kimi-code": ["super-dev-seeai"],
-        "kiro-cli": ["super-dev-seeai"],
-        "kiro": ["super-dev-seeai"],
-        "kilo-code": ["super-dev-seeai"],
-        "opencode": ["super-dev-seeai"],
-        "qwen-code": ["super-dev-seeai"],
-        "workbuddy": ["super-dev-seeai"],
-        "qoder-cli": ["super-dev-seeai"],
-        "qoder": ["super-dev-seeai"],
-        "roo-code": ["super-dev-seeai"],
-        "trae": ["super-dev-seeai"],
-        "trae-cn": ["super-dev-seeai"],
-        "trae-solo": ["super-dev-seeai"],
-        "trae-solocn": ["super-dev-seeai"],
-        "vscode-copilot": ["super-dev-seeai"],
-        "windsurf": ["super-dev-seeai"],
+        "deepseek-harness": ["fundev-seeai"],
+        "codex-cli": ["fundev-seeai"],
+        "codex": ["fundev-seeai"],
+        "claude-code": ["fundev-seeai"],
+        "antigravity": ["fundev-seeai"],
+        "cline": ["fundev-seeai"],
+        "codebuddy-cli": ["fundev-seeai"],
+        "codebuddy": ["fundev-seeai"],
+        "codebuddy-cn": ["fundev-seeai"],
+        "droid-cli": ["fundev-seeai"],
+        "copilot-cli": ["fundev-seeai"],
+        "cursor-cli": ["fundev-seeai"],
+        "cursor": ["fundev-seeai"],
+        "gemini-cli": ["fundev-seeai"],
+        "kimi-code": ["fundev-seeai"],
+        "kiro-cli": ["fundev-seeai"],
+        "kiro": ["fundev-seeai"],
+        "kilo-code": ["fundev-seeai"],
+        "opencode": ["fundev-seeai"],
+        "qwen-code": ["fundev-seeai"],
+        "workbuddy": ["fundev-seeai"],
+        "qoder-cli": ["fundev-seeai"],
+        "qoder": ["fundev-seeai"],
+        "roo-code": ["fundev-seeai"],
+        "trae": ["fundev-seeai"],
+        "trae-cn": ["fundev-seeai"],
+        "trae-solo": ["fundev-seeai"],
+        "trae-solocn": ["fundev-seeai"],
+        "vscode-copilot": ["fundev-seeai"],
+        "windsurf": ["fundev-seeai"],
     }
 
     # Official user-level skill paths confirmed by vendor docs.
@@ -156,22 +153,10 @@ class SkillManager:
 
     @classmethod
     def compatibility_skill_names(cls, target: str, requested_name: str | None = None) -> list[str]:
-        canonical = cls.default_skill_name(target)
-        names: list[str] = []
-        legacy_aliases = cls.LEGACY_SKILL_ALIASES.get(target, [])
-        explicit_nonstandard = (
-            isinstance(requested_name, str)
-            and requested_name.strip()
-            and requested_name not in {canonical, *legacy_aliases}
-        )
-        include_legacy = requested_name in {None, canonical, *legacy_aliases}
-        seed = [requested_name] if explicit_nonstandard else [canonical, requested_name]
-        if include_legacy:
-            seed.extend(legacy_aliases)
-        for item in seed:
-            if isinstance(item, str) and item.strip() and item not in names:
-                names.append(item)
-        return names
+        """Return the requested custom name or the single Fundev built-in name."""
+        if isinstance(requested_name, str) and requested_name.strip():
+            return [requested_name]
+        return [cls.default_skill_name(target)]
 
     @classmethod
     def supplemental_builtin_skills(cls, target: str) -> list[str]:
@@ -185,10 +170,6 @@ class SkillManager:
             if name not in managed:
                 managed.append(name)
         return managed
-
-    @classmethod
-    def legacy_cleanup_skill_names(cls) -> list[str]:
-        return [f"{cls.DEFAULT_SKILL_NAME}{suffix}" for suffix in cls.LEGACY_SKILL_SUFFIXES]
 
     @classmethod
     def target_path_kind(cls, target: str) -> str:
@@ -224,7 +205,7 @@ class SkillManager:
     ) -> SkillInstallResult:
         """安装 skill 到指定 target"""
         base = self._target_dir(target)
-        if target == "deepseek-harness" and source == "super-dev":
+        if target == "deepseek-harness" and source == "fundev":
             from ..integrations.managed_content import plain_path, write_owned_file
 
             skill_name = name or self.default_skill_name(target)
@@ -233,7 +214,7 @@ class SkillManager:
             names = [skill_name, *self.supplemental_builtin_skills(target)]
             for builtin_name in dict.fromkeys(names):
                 plain_path(base / builtin_name / "SKILL.md")
-            plain_path(self.project_dir / ".super-dev/install-manifest.json")
+            plain_path(self.project_dir / ".fundev/install-manifest.json")
             for builtin_name in dict.fromkeys(names):
                 content = SkillTemplate.for_builtin(builtin_name, target).render(target)
                 write_owned_file(
@@ -245,69 +226,33 @@ class SkillManager:
         if self._is_git_source(source):
             return self._install_from_git(source=source, target=target, name=name, force=force)
 
-        source_path = self.user_directories.expanduser(source).resolve()
-        if source_path.is_dir():
-            return self._install_from_directory(
-                source_dir=source_path,
-                target=target,
-                name=name,
-                force=force,
-            )
+        if source != "fundev":
+            source_path = self.user_directories.expanduser(source).resolve()
+            if source_path.is_dir():
+                return self._install_from_directory(
+                    source_dir=source_path,
+                    target=target,
+                    name=name,
+                    force=force,
+                )
 
         # 内置 skill
-        if source == "super-dev":
+        if source == "fundev":
             skill_name = name or self.default_skill_name(target)
+            if skill_name not in self.managed_builtin_skill_names(target):
+                raise ValueError(f"Unsupported Fundev builtin skill: {skill_name}")
             target_dir = base / skill_name
-
-            # Clean up legacy skill names for this target
-            for legacy in self.legacy_cleanup_skill_names():
-                if legacy == skill_name:
-                    continue  # Don't remove the skill we're about to install
-                legacy_dir = base / legacy
-                if legacy_dir.exists():
-                    shutil.rmtree(legacy_dir, ignore_errors=True)
 
             self._prepare_target_dir(target_dir, force=force)
             self._write_builtin_skill(target_dir, skill_name, target)
-            self._mirror_skill_install(
-                target=target,
-                skill_name=skill_name,
-                force=force,
-                writer=lambda mirror_dir: self._write_builtin_skill(mirror_dir, skill_name, target),
-            )
-            for alias in self.compatibility_skill_names(target, skill_name):
-                if alias == skill_name:
-                    continue
-                alias_dir = base / alias
-                if alias_dir.exists() and not force:
-                    continue  # 兼容 Skill 已存在且不强制 → 静默跳过
-                self._prepare_target_dir(alias_dir, force=force)
-                self._write_builtin_skill(alias_dir, alias, target)
-                self._mirror_skill_install(
-                    target=target,
-                    skill_name=alias,
-                    force=force,
-                    writer=lambda mirror_dir, alias_name=alias: self._write_builtin_skill(
-                        mirror_dir, alias_name, target
-                    ),
-                )
             for extra_name in self.supplemental_builtin_skills(target):
-                if extra_name in {skill_name, *self.compatibility_skill_names(target, skill_name)}:
+                if extra_name == skill_name:
                     continue
                 extra_dir = base / extra_name
                 if extra_dir.exists() and not force:
                     continue  # 补充 Skill 已存在且不强制 → 静默跳过
                 self._prepare_target_dir(extra_dir, force=force)
                 self._write_builtin_skill(extra_dir, extra_name, target)
-                self._mirror_skill_install(
-                    target=target,
-                    skill_name=extra_name,
-                    force=force,
-                    writer=lambda mirror_dir, extra_skill=extra_name: self._write_builtin_skill(
-                        mirror_dir, extra_skill, target
-                    ),
-                )
-            self._cleanup_legacy_skills(target)
             return SkillInstallResult(
                 name=skill_name,
                 target=target,
@@ -316,7 +261,7 @@ class SkillManager:
             )
 
         raise FileNotFoundError(
-            f"Skill source not found: {source}. Use a local directory, git url, or 'super-dev'."
+            f"Skill source not found: {source}. Use a local directory, git url, or 'fundev'."
         )
 
     def refresh_all_installed(self) -> list[str]:
@@ -327,51 +272,16 @@ class SkillManager:
             **self.OBSERVED_TARGET_PATHS,
         }.items():
             target_path = self._target_dir(target)
-            # Check if super-dev skill exists for this target
-            skill_dir = target_path / "super-dev"
+            # Check if fundev skill exists for this target
+            skill_dir = target_path / "fundev"
             if skill_dir.exists() and (skill_dir / "SKILL.md").exists():
                 try:
-                    self.install(source="super-dev", target=target, force=True)
+                    self.install(source="fundev", target=target, force=True)
                     refreshed.append(target)
                 except Exception:
                     if target == "deepseek-harness":
                         raise
         return refreshed
-
-    @classmethod
-    def cleanup_all_legacy(
-        cls,
-        user_directories: UserDirectoryContext | None = None,
-    ) -> list[str]:
-        """扫描所有已知和常见 skill 目录，删除旧版技能别名残留。"""
-        cleaned: list[str] = []
-        # 已知宿主路径
-        all_paths = {**cls.OFFICIAL_TARGET_PATHS, **cls.OBSERVED_TARGET_PATHS}
-        directories = user_directories or UserDirectoryContext.current()
-        search_dirs = [directories.expanduser(p) for p in all_paths.values()]
-        protected_dirs = {
-            (directories.home / ".dsh" / "skills").resolve(),
-            ((directories.dsh_home or directories.home / ".dsh") / "skills").resolve(),
-        }
-        # 常见但不在列表里的旧路径
-        home = directories.home
-        for pattern in (
-            ".*/skills",  # ~/.xxx/skills
-            ".config/*/skills",  # ~/.config/xxx/skills
-        ):
-            for match in home.glob(pattern):
-                if match.is_dir() and match not in search_dirs:
-                    search_dirs.append(match)
-        # 扫描并清理
-        for skill_dir in search_dirs:
-            if skill_dir.resolve() in protected_dirs:
-                continue
-            for legacy_name in cls.legacy_cleanup_skill_names():
-                legacy = skill_dir / legacy_name
-                if legacy.exists():
-                    shutil.rmtree(legacy, ignore_errors=True)
-                    cleaned.append(str(legacy))
-        return cleaned
 
     def uninstall(self, name: str, target: str) -> Path:
         if target == "deepseek-harness":
@@ -460,43 +370,6 @@ class SkillManager:
                     names.append(name)
         return names
 
-    def legacy_skill_cleanup_paths(self, target: str) -> list[Path]:
-        if target == "deepseek-harness":
-            return []
-        paths: list[Path] = []
-        for legacy_name in self.legacy_cleanup_skill_names():
-            paths.append(self._target_dir(target) / legacy_name)
-            for mirror_base in self._compatibility_target_dirs(target):
-                paths.append(mirror_base / legacy_name)
-        deduped: list[Path] = []
-        seen: set[str] = set()
-        for path in paths:
-            key = str(path)
-            if key in seen:
-                continue
-            seen.add(key)
-            deduped.append(path)
-        return deduped
-
-    def cleanup_legacy_skill_aliases(self, target: str) -> list[str]:
-        if target == "deepseek-harness":
-            return []
-        removed: list[str] = []
-        for legacy_name in self.legacy_cleanup_skill_names():
-            removed_any = False
-            primary = self._target_dir(target) / legacy_name
-            if primary.exists():
-                shutil.rmtree(primary, ignore_errors=True)
-                removed_any = True
-            for mirror_base in self._compatibility_target_dirs(target):
-                mirror_dir = mirror_base / legacy_name
-                if mirror_dir.exists():
-                    shutil.rmtree(mirror_dir, ignore_errors=True)
-                    removed_any = True
-            if removed_any:
-                removed.append(legacy_name)
-        return removed
-
     def _target_dir(self, target: str) -> Path:
         if target == "deepseek-harness":
             return (
@@ -538,22 +411,6 @@ class SkillManager:
             self._prepare_target_dir(mirror_dir, force=force)
             writer(mirror_dir)
 
-    def _cleanup_legacy_skills(self, target: str) -> None:
-        """Remove legacy skill aliases from the target host's skill directory."""
-        # 清理当前宿主下的旧名称
-        base = self._target_dir(target)
-        for legacy_name in self.legacy_cleanup_skill_names():
-            legacy_dir = base / legacy_name
-            if legacy_dir.exists():
-                shutil.rmtree(legacy_dir, ignore_errors=True)
-
-        # 清理 mirror 路径下的旧名称和旧 mirror
-        for mirror_base in self._compatibility_target_dirs(target):
-            for old_name in (*self.legacy_cleanup_skill_names(), "super-dev", "super-dev-seeai"):
-                old_dir = mirror_base / old_name
-                if old_dir.exists():
-                    shutil.rmtree(old_dir, ignore_errors=True)
-
     def _is_git_source(self, source: str) -> bool:
         return (
             source.startswith("http://") or source.startswith("https://") or source.endswith(".git")
@@ -583,7 +440,7 @@ class SkillManager:
         if not git_executable:
             raise FileNotFoundError("git executable not found in PATH")
 
-        with tempfile.TemporaryDirectory(prefix="super-dev-skill-") as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="fundev-skill-") as temp_dir:
             temp_path = Path(temp_dir)
             clone_dir = temp_path / "repo"
             subprocess.run(
@@ -662,16 +519,16 @@ class SkillManager:
         (target_dir / "SKILL.md").write_text(skill_content, encoding="utf-8")
 
         if target == "codex-cli":
-            display_name = "Super Dev SEEAI" if skill_name == "super-dev-seeai" else "Super Dev"
+            display_name = "Fundev SEEAI" if skill_name == "fundev-seeai" else "Fundev"
             short_description = (
                 "Competition-fast governed delivery mode for Codex."
-                if skill_name == "super-dev-seeai"
+                if skill_name == "fundev-seeai"
                 else "Research-first governed delivery pipeline for Codex."
             )
             default_prompt = (
-                "In Codex CLI use $super-dev-seeai. In Codex app choose super-dev-seeai from the slash skill list. Continue the SEEAI competition flow for the current request."
-                if skill_name == "super-dev-seeai"
-                else "In Codex CLI use $super-dev. In Codex app choose super-dev from the slash skill list. Continue the Super Dev pipeline for the current request."
+                "In Codex CLI use $fundev-seeai. In Codex app choose fundev-seeai from the slash skill list. Continue the SEEAI competition flow for the current request."
+                if skill_name == "fundev-seeai"
+                else "In Codex CLI use $fundev. In Codex app choose fundev from the slash skill list. Continue the Fundev pipeline for the current request."
             )
             metadata_dir = target_dir / "agents"
             metadata_dir.mkdir(parents=True, exist_ok=True)

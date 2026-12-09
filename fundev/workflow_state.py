@@ -89,7 +89,7 @@ WORKFLOW_STATUS_CONTINUITY_RULES: dict[str, list[str]] = {
         "只有恢复点明确后，才允许重新进入 baseline、docs_confirm、preview_confirm 或执行阶段。",
     ],
     "waiting_docs_confirmation": [
-        "当前停在三文档确认门。用户的“修改、补充、重写、继续完善、这里不对”都属于文档修订，不是退出 Super Dev 流程。",
+        "当前停在三文档确认门。用户的“修改、补充、重写、继续完善、这里不对”都属于文档修订，不是退出 Fundev 流程。",
         "只要用户还没明确确认，就持续更新 PRD、Architecture、UIUX，重新总结变化，然后再次等待明确确认。",
         "只有用户明确表达“确认/通过/进入下一阶段”时，才允许从 docs_confirm 进入 Spec。",
     ],
@@ -98,7 +98,7 @@ WORKFLOW_STATUS_CONTINUITY_RULES: dict[str, list[str]] = {
         "每次修改后都要回到 UIUX / 前端闭环，重新总结变化并再次等待确认。",
     ],
     "waiting_preview_confirmation": [
-        "当前停在前端预览确认门。用户的“再改一下 / 补一块 / 这里不对 / 继续调 UI”都属于本轮预览返工，不是退出 Super Dev 流程。",
+        "当前停在前端预览确认门。用户的“再改一下 / 补一块 / 这里不对 / 继续调 UI”都属于本轮预览返工，不是退出 Fundev 流程。",
         "每次修改后都要回到前端预览闭环，重新生成预览并再次等待明确确认。",
         "只有用户明确表达“预览确认 / 可以进入后端 / 继续下一阶段”时，才允许从 preview_confirm 进入 backend。",
     ],
@@ -121,9 +121,9 @@ def build_host_entry_prompts(
     flow_variant: str = "standard",
 ) -> dict[str, Any]:
     normalized_variant = str(flow_variant).strip().lower()
-    slash_command = "/super-dev-seeai" if normalized_variant == "seeai" else "/super-dev"
-    cli_skill = "$super-dev-seeai" if normalized_variant == "seeai" else "$super-dev"
-    fallback_prefix = "super-dev-seeai:" if normalized_variant == "seeai" else "super-dev:"
+    slash_command = "/fundev-seeai" if normalized_variant == "seeai" else "/fundev"
+    cli_skill = "$fundev-seeai" if normalized_variant == "seeai" else "$fundev"
+    fallback_prefix = "fundev-seeai:" if normalized_variant == "seeai" else "fundev:"
     fallback = f"{fallback_prefix} {instruction}"
     if target == "kimi-code":
         return {
@@ -135,8 +135,8 @@ def build_host_entry_prompts(
                 "fallback": "Text",
             },
             "entry_prompts": {
-                "skill": f"/skill:super-dev {instruction}",
-                "flow": f"/flow:super-dev {instruction}",
+                "skill": f"/skill:fundev {instruction}",
+                "flow": f"/flow:fundev {instruction}",
                 "fallback": fallback,
             },
         }
@@ -292,7 +292,7 @@ def build_host_flow_contract(target: str) -> dict[str, Any]:
     if target == "codex":
         return {
             "consistent_flow_required": True,
-            "summary": "无论使用 Codex App/Desktop 的 `/super-dev`，还是 `super-dev:` 回退入口，都必须进入同一条 Super Dev 流程。",
+            "summary": "无论使用 Codex App/Desktop 的 `/fundev`，还是 `fundev:` 回退入口，都必须进入同一条 Fundev 流程。",
             "preferred_entry_order": ["app_desktop", "fallback"],
             "preferred_entry_labels": {
                 "app_desktop": "App/Desktop",
@@ -304,7 +304,7 @@ def build_host_flow_contract(target: str) -> dict[str, Any]:
     if target == "codex-cli":
         return {
             "consistent_flow_required": True,
-            "summary": "无论使用 Codex CLI 的 `$super-dev`，还是 `super-dev:` 回退入口，都必须进入同一条 Super Dev 流程。",
+            "summary": "无论使用 Codex CLI 的 `$fundev`，还是 `fundev:` 回退入口，都必须进入同一条 Fundev 流程。",
             "preferred_entry_order": ["cli", "fallback"],
             "preferred_entry_labels": {
                 "cli": "CLI",
@@ -315,10 +315,10 @@ def build_host_flow_contract(target: str) -> dict[str, Any]:
         }
     return {
         "consistent_flow_required": True,
-        "summary": "宿主支持的触发入口必须持续汇入同一条 Super Dev 流程，而不是在修改、确认或恢复时退回普通聊天。",
+        "summary": "宿主支持的触发入口必须持续汇入同一条 Fundev 流程，而不是在修改、确认或恢复时退回普通聊天。",
         "preferred_entry_order": [],
         "preferred_entry_labels": {},
-        "continuity_rule": "长流程里继续修改、补充、确认或恢复时，保持在当前 Super Dev 流程。",
+        "continuity_rule": "长流程里继续修改、补充、确认或恢复时，保持在当前 Fundev 流程。",
         "restart_rule": "",
     }
 
@@ -328,25 +328,25 @@ def build_host_flow_probe(target: str) -> dict[str, Any]:
         return {
             "enabled": True,
             "title": "Codex App/Desktop 双入口同流程验收",
-            "summary": "分别用 App/Desktop 和 fallback 入口触发一次，确认它们都进入同一条 Super Dev 流程，并在后续修改/确认时不掉回普通聊天。",
+            "summary": "分别用 App/Desktop 和 fallback 入口触发一次，确认它们都进入同一条 Fundev 流程，并在后续修改/确认时不掉回普通聊天。",
             "steps": [
-                "在 Codex App/Desktop 里从 `/` 列表选择 `super-dev`，确认第一轮直接进入 Super Dev 流程。",
-                "在已有自然语言上下文里输入 `super-dev: 继续当前项目的 Super Dev 流程`，确认仍汇入同一条流程。",
+                "在 Codex App/Desktop 里从 `/` 列表选择 `fundev`，确认第一轮直接进入 Fundev 流程。",
+                "在已有自然语言上下文里输入 `fundev: 继续当前项目的 Fundev 流程`，确认仍汇入同一条流程。",
                 "继续说“改一下 / 补充 / 确认 / 通过”，确认两种入口后续都不会退回普通聊天。",
             ],
-            "success_signal": "两种入口最终都进入同一条 Super Dev 流程，并且多轮修改、确认和恢复时保持在流程内。",
+            "success_signal": "两种入口最终都进入同一条 Fundev 流程，并且多轮修改、确认和恢复时保持在流程内。",
         }
     if target == "codex-cli":
         return {
             "enabled": True,
             "title": "Codex CLI 双入口同流程验收",
-            "summary": "分别用 CLI 与 fallback 入口触发一次，确认它们都进入同一条 Super Dev 流程，并在后续修改/确认时不掉回普通聊天。",
+            "summary": "分别用 CLI 与 fallback 入口触发一次，确认它们都进入同一条 Fundev 流程，并在后续修改/确认时不掉回普通聊天。",
             "steps": [
-                "在 Codex CLI 里输入 `$super-dev`，确认它进入的是同一条流程，而不是另一套独立上下文。",
-                "在已有自然语言上下文里输入 `super-dev: 继续当前项目的 Super Dev 流程`，确认仍汇入同一条流程。",
+                "在 Codex CLI 里输入 `$fundev`，确认它进入的是同一条流程，而不是另一套独立上下文。",
+                "在已有自然语言上下文里输入 `fundev: 继续当前项目的 Fundev 流程`，确认仍汇入同一条流程。",
                 "继续说“改一下 / 补充 / 确认 / 通过”，确认两种入口后续都不会退回普通聊天。",
             ],
-            "success_signal": "两种入口最终都进入同一条 Super Dev 流程，并且多轮修改、确认和恢复时保持在流程内。",
+            "success_signal": "两种入口最终都进入同一条 Fundev 流程，并且多轮修改、确认和恢复时保持在流程内。",
         }
     adapter_probe = get_special_flow_probe(target)
     if adapter_probe is not None:
@@ -357,23 +357,23 @@ def build_host_flow_probe(target: str) -> dict[str, Any]:
     if protocol_summary:
         host_label = get_display_name(target) or target
         slash = supports_slash(target)
-        preferred_entry = "/super-dev <需求描述>" if slash else "super-dev: <需求描述>"
+        preferred_entry = "/fundev <需求描述>" if slash else "fundev: <需求描述>"
         steps = [
-            f"在 {host_label} 当前项目会话或工作区中使用 `{preferred_entry}` 触发一次，确认首轮进入 Super Dev research，而不是直接编码。",
-            "继续说“继续当前流程 / 下一步 / 这里补一下 / 确认”，确认宿主仍停留在当前 Super Dev 阶段和 gate，不会掉回普通聊天。",
+            f"在 {host_label} 当前项目会话或工作区中使用 `{preferred_entry}` 触发一次，确认首轮进入 Fundev research，而不是直接编码。",
+            "继续说“继续当前流程 / 下一步 / 这里补一下 / 确认”，确认宿主仍停留在当前 Fundev 阶段和 gate，不会掉回普通聊天。",
             "如果窗口关闭、电脑重启或第二天回来，先回到同一项目会话，再说“继续当前流程”，确认它会继续当前阶段而不是重新开题。",
         ]
         if slash:
             steps.insert(
                 1,
-                "如果 slash 刷新较慢或当前会话已经进入恢复路径，可回退到 `super-dev: 继续当前流程`，并确认仍汇入同一条流程。",
+                "如果 slash 刷新较慢或当前会话已经进入恢复路径，可回退到 `fundev: 继续当前流程`，并确认仍汇入同一条流程。",
             )
         return {
             "enabled": True,
             "title": f"{host_label} 标准流恢复验收",
-            "summary": f"验证 {host_label} 的默认入口、阶段连续性和恢复动作都持续汇入同一条 Super Dev 流程。",
+            "summary": f"验证 {host_label} 的默认入口、阶段连续性和恢复动作都持续汇入同一条 Fundev 流程。",
             "steps": steps,
-            "success_signal": f"{host_label} 的默认入口、继续修改和恢复动作都持续留在同一条 Super Dev 流程内。",
+            "success_signal": f"{host_label} 的默认入口、继续修改和恢复动作都持续留在同一条 Fundev 流程内。",
         }
     return {
         "enabled": False,
@@ -441,11 +441,11 @@ def workflow_continuity_rules(status: str) -> list[str]:
         "delivery_ready",
     }:
         return [
-            "当前仓库已经有活动的 Super Dev 流程。后续自然语言需求默认继续当前流程，不要切回普通聊天。",
+            "当前仓库已经有活动的 Fundev 流程。后续自然语言需求默认继续当前流程，不要切回普通聊天。",
             "除非用户明确说“取消当前流程、重新开始、切回普通聊天”，否则任何追问、补充约束、局部修改都视为当前流程内动作。",
         ]
     return [
-        "只要仓库里还有活动的 Super Dev 上下文，后续自然语言需求默认继续当前流程，而不是切回普通聊天。",
+        "只要仓库里还有活动的 Fundev 上下文，后续自然语言需求默认继续当前流程，而不是切回普通聊天。",
     ]
 
 
@@ -548,7 +548,7 @@ def _build_action_card(
         "missing_research": {
             "mode": "start",
             "title": "先启动研究阶段",
-            "user_action": "先让宿主进入 Super Dev 研究阶段，产出 research 文档。",
+            "user_action": "先让宿主进入 Fundev 研究阶段，产出 research 文档。",
             "examples": ["做一个 X", "先研究同类产品", "开始这个项目"],
         },
         "missing_core_docs": {
@@ -846,7 +846,7 @@ def detect_pipeline_summary(
 ) -> dict[str, Any]:
     project_dir = Path(project_dir).resolve()
     output_dir = project_dir / "output"
-    changes_dir = project_dir / ".super-dev" / "changes"
+    changes_dir = project_dir / ".fundev" / "changes"
     flow_variant = detect_flow_variant(project_dir)
     workflow_payload = load_workflow_state(project_dir) or {}
     workflow_health = StateStore(project_dir).workflow_health()
@@ -1479,7 +1479,7 @@ def detect_pipeline_summary(
             blocker = f"未决事项账本校验失败 ({first_v['id']}: {first_v['error']})"
         else:
             blocker = "第二套账本（未决事项登记簿）尚未闭环。"
-        recommended_command = "运行 super-dev parking check 修复账本或拆解核心文档未决项"
+        recommended_command = "运行 fundev parking check 修复账本或拆解核心文档未决项"
         evidence = blocker
     elif baseline_governance.get("entry_gate") == "missing_baseline":
         blocker = (
@@ -1508,18 +1508,18 @@ def detect_pipeline_summary(
     elif not research_done:
         blocker = "当前尚未完成同类产品研究。"
         checkpoint_status = "missing_research"
-        recommended_command = "在宿主里启动 Super Dev，先做 research，再产出三文档"
+        recommended_command = "在宿主里启动 Fundev，先做 research，再产出三文档"
         evidence = "缺少 output/*-research.md"
     elif not docs_done:
         blocker = "当前尚未完成 PRD、架构、UIUX 三份核心文档。"
         checkpoint_status = "missing_core_docs"
-        recommended_command = "在宿主里继续 Super Dev，先补齐 PRD、Architecture、UIUX"
+        recommended_command = "在宿主里继续 Fundev，先补齐 PRD、Architecture、UIUX"
         evidence = "缺少 output/*-prd.md / *-architecture.md / *-uiux.md"
     elif not spec_done:
         blocker = "当前尚未创建 Spec proposal 与 tasks.md。"
         checkpoint_status = "missing_spec"
         recommended_command = "在宿主里说“文档确认，可以继续，开始 Spec 与任务拆解”"
-        evidence = "缺少 .super-dev/changes/*/proposal.md / tasks.md"
+        evidence = "缺少 .fundev/changes/*/proposal.md / tasks.md"
     elif not frontend_done:
         blocker = "当前尚未完成前端实现与运行验证。"
         checkpoint_status = "missing_frontend"

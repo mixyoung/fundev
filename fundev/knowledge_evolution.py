@@ -6,7 +6,7 @@
 - 数据驱动优化：用得多且有效的知识加权，无效的降权
 - 每轮 pipeline 执行后分析知识效果，生成改进建议
 
-存储: .super-dev/knowledge-stats.db (SQLite)
+存储: .fundev/knowledge-stats.db (SQLite)
 
 开发：Excellent（11964948@qq.com）
 创建时间：2026-03-28
@@ -256,7 +256,7 @@ class KnowledgeStatsDB:
     """
 
     def __init__(self, db_path: Path | None = None):
-        self.db_path = db_path or Path(".super-dev/knowledge-stats.db")
+        self.db_path = db_path or Path(".fundev/knowledge-stats.db")
         self._conn: sqlite3.Connection | None = None
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -745,7 +745,7 @@ class KnowledgeEvolutionAnalyzer:
 
     def __init__(self, project_dir: Path | str = "."):
         self.project_dir = Path(project_dir).resolve()
-        self.db = KnowledgeStatsDB(self.project_dir / ".super-dev" / "knowledge-stats.db")
+        self.db = KnowledgeStatsDB(self.project_dir / ".fundev" / "knowledge-stats.db")
         self.knowledge_dir = self.project_dir / "knowledge"
 
     # ── 单次分析 ──────────────────────────────────────────────

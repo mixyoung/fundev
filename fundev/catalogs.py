@@ -1,5 +1,5 @@
 """
-统一维护 Super Dev 的枚举目录（平台、前后端模板、领域、语言偏好等）。
+统一维护 Fundev 的枚举目录（平台、前后端模板、领域、语言偏好等）。
 
 该模块用于消除 CLI / Config / Web API 之间的重复定义，保证单一真源。
 """
@@ -299,8 +299,8 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "antigravity": {
         "runtime_checklist": [
             "确认当前 Antigravity Prompt / Agent Chat 绑定的是目标项目，而不是其他工作区。",
-            "确认 `GEMINI.md`、`.gemini/commands/super-dev.toml` 与当前推荐 `.agent/workflows/super-dev.md` 已在新会话里一起生效。",
-            "确认触发后直接进入 Super Dev 流水线，而不是退回普通 Gemini 对话。",
+            "确认 `GEMINI.md`、`.gemini/commands/fundev.toml` 与当前推荐 `.agent/workflows/fundev.md` 已在新会话里一起生效。",
+            "确认触发后直接进入 Fundev 流水线，而不是退回普通 Gemini 对话。",
         ],
         "pass_criteria": [
             "Antigravity 在新聊天里真实读取了 GEMINI 上下文、custom commands 与当前推荐 workflow。",
@@ -313,11 +313,11 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Droid CLI 会话就在目标项目目录中，并且项目根 `AGENTS.md` 已被当前会话读取。",
             "确认 `.factory/rules/`、`.factory/commands/` 与 `.factory/skills/` 已存在并在当前会话中可见。",
-            "确认 `/super-dev` 或 `/super-dev-seeai` 能在当前 Droid 会话中直接触发，而不是退回普通聊天。",
+            "确认 `/fundev` 或 `/fundev-seeai` 能在当前 Droid 会话中直接触发，而不是退回普通聊天。",
             '若使用续跑，确认 `droid exec --session-id <id> "continue with next steps"` 能继续当前 session。',
         ],
         "pass_criteria": [
-            "Droid CLI 在当前项目会话中真实读取 `AGENTS.md + .factory/rules + .factory/commands + .factory/skills`，并稳定进入 Super Dev 流程。",
+            "Droid CLI 在当前项目会话中真实读取 `AGENTS.md + .factory/rules + .factory/commands + .factory/skills`，并稳定进入 Fundev 流程。",
             "Droid CLI 的 SEEAI 入口在同一 session 中仍保留比赛快链路和恢复能力。",
         ],
         "resume_checklist": [
@@ -327,18 +327,18 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "claude-code": {
         "runtime_checklist": [
             "确认当前 Claude Code 会话就在目标项目目录中，不是在其他工作区触发。",
-            "确认项目根 `CLAUDE.md`、兼容 `.claude/CLAUDE.md`、项目级 `.claude/skills/super-dev/` 与用户级 `~/.claude/skills/` 已被当前会话重新加载。",
-            "确认 `/super-dev` 直接进入 Super Dev，而不是普通聊天或旁路兼容命令面。",
-            "确认改文档、补充、继续修改等自然语言仍留在当前 Super Dev 流程内。",
-            "比赛模式验收时，确认 `/super-dev-seeai` 会进入 30 分钟比赛链路，并在 12 分钟内先跑出第一个可见、可点击、可截图的界面。",
+            "确认项目根 `CLAUDE.md`、兼容 `.claude/CLAUDE.md`、项目级 `.claude/skills/fundev/` 与用户级 `~/.claude/skills/` 已被当前会话重新加载。",
+            "确认 `/fundev` 直接进入 Fundev，而不是普通聊天或旁路兼容命令面。",
+            "确认改文档、补充、继续修改等自然语言仍留在当前 Fundev 流程内。",
+            "比赛模式验收时，确认 `/fundev-seeai` 会进入 30 分钟比赛链路，并在 12 分钟内先跑出第一个可见、可点击、可截图的界面。",
             "确认 SEEAI 若初始化失败一次，会立刻切轻量回退栈，而不是继续死磕重配置方案。",
-            "若 execution_mode 为 plan-execute，确认 .super-dev/plans/ 目录可写且 PlanExecutor 已初始化。",
+            "若 execution_mode 为 plan-execute，确认 .fundev/plans/ 目录可写且 PlanExecutor 已初始化。",
             "若 codex_review_enabled 为 true，确认 codex CLI 可用（运行 which codex 验证）且 Overseer 已启用。",
         ],
         "pass_criteria": [
-            "Claude Code 在 `CLAUDE.md + skills` 主模型下进入并保持同一条 Super Dev 流程，兼容 commands/agents 与可选 plugin enhancement 不会造成分叉。",
+            "Claude Code 在 `CLAUDE.md + skills` 主模型下进入并保持同一条 Fundev 流程，兼容 commands/agents 与可选 plugin enhancement 不会造成分叉。",
             "Claude Code 的 SEEAI 入口会保住比赛主路径：先跑出可演示界面，再补 wow 点，初始化失败会主动降级回退栈。",
-            "Plan-Execute 模式下，每个阶段执行前有对应的 execution plan 文件。Overseer 审查报告在 .super-dev/overseer/ 中持续更新。",
+            "Plan-Execute 模式下，每个阶段执行前有对应的 execution plan 文件。Overseer 审查报告在 .fundev/overseer/ 中持续更新。",
         ],
         "resume_checklist": [
             "Claude Code 恢复时不能绕过当前确认门或返工门，并要确认重新打开的会话再次读取了 `CLAUDE.md + skills`。",
@@ -349,7 +349,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Cline 聊天面板绑定的是目标工作区，而不是其他 VS Code 工作区。",
             "确认 `.clinerules/` 与项目级 `.cline/skills/` 已在当前工作区重新加载。",
-            "确认使用 `super-dev:` 继续补充或返工时，Cline 不会退回普通对话。",
+            "确认使用 `fundev:` 继续补充或返工时，Cline 不会退回普通对话。",
         ],
         "pass_criteria": [
             "Cline 在目标工作区真实读取了 `.clinerules/` 与 `.cline/skills/`。",
@@ -360,10 +360,10 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     },
     "codebuddy-cli": {
         "runtime_checklist": [
-            "确认当前 CodeBuddy CLI 会话就在目标项目目录中，再触发 `/super-dev`。",
+            "确认当前 CodeBuddy CLI 会话就在目标项目目录中，再触发 `/fundev`。",
             "确认项目级 `.codebuddy/commands/`、`.codebuddy/skills/` 与兼容 `AGENTS.md` 都被当前会话加载。",
-            "确认文档返工与确认门阶段仍然保持在 Super Dev 流程内。",
-            "比赛模式验收时，确认 `/super-dev-seeai` 或 `super-dev-seeai:` 会进入半小时时间盒，而不是回到标准长链路。",
+            "确认文档返工与确认门阶段仍然保持在 Fundev 流程内。",
+            "比赛模式验收时，确认 `/fundev-seeai` 或 `fundev-seeai:` 会进入半小时时间盒，而不是回到标准长链路。",
             "确认比赛模式会按 P0/P1/P2 控制范围，优先保住主演示路径，再补 wow 点。",
         ],
         "pass_criteria": [
@@ -380,7 +380,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
             "确认当前 CodeBuddy Agent Chat 绑定的是目标项目，而不是其他工作区。",
             "确认 `.codebuddy/commands/`、`.codebuddy/agents/` 与 `.codebuddy/skills/` 已在当前会话真实生效。",
             "确认用户继续说“改一下 / 补充 / 继续改”时，CodeBuddy 仍然停留在当前确认门内。",
-            "比赛模式验收时，确认 `/super-dev-seeai` 或 `super-dev-seeai:` 进入的是 30 分钟比赛链路，而不是标准 preview gate 流程。",
+            "比赛模式验收时，确认 `/fundev-seeai` 或 `fundev-seeai:` 进入的是 30 分钟比赛链路，而不是标准 preview gate 流程。",
             "确认比赛模式下固定同一个 Agent Chat 仍能持续沿用当前上下文，不因子会话切换而丢失范围控制。",
         ],
         "pass_criteria": [
@@ -395,24 +395,24 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "codex-cli": {
         "runtime_checklist": [
             "确认接入完成后已经彻底重开 codex，新会话会重新加载 AGENTS.md 与官方 Skills。",
-            "确认项目根 `AGENTS.md`、项目级 `.agents/skills/super-dev/` 与官方用户级 Skills 一起生效；只有显式启用 `--with-user-surfaces` 时才再检查 `CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）。",
-            "确认 repo plugin enhancement 已落地：`.agents/plugins/marketplace.json` 与 `plugins/super-dev-codex/.codex-plugin/plugin.json` 存在，并且 Codex App/Desktop 能看到本地 plugin 面。",
-            "确认 Codex CLI 当前终端就在目标项目目录里，并优先使用 `$super-dev` 显式调用 Skill。",
-            "确认 Codex App/Desktop 若在 `/` 列表里出现 `super-dev`，它被当作已启用 Skill 入口，而不是项目自定义 slash 文件。",
-            "确认 `super-dev:` 仍可作为 AGENTS 驱动的自然语言回退入口，但不是 Codex 官方主触发面。",
-            "比赛模式验收时，确认 `$super-dev-seeai`、App/Desktop 的 `/super-dev-seeai` 或 `super-dev-seeai:` 会进入 30 分钟比赛链路，并在 12 分钟内先跑出第一个可见、可点击、可截图的界面。",
+            "确认项目根 `AGENTS.md`、项目级 `.agents/skills/fundev/` 与官方用户级 Skills 一起生效；只有显式启用 `--with-user-surfaces` 时才再检查 `CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）。",
+            "确认 repo plugin enhancement 已落地：`.agents/plugins/marketplace.json` 与 `plugins/fundev-codex/.codex-plugin/plugin.json` 存在，并且 Codex App/Desktop 能看到本地 plugin 面。",
+            "确认 Codex CLI 当前终端就在目标项目目录里，并优先使用 `$fundev` 显式调用 Skill。",
+            "确认 Codex App/Desktop 若在 `/` 列表里出现 `fundev`，它被当作已启用 Skill 入口，而不是项目自定义 slash 文件。",
+            "确认 `fundev:` 仍可作为 AGENTS 驱动的自然语言回退入口，但不是 Codex 官方主触发面。",
+            "比赛模式验收时，确认 `$fundev-seeai`、App/Desktop 的 `/fundev-seeai` 或 `fundev-seeai:` 会进入 30 分钟比赛链路，并在 12 分钟内先跑出第一个可见、可点击、可截图的界面。",
             "确认 SEEAI 若初始化失败一次，会立刻切轻量回退栈，而不是继续死磕重配置方案。",
-            "确认会话没有先解释 skill 或退回普通聊天，而是直接进入 Super Dev 流程。",
+            "确认会话没有先解释 skill 或退回普通聊天，而是直接进入 Fundev 流程。",
             "若被用于 Claude-Codex 混合模式审查，确认 codex --quiet --prompt 可正常执行。",
         ],
         "pass_criteria": [
-            "重开 codex 后的新会话确实加载了项目 AGENTS.md、项目级 `.agents/skills/super-dev/` 与官方 Skills，并识别 repo plugin enhancement；若显式启用了 `--with-user-surfaces`，则额外确认全局 AGENTS 已生效。",
-            "无论使用 Codex App/Desktop 的 `/super-dev` Skill 入口、CLI 的 `$super-dev`，还是 `super-dev:` 回退入口，都会进入同一条 Super Dev 流程。",
+            "重开 codex 后的新会话确实加载了项目 AGENTS.md、项目级 `.agents/skills/fundev/` 与官方 Skills，并识别 repo plugin enhancement；若显式启用了 `--with-user-surfaces`，则额外确认全局 AGENTS 已生效。",
+            "无论使用 Codex App/Desktop 的 `/fundev` Skill 入口、CLI 的 `$fundev`，还是 `fundev:` 回退入口，都会进入同一条 Fundev 流程。",
             "Codex 的 SEEAI 模式会优先保住比赛主路径：先跑出可演示界面，再补 wow 点，初始化失败会主动降级到更轻的回退栈。",
         ],
         "resume_checklist": [
             "Codex 必须在新会话里恢复，不能复用接入前的旧会话；若 App/Desktop 没看到本地 plugin 面，先确认 repo marketplace 已被当前项目加载。",
-            "恢复时优先沿用当前会话表面：App/Desktop 继续从 `/` 列表选 `super-dev`，CLI 继续用 `$super-dev`；如果当前是在自然语言上下文中恢复，也要保持同一条 Super Dev 流程。",
+            "恢复时优先沿用当前会话表面：App/Desktop 继续从 `/` 列表选 `fundev`，CLI 继续用 `$fundev`；如果当前是在自然语言上下文中恢复，也要保持同一条 Fundev 流程。",
             "若当前是 SEEAI 比赛模式，恢复后仍应保持当前回退栈与演示主路径，不要重新做重初始化方案。",
         ],
     },
@@ -420,7 +420,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Copilot CLI 会话就在目标项目目录，并已读取 `.github/copilot-instructions.md`。",
             "确认项目级 `.github/skills/` 与用户级 `~/.copilot/skills/` 已一起生效。",
-            "确认使用 `super-dev:` 继续返工或确认时，Copilot CLI 不会退回普通聊天。",
+            "确认使用 `fundev:` 继续返工或确认时，Copilot CLI 不会退回普通聊天。",
         ],
         "pass_criteria": [
             "Copilot CLI 真实读取了 copilot-instructions 与 skills，并保持当前流程连续。",
@@ -445,8 +445,8 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "cursor": {
         "runtime_checklist": [
             "确认在正确项目工作区的 Agent Chat 中触发，而不是错误工作区。",
-            "确认 `/super-dev` 后读取的是当前工作区规则，而不是旧会话上下文。",
-            "确认用户持续修改 UI / 文档时仍然留在 Super Dev 流程中。",
+            "确认 `/fundev` 后读取的是当前工作区规则，而不是旧会话上下文。",
+            "确认用户持续修改 UI / 文档时仍然留在 Fundev 流程中。",
         ],
         "pass_criteria": [
             "Grok Build Agent Chat 绑定到正确工作区，并在返工阶段保持流程连续性。",
@@ -458,8 +458,8 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "gemini-cli": {
         "runtime_checklist": [
             "确认当前 Gemini CLI 会话就在目标项目目录，并已读取 `GEMINI.md`。",
-            "确认 `/super-dev` 后先做 research，而不是直接编码。",
-            "确认重开会话后仍能根据当前仓库上下文继续现有 Super Dev 流程。",
+            "确认 `/fundev` 后先做 research，而不是直接编码。",
+            "确认重开会话后仍能根据当前仓库上下文继续现有 Fundev 流程。",
         ],
         "pass_criteria": [
             "Gemini CLI 真实读取了 `GEMINI.md`，并按 slash 流程执行而非普通聊天。",
@@ -471,7 +471,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "kiro-cli": {
         "runtime_checklist": [
             "确认当前 Kiro CLI 会话就在目标项目目录，并已重新加载 `AGENTS.md`、`.kiro/steering/` 与 `.kiro/skills/`。",
-            "确认使用 `/super-dev` 触发时，Kiro CLI 按 steering 流程执行而不是普通聊天。",
+            "确认使用 `/fundev` 触发时，Kiro CLI 按 steering 流程执行而不是普通聊天。",
             "确认文档返工、确认门与继续修改都还能留在当前流程内。",
         ],
         "pass_criteria": [
@@ -485,7 +485,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Kiro IDE Agent Chat 打开的就是目标项目，而不是其他工作区。",
             "确认 `AGENTS.md`、`.kiro/steering/` 与 `.kiro/skills/` 已在新的 Agent Chat 里生效。",
-            "确认用户在确认门里补充和修改时，Kiro IDE 仍然留在 Super Dev 流程内。",
+            "确认用户在确认门里补充和修改时，Kiro IDE 仍然留在 Fundev 流程内。",
         ],
         "pass_criteria": [
             "Kiro IDE 在目标工作区真实读取了 AGENTS.md、steering 与 skills。",
@@ -497,7 +497,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     "kilo-code": {
         "runtime_checklist": [
             "确认当前 Kilo Code 聊天面板绑定的是目标工作区，并已重新加载 `.kilocode/rules/`。",
-            "确认使用 `super-dev:` 继续返工或确认时，Kilo Code 不会退回普通对话。",
+            "确认使用 `fundev:` 继续返工或确认时，Kilo Code 不会退回普通对话。",
             "确认当前工作区里的规则比旧聊天残留上下文优先。",
         ],
         "pass_criteria": [
@@ -509,7 +509,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     },
     "opencode": {
         "runtime_checklist": [
-            "确认当前 OpenCode 会话就是目标项目目录，并使用 `/super-dev` 进入。",
+            "确认当前 OpenCode 会话就是目标项目目录，并使用 `/fundev` 进入。",
             "如果命令列表没刷新，重开一次当前 OpenCode 会话后再验收。",
             "确认项目级 AGENTS.md、commands、skills 都被当前会话真实加载。",
         ],
@@ -522,7 +522,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     },
     "qoder-cli": {
         "runtime_checklist": [
-            "确认当前 Qoder CLI 会话就在目标项目目录，并且 `/super-dev` 命令已经刷新可见。",
+            "确认当前 Qoder CLI 会话就在目标项目目录，并且 `/fundev` 命令已经刷新可见。",
             "确认 `.qoder/rules/`、`.qoder/commands/` 与 `.qoder/skills/` 都被当前会话加载。",
             "确认文档返工和确认门阶段不会退回普通聊天。",
         ],
@@ -537,7 +537,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Qoder IDE Agent Chat 绑定的是目标项目，而不是其他工作区。",
             "确认 `.qoder/rules/`、`.qoder/commands/` 与 `.qoder/skills/` 在当前 IDE 会话里真实生效。",
-            "确认用户持续修改文档或 UI 时，Qoder IDE 仍然留在当前 Super Dev 流程内。",
+            "确认用户持续修改文档或 UI 时，Qoder IDE 仍然留在当前 Fundev 流程内。",
         ],
         "pass_criteria": [
             "Qoder IDE 在目标工作区真实读取了 rules、commands 与 skills。",
@@ -548,7 +548,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
     },
     "roo-code": {
         "runtime_checklist": [
-            "确认当前 Roo Code 聊天位于目标项目工作区，并且 `/super-dev` 命令已刷新可用。",
+            "确认当前 Roo Code 聊天位于目标项目工作区，并且 `/fundev` 命令已刷新可用。",
             "确认 `.roo/rules/` 与 `.roo/commands/` 已在当前聊天真实加载。",
             "确认返工与确认阶段继续使用 Roo Code 当前工作区规则，而不是普通聊天。",
         ],
@@ -563,7 +563,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Trae Agent Chat 绑定的是目标项目工作区，而不是其他项目。",
             "确认 `.trae/project_rules.md` 或兼容 `.trae/rules.md` 已在当前聊天里真实加载。",
-            "确认使用 `super-dev:` 继续补充、返工或确认时，Trae 不会退回普通对话。",
+            "确认使用 `fundev:` 继续补充、返工或确认时，Trae 不会退回普通对话。",
         ],
         "pass_criteria": [
             "Trae 在目标工作区真实读取了项目规则，并在返工阶段保持流程连续。",
@@ -576,7 +576,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 VS Code Copilot Chat 绑定的是目标项目工作区，而不是其他工作区。",
             "确认 `.github/copilot-instructions.md` 已被当前聊天真实加载。",
-            "确认继续说“改一下 / 补充 / 确认”时，Copilot Chat 仍然留在当前 Super Dev 流程内。",
+            "确认继续说“改一下 / 补充 / 确认”时，Copilot Chat 仍然留在当前 Fundev 流程内。",
         ],
         "pass_criteria": [
             "VS Code Copilot 在目标工作区真实读取了 copilot-instructions，并保持流程连续。",
@@ -589,7 +589,7 @@ HOST_RUNTIME_VALIDATION_OVERRIDES: dict[str, dict[str, list[str]]] = {
         "runtime_checklist": [
             "确认当前 Windsurf Agent Chat / Workflow 入口绑定的是目标项目工作区。",
             "确认 `AGENTS.md`、`.windsurf/rules/`、`.windsurf/workflows/` 与 `.windsurf/skills/` 已在当前会话真实加载。",
-            "确认通过 workflow 或 `/super-dev` 返工时，Windsurf 仍然留在当前流程内。",
+            "确认通过 workflow 或 `/fundev` 返工时，Windsurf 仍然留在当前流程内。",
         ],
         "pass_criteria": [
             "Windsurf 在目标工作区真实读取了 AGENTS、rules、workflows 与 skills。",
@@ -815,8 +815,8 @@ def host_path_candidates(host_id: str) -> list[str]:
 def _host_path_override_env_keys(host_id: str) -> list[str]:
     normalized = host_id.upper().replace("-", "_")
     return [
-        f"SUPER_DEV_HOST_PATH_{normalized}",
-        f"SUPER_DEV_HOST_LOCATION_{normalized}",
+        f"FUNDEV_HOST_PATH_{normalized}",
+        f"FUNDEV_HOST_LOCATION_{normalized}",
     ]
 
 

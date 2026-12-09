@@ -93,7 +93,7 @@ def _build_runtime_executive_summary(
     framework_coaching_summary: str,
 ) -> str:
     if total_hosts <= 0:
-        return "当前还没有可验证宿主，无法证明 Super Dev 注入后已经具备稳定工作的基础条件。"
+        return "当前还没有可验证宿主，无法证明 Fundev 注入后已经具备稳定工作的基础条件。"
 
     status = str(workflow_context.get("workflow_status", "")).strip()
     gate = str(workflow_context.get("blocking_gate", "")).strip()

@@ -71,7 +71,7 @@ class CliReleaseQualityMixin:
                 cleanup = "未启动测试，无需清理"
             changed = {True: "是", False: "否", None: "未确认"}[outcome.candidate_changed]
             self.console.print(f"耗时：{result.duration_ms / 1000:.2f} 秒；进程清理：{cleanup}。")
-            self.console.print(f"代码在验证期间变化：{changed}；Super Dev 未推进项目阶段。")
+            self.console.print(f"代码在验证期间变化：{changed}；Fundev 未推进项目阶段。")
         if outcome.file_changes and any(outcome.file_changes.values()):
             changes = outcome.file_changes
             self.console.print(
@@ -120,7 +120,7 @@ class CliReleaseQualityMixin:
                 "检查已经过期的预期失败标记。" if outcome.advisories else "继续检查其他发布条件。"
             )
         elif outcome.status == ExtensionStatus.FAIL:
-            recommendation = "修复失败测试后，重新执行 `super-dev release readiness`。"
+            recommendation = "修复失败测试后，重新执行 `fundev release readiness`。"
         elif outcome.result and any(command.timed_out for command in outcome.result.commands):
             recommendation = "核查测试进度和项目运行预算，安排完整重跑；未完成的测试不能算通过。"
         else:
@@ -175,7 +175,7 @@ class CliReleaseQualityMixin:
 
         if args.release_command != "readiness":
             self.console.print(
-                "[yellow]请指定 release 子命令，例如 `super-dev release readiness` 或 `super-dev release proof-pack`[/yellow]"
+                "[yellow]请指定 release 子命令，例如 `fundev release readiness` 或 `fundev release proof-pack`[/yellow]"
             )
             return 1
 

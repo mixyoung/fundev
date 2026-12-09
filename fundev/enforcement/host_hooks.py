@@ -3,10 +3,10 @@
 
 支持的宿主:
 - claude-code: 通过 .claude/settings.local.json 的 hooks 配置
-- codex-cli: 通过 .codex/super-dev-hooks.json 的 hooks 配置
+- codex-cli: 通过 .codex/fundev-hooks.json 的 hooks 配置
 - cursor: 通过 .cursor/hooks.json 的 hooks 配置
 - gemini-cli: 通过 .gemini/settings.json 的 hooks 配置
-- opencode: 通过 .opencode/super-dev-hooks.json 的 hooks 配置
+- opencode: 通过 .opencode/fundev-hooks.json 的 hooks 配置
 """
 
 from __future__ import annotations
@@ -24,10 +24,10 @@ class HostHooksConfigurator:
     SUPPORTED_HOSTS = ("claude-code", "codex-cli", "cursor", "gemini-cli", "opencode")
     HOST_HOOK_PATHS: dict[str, tuple[str, str]] = {
         "claude-code": (".claude", "settings.local.json"),
-        "codex-cli": (".codex", "super-dev-hooks.json"),
+        "codex-cli": (".codex", "fundev-hooks.json"),
         "cursor": (".cursor", "hooks.json"),
         "gemini-cli": (".gemini", "settings.json"),
-        "opencode": (".opencode", "super-dev-hooks.json"),
+        "opencode": (".opencode", "fundev-hooks.json"),
     }
     SENSITIVE_READ_MATCHER = (
         "Read|Grep|Glob|LS|mcp__acp__Read|mcp__acp__Grep|mcp__acp__Glob|mcp__acp__LS"
@@ -70,7 +70,7 @@ class HostHooksConfigurator:
         return generator.generate(self.project_dir)
 
     def generate_pre_code_checklist(self, frontend: str = "", backend: str = "") -> Path:
-        """生成 .super-dev/PRE_CODE_CHECKLIST.md。
+        """生成 .fundev/PRE_CODE_CHECKLIST.md。
 
         Delegates to PreCodeGate for the actual content.
 
@@ -102,7 +102,7 @@ class HostHooksConfigurator:
                 self.project_dir / "scripts" / "validate-superdev.sh"
             ).exists()
             status["pre_code_checklist_exists"] = (
-                self.project_dir / ".super-dev" / "PRE_CODE_CHECKLIST.md"
+                self.project_dir / ".fundev" / "PRE_CODE_CHECKLIST.md"
             ).exists()
         except Exception:
             pass
@@ -128,7 +128,7 @@ class HostHooksConfigurator:
             "unique=list(dict.fromkeys(found))[:5]; "
             "print(json.dumps("
             "{'decision':'block',"
-            "'reason':'Super Dev: emoji ' + ' '.join(unique) + "
+            "'reason':'Fundev: emoji ' + ' '.join(unique) + "
             "' found in .' + ext + ' file — use icon library instead'}"
             ' if unique else {}))"'
         )
@@ -138,7 +138,7 @@ class HostHooksConfigurator:
             "import sys,json; d=json.loads(sys.stdin.read()); "
             "cmd=d.get('tool_input',{}).get('command',''); "
             "print(json.dumps("
-            "{'notify':'Super Dev: confirm output matches architecture docs'}"
+            "{'notify':'Fundev: confirm output matches architecture docs'}"
             " if 'npm run' in cmd or 'pytest' in cmd else {}))\""
         )
 
@@ -219,7 +219,7 @@ if matched:
         json.dumps(
             {
                 "decision": "block",
-                "reason": "Super Dev: blocked read/glob/grep on sensitive secret location(s): "
+                "reason": "Fundev: blocked read/glob/grep on sensitive secret location(s): "
                 + ", ".join(matched),
             }
         )
@@ -315,7 +315,7 @@ if (read_op or transform_op) and matched:
         json.dumps(
             {
                 "decision": "block",
-                "reason": "Super Dev: blocked bash command that accesses sensitive secret location(s): "
+                "reason": "Fundev: blocked bash command that accesses sensitive secret location(s): "
                 + ", ".join(matched),
             }
         )
@@ -327,7 +327,7 @@ else:
             json.dumps(
                 {
                     "decision": "block",
-                    "reason": "Super Dev: blocked bash command that prints, exports, or transmits sensitive environment variable(s): "
+                    "reason": "Fundev: blocked bash command that prints, exports, or transmits sensitive environment variable(s): "
                     + ", ".join(env_matches),
                 }
             )
@@ -532,7 +532,7 @@ PY
         return settings_path
 
     def _install_claude_code_hooks(self) -> Path:
-        """Merge Super Dev hooks into .claude/settings.local.json."""
+        """Merge Fundev hooks into .claude/settings.local.json."""
         claude_dir = self.project_dir / ".claude"
         claude_dir.mkdir(parents=True, exist_ok=True)
         settings_path = claude_dir / "settings.local.json"

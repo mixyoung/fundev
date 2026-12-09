@@ -15,22 +15,22 @@ from fundev.orchestrator.engine import Phase, WorkflowEngine
 from fundev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
 
 _TEST_API_KEY = "test-gate-unified-key"
-_TEST_HEADERS = {"X-Super-Dev-Key": _TEST_API_KEY}
+_TEST_HEADERS = {"X-Fundev-Key": _TEST_API_KEY}
 
 
 @pytest.fixture(autouse=True)
 def _api_env(monkeypatch, tmp_path):
-    monkeypatch.setenv("SUPER_DEV_API_KEY", _TEST_API_KEY)
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(tmp_path.resolve()))
+    monkeypatch.setenv("FUNDEV_API_KEY", _TEST_API_KEY)
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(tmp_path.resolve()))
     yield
 
 
 def _prepare_project(project_dir: Path) -> None:
     output = project_dir / "output"
-    (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
+    (project_dir / ".fundev" / "review-state").mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: gate-unified\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )

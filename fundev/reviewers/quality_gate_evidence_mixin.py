@@ -751,7 +751,7 @@ class QualityGateEvidenceMixin:
 
     def _check_spec_task_completion(self) -> QualityCheck:
         """检查 Spec 任务完成度"""
-        changes_dir = self.project_dir / ".super-dev" / "changes"
+        changes_dir = self.project_dir / ".fundev" / "changes"
         active_change_id = resolve_active_change_id(self.project_dir)
         if active_change_id:
             active_tasks = changes_dir / active_change_id / "tasks.md"
@@ -767,7 +767,7 @@ class QualityGateEvidenceMixin:
                 status=CheckStatus.WARNING,
                 score=warning_score,
                 weight=self.CHECKS_CONFIG["testing"]["weight"],
-                details="未发现 .super-dev/changes/*/tasks.md",
+                details="未发现 .fundev/changes/*/tasks.md",
             )
 
         latest_task_file = max(task_files, key=lambda path: path.stat().st_mtime)
@@ -829,7 +829,7 @@ class QualityGateEvidenceMixin:
         try:
             from ..specs.consistency_checker import SpecConsistencyChecker
 
-            changes_dir = self.project_dir / ".super-dev" / "changes"
+            changes_dir = self.project_dir / ".fundev" / "changes"
             if not changes_dir.exists():
                 return QualityCheck(
                     name="Spec-Code一致性",
@@ -838,7 +838,7 @@ class QualityGateEvidenceMixin:
                     status=CheckStatus.WARNING,
                     score=70 if self.is_zero_to_one else 50,
                     weight=self.CHECKS_CONFIG["code_quality"]["weight"],
-                    details="未找到 .super-dev/changes/ 目录",
+                    details="未找到 .fundev/changes/ 目录",
                 )
 
             active_change_id = resolve_active_change_id(self.project_dir)
@@ -1216,7 +1216,7 @@ class QualityGateEvidenceMixin:
         }
 
     def _check_knowledge_governance(self) -> QualityCheck:
-        config_file = self.project_dir / "super-dev.yaml"
+        config_file = self.project_dir / "fundev.yaml"
         config_domains: list[str] = []
         config_ttl = 1800
         if config_file.exists():
@@ -1611,15 +1611,15 @@ class QualityGateEvidenceMixin:
         recommendations: list[str] = []
 
         fix_command_map = [
-            ("PRD 文档", "运行 `super-dev run` 生成文档"),
-            ("架构文档", "运行 `super-dev run` 生成文档"),
-            ("UI/UX 文档", "运行 `super-dev run` 生成文档"),
-            ("安全", "运行 `super-dev quality --type security` 查看详情"),
+            ("PRD 文档", "运行 `fundev run` 生成文档"),
+            ("架构文档", "运行 `fundev run` 生成文档"),
+            ("UI/UX 文档", "运行 `fundev run` 生成文档"),
+            ("安全", "运行 `fundev quality --type security` 查看详情"),
             ("测试", "运行 `pytest` 执行测试"),
             ("Spec 任务", "查看当前 change 的 `tasks.md` 与 Spec 状态，确认待实现任务是否仍未闭环"),
-            ("宿主兼容性", "运行 `super-dev doctor --repair` 修复"),
-            ("演练", "运行 `super-dev release readiness` 检查"),
-            ("UI 质量", "运行 `super-dev review ui` 查看 UI 审查报告"),
+            ("宿主兼容性", "运行 `fundev doctor --repair` 修复"),
+            ("演练", "运行 `fundev release readiness` 检查"),
+            ("UI 质量", "运行 `fundev review ui` 查看 UI 审查报告"),
         ]
 
         for check in checks:

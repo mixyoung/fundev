@@ -14,7 +14,7 @@ def test_offline_commands_do_not_probe_release_channel(
     tmp_path, monkeypatch, arguments, environment
 ):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", environment)
+    monkeypatch.setenv("FUNDEV_DISABLE_WEB", environment)
     calls = []
     monkeypatch.setattr(version_check, "check_for_update", lambda: calls.append("probe"))
     cli = FundevCLI()
@@ -25,7 +25,7 @@ def test_offline_commands_do_not_probe_release_channel(
 
 def test_online_notification_behavior_is_preserved(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("SUPER_DEV_DISABLE_WEB", raising=False)
+    monkeypatch.delenv("FUNDEV_DISABLE_WEB", raising=False)
     calls = []
     monkeypatch.setattr(version_check, "check_for_update", lambda: calls.append("probe"))
     assert FundevCLI().run(["help"]) == 0

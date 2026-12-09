@@ -46,9 +46,7 @@ from tests.unit.test_release_readiness import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REPLAY_CONTRACT_PATH = (
-    PROJECT_ROOT / ".super-dev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
-)
+REPLAY_CONTRACT_PATH = PROJECT_ROOT / "tests" / "fixtures" / "replay-scenarios.yaml"
 EXPECTED_SCENARIO_IDS = (
     "current-pass-clean",
     "current-pass-partial-skip",
@@ -231,7 +229,7 @@ def _write_config(project_dir: Path, *, args: list[str], timeout_seconds: int) -
             },
         },
     }
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         yaml.safe_dump(payload, sort_keys=False),
         encoding="utf-8",
     )
@@ -405,7 +403,7 @@ def _comparison_file_snapshot(project_dir: Path) -> dict[str, bytes]:
         if not path.is_file():
             continue
         relative = path.relative_to(project_dir)
-        if relative.parts[:2] == (".super-dev", "extensions"):
+        if relative.parts[:2] == (".fundev", "extensions"):
             continue
         if any(
             part in {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -646,7 +644,7 @@ def _run_scenario(
     clock: Callable[[], float] | None = None,
 ) -> ScenarioExecution:
     real_directories = UserDirectoryContext.current()
-    with _safe_scenario_temporary_root(prefix=f"super-dev-replay-{scenario.scenario_id}-") as (
+    with _safe_scenario_temporary_root(prefix=f"fundev-replay-{scenario.scenario_id}-") as (
         temporary_root,
         temporary_parent,
     ):

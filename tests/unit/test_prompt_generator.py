@@ -17,8 +17,8 @@ class TestAIPromptGenerator:
         (output_dir / "demo-frontend-blueprint.md").write_text(
             "# frontend blueprint", encoding="utf-8"
         )
-        (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow", encoding="utf-8")
+        (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "WORKFLOW.md").write_text("# workflow", encoding="utf-8")
         (output_dir / "demo-bootstrap.md").write_text("# bootstrap", encoding="utf-8")
 
         config = {
@@ -27,7 +27,7 @@ class TestAIPromptGenerator:
             "frontend": "react",
             "backend": "python",
         }
-        (temp_project_dir / "super-dev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        (temp_project_dir / "fundev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
         generator = AIPromptGenerator(project_dir=temp_project_dir, name="demo")
         prompt = generator.generate()
@@ -40,14 +40,14 @@ class TestAIPromptGenerator:
         assert "knowledge_application_plan" in prompt
         assert "必须按其中的阶段应用计划使用本地知识" in prompt
         assert "首轮响应契约（首次触发必须执行）" in prompt
-        assert "Super Dev` 流水线已激活" in prompt
-        assert ".super-dev/WORKFLOW.md" in prompt
+        assert "Fundev` 流水线已激活" in prompt
+        assert ".fundev/WORKFLOW.md" in prompt
         assert "output/demo-bootstrap.md" in prompt
         assert "当前阶段是 `docs_confirm`" in prompt
         assert "当前阶段是 `research`" not in prompt
         assert "三份核心文档完成后会暂停等待用户确认" in prompt
         assert "阶段 1.5. 文档确认门（强制暂停）" in prompt
-        assert "未经用户明确确认，不得创建 `.super-dev/changes/*`" in prompt
+        assert "未经用户明确确认，不得创建 `.fundev/changes/*`" in prompt
         assert "阶段 3. 前端优先实现并运行验证" in prompt
         assert "商业级 UI/UX 强制规则" in prompt
         assert "UI 达到商业级完成度而不是模板化页面" in prompt
@@ -96,7 +96,7 @@ class TestAIPromptGenerator:
             "frontend": "react",
             "backend": "python",
         }
-        (temp_project_dir / "super-dev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        (temp_project_dir / "fundev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
         generator = AIPromptGenerator(project_dir=temp_project_dir, name="demo")
         prompt = generator.generate()
@@ -125,7 +125,7 @@ class TestAIPromptGenerator:
             "frontend": "uni-app",
             "backend": "node",
         }
-        (temp_project_dir / "super-dev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        (temp_project_dir / "fundev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
         generator = AIPromptGenerator(project_dir=temp_project_dir, name="uni-shop")
         prompt = generator.generate()

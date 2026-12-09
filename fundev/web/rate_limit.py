@@ -1,4 +1,4 @@
-"""In-memory sliding-window rate limiting ASGI middleware for the Super Dev Web API."""
+"""In-memory sliding-window rate limiting ASGI middleware for the Fundev Web API."""
 
 import collections
 import json
@@ -12,14 +12,14 @@ class RateLimitMiddleware:
     """ASGI middleware that enforces per-IP request rate limits using a sliding window.
 
     Configuration via environment variables:
-        SUPER_DEV_RATE_LIMIT  – max requests per window (default: 100)
-        SUPER_DEV_RATE_WINDOW – window size in seconds (default: 60)
+        FUNDEV_RATE_LIMIT  – max requests per window (default: 100)
+        FUNDEV_RATE_WINDOW – window size in seconds (default: 60)
     """
 
     def __init__(self, app: Any) -> None:
         self.app = app
-        raw_limit = os.getenv("SUPER_DEV_RATE_LIMIT", "100")
-        raw_window = os.getenv("SUPER_DEV_RATE_WINDOW", "60")
+        raw_limit = os.getenv("FUNDEV_RATE_LIMIT", "100")
+        raw_window = os.getenv("FUNDEV_RATE_WINDOW", "60")
         self.max_requests: int = max(int(raw_limit), 0) if raw_limit.lstrip("-").isdigit() else 100
         self.window: int = max(int(raw_window), 1) if raw_window.lstrip("-").isdigit() else 60
         # Map[client_ip, deque[timestamp]]

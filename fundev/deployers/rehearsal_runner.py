@@ -733,7 +733,7 @@ class LaunchRehearsalRunner:
             "venv",
             ".next",
             "output",
-            ".super-dev",
+            ".fundev",
         }
 
         for dirpath, dirnames, filenames in os.walk(self.project_dir):

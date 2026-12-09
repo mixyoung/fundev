@@ -85,20 +85,20 @@ def build_host_workflow_context(
             first_v = parking_lot["violations"][0]
             blocking_reason = f"未决事项账本校验失败 ({first_v['id']}: {first_v['error']})"
         if not str(recommended_host_action).strip():
-            recommended_host_action = "super-dev parking check"
+            recommended_host_action = "fundev parking check"
         if not str(recommended_host_sentence).strip():
             recommended_host_sentence = (
-                "super-dev: 先清理核心文档未入账占位或修复未决事项账本后再继续"
+                "fundev: 先清理核心文档未入账占位或修复未决事项账本后再继续"
             )
     next_action = (
         str(recommended_host_action).strip()
         or str(baseline.get("next_host_action", "")).strip()
-        or "/super-dev 继续当前流程"
+        or "/fundev 继续当前流程"
     )
     next_sentence = (
         str(recommended_host_sentence).strip()
         or str(baseline.get("fallback_text_entry", "")).strip()
-        or "super-dev: 继续当前流程"
+        or "fundev: 继续当前流程"
     )
     resolved_target = str(target).strip()
     if resolved_target:

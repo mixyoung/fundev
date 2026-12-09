@@ -76,16 +76,16 @@ class CliSpecMixin:
             )
 
             self.console.print("[green]✓[/green] SDD 目录结构已初始化")
-            self.console.print("  [dim].super-dev/specs/[/dim] - 当前规范")
-            self.console.print("  [dim].super-dev/changes/[/dim] - 变更提案")
-            self.console.print("  [dim].super-dev/archive/[/dim] - 已归档变更")
+            self.console.print("  [dim].fundev/specs/[/dim] - 当前规范")
+            self.console.print("  [dim].fundev/changes/[/dim] - 变更提案")
+            self.console.print("  [dim].fundev/archive/[/dim] - 已归档变更")
             self.console.print(f"  [dim]{workflow_file}[/dim] - 工作流契约")
             self.console.print(f"  [dim]{summary_file}[/dim] - Bootstrap 摘要")
             self.console.print("")
             self.console.print("[cyan]下一步:[/cyan]")
-            self.console.print("  1. 编辑 .super-dev/project.md 填写项目上下文")
+            self.console.print("  1. 编辑 .fundev/project.md 填写项目上下文")
             self.console.print("  2. 查看 output/*-bootstrap.md 确认初始化结果")
-            self.console.print("  3. 运行 'super-dev spec propose <id>' 创建变更提案")
+            self.console.print("  3. 运行 'fundev spec propose <id>' 创建变更提案")
 
         elif args.spec_action == "list":
             manager = ChangeManager(project_dir)
@@ -196,7 +196,7 @@ class CliSpecMixin:
                 )
 
             self.console.print(f"[green]✓[/green] 变更提案已创建: {change.id}")
-            self.console.print(f"  [dim].super-dev/changes/{change.id}/[/dim]")
+            self.console.print(f"  [dim].fundev/changes/{change.id}/[/dim]")
             if scaffolded_files:
                 self.console.print("  [dim]已生成 spec/plan/tasks/checklist 四件套[/dim]")
             if shadow_result.get("status") == "created":
@@ -216,10 +216,10 @@ class CliSpecMixin:
             self.console.print("")
             self.console.print("[cyan]下一步:[/cyan]")
             self.console.print(
-                f"  1. 运行 'super-dev spec add-req {change.id} <spec> <req> <desc>' 添加需求"
+                f"  1. 运行 'fundev spec add-req {change.id} <spec> <req> <desc>' 添加需求"
             )
-            self.console.print("  2. 运行 'super-dev spec validate {change.id} -v' 先做规格校验")
-            self.console.print(f"  3. 或 'super-dev spec show {change.id}' 查看详情")
+            self.console.print("  2. 运行 'fundev spec validate {change.id} -v' 先做规格校验")
+            self.console.print(f"  3. 或 'fundev spec show {change.id}' 查看详情")
 
         elif args.spec_action == "add-req":
             generator = SpecGenerator(project_dir)
@@ -277,7 +277,7 @@ class CliSpecMixin:
             try:
                 change = change_manager.archive_change(args.change_id, spec_manager)
                 self.console.print(f"[green]✓[/green] 变更已归档: {change.id}")
-                self.console.print(f"  [dim].super-dev/archive/{change.id}/[/dim]")
+                self.console.print(f"  [dim].fundev/archive/{change.id}/[/dim]")
                 cleanup = getattr(change, "_archive_cleanup_pending", "")
                 if cleanup:
                     self.console.print(
@@ -387,7 +387,7 @@ class CliSpecMixin:
             specs = spec_manager.list_specs()
 
             title = Text.assemble(
-                ("Super Dev ", "bold cyan"),
+                ("Fundev ", "bold cyan"),
                 ("Spec Dashboard", "bold white"),
             )
             console.print(Panel(title, padding=(0, 1), expand=True))
@@ -488,7 +488,7 @@ class CliSpecMixin:
 
                 if getattr(args, "save", False):
                     save_path = (
-                        project_dir / ".super-dev" / "changes" / args.change_id / "traceability.md"
+                        project_dir / ".fundev" / "changes" / args.change_id / "traceability.md"
                     )
                     save_path.write_text(md, encoding="utf-8")
                     self.console.print(
@@ -548,7 +548,7 @@ class CliSpecMixin:
                 if getattr(args, "save", False):
                     md = consistency_report.to_markdown()
                     save_path = (
-                        project_dir / ".super-dev" / "changes" / args.change_id / "consistency.md"
+                        project_dir / ".fundev" / "changes" / args.change_id / "consistency.md"
                     )
                     save_path.parent.mkdir(parents=True, exist_ok=True)
                     save_path.write_text(md, encoding="utf-8")
@@ -569,7 +569,7 @@ class CliSpecMixin:
 
             if getattr(args, "save", False):
                 save_path = (
-                    project_dir / ".super-dev" / "changes" / args.change_id / "acceptance.md"
+                    project_dir / ".fundev" / "changes" / args.change_id / "acceptance.md"
                 )
                 save_path.write_text(checklist, encoding="utf-8")
                 self.console.print(f"\n[green]已保存:[/green] {save_path.relative_to(project_dir)}")

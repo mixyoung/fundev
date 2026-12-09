@@ -94,15 +94,15 @@ class CliIntegrationRuntimeMixin:
         return 0
 
     def _cmd_config_validate(self) -> int:
-        """验证 super-dev.yaml 配置文件是否符合 schema 规范"""
+        """验证 fundev.yaml 配置文件是否符合 schema 规范"""
         import yaml
 
         from .config.schema_validator import validate_config
 
-        config_path = Path.cwd() / "super-dev.yaml"
+        config_path = Path.cwd() / "fundev.yaml"
 
         if not config_path.exists():
-            self.console.print("[red]未找到 super-dev.yaml 配置文件[/red]")
+            self.console.print("[red]未找到 fundev.yaml 配置文件[/red]")
             return 1
 
         try:
@@ -119,7 +119,7 @@ class CliIntegrationRuntimeMixin:
                 self.console.print(f"  [red]✗[/red] {err}")
             return 1
 
-        self.console.print("[green]✓ 配置验证通过，super-dev.yaml 格式正确[/green]")
+        self.console.print("[green]✓ 配置验证通过，fundev.yaml 格式正确[/green]")
         return 0
 
     def _cmd_skill(self, args) -> int:
@@ -147,7 +147,7 @@ class CliIntegrationRuntimeMixin:
 
         if args.action == "install":
             if not args.source_or_name:
-                self.console.print("[red]请提供 skill 来源（目录/git/super-dev）[/red]")
+                self.console.print("[red]请提供 skill 来源（目录/git/fundev）[/red]")
                 return 1
 
             try:
@@ -284,7 +284,7 @@ class CliIntegrationRuntimeMixin:
                 elif manager.requires_skill(target):
                     try:
                         skill_path = skill_manager.install(
-                            source="super-dev",
+                            source="fundev",
                             target=target,
                             name=skill_manager.default_skill_name(target),
                             force=True,
@@ -324,7 +324,7 @@ class CliIntegrationRuntimeMixin:
             report = self._collect_host_diagnostics(
                 project_dir=project_dir,
                 targets=hardening_targets,
-                skill_name="super-dev",
+                skill_name="fundev",
                 check_integrate=True,
                 check_skill=True,
                 check_slash=True,
@@ -402,7 +402,7 @@ class CliIntegrationRuntimeMixin:
                     else 1
                 )
 
-            self.console.print("[cyan]Super Dev 宿主系统级深适配[/cyan]")
+            self.console.print("[cyan]Fundev 宿主系统级深适配[/cyan]")
             self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
             self.console.print(
                 f"[cyan]兼容性评分: {compatibility['overall_score']:.2f}/100 "
@@ -524,7 +524,7 @@ class CliIntegrationRuntimeMixin:
                 sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
                 return 0
 
-            self.console.print("[cyan]Super Dev 宿主适配矩阵[/cyan]")
+            self.console.print("[cyan]Fundev 宿主适配矩阵[/cyan]")
             verified_count = sum(1 for item in profiles if item.docs_verified)
             self.console.print(f"[dim]官方文档核验: {verified_count}/{len(profiles)}[/dim]")
             for profile in profiles:
@@ -604,7 +604,7 @@ class CliIntegrationRuntimeMixin:
                 sys.stdout.write(json.dumps(smoke_payload, ensure_ascii=False, indent=2) + "\n")
                 return 0
 
-            self.console.print("[cyan]Super Dev 宿主冒烟验证[/cyan]")
+            self.console.print("[cyan]Fundev 宿主冒烟验证[/cyan]")
             for profile in profiles:
                 self.console.print(f"[cyan]- {profile.host}[/cyan]")
                 self.console.print(f"  最终输入: {self._display_final_trigger(profile)}")
@@ -634,7 +634,7 @@ class CliIntegrationRuntimeMixin:
             report = self._collect_host_diagnostics(
                 project_dir=project_dir,
                 targets=audit_targets,
-                skill_name="super-dev",
+                skill_name="fundev",
                 check_integrate=True,
                 check_skill=True,
                 check_slash=True,
@@ -644,7 +644,7 @@ class CliIntegrationRuntimeMixin:
                 repair_actions = self._repair_host_diagnostics(
                     project_dir=project_dir,
                     report=report,
-                    skill_name="super-dev",
+                    skill_name="fundev",
                     force=bool(args.force),
                     check_integrate=True,
                     check_skill=True,
@@ -654,7 +654,7 @@ class CliIntegrationRuntimeMixin:
                 report = self._collect_host_diagnostics(
                     project_dir=project_dir,
                     targets=audit_targets,
-                    skill_name="super-dev",
+                    skill_name="fundev",
                     check_integrate=True,
                     check_skill=True,
                     check_slash=True,
@@ -740,7 +740,7 @@ class CliIntegrationRuntimeMixin:
                     else 1
                 )
 
-            self.console.print("[cyan]Super Dev 宿主接入面审计[/cyan]")
+            self.console.print("[cyan]Fundev 宿主接入面审计[/cyan]")
             self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
             if audit_detected_meta:
                 self.console.print(
@@ -951,7 +951,7 @@ class CliIntegrationRuntimeMixin:
             report = self._collect_host_diagnostics(
                 project_dir=project_dir,
                 targets=validation_targets,
-                skill_name="super-dev",
+                skill_name="fundev",
                 check_integrate=True,
                 check_skill=True,
                 check_slash=True,
@@ -981,7 +981,7 @@ class CliIntegrationRuntimeMixin:
                 sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
                 return 0
 
-            self.console.print("[cyan]Super Dev 宿主运行时验收矩阵[/cyan]")
+            self.console.print("[cyan]Fundev 宿主运行时验收矩阵[/cyan]")
             self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
             if validation_detected_meta:
                 self.console.print(

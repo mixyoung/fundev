@@ -12,7 +12,7 @@ Dream 整合器 — 4 阶段后台记忆整合。
   - 自上次整合以来 ≥ min_sessions (默认 5)
   - 无其他整合进程运行中
 
-开发：Super Dev Team
+开发：Fundev Team
 创建时间：2026-03-31
 """
 

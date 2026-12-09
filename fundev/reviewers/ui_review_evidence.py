@@ -573,8 +573,8 @@ class UIReviewEvidence:
         run_id = _text(record.get("run_id"))
         observed = _text(record.get("observed_at"))
         expected_format = {
-            RUNTIME: "super-dev-browser-run/v1",
-            VISUAL: "super-dev-image-review/v1",
+            RUNTIME: "fundev-browser-run/v1",
+            VISUAL: "fundev-image-review/v1",
         }[kind]
         allowed_producers = {
             RUNTIME: {"browser", "desktop_runtime", "native_runtime", "miniapp_runtime"},
@@ -774,7 +774,7 @@ class UIReviewEvidence:
         dependencies.append(input_path)
         inputs = _object(json.loads(input_data))
         if (
-            inputs.get("format") != "super-dev-host-image-input/v1"
+            inputs.get("format") != "fundev-host-image-input/v1"
             or inputs.get("producer") != payload["producer"]
             or inputs.get("run_id") != payload["run_id"]
             or not _text(inputs.get("input_event_id"))
@@ -1042,7 +1042,7 @@ class UIReviewEvidence:
                     **binding,
                     "producer": {
                         "kind": "source_checker",
-                        "host": "Super Dev",
+                        "host": "Fundev",
                         "id": "ui-source-review",
                     },
                     "run_id": uuid.uuid4().hex,

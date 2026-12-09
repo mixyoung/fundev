@@ -107,7 +107,7 @@ def _bound(
         or (expected_item and item != expected_item)
     ):
         raise ValueError("当前项目的任务不属于这个 DSH 会话或模式；没有替换原任务。")
-    ensure_plain_path(project / ".super-dev" / "changes" / item)
+    ensure_plain_path(project / ".fundev" / "changes" / item)
     identity = resolve_work_item_identity(project)
     if identity.legacy or not identity.valid or identity.work_item_id != item:
         raise ValueError("当前任务的 Core 身份或变更绑定无效。")
@@ -119,7 +119,7 @@ def _summary(project: Path, item: str, mode: str) -> dict[str, Any]:
     for name in (*OUTPUT_SUFFIXES, *PREVIEW_SUFFIXES):
         ensure_plain_path(project / "output" / f"{item}-{name}")
     for name in ("proposal.md", "tasks.md", "design.md", "review.md", "adoption.md"):
-        ensure_plain_path(project / ".super-dev" / "changes" / item / name)
+        ensure_plain_path(project / ".fundev" / "changes" / item / name)
     for name in (
         "baseline-confirmation.json",
         "document-confirmation.json",
@@ -130,7 +130,7 @@ def _summary(project: Path, item: str, mode: str) -> dict[str, Any]:
         "quality-revision.json",
         "stage-ledger.json",
     ):
-        ensure_plain_path(project / ".super-dev" / "review-state" / name)
+        ensure_plain_path(project / ".fundev" / "review-state" / name)
     summary = detect_pipeline_summary(project)
     if summary.get("artifact_prefix") != item or summary.get("flow_variant") != mode:
         raise ValueError("Core 解析出的工作项或模式不匹配。")
@@ -148,7 +148,7 @@ def _digest(gate: dict[str, Any]) -> str:
 
 def _revision_scope(project: Path, item: str, summary: dict[str, Any]) -> dict[str, Any] | None:
     """Consume a bound Core request; this is not authentication of its author."""
-    state_dir = project / ".super-dev" / "review-state"
+    state_dir = project / ".fundev" / "review-state"
     ledger_raw = _read_file(state_dir / "stage-ledger.json")
     ledger = json.loads(ledger_raw) if ledger_raw else {}
     if not isinstance(ledger, dict):
@@ -217,7 +217,7 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
         and not state.get(SPEC_INTENT)
         and not state.get(SPEC_BINDING)
         and not docs.get("confirmed_artifact_binding")
-        and _read_file(project / ".super-dev/review-state/document-confirmation.json") is None
+        and _read_file(project / ".fundev/review-state/document-confirmation.json") is None
     )
     if stage == "baseline":
         if summary.get("workflow_status") == "missing_baseline" and fresh_draft:
@@ -324,14 +324,14 @@ def _valid_spec_files(item: str, files: Any) -> bool:
 def _spec_files_match(project: Path, item: str, files: Any) -> bool:
     if not _valid_spec_files(item, files):
         return False
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     actual_files = {
         path.relative_to(change).as_posix() for path in change.rglob("*") if path.is_file()
     }
     if actual_files != set(files):
         return False
     for relative, digest in files.items():
-        data = _read_file(project / ".super-dev" / "changes" / item / relative)
+        data = _read_file(project / ".fundev" / "changes" / item / relative)
         if data is None or hashlib.sha256(data).hexdigest() != digest:
             return False
     return True
@@ -354,7 +354,7 @@ def _bound_progress_context(
     """Called under the project lock, before either progress or archive writes."""
     project = manager.project_dir
     try:
-        raw = _read_file(project / ".super-dev/workflow-state.json")
+        raw = _read_file(project / ".fundev/workflow-state.json")
         if raw is None:
             _state(project)  # Existing history requires explicit Core recovery.
         observed = json.loads(raw) if raw is not None else {}
@@ -640,7 +640,7 @@ def _create_or_resume_spec(
     if any(len(data) > MAX_FILE_BYTES for data in contents.values()):
         raise ValueError("Spec超出既有桥接文件读取上限，不写入不完整产物。")
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     previous: dict[str, str] = {}
     if resume:
         intent = state.get(SPEC_INTENT)
@@ -735,11 +735,11 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("无效的 DSH 会话请求。")
     project = _local_project(Path(request["project"]))
     for relative in (
-        ".super-dev",
-        ".super-dev/review-state",
-        ".super-dev/workflow-history",
+        ".fundev",
+        ".fundev/review-state",
+        ".fundev/workflow-history",
         "output",
-        "super-dev.yaml",
+        "fundev.yaml",
     ):
         ensure_plain_path(project / relative)
 
@@ -813,7 +813,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
         require_spec_work_item_binding(project, item)
         owns_attempt = _spec_intent_matches(project, item, session, summary)
         if (
-            (project / ".super-dev" / "changes" / item).exists()
+            (project / ".fundev" / "changes" / item).exists()
             and not owns_attempt
             and not _spec_status(project, item, summary)[1]
         ):
@@ -826,14 +826,14 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
 
     result = _result(project, item, mode, summary)
     if op in {"start", "instructions", "spec"}:
-        name = "super-dev-seeai" if mode == "seeai" else "super-dev"
+        name = "fundev-seeai" if mode == "seeai" else "fundev"
         result["instructions"] = SkillTemplate.for_builtin(
             name, "deepseek-harness"
         ).content.render_dsh_plugin_body()
         context = (
             f"\n\n当前Core工作项：{item}；当前阶段：{result['stage']}。"
             f"本轮文件范围：{', '.join(result['artifacts']) or '依当前Core门禁核对'}。"
-            f"Spec与任务目录：.super-dev/changes/{item}/。"
+            f"Spec与任务目录：.fundev/changes/{item}/。"
         )
         if result["policy"] in {"frontend", "implement"}:
             context += _task_context(project, item, result["stage"])

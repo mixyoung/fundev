@@ -110,7 +110,7 @@ def test_usage_profile_serialization_embeds_adaptation_contract():
     payload = serialize_host_usage_profile(
         profile=profile,
         target="trae",
-        final_trigger="super-dev: 你的需求",
+        final_trigger="fundev: 你的需求",
         flow_host_id="trae",
     )
 

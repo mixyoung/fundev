@@ -51,8 +51,8 @@ def build_host_runtime_probe(
     surface_ready: bool,
 ) -> dict[str, Any]:
     project_dir = Path(project_dir).resolve()
-    session_brief_path = project_dir / ".super-dev" / "SESSION_BRIEF.md"
-    workflow_state_path = project_dir / ".super-dev" / "workflow-state.json"
+    session_brief_path = project_dir / ".fundev" / "SESSION_BRIEF.md"
+    workflow_state_path = project_dir / ".fundev" / "workflow-state.json"
 
     pipeline_summary = detect_pipeline_summary(project_dir)
     workflow_harness = WorkflowHarnessBuilder(project_dir).build()

@@ -1,4 +1,4 @@
-"""Role-aware assignments shared by every Super Dev agent level."""
+"""Role-aware assignments shared by every Fundev agent level."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Shared candidate-bound evidence contract for Super Dev 2.6.
+"""Shared candidate-bound evidence contract for Fundev 2.6.
 
 Requirement traceability: EVIDENCE-001 defines the unified evidence envelope.
 """

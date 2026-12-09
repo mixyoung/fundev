@@ -698,7 +698,7 @@ class UIReviewReviewer(UIReviewExecutionMixin):
         return states
 
     def _load_project_config(self) -> dict[str, Any]:
-        config_path = self.project_dir / "super-dev.yaml"
+        config_path = self.project_dir / "fundev.yaml"
         if not config_path.exists():
             return {}
         try:

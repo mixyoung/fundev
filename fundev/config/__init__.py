@@ -1,5 +1,5 @@
 """
-Super Dev Configuration Module
+Fundev Configuration Module
 """
 
 from .manager import ConfigManager, ProjectConfig, get_config_manager

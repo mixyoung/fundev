@@ -10,7 +10,7 @@ def auto_install_enforcement(project_dir: Path) -> list[Path]:
 
     Only installs the hooks config (e.g. settings.local.json).
     Validation script and pre-code checklist are generated on demand
-    via ``super-dev enforce install`` / ``super-dev enforce validate``.
+    via ``fundev enforce install`` / ``fundev enforce validate``.
 
     Returns list of written file paths.  Errors are swallowed so the
     caller's setup flow is never broken.

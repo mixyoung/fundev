@@ -142,19 +142,19 @@ class KnowledgeAugmenter:
         self.web_enabled = web_enabled
         self.docs_dir = self.project_dir / "docs"
         self.knowledge_dir = self.project_dir / "knowledge"
-        self.specs_dir = self.project_dir / ".super-dev" / "specs"
+        self.specs_dir = self.project_dir / ".fundev" / "specs"
         self.data_dir = self.project_dir / "fundev" / "data"
         self.builtin_data_dir = Path(__file__).resolve().parents[1] / "data"
         env_domains = [
             item.strip().lower()
-            for item in os.getenv("SUPER_DEV_KNOWLEDGE_ALLOWED_DOMAINS", "").split(",")
+            for item in os.getenv("FUNDEV_KNOWLEDGE_ALLOWED_DOMAINS", "").split(",")
             if item.strip()
         ]
         selected_domains = allowed_web_domains if allowed_web_domains is not None else env_domains
         self.allowed_web_domains = [
             item.strip().lower() for item in selected_domains if item.strip()
         ]
-        env_cache_ttl = os.getenv("SUPER_DEV_KNOWLEDGE_CACHE_TTL_SECONDS", "").strip()
+        env_cache_ttl = os.getenv("FUNDEV_KNOWLEDGE_CACHE_TTL_SECONDS", "").strip()
         env_cache_ttl_value = int(env_cache_ttl) if env_cache_ttl.isdigit() else 1800
         self.cache_ttl_seconds = (
             cache_ttl_seconds if cache_ttl_seconds is not None else env_cache_ttl_value
@@ -582,7 +582,7 @@ class KnowledgeAugmenter:
         return " ".join(expanded)
 
     def _fts_db_path(self) -> Path | None:
-        state_dir = self.project_dir / ".super-dev"
+        state_dir = self.project_dir / ".fundev"
         if not self.project_dir.exists():
             return None
         try:
@@ -592,7 +592,7 @@ class KnowledgeAugmenter:
             return None
 
     def sync_local_fts_index(self, files: list[Path] | None = None) -> dict[str, int]:
-        """增量同步 `.super-dev/knowledge-index.db` 中的 SQLite FTS5 本地知识索引。"""
+        """增量同步 `.fundev/knowledge-index.db` 中的 SQLite FTS5 本地知识索引。"""
         db_path = self._fts_db_path()
         if db_path is None:
             return {"indexed": 0, "updated": 0, "deleted": 0, "fts_enabled": 0}
@@ -835,7 +835,7 @@ class KnowledgeAugmenter:
         source = self._format_source_path(file_path)
         if source.startswith("knowledge/"):
             return 1.2
-        if source.startswith(".super-dev/specs/"):
+        if source.startswith(".fundev/specs/"):
             return 0.8
         if source.startswith("docs/"):
             return 0.2
@@ -1268,7 +1268,7 @@ class KnowledgeAugmenter:
                 return parts[1]
         if source.startswith("docs/"):
             return "docs"
-        if source.startswith(".super-dev/specs/"):
+        if source.startswith(".fundev/specs/"):
             return "specs"
         return "general"
 

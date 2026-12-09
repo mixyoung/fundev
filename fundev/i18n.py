@@ -1,5 +1,5 @@
 """
-Super Dev 国际化 (i18n) 基础模块。
+Fundev 国际化 (i18n) 基础模块。
 
 提供中英双语支持，通过统一接口实现运行时多语言切换。
 
@@ -12,7 +12,7 @@ Super Dev 国际化 (i18n) 基础模块。
     # => "File not found: /tmp/missing.txt"
 
 环境变量:
-    SUPER_DEV_LANG: 指定默认语言 (\"zh\" 或 \"en\")，未设置时默认 \"zh\"。
+    FUNDEV_LANG: 指定默认语言 (\"zh\" 或 \"en\")，未设置时默认 \"zh\"。
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 _DEFAULT_LOCALE: str = "zh"
-_current_locale: str = os.environ.get("SUPER_DEV_LANG", _DEFAULT_LOCALE)
+_current_locale: str = os.environ.get("FUNDEV_LANG", _DEFAULT_LOCALE)
 
 # ---------------------------------------------------------------------------
 # Translation catalog  (key -> {locale -> template})

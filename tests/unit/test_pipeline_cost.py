@@ -99,7 +99,7 @@ class TestPipelineCostTracker:
         assert tracker.load(tmp_path) is None
 
     def test_load_corrupt(self, tmp_path):
-        metrics_dir = tmp_path / ".super-dev" / "metrics"
+        metrics_dir = tmp_path / ".fundev" / "metrics"
         metrics_dir.mkdir(parents=True)
         (metrics_dir / "pipeline-cost.json").write_text("NOT JSON", encoding="utf-8")
 

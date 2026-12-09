@@ -28,7 +28,7 @@ def test_extension_config_is_strict_and_phase_one_is_bounded() -> None:
 
 
 def test_partial_extension_config_merges_safe_defaults(tmp_path) -> None:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\nfrontend: next\nbackend: node\nextensions:\n  enabled: true\n",
         encoding="utf-8",
     )

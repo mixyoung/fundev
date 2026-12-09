@@ -113,8 +113,8 @@ def _infer_ui_surfaces(project_dir: Path) -> dict[str, Any]:
 
 def _collect_constraints(project_dir: Path, workflow_payload: dict[str, Any]) -> list[str]:
     constraints: list[str] = []
-    if (project_dir / ".super-dev" / "SESSION_BRIEF.md").exists():
-        constraints.append("仓库存在活动 Super Dev workflow，上下文需要继续而不是重新开题。")
+    if (project_dir / ".fundev" / "SESSION_BRIEF.md").exists():
+        constraints.append("仓库存在活动 Fundev workflow，上下文需要继续而不是重新开题。")
     workflow_status = str(workflow_payload.get("status", "")).strip()
     if workflow_status:
         constraints.append(

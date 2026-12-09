@@ -15,6 +15,7 @@ from fundev.skills.skill_template import SkillTemplate
 from fundev.workflow_guard import WorkflowGateError
 from tests.fixtures.frozen_skill_template import frozen_skill_template
 from tests.fixtures.historical_imports import ensure_historical_imports
+from tests.fixtures.legacy_names import historical_render_text, historical_skill_name
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
@@ -25,7 +26,7 @@ ensure_historical_imports()
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: native-fixture\nplatform: cli\nfrontend: none\nbackend: python\n", encoding="utf-8"
     )
     return tmp_path
@@ -44,7 +45,7 @@ def call(project: Path, op: str, *, mode: str = "standard", **fields):
 
 
 def snapshots(project: Path) -> dict[str, bytes]:
-    root = project / ".super-dev"
+    root = project / ".fundev"
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
@@ -74,7 +75,7 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     assert state["flow_variant"] == mode and state["work_item_id"] == item
     with pytest.raises(ValueError, match="未要求创建 Spec"):
         call(project, "spec", mode=mode, item=item)
-    assert not (project / ".super-dev" / "changes" / item).exists()
+    assert not (project / ".fundev" / "changes" / item).exists()
 
     docs(project, item)
     before = snapshots(project)
@@ -88,9 +89,9 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
 
     approved = call(project, "confirm-docs", mode=mode, item=item, digest=waiting["docs_digest"])
     assert approved["stage"] == "spec"
-    assert not (project / ".super-dev" / "changes" / item).exists()
+    assert not (project / ".fundev" / "changes" / item).exists()
     done = call(project, "spec", mode=mode, item=item)
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     assert (change / "proposal.md").is_file() and (change / "tasks.md").is_file()
     state = load_workflow_state(project)
     assert state["active_change_id"] == item and state["flow_variant"] == mode
@@ -127,7 +128,7 @@ def test_conflicting_project_owner_and_mode_do_not_replace_work(project):
 def test_status_no_task_is_read_only(project):
     with pytest.raises(ValueError, match="没有已绑定"):
         call(project, "inspect")
-    assert not (project / ".super-dev").exists()
+    assert not (project / ".fundev").exists()
 
 
 @pytest.mark.parametrize("mode", ["standard", "seeai"])
@@ -164,7 +165,7 @@ def test_standard_frontend_requires_operator_evidence_and_bound_preview(project)
     from fundev.reviewers.ui_review_evidence import UIReviewEvidence
     from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         "name: native-fixture\nplatform: web\nfrontend: react\nbackend: python\n", encoding="utf-8"
     )
     item = call(project, "start")["item"]
@@ -209,7 +210,7 @@ def test_same_approved_spec_attempt_can_resume_without_overwriting(project, monk
     docs(project, item)
     digest = call(project, "inspect", item=item)["docs_digest"]
     call(project, "confirm-docs", item=item, digest=digest)
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     original = bridge._write_spec_file
 
     def stop_after_proposal(path, data, previous):
@@ -241,7 +242,7 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
         item=item,
         digest=call(project, "inspect", item=item)["docs_digest"],
     )
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     change.mkdir(parents=True)
     (change / "proposal.md").write_text("# user-owned proposal", encoding="utf-8")
     before = snapshots(project)
@@ -282,17 +283,21 @@ def test_existing_skill_templates_are_byte_stable(host, standard, seeai):
         "codex-cli": "247e31e1be3148aa5abc7fc2186ea48915b64a523c69f16a9631983a61a800c1",
         "deepseek-harness": "c43f97a997a660d3cdd4a5302a048f1616406c5128a6bbee29dfb922b750250c",
     }
-    for name, expected in (("super-dev", standard), ("super-dev-seeai", seeai)):
-        historical_template = frozen_skill_template("3565e92").for_builtin(name, host)
+    for current_name, expected in (("fundev", standard), ("fundev-seeai", seeai)):
+        historical_name = historical_skill_name(current_name)
+        historical_template = frozen_skill_template("3565e92").for_builtin(historical_name, host)
         historical = historical_template.render(host)
         assert sha256(historical.encode("utf-8")).hexdigest() == expected
-        text = SkillTemplate.for_builtin(name, host).render(host)
-        comparable = version_only_comparison(
-            intentional_copy_comparison(text), historical_template.frontmatter.version
+        text = SkillTemplate.for_builtin(current_name, host).render(host)
+        comparable = historical_render_text(
+            version_only_comparison(
+                intentional_copy_comparison(text), historical_template.frontmatter.version
+            )
         )
-        combined = combined_standard[host] if name == "super-dev" else expected
+        combined = combined_standard[host] if current_name == "fundev" else expected
         assert sha256(comparable.encode("utf-8")).hexdigest() == combined
         if host != "deepseek-harness":
-            assert comparable == frozen_skill_template("56c9e46").for_builtin(name, host).render(
-                host
+            reference = (
+                frozen_skill_template("56c9e46").for_builtin(historical_name, host).render(host)
             )
+            assert comparable == historical_render_text(reference)

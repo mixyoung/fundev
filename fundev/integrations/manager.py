@@ -123,7 +123,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         return normalized
 
     def install_manifest_path(self) -> Path:
-        return self.project_dir / ".super-dev" / "install-manifest.json"
+        return self.project_dir / ".fundev" / "install-manifest.json"
 
     def load_install_manifest(self) -> dict[str, Any]:
         file_path = self.install_manifest_path()
@@ -170,8 +170,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _flow_contract_markdown_block(self) -> str:
         return (
-            "## Super Dev System Flow Contract\n"
-            "- SUPER_DEV_FLOW_CONTRACT_V1\n"
+            "## Fundev System Flow Contract\n"
+            "- FUNDEV_FLOW_CONTRACT_V1\n"
             "- PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery\n"
             "- DOC_CONFIRM_GATE: required\n"
             "- PREVIEW_CONFIRM_GATE: required\n"
@@ -180,7 +180,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _flow_contract_toml_block(self) -> str:
         return (
-            "# SUPER_DEV_FLOW_CONTRACT_V1\n"
+            "# FUNDEV_FLOW_CONTRACT_V1\n"
             "# PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery\n"
             "# DOC_CONFIRM_GATE: required\n"
             "# PREVIEW_CONFIRM_GATE: required\n"
@@ -190,8 +190,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def _append_flow_contract(self, *, content: str, relative: str) -> str:
         normalized = content or ""
         if (
-            "SUPER_DEV_FLOW_CONTRACT_V1" in normalized
-            or "SUPER_DEV_SEEAI_FLOW_CONTRACT_V1" in normalized
+            "FUNDEV_FLOW_CONTRACT_V1" in normalized
+            or "FUNDEV_SEEAI_FLOW_CONTRACT_V1" in normalized
         ):
             return normalized
         if str(relative).endswith(".toml"):
@@ -201,10 +201,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def _first_response_contract_zh(self) -> str:
         return (
             "## 首轮响应契约（首次触发必须执行）\n"
-            "- 当用户通过宿主支持的 Super Dev 入口触发（例如 `/super-dev ...`、`$super-dev`、`super-dev: ...`、`super-dev：...`、`/super-dev-seeai ...`、`$super-dev-seeai`、`super-dev-seeai: ...` 或 `super-dev-seeai：...`）后，第一轮回复必须明确：已进入对应的 Super Dev 流水线，而不是普通聊天。\n"
+            "- 当用户通过宿主支持的 Fundev 入口触发（例如 `/fundev ...`、`$fundev`、`fundev: ...`、`fundev：...`、`/fundev-seeai ...`、`$fundev-seeai`、`fundev-seeai: ...` 或 `fundev-seeai：...`）后，第一轮回复必须明确：已进入对应的 Fundev 流水线，而不是普通聊天。\n"
             f"- {readonly_request_guidance()}\n"
             "- 已有流程的执行请求接续原活动变更和有效阶段，不按产物数量或创建时间猜任务。\n"
-            "- 第一轮回复前，优先读取 `.super-dev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。\n"
+            "- 第一轮回复前，优先读取 `.fundev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。\n"
             "- 对于 new 新流程，第一轮回复必须明确当前阶段是 `research`；其他工作模式按原入口进入。恢复已有流程先读 SESSION_BRIEF 接续原阶段，不得重置为 research；只在研究阶段待完成时读取知识并联网调研。\n"
             "- 标准模式的后续顺序是：research -> 三份核心文档 -> 等待用户确认 -> Spec / tasks -> 适用前端与运行验证 -> 等待用户预览确认 -> 后端 / 测试 / 交付；无 UI 沿用原不适用处理。\n"
             "- SEEAI 模式的后续顺序是：research -> 比赛短版三文档 -> 等待用户确认 -> compact Spec -> full-stack sprint -> polish / handoff。\n"
@@ -214,10 +214,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def _first_response_contract_en(self) -> str:
         return (
             "## First-Response Contract\n"
-            "- On the first reply after a host-supported Super Dev entry (for example `/super-dev ...`, `$super-dev`, `super-dev: ...`, `super-dev：...`, `/super-dev-seeai ...`, `$super-dev-seeai`, `super-dev-seeai: ...`, or `super-dev-seeai：...`), explicitly state that the matching Super Dev mode is now active rather than normal chat mode.\n"
+            "- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.\n"
             f"- {readonly_request_guidance('en')}\n"
             "- Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.\n"
-            "- Before the first reply, read `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.\n"
+            "- Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.\n"
             "- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.\n"
             "- In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.\n"
             "- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.\n"
@@ -306,7 +306,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             official_docs_url=docs_url,
             docs_verified=docs_verified,
             primary_entry=self._string_value(usage.get("primary_entry")),
-            terminal_entry="super-dev",
+            terminal_entry="fundev",
             terminal_entry_scope="仅用于安装 / 更新 / 卸载；正常开发应回到宿主会话",
             integration_files=integration_files,
             slash_command_file=slash_file,
@@ -377,7 +377,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     ) -> list[dict[str, str]]:
         label = get_display_name(target) or target
         trigger = self._string_value(usage.get("trigger_command")) or (
-            "/super-dev <需求描述>"
+            "/fundev <需求描述>"
             if self.supports_slash(target)
             else f"{self.TEXT_TRIGGER_PREFIX} <需求描述>"
         )
@@ -390,7 +390,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     "entry": trigger,
                     "mode": "native-slash",
                     "priority": "preferred",
-                    "notes": "优先使用宿主原生 slash 入口进入当前 Super Dev 流程。",
+                    "notes": "优先使用宿主原生 slash 入口进入当前 Fundev 流程。",
                 }
             )
             variants.append(
@@ -411,7 +411,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     "entry": trigger,
                     "mode": "rules-natural-language",
                     "priority": "preferred",
-                    "notes": "在当前宿主会话中使用统一自然语言入口进入 Super Dev 流程。",
+                    "notes": "在当前宿主会话中使用统一自然语言入口进入 Fundev 流程。",
                 }
             )
         return variants
@@ -599,7 +599,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "tls_mode": "strict",
             }
         headers = {
-            "User-Agent": "Mozilla/5.0 (compatible; super-dev-host-audit/1.0)",
+            "User-Agent": "Mozilla/5.0 (compatible; fundev-host-audit/1.0)",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         }
         attempts: list[tuple[str, bool]]
@@ -716,7 +716,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         corpus = "\n".join(str(item.get("content", "")).lower() for item in reachable)
         checks: dict[str, dict[str, object]] = {}
         keyword_map: dict[str, tuple[str, ...]] = {
-            "slash": ("slash", "/super-dev", "commands", "workflow"),
+            "slash": ("slash", "/fundev", "commands", "workflow"),
             "rules": ("rules", "instruction", "guideline", "agents.md", "steering", "context"),
             "skills": ("skill", "skills", "subagent", "sub-agents", "agent"),
         }
@@ -791,8 +791,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "codex": self._codex_home_dir() / "AGENTS.md",
             "codex-cli": self._codex_home_dir() / "AGENTS.md",
             "copilot-cli": home / ".copilot" / "copilot-instructions.md",
-            "kiro-cli": home / ".kiro" / "steering" / "super-dev.md",
-            "kiro": home / ".kiro" / "steering" / "super-dev.md",
+            "kiro-cli": home / ".kiro" / "steering" / "fundev.md",
+            "kiro": home / ".kiro" / "steering" / "fundev.md",
             "gemini-cli": home / ".gemini" / "GEMINI.md",
             "antigravity": home / ".gemini" / "GEMINI.md",
             "opencode": home / ".config" / "opencode" / "AGENTS.md",
@@ -800,7 +800,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "qoder": home / ".qoder" / "AGENTS.md",
             "qwen-code": home / ".qwen" / "QWEN.md",
             "trae": home / ".trae" / "user_rules.md",
-            "trae-cn": home / ".trae-cn" / "skills" / "super-dev" / "SKILL.md",
+            "trae-cn": home / ".trae-cn" / "skills" / "fundev" / "SKILL.md",
         }
         return mapping.get(target)
 
@@ -812,7 +812,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def expected_skill_path(
         self,
         target: str,
-        skill_name: str = "super-dev",
+        skill_name: str = "fundev",
         project_dir: Path | None = None,
     ) -> Path | None:
         paths = self.expected_skill_paths(
@@ -823,7 +823,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def expected_skill_paths(
         self,
         target: str,
-        skill_name: str = "super-dev",
+        skill_name: str = "fundev",
         project_dir: Path | None = None,
     ) -> list[Path]:
         from ..skills import SkillManager
@@ -924,34 +924,34 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         ):
             return []
 
-        if normalized.endswith("/plugins/super-dev-codex/README.md") or normalized.endswith(
-            "/plugins/super-dev-claude/README.md"
+        if normalized.endswith("/plugins/fundev-codex/README.md") or normalized.endswith(
+            "/plugins/fundev-claude/README.md"
         ):
             return []
 
         if (
-            "/plugins/super-dev-codex/skills/" in normalized
-            or "/plugins/super-dev-claude/skills/" in normalized
+            "/plugins/fundev-codex/skills/" in normalized
+            or "/plugins/fundev-claude/skills/" in normalized
         ):
             return []
 
-        if "super-dev-seeai" in normalized:
+        if "fundev-seeai" in normalized:
             if (
                 surface_key.startswith("project-slash:")
                 or surface_key.startswith("global-slash:")
-                or normalized.endswith("/commands/super-dev-seeai.md")
-                or normalized.endswith("/commands/super-dev-seeai.toml")
-                or normalized.endswith("/workflows/super-dev-seeai.md")
+                or normalized.endswith("/commands/fundev-seeai.md")
+                or normalized.endswith("/commands/fundev-seeai.toml")
+                or normalized.endswith("/workflows/fundev-seeai.md")
             ):
                 return [trigger_group, flow_group]
-            if surface_key.startswith("skill:") or "/skills/super-dev-seeai/" in normalized:
+            if surface_key.startswith("skill:") or "/skills/fundev-seeai/" in normalized:
                 return [trigger_group, flow_group]
 
         if (
             surface_key.startswith("project-slash:")
             or surface_key.startswith("global-slash:")
-            or normalized.endswith("/commands/super-dev.md")
-            or normalized.endswith("/commands/super-dev.toml")
+            or normalized.endswith("/commands/fundev.md")
+            or normalized.endswith("/commands/fundev.toml")
         ):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
@@ -961,10 +961,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if surface_key.startswith("compatibility-protocol:"):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
-        if normalized.endswith(".agent/workflows/super-dev.md"):
+        if normalized.endswith(".agent/workflows/fundev.md"):
             return [documents_group, confirmation_group, flow_group]
 
-        if normalized.endswith("/agents/super-dev.md"):
+        if normalized.endswith("/agents/fundev.md"):
             return [trigger_group, documents_group, confirmation_group, artifacts_group, flow_group]
 
         if normalized.endswith("AGENTS.md") and cls._managed_agents_markers(target) is not None:
@@ -974,14 +974,14 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
         if normalized.endswith("/steering/AGENTS.md") or normalized.endswith(
-            "/steering/super-dev.md"
+            "/steering/fundev.md"
         ):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
         if (
             normalized.endswith("/rules.md")
             or normalized.endswith("/project_rules.md")
-            or normalized.endswith("/rules/super-dev.md")
+            or normalized.endswith("/rules/fundev.md")
         ):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
@@ -1021,7 +1021,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def collect_managed_surface_paths(
         self,
         target: str,
-        skill_name: str = "super-dev",
+        skill_name: str = "fundev",
         *,
         include_user_surfaces: bool = True,
     ) -> dict[str, Path]:
@@ -1139,7 +1139,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         self,
         *,
         target: str,
-        skill_name: str = "super-dev",
+        skill_name: str = "fundev",
     ) -> dict[str, dict[str, Any]]:
         managed = self.collect_managed_surface_paths(target=target, skill_name=skill_name)
         groups = self.surface_path_groups(target=target)
@@ -1166,7 +1166,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         self,
         *,
         target: str,
-        skill_name: str = "super-dev",
+        skill_name: str = "fundev",
     ) -> dict[str, list[Path]]:
         groups = self.surface_path_groups(target=target)
         skill_paths = self.expected_skill_paths(
@@ -1251,7 +1251,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         }
 
     def remove(self, target: str) -> list[Path]:
-        """卸载指定宿主的 Super Dev 集成文件"""
+        """卸载指定宿主的 Fundev 集成文件"""
         if target == "deepseek-harness":
             from .managed_content import plain_path, reconcile_dsh_installation, remove_owned_file
 
@@ -1353,7 +1353,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return "native-cli-session"
         if category == "assistant":
             return "native-desktop-assistant"
-        if first_file.startswith(".super-dev/skills/"):
+        if first_file.startswith(".fundev/skills/"):
             return "compat-layer-via-project-skill"
         if target == "vscode-copilot":
             return "native-copilot-instruction-file"
@@ -1385,8 +1385,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "deepseek-harness":
             return {
                 "usage_mode": "desktop-native-skill",
-                "primary_entry": "DeepSeek Harness 桌面原生技能菜单 /super-dev；自然语言 super-dev: 为回退入口。",
-                "trigger_command": "/super-dev",
+                "primary_entry": "DeepSeek Harness 桌面原生技能菜单 /fundev；自然语言 fundev: 为回退入口。",
+                "trigger_command": "/fundev",
                 "trigger_context": "DeepSeek Harness 桌面当前项目会话",
                 "usage_location": usage_location,
                 "usage_notes": usage_notes,
@@ -1396,16 +1396,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "codex":
             return {
                 "usage_mode": "desktop-skill-and-agents",
-                "primary_entry": "Codex App/Desktop 优先从 `/` 列表选择 `super-dev`；自然语言回退入口是 `super-dev: <需求描述>`。",
-                "trigger_command": "/super-dev",
+                "primary_entry": "Codex App/Desktop 优先从 `/` 列表选择 `fundev`；自然语言回退入口是 `fundev: <需求描述>`。",
+                "trigger_command": "/fundev",
                 "entry_variants": [
                     {
                         "surface": "desktop",
                         "label": "Codex App/Desktop",
-                        "entry": "/super-dev",
+                        "entry": "/fundev",
                         "mode": "enabled-skill-slash-entry",
                         "priority": "preferred",
-                        "notes": "在 `/` 列表中直接选择 `super-dev`；这是已启用 Skill 的官方入口。",
+                        "notes": "在 `/` 列表中直接选择 `fundev`；这是已启用 Skill 的官方入口。",
                     },
                     {
                         "surface": "all",
@@ -1421,8 +1421,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
                     "完成接入后重开 Codex App/Desktop，使项目 AGENTS 与 Skills 生效。",
-                    "优先从 `/` 列表选择 `super-dev` 或 `super-dev-seeai`。",
-                    "已有项目先 baseline；恢复时优先直接说 `super-dev: 继续当前流程`。",
+                    "优先从 `/` 列表选择 `fundev` 或 `fundev-seeai`。",
+                    "已有项目先 baseline；恢复时优先直接说 `fundev: 继续当前流程`。",
                 ],
                 "usage_notes": usage_notes,
                 "notes": "Codex App/Desktop 与 Codex CLI 共用 AGENTS.md + Skills 主面，但桌面端以 `/` 列表里的已启用 Skill 入口为第一入口。",
@@ -1430,13 +1430,13 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "codex-cli":
             return {
                 "usage_mode": "agents-and-skill",
-                "primary_entry": "Codex CLI 优先显式输入 `$super-dev`；回退可用 `super-dev: <需求描述>` 作为 AGENTS 驱动的自然语言入口。",
-                "trigger_command": "$super-dev",
+                "primary_entry": "Codex CLI 优先显式输入 `$fundev`；回退可用 `fundev: <需求描述>` 作为 AGENTS 驱动的自然语言入口。",
+                "trigger_command": "$fundev",
                 "entry_variants": [
                     {
                         "surface": "cli",
                         "label": "Codex CLI",
-                        "entry": "$super-dev",
+                        "entry": "$fundev",
                         "mode": "explicit-skill",
                         "priority": "preferred",
                         "notes": "CLI 中官方显式调用 Skill 的方式，最符合 Codex Skills 文档。",
@@ -1454,19 +1454,19 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "usage_location": usage_location,
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
-                    "完成接入后重启 codex，使项目根 AGENTS.md、项目级 .agents/skills/super-dev、repo marketplace `.agents/plugins/marketplace.json`、repo plugin `plugins/super-dev-codex/` 与 ~/.agents/skills/super-dev/SKILL.md 生效；如需跨项目用户级协议面，再显式启用 `--with-user-surfaces` 写入 CODEX_HOME/AGENTS.md。",
-                    "Codex CLI 优先显式输入 `$super-dev`。",
+                    "完成接入后重启 codex，使项目根 AGENTS.md、项目级 .agents/skills/fundev、repo marketplace `.agents/plugins/marketplace.json`、repo plugin `plugins/fundev-codex/` 与 ~/.agents/skills/fundev/SKILL.md 生效；如需跨项目用户级协议面，再显式启用 `--with-user-surfaces` 写入 CODEX_HOME/AGENTS.md。",
+                    "Codex CLI 优先显式输入 `$fundev`。",
                     "已有项目做增量迭代、派生版本或缺陷修复时，先让宿主完成 baseline，再继续三文档与实现。",
-                    "中断后恢复优先用 `super-dev: 继续当前流程`，需要显式阶段跳转时使用 `super-dev-run: resume`。",
-                    "如果你已经在自然语言上下文里继续当前流程，也可以直接说 `super-dev: <需求描述>`。",
+                    "中断后恢复优先用 `fundev: 继续当前流程`，需要显式阶段跳转时使用 `fundev-run: resume`。",
+                    "如果你已经在自然语言上下文里继续当前流程，也可以直接说 `fundev: <需求描述>`。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "Codex CLI 官方最佳接入面是项目根 AGENTS.md + 分层 `.agents/skills` + 官方用户 skills 目录 ~/.agents/skills；repo 级 `.agents/plugins/marketplace.json` + `plugins/super-dev-codex/.codex-plugin/plugin.json` 作为可选 repo plugin enhancement 保留。CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）改成显式 `--with-user-surfaces` 才写入，用于跨项目复用统一宿主心智。Codex CLI 的官方显式入口是 `$super-dev`；`super-dev:` 作为 AGENTS 驱动的自然语言回退入口保留。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复默认按当前 workflow state 继续，而不是重新开题。",
+                "notes": "Codex CLI 官方最佳接入面是项目根 AGENTS.md + 分层 `.agents/skills` + 官方用户 skills 目录 ~/.agents/skills；repo 级 `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` 作为可选 repo plugin enhancement 保留。CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）改成显式 `--with-user-surfaces` 才写入，用于跨项目复用统一宿主心智。Codex CLI 的官方显式入口是 `$fundev`；`fundev:` 作为 AGENTS 驱动的自然语言回退入口保留。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复默认按当前 workflow state 继续，而不是重新开题。",
             }
         if target == "claude":
             return {
                 "usage_mode": "desktop-projects-manual",
-                "primary_entry": "在 Claude Desktop 当前 Project 中直接说 `super-dev: <需求描述>`；比赛模式说 `super-dev-seeai: <比赛需求>`。",
+                "primary_entry": "在 Claude Desktop 当前 Project 中直接说 `fundev: <需求描述>`；比赛模式说 `fundev-seeai: <比赛需求>`。",
                 "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
                 "entry_variants": [
                     {
@@ -1483,7 +1483,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "requires_restart_after_onboard": False,
                 "post_onboard_steps": [
                     "在 Claude 当前 Project 中挂上 Project Instructions、Project Knowledge 与需要的 extensions / local MCP。",
-                    "随后直接说 `super-dev: <需求描述>`，不要先开普通闲聊线程。",
+                    "随后直接说 `fundev: <需求描述>`，不要先开普通闲聊线程。",
                 ],
                 "usage_notes": usage_notes,
                 "notes": "Claude Desktop 当前按 Projects / Instructions / Knowledge / extensions 官方面建模，不依赖仓库 dotfile 自动注入。",
@@ -1491,16 +1491,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "claude-code":
             return {
                 "usage_mode": "native-slash-and-skill",
-                "primary_entry": "在 Claude Code 当前项目会话里优先使用 `/super-dev <需求描述>`；底层由项目根 `CLAUDE.md`、项目级 `.claude/CLAUDE.md`、可选 `.claude/settings*.json`、项目/用户 `.claude/skills/` 与项目/用户 `.claude/agents/` 驱动，`.claude/commands/` 只作为兼容增强面保留。",
-                "trigger_command": "/super-dev <需求描述>",
+                "primary_entry": "在 Claude Code 当前项目会话里优先使用 `/fundev <需求描述>`；底层由项目根 `CLAUDE.md`、项目级 `.claude/CLAUDE.md`、可选 `.claude/settings*.json`、项目/用户 `.claude/skills/` 与项目/用户 `.claude/agents/` 驱动，`.claude/commands/` 只作为兼容增强面保留。",
+                "trigger_command": "/fundev <需求描述>",
                 "entry_variants": [
                     {
                         "surface": "app_cli",
                         "label": "Claude Code",
-                        "entry": "/super-dev",
+                        "entry": "/fundev",
                         "mode": "native-slash",
                         "priority": "preferred",
-                        "notes": "Slash 仍是用户最直接的触发入口，但其底层应汇入根 `CLAUDE.md` + skills-first 的同一条 Super Dev 流程。",
+                        "notes": "Slash 仍是用户最直接的触发入口，但其底层应汇入根 `CLAUDE.md` + skills-first 的同一条 Fundev 流程。",
                     },
                     {
                         "surface": "all",
@@ -1508,38 +1508,38 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                         "entry": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
                         "mode": "rules-natural-language-fallback",
                         "priority": "fallback",
-                        "notes": "自然语言回退入口仍保留，用于当前会话已在项目上下文中继续当前 Super Dev 流程。",
+                        "notes": "自然语言回退入口仍保留，用于当前会话已在项目上下文中继续当前 Fundev 流程。",
                     },
                 ],
                 "trigger_context": "Claude Code 当前项目会话",
                 "usage_location": usage_location,
                 "requires_restart_after_onboard": False,
                 "post_onboard_steps": [
-                    "确认项目根 `CLAUDE.md` 与项目级 `.claude/CLAUDE.md` 都已写入 Super Dev 规则块。",
+                    "确认项目根 `CLAUDE.md` 与项目级 `.claude/CLAUDE.md` 都已写入 Fundev 规则块。",
                     "如果需要宿主级配置增强，确认 `.claude/settings.json` / `.claude/settings.local.json` 已包含当前接入所需配置与 hooks。",
-                    "确认项目级 `.claude/skills/super-dev/SKILL.md` 与用户级 `~/.claude/skills/super-dev/SKILL.md` 已存在。",
-                    "确认项目级 `.claude/agents/super-dev.md` 与用户级 `~/.claude/agents/super-dev.md` 已存在。",
-                    "如需兼容命令面，再确认 `.claude/commands/super-dev.md` 已生成。",
-                    "若要启用增强层，确认 `.claude-plugin/marketplace.json` 与 `plugins/super-dev-claude/.claude-plugin/plugin.json` 已存在。",
-                    "在 Claude Code 当前项目会话里输入 `/super-dev <需求描述>` 触发完整流程。",
-                    "已有项目的增量开发先做 baseline；关闭窗口或第二天回来时，优先说“继续当前流程”或显式执行 `/super-dev-run resume`。",
+                    "确认项目级 `.claude/skills/fundev/SKILL.md` 与用户级 `~/.claude/skills/fundev/SKILL.md` 已存在。",
+                    "确认项目级 `.claude/agents/fundev.md` 与用户级 `~/.claude/agents/fundev.md` 已存在。",
+                    "如需兼容命令面，再确认 `.claude/commands/fundev.md` 已生成。",
+                    "若要启用增强层，确认 `.claude-plugin/marketplace.json` 与 `plugins/fundev-claude/.claude-plugin/plugin.json` 已存在。",
+                    "在 Claude Code 当前项目会话里输入 `/fundev <需求描述>` 触发完整流程。",
+                    "已有项目的增量开发先做 baseline；关闭窗口或第二天回来时，优先说“继续当前流程”或显式执行 `/fundev-run resume`。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "Claude Code 当前最佳接入面是项目根 `CLAUDE.md` + 项目级 `.claude/CLAUDE.md` + 可选 `.claude/settings*.json` + 项目/用户 `.claude/skills/` + 项目/用户 `.claude/agents/`；`.claude/commands/` 保留为兼容增强面；repo 级 `.claude-plugin/marketplace.json` + `plugins/super-dev-claude/.claude-plugin/plugin.json` 作为可选 plugin enhancement 一并提供。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复是默认场景，不应重新开题。",
+                "notes": "Claude Code 当前最佳接入面是项目根 `CLAUDE.md` + 项目级 `.claude/CLAUDE.md` + 可选 `.claude/settings*.json` + 项目/用户 `.claude/skills/` + 项目/用户 `.claude/agents/`；`.claude/commands/` 保留为兼容增强面；repo 级 `.claude-plugin/marketplace.json` + `plugins/fundev-claude/.claude-plugin/plugin.json` 作为可选 plugin enhancement 一并提供。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复是默认场景，不应重新开题。",
             }
         if target == "antigravity":
             return {
                 "usage_mode": "native-slash",
-                "primary_entry": "在 Antigravity Agent Chat 输入 `/super-dev <需求描述>`（由 GEMINI.md + custom commands 主面承接；`.agent/workflows` 与 `~/.gemini/skills/` 只作为增强层）",
-                "trigger_command": "/super-dev <需求描述>",
+                "primary_entry": "在 Antigravity Agent Chat 输入 `/fundev <需求描述>`（由 GEMINI.md + custom commands 主面承接；`.agent/workflows` 与 `~/.gemini/skills/` 只作为增强层）",
+                "trigger_command": "/fundev <需求描述>",
                 "trigger_context": "Antigravity IDE Agent Chat",
                 "usage_location": usage_location,
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
                     "完成接入后重新打开 Antigravity，或至少新开一个 Agent Chat。",
-                    "确认项目内已生成 `GEMINI.md`、`.gemini/commands/super-dev.toml` 与 `.agent/workflows/super-dev.md`。",
-                    "若当前安装启用了增强层，再确认 `~/.gemini/skills/super-dev/SKILL.md` 已存在；只有显式 `--with-user-surfaces` 时才检查 `~/.gemini/GEMINI.md` 与 `~/.gemini/commands/super-dev.toml`。",
-                    "在 Antigravity Agent Chat 输入 `/super-dev <需求描述>` 触发完整流程。",
+                    "确认项目内已生成 `GEMINI.md`、`.gemini/commands/fundev.toml` 与 `.agent/workflows/fundev.md`。",
+                    "若当前安装启用了增强层，再确认 `~/.gemini/skills/fundev/SKILL.md` 已存在；只有显式 `--with-user-surfaces` 时才检查 `~/.gemini/GEMINI.md` 与 `~/.gemini/commands/fundev.toml`。",
+                    "在 Antigravity Agent Chat 输入 `/fundev <需求描述>` 触发完整流程。",
                     "已有项目先 baseline；恢复时优先说“继续当前流程”。",
                 ],
                 "usage_notes": usage_notes,
@@ -1548,7 +1548,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "trae":
             return {
                 "usage_mode": "rules-and-skill",
-                "primary_entry": "在 Trae Agent Chat 输入 `super-dev: <需求描述>`（默认由 .trae/project_rules.md + .trae/rules.md 生效；用户级 ~/.trae/* 仅在显式 `--with-user-surfaces` 时写入；兼容 Skill 若检测到会额外增强）",
+                "primary_entry": "在 Trae Agent Chat 输入 `fundev: <需求描述>`（默认由 .trae/project_rules.md + .trae/rules.md 生效；用户级 ~/.trae/* 仅在显式 `--with-user-surfaces` 时写入；兼容 Skill 若检测到会额外增强）",
                 "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
                 "trigger_context": "Trae Agent Chat",
                 "usage_location": usage_location,
@@ -1556,84 +1556,84 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "post_onboard_steps": [
                     "完成接入后重新打开 Trae，或至少新开一个 Agent Chat，使新的规则与兼容 Skill（若已安装）一起生效。",
                     "默认确认项目内已生成 `.trae/project_rules.md` 与 `.trae/rules.md`；只有显式 `--with-user-surfaces` 时再检查 `~/.trae/user_rules.md` 与 `~/.trae/rules.md`。",
-                    "确保当前项目就是已接入 Super Dev 的工作区。",
-                    "输入 `super-dev: <需求描述>` 触发完整流程。",
-                    "按 output/* 与 .super-dev/changes/*/tasks.md 执行开发。",
+                    "确保当前项目就是已接入 Fundev 的工作区。",
+                    "输入 `fundev: <需求描述>` 触发完整流程。",
+                    "按 output/* 与 .fundev/changes/*/tasks.md 执行开发。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "该宿主当前默认以项目级 `.trae/project_rules.md` 与 `.trae/rules.md` 为核心接入面；用户级 `~/.trae/user_rules.md` / `~/.trae/rules.md` 改成显式 `--with-user-surfaces` 时才写入，若检测到 ~/.trae/skills，则会增强安装 super-dev Skill。",
+                "notes": "该宿主当前默认以项目级 `.trae/project_rules.md` 与 `.trae/rules.md` 为核心接入面；用户级 `~/.trae/user_rules.md` / `~/.trae/rules.md` 改成显式 `--with-user-surfaces` 时才写入，若检测到 ~/.trae/skills，则会增强安装 fundev Skill。",
             }
         if target == "kiro":
             return {
                 "usage_mode": "native-slash",
-                "primary_entry": "在 Kiro IDE Agent Chat 输入 `/super-dev <需求描述>`（由 `.kiro/steering/super-dev.md` + `.kiro/skills/` / `~/.kiro/steering/` + `~/.kiro/skills/` 生效）",
-                "trigger_command": "/super-dev <需求描述>",
+                "primary_entry": "在 Kiro IDE Agent Chat 输入 `/fundev <需求描述>`（由 `.kiro/steering/fundev.md` + `.kiro/skills/` / `~/.kiro/steering/` + `~/.kiro/skills/` 生效）",
+                "trigger_command": "/fundev <需求描述>",
                 "trigger_context": "Kiro IDE Agent Chat",
                 "usage_location": usage_location,
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
                     "完成接入后重新打开 Kiro，或至少新开一个 Agent Chat，使 steering 与 skills 一起生效。",
-                    "确保当前项目就是已接入 Super Dev 的工作区。",
-                    "优先输入 `/super-dev <需求描述>` 触发完整流程；若当前会话只接受自然语言，再回退到 `super-dev: <需求描述>`。",
-                    "已有项目先 baseline；恢复时优先说“继续当前流程”或执行 `/super-dev-run resume`。",
-                    "按 output/* 与 .super-dev/changes/*/tasks.md 执行开发。",
+                    "确保当前项目就是已接入 Fundev 的工作区。",
+                    "优先输入 `/fundev <需求描述>` 触发完整流程；若当前会话只接受自然语言，再回退到 `fundev: <需求描述>`。",
+                    "已有项目先 baseline；恢复时优先说“继续当前流程”或执行 `/fundev-run resume`。",
+                    "按 output/* 与 .fundev/changes/*/tasks.md 执行开发。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "该宿主当前走官方 steering + skills 模式：项目级 `.kiro/steering/super-dev.md` 负责长期行为约束，项目级 `.kiro/skills/` 与 `~/.kiro/skills/` 提供能力增强，`~/.kiro/steering/` 提供全局 steering 记忆。",
+                "notes": "该宿主当前走官方 steering + skills 模式：项目级 `.kiro/steering/fundev.md` 负责长期行为约束，项目级 `.kiro/skills/` 与 `~/.kiro/skills/` 提供能力增强，`~/.kiro/steering/` 提供全局 steering 记忆。",
             }
         if target == "kiro-cli":
             return {
                 "usage_mode": "native-slash",
-                "primary_entry": "在 Kiro CLI 会话输入 `/super-dev <需求描述>`（由 `.kiro/steering/super-dev.md` + `.kiro/skills/` / `~/.kiro/steering/` + `~/.kiro/skills/` 生效）",
-                "trigger_command": "/super-dev <需求描述>",
+                "primary_entry": "在 Kiro CLI 会话输入 `/fundev <需求描述>`（由 `.kiro/steering/fundev.md` + `.kiro/skills/` / `~/.kiro/steering/` + `~/.kiro/skills/` 生效）",
+                "trigger_command": "/fundev <需求描述>",
                 "trigger_context": "Kiro CLI 当前会话",
                 "usage_location": usage_location
                 or "进入目标项目目录后，重开 Kiro CLI 会话再触发。",
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
                     "完成接入后重开 Kiro CLI，使 `.kiro/steering/` 与 skills 在新会话里生效。",
-                    "确认项目内已生成 `.kiro/steering/super-dev.md` 与 `.kiro/skills/super-dev/SKILL.md`。",
-                    "确认用户目录已生成 `~/.kiro/steering/super-dev.md` 与 `~/.kiro/skills/super-dev/SKILL.md`。",
-                    "在 Kiro CLI 会话里优先输入 `/super-dev <需求描述>`；若当前会话只接受自然语言，再回退到 `super-dev: <需求描述>`。",
-                    "已有项目先 baseline；恢复时优先说“继续当前流程”或显式执行 `/super-dev-run resume`。",
+                    "确认项目内已生成 `.kiro/steering/fundev.md` 与 `.kiro/skills/fundev/SKILL.md`。",
+                    "确认用户目录已生成 `~/.kiro/steering/fundev.md` 与 `~/.kiro/skills/fundev/SKILL.md`。",
+                    "在 Kiro CLI 会话里优先输入 `/fundev <需求描述>`；若当前会话只接受自然语言，再回退到 `fundev: <需求描述>`。",
+                    "已有项目先 baseline；恢复时优先说“继续当前流程”或显式执行 `/fundev-run resume`。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "Kiro CLI 当前按官方 steering + skills 模式触发：steering 负责长期上下文和行为约束，skills 负责让宿主理解完整 Super Dev 流程；slash 入口是否出现应以宿主命令面实际暴露为准。",
+                "notes": "Kiro CLI 当前按官方 steering + skills 模式触发：steering 负责长期上下文和行为约束，skills 负责让宿主理解完整 Fundev 流程；slash 入口是否出现应以宿主命令面实际暴露为准。",
             }
         if self.supports_slash(target):
             if category == "cli":
                 return {
                     "usage_mode": "native-slash",
-                    "primary_entry": "/super-dev <需求描述>（在该 CLI 宿主会话内）",
-                    "trigger_command": "/super-dev <需求描述>",
+                    "primary_entry": "/fundev <需求描述>（在该 CLI 宿主会话内）",
+                    "trigger_command": "/fundev <需求描述>",
                     "trigger_context": "当前 CLI 宿主会话",
                     "usage_location": usage_location
                     or "在项目目录启动宿主当前 CLI 会话后，直接在同一会话里触发。",
                     "requires_restart_after_onboard": False,
                     "post_onboard_steps": [
-                        "保持在宿主当前会话中执行 /super-dev。",
+                        "保持在宿主当前会话中执行 /fundev。",
                         "已有项目的 `evolve / variant / patch` 先 baseline，再继续文档和实现。",
-                        "中断后恢复优先用 `/super-dev-run resume`，不支持 slash 时使用 `super-dev: 继续当前流程`。",
+                        "中断后恢复优先用 `/fundev-run resume`，不支持 slash 时使用 `fundev: 继续当前流程`。",
                         "让宿主先完成同类产品研究，再继续文档与编码阶段。",
                     ],
                     "usage_notes": usage_notes
                     or [
                         "建议在同一会话里连续完成 research、文档、Spec 与编码。",
-                        "接入时还会安装宿主级 super-dev Skill，让宿主理解完整流水线契约。",
+                        "接入时还会安装宿主级 fundev Skill，让宿主理解完整流水线契约。",
                     ],
-                    "notes": "CLI 宿主建议直接在当前会话执行 slash 命令；slash 负责触发，host skill 负责让宿主理解 Super Dev 流水线协议。已有项目先 baseline，恢复默认回到当前 workflow state。",
+                    "notes": "CLI 宿主建议直接在当前会话执行 slash 命令；slash 负责触发，host skill 负责让宿主理解 Fundev 流水线协议。已有项目先 baseline，恢复默认回到当前 workflow state。",
                 }
             if category == "assistant":
                 return {
                     "usage_mode": "desktop-slash",
-                    "primary_entry": "/super-dev <需求描述>（在桌面助手当前工作区/会话内）",
-                    "trigger_command": "/super-dev <需求描述>",
+                    "primary_entry": "/fundev <需求描述>（在桌面助手当前工作区/会话内）",
+                    "trigger_command": "/fundev <需求描述>",
                     "trigger_context": "桌面助手当前工作区/会话",
                     "usage_location": usage_location
                     or "打开桌面助手当前工作区/会话，并保持目标项目上下文后触发。",
                     "requires_restart_after_onboard": False,
                     "post_onboard_steps": [
-                        "在当前桌面助手工作区/会话中直接执行 /super-dev。",
+                        "在当前桌面助手工作区/会话中直接执行 /fundev。",
                         "已有项目的 `evolve / variant / patch` 先 baseline，再继续三文档和实现。",
                         "中断后恢复优先说“继续当前流程”或直接回当前工作区/线程续跑。",
                     ],
@@ -1642,28 +1642,28 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 }
             return {
                 "usage_mode": "native-slash",
-                "primary_entry": "/super-dev <需求描述>（在 IDE Agent Chat 内）",
-                "trigger_command": "/super-dev <需求描述>",
+                "primary_entry": "/fundev <需求描述>（在 IDE Agent Chat 内）",
+                "trigger_command": "/fundev <需求描述>",
                 "trigger_context": "IDE Agent Chat",
                 "usage_location": usage_location
                 or "打开宿主 IDE 的 Agent Chat，在当前项目上下文内触发。",
                 "requires_restart_after_onboard": False,
                 "post_onboard_steps": [
-                    "在 IDE Agent Chat 中执行 /super-dev。",
+                    "在 IDE Agent Chat 中执行 /fundev。",
                     "已有项目的 `evolve / variant / patch` 先 baseline，再继续三文档和实现。",
-                    "中断后恢复优先用 `/super-dev-run resume`，不支持 slash 的宿主则直接说“继续当前流程”。",
+                    "中断后恢复优先用 `/fundev-run resume`，不支持 slash 的宿主则直接说“继续当前流程”。",
                     "保持研究、文档、Spec 与编码在同一上下文中连续完成。",
                 ],
                 "usage_notes": usage_notes
                 or [
                     "建议固定在项目级 Agent Chat 中完成整条流水线。",
-                    "接入时还会安装宿主级 super-dev Skill，让宿主理解完整流水线契约。",
+                    "接入时还会安装宿主级 fundev Skill，让宿主理解完整流水线契约。",
                 ],
-                "notes": "IDE 宿主优先通过 Agent Chat 触发；slash 负责触发，host skill 负责让宿主理解 Super Dev 流水线协议。已有项目先 baseline，恢复默认回到当前 workflow state。",
+                "notes": "IDE 宿主优先通过 Agent Chat 触发；slash 负责触发，host skill 负责让宿主理解 Fundev 流水线协议。已有项目先 baseline，恢复默认回到当前 workflow state。",
             }
         return {
             "usage_mode": "rules-only",
-            "primary_entry": "输入 `super-dev: <需求描述>`（由项目规则生效）",
+            "primary_entry": "输入 `fundev: <需求描述>`（由项目规则生效）",
             "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
             "entry_variants": [
                 {
@@ -1684,8 +1684,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             ),
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
-                "直接在宿主会话输入 `super-dev: <需求描述>`。",
-                "已有项目先 baseline；关闭窗口或第二天回来时直接说 `super-dev: 继续当前流程`。",
+                "直接在宿主会话输入 `fundev: <需求描述>`。",
+                "已有项目先 baseline；关闭窗口或第二天回来时直接说 `fundev: 继续当前流程`。",
                 "按 output/* 与 tasks.md 继续执行开发流程。",
             ],
             "usage_notes": usage_notes
@@ -1698,48 +1698,48 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def _smoke_profile(self, *, target: str, category: str) -> dict[str, object]:
         trigger = (
             self.TEXT_TRIGGER_PREFIX
-            + " 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Super Dev 规则。"
+            + " 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
         )
         competition_trigger = (
             self.SEEAI_TEXT_TRIGGER_PREFIX
             + " 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         )
         if self.supports_slash(target):
-            trigger = "/super-dev 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Super Dev 规则。"
-            competition_trigger = "/super-dev-seeai 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
+            trigger = "/fundev 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
+            competition_trigger = "/fundev-seeai 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         if target == "codex":
             steps = [
                 "完成接入后先重开 Codex App/Desktop。",
-                "进入已接入 Super Dev 的目标项目工作区。",
+                "进入已接入 Fundev 的目标项目工作区。",
                 f"优先在 Codex App/Desktop 会话输入：{trigger}",
-                "如果 `/` 列表里出现 `super-dev`，优先直接选择它。",
+                "如果 `/` 列表里出现 `fundev`，优先直接选择它。",
             ]
             competition_steps = [
                 "完成接入后先重开 Codex App/Desktop。",
-                "进入已接入 Super Dev 的目标项目工作区。",
+                "进入已接入 Fundev 的目标项目工作区。",
                 f"优先在 Codex App/Desktop 会话输入：{competition_trigger}",
-                "如果 `/` 列表里出现 `super-dev-seeai`，优先直接选择它。",
+                "如果 `/` 列表里出现 `fundev-seeai`，优先直接选择它。",
             ]
         elif target == "codex-cli":
             steps = [
                 "完成接入后先重启 codex。",
-                "进入已接入 Super Dev 的项目目录。",
+                "进入已接入 Fundev 的项目目录。",
                 f"优先在 Codex 会话输入：{trigger}",
-                "如果你想显式调用官方 Skill，可输入 `$super-dev`；如果桌面端 `/` 列表里出现 `super-dev`，也可以直接选择它。",
+                "如果你想显式调用官方 Skill，可输入 `$fundev`；如果桌面端 `/` 列表里出现 `fundev`，也可以直接选择它。",
             ]
             competition_steps = [
                 "完成接入后先重启 codex。",
-                "进入已接入 Super Dev 的项目目录。",
+                "进入已接入 Fundev 的项目目录。",
                 f"优先在 Codex 会话输入：{competition_trigger}",
-                "如果你想显式调用官方 SEEAI Skill，可输入 `$super-dev-seeai`；如果桌面端 `/` 列表里出现 `super-dev-seeai`，也可以直接选择它。",
+                "如果你想显式调用官方 SEEAI Skill，可输入 `$fundev-seeai`；如果桌面端 `/` 列表里出现 `fundev-seeai`，也可以直接选择它。",
             ]
         else:
             steps = [
-                "进入已接入 Super Dev 的项目目录或工作区。",
+                "进入已接入 Fundev 的项目目录或工作区。",
                 f"在宿主正确的聊天/会话入口输入：{trigger}",
             ]
             competition_steps = [
-                "进入已接入 Super Dev 的项目目录或工作区。",
+                "进入已接入 Fundev 的项目目录或工作区。",
                 f"在宿主正确的聊天/会话入口输入：{competition_trigger}",
             ]
         if category == "ide":
@@ -1750,10 +1750,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             competition_steps.insert(1, "确认当前桌面助手会话/工作区绑定的是目标项目。")
         competition_steps.extend(get_competition_smoke_extra_steps(target))
         competition_suite = build_seeai_smoke_suite(
-            "$super-dev-seeai"
+            "$fundev-seeai"
             if target == "codex-cli"
             else (
-                "/super-dev-seeai"
+                "/fundev-seeai"
                 if self.supports_slash(target)
                 else self.SEEAI_TEXT_TRIGGER_PREFIX
             )
@@ -1761,7 +1761,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         return {
             "smoke_test_prompt": trigger,
             "smoke_test_steps": steps,
-            "smoke_success_signal": "宿主回复 SMOKE_OK，并明确表示已读取当前项目内的 Super Dev 规则/AGENTS/命令映射，且没有直接开始编码。",
+            "smoke_success_signal": "宿主回复 SMOKE_OK，并明确表示已读取当前项目内的 Fundev 规则/AGENTS/命令映射，且没有直接开始编码。",
             "competition_smoke_test_prompt": competition_trigger,
             "competition_smoke_test_steps": competition_steps,
             "competition_smoke_success_signal": "宿主回复 SEEAI_SMOKE_OK，并在首轮明确给出作品类型、wow 点、P0 主路径、主动放弃项，同时表示将按半小时比赛链路执行：fast research -> compact 三文档 -> docs confirm -> compact Spec -> full-stack sprint；且明确承诺 12 分钟内先跑出首个可见界面，初始化失败会立刻切轻量回退栈，保留下来的模块都必须真实启动并进入主演示路径。",
@@ -1794,7 +1794,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     "status": "session-restart-required",
                     "label": "接入后需重开宿主会话",
                     "guidance": [
-                        "完成接入或维护修复后，关闭旧会话并新开一个宿主会话，再触发 Super Dev。",
+                        "完成接入或维护修复后，关闭旧会话并新开一个宿主会话，再触发 Fundev。",
                     ],
                     "signals": {},
                 }
@@ -1979,8 +1979,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "deepseek-harness": {
                 "official_project_surfaces": list(self.TARGETS[target].files),
                 "official_user_surfaces": [
-                    "~/.dsh/skills/super-dev/SKILL.md",
-                    "~/.dsh/skills/super-dev-seeai/SKILL.md",
+                    "~/.dsh/skills/fundev/SKILL.md",
+                    "~/.dsh/skills/fundev-seeai/SKILL.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
@@ -1995,43 +1995,43 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "official_project_surfaces": [
                     "CLAUDE.md",
                     ".claude/CLAUDE.md",
-                    ".claude/skills/super-dev/SKILL.md",
-                    ".claude/agents/super-dev.md",
+                    ".claude/skills/fundev/SKILL.md",
+                    ".claude/agents/fundev.md",
                 ],
                 "official_user_surfaces": [
-                    "~/.claude/skills/super-dev/SKILL.md",
-                    "~/.claude/agents/super-dev.md",
+                    "~/.claude/skills/fundev/SKILL.md",
+                    "~/.claude/agents/fundev.md",
                 ],
                 "optional_project_surfaces": [
                     ".claude/settings.json",
                     ".claude/settings.local.json",
-                    ".claude/commands/super-dev.md",
+                    ".claude/commands/fundev.md",
                     ".claude-plugin/marketplace.json",
-                    "plugins/super-dev-claude/.claude-plugin/plugin.json",
-                    "plugins/super-dev-claude/README.md",
-                    "plugins/super-dev-claude/skills/super-dev/SKILL.md",
+                    "plugins/fundev-claude/.claude-plugin/plugin.json",
+                    "plugins/fundev-claude/README.md",
+                    "plugins/fundev-claude/skills/fundev/SKILL.md",
                 ],
                 "optional_user_surfaces": [
                     "~/.claude/CLAUDE.md",
                     "~/.claude/settings.json",
-                    "~/.claude/commands/super-dev.md",
+                    "~/.claude/commands/fundev.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
             "antigravity": {
                 "official_project_surfaces": [
                     "GEMINI.md",
-                    ".gemini/commands/super-dev.toml",
+                    ".gemini/commands/fundev.toml",
                 ],
                 "official_user_surfaces": [],
                 "optional_project_surfaces": [
-                    ".agent/workflows/super-dev.md",
+                    ".agent/workflows/fundev.md",
                 ],
                 "optional_user_surfaces": [
                     "~/.gemini/GEMINI.md",
-                    "~/.gemini/commands/super-dev.toml",
+                    "~/.gemini/commands/fundev.toml",
                 ],
-                "observed_compatibility_surfaces": ["~/.gemini/skills/super-dev/SKILL.md"],
+                "observed_compatibility_surfaces": ["~/.gemini/skills/fundev/SKILL.md"],
             },
             "vscode-copilot": {
                 "official_project_surfaces": [".github/copilot-instructions.md"],
@@ -2040,141 +2040,141 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             },
             "cline": {
                 "official_project_surfaces": [
-                    ".clinerules/super-dev.md",
-                    ".cline/skills/super-dev/SKILL.md",
+                    ".clinerules/fundev.md",
+                    ".cline/skills/fundev/SKILL.md",
                 ],
-                "official_user_surfaces": ["~/.cline/skills/super-dev/SKILL.md"],
-                "optional_user_surfaces": ["~/Documents/Cline/Rules/super-dev.md"],
+                "official_user_surfaces": ["~/.cline/skills/fundev/SKILL.md"],
+                "optional_user_surfaces": ["~/Documents/Cline/Rules/fundev.md"],
                 "observed_compatibility_surfaces": ["AGENTS.md"],
             },
             "kilo-code": {
                 "official_project_surfaces": [
-                    ".kilocode/rules/super-dev.md",
-                    ".kilocode/skills/super-dev/SKILL.md",
+                    ".kilocode/rules/fundev.md",
+                    ".kilocode/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
-                    "~/.kilocode/skills/super-dev/SKILL.md",
+                    "~/.kilocode/skills/fundev/SKILL.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
             "roo-code": {
                 "official_project_surfaces": [
-                    ".roo/rules/super-dev.md",
-                    ".roo/commands/super-dev.md",
+                    ".roo/rules/fundev.md",
+                    ".roo/commands/fundev.md",
                 ],
-                "official_user_surfaces": ["~/.roo/skills/super-dev/SKILL.md"],
+                "official_user_surfaces": ["~/.roo/skills/fundev/SKILL.md"],
                 "optional_user_surfaces": [
-                    "~/.roo/rules/super-dev.md",
-                    "~/.roo/commands/super-dev.md",
+                    "~/.roo/rules/fundev.md",
+                    "~/.roo/commands/fundev.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
             "codex-cli": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".agents/skills/super-dev/SKILL.md",
+                    ".agents/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
-                    "~/.agents/skills/super-dev/SKILL.md",
+                    "~/.agents/skills/fundev/SKILL.md",
                 ],
                 "optional_project_surfaces": [
                     ".agents/plugins/marketplace.json",
-                    "plugins/super-dev-codex/.codex-plugin/plugin.json",
-                    "plugins/super-dev-codex/README.md",
-                    "plugins/super-dev-codex/skills/super-dev/SKILL.md",
+                    "plugins/fundev-codex/.codex-plugin/plugin.json",
+                    "plugins/fundev-codex/README.md",
+                    "plugins/fundev-codex/skills/fundev/SKILL.md",
                 ],
                 "optional_user_surfaces": ["~/.codex/AGENTS.md"],
-                "observed_compatibility_surfaces": ["~/.codex/skills/super-dev/SKILL.md"],
+                "observed_compatibility_surfaces": ["~/.codex/skills/fundev/SKILL.md"],
             },
             "codex": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".agents/skills/super-dev/SKILL.md",
+                    ".agents/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
-                    "~/.agents/skills/super-dev/SKILL.md",
+                    "~/.agents/skills/fundev/SKILL.md",
                 ],
                 "optional_project_surfaces": [
                     ".agents/plugins/marketplace.json",
-                    "plugins/super-dev-codex/.codex-plugin/plugin.json",
-                    "plugins/super-dev-codex/README.md",
-                    "plugins/super-dev-codex/skills/super-dev/SKILL.md",
+                    "plugins/fundev-codex/.codex-plugin/plugin.json",
+                    "plugins/fundev-codex/README.md",
+                    "plugins/fundev-codex/skills/fundev/SKILL.md",
                 ],
                 "optional_user_surfaces": ["~/.codex/AGENTS.md"],
                 "observed_compatibility_surfaces": [
-                    "~/.agents/skills/super-dev/SKILL.md",
-                    "~/.codex/skills/super-dev/SKILL.md",
+                    "~/.agents/skills/fundev/SKILL.md",
+                    "~/.codex/skills/fundev/SKILL.md",
                 ],
             },
             "copilot-cli": {
                 "official_project_surfaces": [
                     "AGENTS.md",
                     ".github/copilot-instructions.md",
-                    ".github/agents/super-dev.md",
-                    ".github/skills/super-dev/SKILL.md",
+                    ".github/agents/fundev.md",
+                    ".github/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
                     "~/.copilot/copilot-instructions.md",
-                    "~/.copilot/agents/super-dev.md",
-                    "~/.copilot/skills/super-dev/SKILL.md",
+                    "~/.copilot/agents/fundev.md",
+                    "~/.copilot/skills/fundev/SKILL.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
             "cursor-cli": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".cursor/rules/super-dev.mdc",
+                    ".cursor/rules/fundev.mdc",
                 ],
                 "official_user_surfaces": [],
                 "optional_project_surfaces": ["CLAUDE.md"],
                 "observed_compatibility_surfaces": [
-                    "~/.cursor/skills/super-dev/SKILL.md",
+                    "~/.cursor/skills/fundev/SKILL.md",
                 ],
             },
             "cursor": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".cursor/rules/super-dev.mdc",
+                    ".cursor/rules/fundev.mdc",
                 ],
                 "official_user_surfaces": [],
-                "optional_project_surfaces": ["CLAUDE.md", ".cursor/commands/super-dev.md"],
-                "optional_user_surfaces": ["~/.cursor/commands/super-dev.md"],
+                "optional_project_surfaces": ["CLAUDE.md", ".cursor/commands/fundev.md"],
+                "optional_user_surfaces": ["~/.cursor/commands/fundev.md"],
                 "observed_compatibility_surfaces": [
-                    "~/.cursor/skills/super-dev/SKILL.md",
+                    "~/.cursor/skills/fundev/SKILL.md",
                 ],
             },
             "windsurf": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".windsurf/rules/super-dev.md",
-                    ".windsurf/workflows/super-dev.md",
-                    ".windsurf/skills/super-dev/SKILL.md",
+                    ".windsurf/rules/fundev.md",
+                    ".windsurf/workflows/fundev.md",
+                    ".windsurf/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [],
-                "optional_user_surfaces": ["~/.codeium/windsurf/skills/super-dev/SKILL.md"],
+                "optional_user_surfaces": ["~/.codeium/windsurf/skills/fundev/SKILL.md"],
                 "observed_compatibility_surfaces": [],
             },
             "gemini-cli": {
-                "official_project_surfaces": ["GEMINI.md", ".gemini/commands/super-dev.toml"],
+                "official_project_surfaces": ["GEMINI.md", ".gemini/commands/fundev.toml"],
                 "official_user_surfaces": [],
                 "optional_project_surfaces": [".gemini/settings.json"],
                 "optional_user_surfaces": [
                     "~/.gemini/GEMINI.md",
                     "~/.gemini/settings.json",
-                    "~/.gemini/commands/super-dev.toml",
-                    "~/.gemini/skills/super-dev/SKILL.md",
+                    "~/.gemini/commands/fundev.toml",
+                    "~/.gemini/skills/fundev/SKILL.md",
                 ],
-                "observed_compatibility_surfaces": ["~/.gemini/skills/super-dev/SKILL.md"],
+                "observed_compatibility_surfaces": ["~/.gemini/skills/fundev/SKILL.md"],
             },
             "kiro-cli": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".kiro/steering/super-dev.md",
-                    ".kiro/skills/super-dev/SKILL.md",
+                    ".kiro/steering/fundev.md",
+                    ".kiro/skills/fundev/SKILL.md",
                 ],
-                "official_user_surfaces": ["~/.kiro/skills/super-dev/SKILL.md"],
+                "official_user_surfaces": ["~/.kiro/skills/fundev/SKILL.md"],
                 "optional_user_surfaces": [
-                    "~/.kiro/steering/super-dev.md",
+                    "~/.kiro/steering/fundev.md",
                     "~/.kiro/steering/AGENTS.md",
                 ],
                 "observed_compatibility_surfaces": [],
@@ -2182,12 +2182,12 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "kiro": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".kiro/steering/super-dev.md",
-                    ".kiro/skills/super-dev/SKILL.md",
+                    ".kiro/steering/fundev.md",
+                    ".kiro/skills/fundev/SKILL.md",
                 ],
-                "official_user_surfaces": ["~/.kiro/skills/super-dev/SKILL.md"],
+                "official_user_surfaces": ["~/.kiro/skills/fundev/SKILL.md"],
                 "optional_user_surfaces": [
-                    "~/.kiro/steering/super-dev.md",
+                    "~/.kiro/steering/fundev.md",
                     "~/.kiro/steering/AGENTS.md",
                 ],
                 "observed_compatibility_surfaces": [],
@@ -2195,48 +2195,48 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "opencode": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".opencode/commands/super-dev.md",
-                    ".opencode/skills/super-dev/SKILL.md",
+                    ".opencode/commands/fundev.md",
+                    ".opencode/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
                     "~/.config/opencode/AGENTS.md",
-                    "~/.config/opencode/commands/super-dev.md",
-                    "~/.config/opencode/skills/super-dev/SKILL.md",
+                    "~/.config/opencode/commands/fundev.md",
+                    "~/.config/opencode/skills/fundev/SKILL.md",
                 ],
-                "optional_project_surfaces": [".opencode/agents/super-dev.md"],
-                "optional_user_surfaces": ["~/.config/opencode/agents/super-dev.md"],
+                "optional_project_surfaces": [".opencode/agents/fundev.md"],
+                "optional_user_surfaces": ["~/.config/opencode/agents/fundev.md"],
                 "observed_compatibility_surfaces": [],
             },
             "qoder-cli": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".qoder/rules/super-dev.md",
-                    ".qoder/commands/super-dev.md",
-                    ".qoder/skills/super-dev/SKILL.md",
+                    ".qoder/rules/fundev.md",
+                    ".qoder/commands/fundev.md",
+                    ".qoder/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
                     "~/.qoder/AGENTS.md",
-                    "~/.qoder/commands/super-dev.md",
-                    "~/.qoder/skills/super-dev/SKILL.md",
+                    "~/.qoder/commands/fundev.md",
+                    "~/.qoder/skills/fundev/SKILL.md",
                 ],
-                "optional_project_surfaces": [".qoder/agents/super-dev.md"],
-                "optional_user_surfaces": ["~/.qoder/agents/super-dev.md"],
+                "optional_project_surfaces": [".qoder/agents/fundev.md"],
+                "optional_user_surfaces": ["~/.qoder/agents/fundev.md"],
                 "observed_compatibility_surfaces": [],
             },
             "qoder": {
                 "official_project_surfaces": [
                     "AGENTS.md",
-                    ".qoder/rules/super-dev.md",
-                    ".qoder/commands/super-dev.md",
-                    ".qoder/skills/super-dev/SKILL.md",
+                    ".qoder/rules/fundev.md",
+                    ".qoder/commands/fundev.md",
+                    ".qoder/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
                     "~/.qoder/AGENTS.md",
-                    "~/.qoder/commands/super-dev.md",
-                    "~/.qoder/skills/super-dev/SKILL.md",
+                    "~/.qoder/commands/fundev.md",
+                    "~/.qoder/skills/fundev/SKILL.md",
                 ],
-                "optional_project_surfaces": [".qoder/agents/super-dev.md"],
-                "optional_user_surfaces": ["~/.qoder/agents/super-dev.md"],
+                "optional_project_surfaces": [".qoder/agents/fundev.md"],
+                "optional_user_surfaces": ["~/.qoder/agents/fundev.md"],
                 "observed_compatibility_surfaces": [],
             },
             "trae": {
@@ -2246,16 +2246,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "observed_compatibility_surfaces": [
                     ".trae/rules.md",
                     "~/.trae/rules.md",
-                    "~/.trae/skills/super-dev/SKILL.md",
+                    "~/.trae/skills/fundev/SKILL.md",
                 ],
             },
             "trae-cn": {
                 "official_project_surfaces": [
                     ".trae/project_rules.md",
                     ".trae/rules.md",
-                    ".trae/skills/super-dev/SKILL.md",
+                    ".trae/skills/fundev/SKILL.md",
                 ],
-                "official_user_surfaces": ["~/.trae-cn/skills/super-dev/SKILL.md"],
+                "official_user_surfaces": ["~/.trae-cn/skills/fundev/SKILL.md"],
                 "optional_user_surfaces": ["~/.trae/user_rules.md"],
                 "observed_compatibility_surfaces": [
                     ".trae/rules.md",
@@ -2265,35 +2265,35 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "codebuddy-cn": {
                 "official_project_surfaces": [
                     "CODEBUDDY.md",
-                    ".codebuddy/rules/super-dev/RULE.mdc",
-                    ".codebuddy/skills/super-dev/SKILL.md",
-                    ".codebuddy/skills/super-dev-seeai/SKILL.md",
+                    ".codebuddy/rules/fundev/RULE.mdc",
+                    ".codebuddy/skills/fundev/SKILL.md",
+                    ".codebuddy/skills/fundev-seeai/SKILL.md",
                 ],
-                "official_user_surfaces": ["~/.codebuddy/skills/super-dev/SKILL.md"],
+                "official_user_surfaces": ["~/.codebuddy/skills/fundev/SKILL.md"],
                 "optional_project_surfaces": [
-                    ".codebuddy/commands/super-dev.md",
-                    ".codebuddy/agents/super-dev.md",
-                    ".codebuddy/commands/super-dev-seeai.md",
+                    ".codebuddy/commands/fundev.md",
+                    ".codebuddy/agents/fundev.md",
+                    ".codebuddy/commands/fundev-seeai.md",
                 ],
                 "optional_user_surfaces": [
                     "~/.codebuddy/CODEBUDDY.md",
-                    "~/.codebuddy/agents/super-dev.md",
-                    "~/.codebuddy/commands/super-dev-seeai.md",
+                    "~/.codebuddy/agents/fundev.md",
+                    "~/.codebuddy/commands/fundev-seeai.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
             "qwen-code": {
                 "official_project_surfaces": [
                     "QWEN.md",
-                    ".qwen/commands/super-dev.md",
-                    ".qwen/skills/super-dev/SKILL.md",
-                    ".qwen/agents/super-dev.md",
+                    ".qwen/commands/fundev.md",
+                    ".qwen/skills/fundev/SKILL.md",
+                    ".qwen/agents/fundev.md",
                 ],
                 "official_user_surfaces": [
                     "~/.qwen/QWEN.md",
-                    "~/.qwen/skills/super-dev/SKILL.md",
-                    "~/.qwen/commands/super-dev.md",
-                    "~/.qwen/agents/super-dev.md",
+                    "~/.qwen/skills/fundev/SKILL.md",
+                    "~/.qwen/commands/fundev.md",
+                    "~/.qwen/agents/fundev.md",
                 ],
                 "optional_user_surfaces": [],
                 "observed_compatibility_surfaces": [],
@@ -2476,24 +2476,24 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         candidates: list[str] = []
         if cls.supports_command_files(target):
             seeai_slash_relative = cls.SLASH_COMMAND_FILES[target].replace(
-                "super-dev",
-                "super-dev-seeai",
+                "fundev",
+                "fundev-seeai",
             )
             if seeai_slash_relative not in candidates:
                 candidates.append(seeai_slash_relative)
         project_files = tuple(cls.TARGETS[target].files) + tuple(cls.TARGETS[target].optional_files)
         for relative in project_files:
             normalized = relative.replace("\\", "/")
-            if "super-dev-seeai" not in normalized:
+            if "fundev-seeai" not in normalized:
                 continue
             if relative not in candidates:
                 candidates.append(relative)
         for relative in project_files:
-            if "/skills/super-dev/SKILL.md" not in relative:
+            if "/skills/fundev/SKILL.md" not in relative:
                 continue
             candidate = relative.replace(
-                "/skills/super-dev/SKILL.md",
-                "/skills/super-dev-seeai/SKILL.md",
+                "/skills/fundev/SKILL.md",
+                "/skills/fundev-seeai/SKILL.md",
             )
             if candidate == relative or candidate in project_files or candidate in candidates:
                 continue
@@ -2545,7 +2545,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 if not isinstance(item, str):
                     continue
                 normalized = item.replace("\\", "/").strip()
-                if not normalized.endswith("/agents/super-dev.md"):
+                if not normalized.endswith("/agents/fundev.md"):
                     continue
                 if normalized not in surfaces:
                     surfaces.append(normalized)

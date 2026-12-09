@@ -253,7 +253,7 @@ class StructuredExecutor:
         env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
         for key, value in spec.env.items():
             upper = key.upper()
-            if upper not in allowed and not upper.startswith("SUPER_DEV_"):
+            if upper not in allowed and not upper.startswith("FUNDEV_"):
                 raise ValueError(f"环境变量不在白名单: {key}")
             env[key] = value
         env.setdefault("PYTHONUTF8", "1")
@@ -306,7 +306,7 @@ class StructuredExecutor:
         stdout_capture = None
         stderr_capture = None
         try:
-            capture_dir = self.project_dir / ".super-dev" / "extensions" / "command-captures"
+            capture_dir = self.project_dir / ".fundev" / "extensions" / "command-captures"
             ensure_plain_path(capture_dir)
             capture_dir.mkdir(parents=True, exist_ok=True)
             ensure_plain_path(capture_dir)

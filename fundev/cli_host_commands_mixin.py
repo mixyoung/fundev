@@ -109,7 +109,7 @@ class CliHostCommandsMixin:
 
         self.console.print(
             Panel(
-                f"[bold cyan]Super Dev Onboard[/bold cyan]\n\n"
+                f"[bold cyan]Fundev Onboard[/bold cyan]\n\n"
                 f"  [dim]项目[/dim]      {project_dir.name}\n"
                 f"  [dim]目标宿主[/dim]  {len(targets)} 个\n"
                 f"  [dim]版本[/dim]      {__version__}",
@@ -269,7 +269,7 @@ class CliHostCommandsMixin:
                             )
                         else:
                             install_result = skill_manager.install(
-                                source="super-dev",
+                                source="fundev",
                                 target=target,
                                 name=target_skill_name,
                                 force=args.force,
@@ -288,36 +288,12 @@ class CliHostCommandsMixin:
                                 )
                             else:
                                 self.console.print("  [green]✓[/green] Skill: 已安装")
-                        legacy_removed = skill_manager.cleanup_legacy_skill_aliases(target)
-                        if legacy_removed:
-                            self.console.print("  [green]✓[/green] 已清理旧版 Super Dev 技能残留")
                 except Exception as exc:
                     has_error = True
                     target_errors.append(f"skill: {exc}")
                     self.console.print(f"  [red]✗[/red] Skill 安装失败: {exc}")
             elif not args.skip_skill:
                 self.console.print("  [dim]- 该宿主默认按项目规则运行，已跳过 Skill 安装[/dim]")
-
-            # Clean up legacy skill-alias agent files
-            legacy_agent_files: list[Path] = []
-            legacy_agent_name = "super-dev" + "-core.md"
-            if target == "claude-code":
-                legacy_agent_files = [
-                    Path.home() / ".claude" / "agents" / legacy_agent_name,
-                    project_dir / ".claude" / "agents" / legacy_agent_name,
-                ]
-            elif target in ("codebuddy", "codebuddy-cli"):
-                legacy_agent_files = [
-                    project_dir / ".codebuddy" / "agents" / legacy_agent_name,
-                    Path.home() / ".codebuddy" / "agents" / legacy_agent_name,
-                ]
-            for legacy_path in legacy_agent_files:
-                if legacy_path.exists():
-                    try:
-                        legacy_path.unlink()
-                        self.console.print(f"  [green]✓[/green] 已清理旧版: {legacy_path.name}")
-                    except Exception:
-                        pass
 
             if not args.skip_slash:
                 try:
@@ -328,18 +304,18 @@ class CliHostCommandsMixin:
                         )
                         if slash_file is None:
                             self.console.print(
-                                "  [dim]- /super-dev 映射已存在（可加 --force 覆盖）[/dim]"
+                                "  [dim]- /fundev 映射已存在（可加 --force 覆盖）[/dim]"
                             )
                         else:
                             has_project_surface = True
                             manifest_paths.append(str(slash_file))
                             if detail:
                                 self.console.print(
-                                    f"  [green]✓[/green] /super-dev 映射: {slash_file}",
+                                    f"  [green]✓[/green] /fundev 映射: {slash_file}",
                                     soft_wrap=True,
                                 )
                             else:
-                                self.console.print("  [green]✓[/green] /super-dev 映射: 已写入")
+                                self.console.print("  [green]✓[/green] /fundev 映射: 已写入")
                         if include_user_surfaces:
                             global_slash_file = integration_manager.setup_global_slash_command(
                                 target=target,
@@ -347,7 +323,7 @@ class CliHostCommandsMixin:
                             )
                             if global_slash_file is None:
                                 self.console.print(
-                                    "  [dim]- 全局 /super-dev 映射已存在（可加 --force 覆盖）[/dim]"
+                                    "  [dim]- 全局 /fundev 映射已存在（可加 --force 覆盖）[/dim]"
                                 )
                             elif (
                                 slash_file is None
@@ -357,12 +333,12 @@ class CliHostCommandsMixin:
                                 manifest_paths.append(str(global_slash_file))
                                 if detail:
                                     self.console.print(
-                                        f"  [green]✓[/green] 全局 /super-dev 映射: {global_slash_file}",
+                                        f"  [green]✓[/green] 全局 /fundev 映射: {global_slash_file}",
                                         soft_wrap=True,
                                     )
                                 else:
                                     self.console.print(
-                                        "  [green]✓[/green] 全局 /super-dev 映射: 已写入"
+                                        "  [green]✓[/green] 全局 /fundev 映射: 已写入"
                                     )
                         seeai_slash_file = integration_manager.setup_seeai_slash_command(
                             target=target,
@@ -370,20 +346,18 @@ class CliHostCommandsMixin:
                         )
                         if seeai_slash_file is None:
                             self.console.print(
-                                "  [dim]- /super-dev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
+                                "  [dim]- /fundev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
                             )
                         else:
                             has_project_surface = True
                             manifest_paths.append(str(seeai_slash_file))
                             if detail:
                                 self.console.print(
-                                    f"  [green]✓[/green] /super-dev-seeai 映射: {seeai_slash_file}",
+                                    f"  [green]✓[/green] /fundev-seeai 映射: {seeai_slash_file}",
                                     soft_wrap=True,
                                 )
                             else:
-                                self.console.print(
-                                    "  [green]✓[/green] /super-dev-seeai 映射: 已写入"
-                                )
+                                self.console.print("  [green]✓[/green] /fundev-seeai 映射: 已写入")
                         if include_user_surfaces:
                             global_seeai_slash_file = (
                                 integration_manager.setup_global_seeai_slash_command(
@@ -393,7 +367,7 @@ class CliHostCommandsMixin:
                             )
                             if global_seeai_slash_file is None:
                                 self.console.print(
-                                    "  [dim]- 全局 /super-dev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
+                                    "  [dim]- 全局 /fundev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
                                 )
                             elif (
                                 seeai_slash_file is None
@@ -403,18 +377,18 @@ class CliHostCommandsMixin:
                                 manifest_paths.append(str(global_seeai_slash_file))
                                 if detail:
                                     self.console.print(
-                                        f"  [green]✓[/green] 全局 /super-dev-seeai 映射: {global_seeai_slash_file}",
+                                        f"  [green]✓[/green] 全局 /fundev-seeai 映射: {global_seeai_slash_file}",
                                         soft_wrap=True,
                                     )
                                 else:
                                     self.console.print(
-                                        "  [green]✓[/green] 全局 /super-dev-seeai 映射: 已写入"
+                                        "  [green]✓[/green] 全局 /fundev-seeai 映射: 已写入"
                                     )
                     else:
                         self.console.print(
                             "  [dim]- DSH 使用原生技能菜单，已跳过自定义命令文件[/dim]"
                             if target == "deepseek-harness"
-                            else "  [dim]- 该宿主不支持 /super-dev 或 /super-dev-seeai，已跳过 slash 映射[/dim]"
+                            else "  [dim]- 该宿主不支持 /fundev 或 /fundev-seeai，已跳过 slash 映射[/dim]"
                         )
                 except Exception as exc:
                     has_error = True
@@ -561,7 +535,7 @@ class CliHostCommandsMixin:
                 Panel(
                     "[bold red]Onboard 完成（部分失败）[/bold red]\n\n"
                     "  先不要继续开发，也先不要回宿主里试错。\n"
-                    "  先在终端运行 [cyan]super-dev doctor --host <host> --repair --force[/cyan]\n"
+                    "  先在终端运行 [cyan]fundev doctor --host <host> --repair --force[/cyan]\n"
                     "  需要看完整落点时再加 [cyan]--detail[/cyan]",
                     border_style="red",
                     expand=True,
@@ -676,7 +650,7 @@ class CliHostCommandsMixin:
             and (target != "deepseek-harness" or include_user_surfaces)
         ):
             skill_manager.install(
-                source="super-dev",
+                source="fundev",
                 target=target,
                 name=skill_name,
                 force=True,
@@ -921,7 +895,7 @@ class CliHostCommandsMixin:
             sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
             return 0 if bool(report.get("overall_ready", False)) else 1
 
-        self.console.print("[cyan]Super Dev Doctor[/cyan]")
+        self.console.print("[cyan]Fundev Doctor[/cyan]")
         self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
         if isinstance(decision_card, dict) and decision_card.get("lines"):
             self.console.print(f"[cyan]{decision_card.get('title', '宿主决策')}[/cyan]")
@@ -947,7 +921,7 @@ class CliHostCommandsMixin:
         if not runtime_health.get("healthy", False):
             self.console.print(
                 "[yellow]运行时安装异常[/yellow]: 通常不是必须和 Python 装在同一盘，"
-                "而是 `super-dev` 命令与当前 Python 不在同一环境。"
+                "而是 `fundev` 命令与当前 Python 不在同一环境。"
             )
             if not detail:
                 self.console.print("[dim]加 --detail 可查看模块路径、残留版本与修复建议[/dim]")
@@ -1148,7 +1122,7 @@ class CliHostCommandsMixin:
 
     def _cmd_setup(self, args) -> int:
         """一步接入：onboard + doctor"""
-        # 支持 `super-dev setup claude-code` 位置参数
+        # 支持 `fundev setup claude-code` 位置参数
         target = getattr(args, "target", None)
         if target and not getattr(args, "host", None):
             args.host = target
@@ -1342,17 +1316,6 @@ class CliHostCommandsMixin:
                             continue
                         except Exception as exc:
                             errors.append(f"skill {skill_name} cleanup failed: {exc}")
-                    legacy_paths = self._stringify_existing_paths(
-                        skill_manager.legacy_skill_cleanup_paths(target)
-                    )
-                    try:
-                        removed_legacy_skill_aliases.extend(
-                            skill_manager.cleanup_legacy_skill_aliases(target)
-                        )
-                        if removed_legacy_skill_aliases:
-                            removed_legacy_skill_paths.extend(legacy_paths)
-                    except Exception as exc:
-                        errors.append(f"legacy skill cleanup failed: {exc}")
 
             target_payload = {
                 "target": target,
@@ -1469,8 +1432,8 @@ class CliHostCommandsMixin:
             self.console.print(
                 Panel(
                     "[bold green]卸载完成[/bold green]\n\n"
-                    "  当前项目里的 Super Dev 接入面已经清理完成。\n"
-                    "  如果之后还要继续用，回到项目目录重新运行 `super-dev` 即可。",
+                    "  当前项目里的 Fundev 接入面已经清理完成。\n"
+                    "  如果之后还要继续用，回到项目目录重新运行 `fundev` 即可。",
                     border_style="green",
                     expand=True,
                     padding=(1, 2),
@@ -1481,7 +1444,7 @@ class CliHostCommandsMixin:
                 Panel(
                     "[bold yellow]卸载完成（部分异常）[/bold yellow]\n\n"
                     "  大部分接入面已处理，但还有少量清理异常。\n"
-                    "  先看 cleanup report；如果要继续排查，再运行 `super-dev uninstall --dry-run` 对照核查。",
+                    "  先看 cleanup report；如果要继续排查，再运行 `fundev uninstall --dry-run` 对照核查。",
                     border_style="yellow",
                     expand=True,
                     padding=(1, 2),
@@ -1556,7 +1519,7 @@ class CliHostCommandsMixin:
                 host=target,
                 all=False,
                 auto=False,
-                skill_name="super-dev",
+                skill_name="fundev",
                 skip_integrate=False,
                 skip_skill=False,
                 skip_slash=False,
@@ -1705,7 +1668,7 @@ class CliHostCommandsMixin:
             return 0
 
         profile = integration_manager.get_adapter_profile(target)
-        self.console.print("[cyan]Super Dev Start[/cyan]")
+        self.console.print("[cyan]Fundev Start[/cyan]")
         self.console.print(f"[cyan]已选择宿主[/cyan]: {self._host_label(target)}")
         self.console.print(
             f"[cyan]认证等级[/cyan]: {profile.certification_label} ({profile.certification_level})"
@@ -1751,7 +1714,7 @@ class CliHostCommandsMixin:
                 self.console.print(f"[dim]- {line}[/dim]")
         self.console.print(f"[dim]{profile.certification_reason}[/dim]")
         if profile_saved:
-            self.console.print("[green]✓[/green] 已写入宿主画像到 super-dev.yaml")
+            self.console.print("[green]✓[/green] 已写入宿主画像到 fundev.yaml")
         elif profile_save_error:
             self.console.print(f"[yellow]宿主画像写入失败: {profile_save_error}[/yellow]")
         self.console.print("")
@@ -1929,7 +1892,7 @@ class CliHostCommandsMixin:
             sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
             return 0
 
-        self.console.print("[cyan]Super Dev Host Detect[/cyan]")
+        self.console.print("[cyan]Fundev Host Detect[/cyan]")
         self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
         if detected_targets:
             self.console.print(

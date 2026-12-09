@@ -89,11 +89,7 @@ def collect_user_surface_paths(
         paths.setdefault(canonical_path(candidate, follow_links=False), candidate)
 
     def add_skill_targets(target: str, root: Path) -> None:
-        names = {
-            *SkillManager.managed_builtin_skill_names(target),
-            *SkillManager.legacy_cleanup_skill_names(),
-        }
-        for name in names:
+        for name in SkillManager.managed_builtin_skill_names(target):
             add(root / name)
 
     for target, raw in SkillManager.OFFICIAL_TARGET_PATHS.items():

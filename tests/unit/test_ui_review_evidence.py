@@ -239,7 +239,7 @@ def test_confirmed_platform_scope_is_not_forced_into_http_dual_device(
     from fundev.workflow_guard import save_bound_docs_confirmation
 
     evidence = create_ui_project(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         f"name: {FIXTURE}\nplatform: {frontend if frontend in {'desktop', 'miniapp'} else 'mobile'}\nfrontend: {frontend}\nbackend: none\n",
         encoding="utf-8",
     )

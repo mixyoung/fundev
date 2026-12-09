@@ -27,16 +27,16 @@ def _write(path: Path, content: str) -> None:
 
 
 def _activate_change(project_dir: Path, change_id: str = "current-change") -> None:
-    (project_dir / ".super-dev" / "changes" / change_id).mkdir(parents=True)
+    (project_dir / ".fundev" / "changes" / change_id).mkdir(parents=True)
     _write(
-        project_dir / ".super-dev" / "workflow-state.json",
+        project_dir / ".fundev" / "workflow-state.json",
         json.dumps({"active_change_id": change_id}),
     )
 
 
 def _write_config(project_dir: Path, *, frontend: str) -> None:
     _write(
-        project_dir / "super-dev.yaml",
+        project_dir / "fundev.yaml",
         f"name: demo\nplatform: cli\nfrontend: {frontend}\nbackend: python\n",
     )
 
@@ -251,7 +251,7 @@ def test_active_change_specs_replace_prd_as_compliance_contract(
     )
     spec_path = (
         temp_project_dir
-        / ".super-dev"
+        / ".fundev"
         / "changes"
         / "current-change"
         / "specs"
@@ -282,7 +282,7 @@ The current handler SHALL call `current_handler` for current requests.
     assert report.found == 1
     assert report.score == 100
     dependencies = {item.replace("\\", "/") for item in report.evidence_identity["dependencies"]}
-    assert ".super-dev/changes/current-change/specs/core/spec.md" in dependencies
+    assert ".fundev/changes/current-change/specs/core/spec.md" in dependencies
     assert "output/current-change-prd.md" not in dependencies
 
 

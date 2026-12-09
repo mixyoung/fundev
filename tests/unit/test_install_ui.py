@@ -115,8 +115,8 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     manager = IntegrationManager(ROOT)
     codex = manager.get_adapter_profile("codex")
     codex_cli = manager.get_adapter_profile("codex-cli")
-    assert format_host_final_trigger(codex) == "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-    assert format_host_final_trigger(codex_cli) == "CLI: $super-dev | 回退: super-dev: 你的需求"
+    assert format_host_final_trigger(codex) == "App/Desktop: /fundev | 回退: fundev: 你的需求"
+    assert format_host_final_trigger(codex_cli) == "CLI: $fundev | 回退: fundev: 你的需求"
     changed = types.SimpleNamespace(
         host="codex-cli",
         trigger_command="$changed-entry",
@@ -210,14 +210,14 @@ def test_detected_experimental_hosts_remain_selected_by_default(monkeypatch):
 
 
 def test_trigger_validation_accepts_real_codex_entries_without_losing_fallback():
-    assert _trigger_matches_host_capability("/super-dev", "native")
-    assert not _trigger_matches_host_capability("$super-dev", "native")
-    assert _trigger_matches_host_capability("$super-dev", "skill-list")
-    assert _trigger_matches_host_capability("/super-dev", "skill-list")
-    assert _trigger_matches_host_capability("super-dev:", "skill-list")
+    assert _trigger_matches_host_capability("/fundev", "native")
+    assert not _trigger_matches_host_capability("$fundev", "native")
+    assert _trigger_matches_host_capability("$fundev", "skill-list")
+    assert _trigger_matches_host_capability("/fundev", "skill-list")
+    assert _trigger_matches_host_capability("fundev:", "skill-list")
     assert not _trigger_matches_host_capability("", "skill-list")
-    assert _trigger_matches_host_capability("super-dev:", "text")
-    assert not _trigger_matches_host_capability("$super-dev", "text")
+    assert _trigger_matches_host_capability("fundev:", "text")
+    assert not _trigger_matches_host_capability("$fundev", "text")
 
 
 def test_uninstall_requires_second_u_and_other_key_cancels_without_writes(monkeypatch):
@@ -298,7 +298,6 @@ def test_posix_escape_is_nonblocking(monkeypatch):
 
 def test_install_intro_is_display_only(monkeypatch):
     cli = FundevCLI()
-    cleanup_calls = []
     monkeypatch.setattr(
         cli,
         "_collect_runtime_install_health",
@@ -309,21 +308,16 @@ def test_install_intro_is_display_only(monkeypatch):
         "_auto_fix_runtime_install",
         lambda _health: (_ for _ in ()).throw(AssertionError("unexpected automatic repair")),
     )
-    monkeypatch.setattr(
-        "fundev.skills.SkillManager.cleanup_all_legacy",
-        lambda: cleanup_calls.append("cleanup") or [],
-    )
     cli._render_install_intro(args=types.SimpleNamespace(auto=False, host=None, all=False))
-    assert cleanup_calls == []
 
 
 def _fake_host_commands(tmp_path: Path) -> tuple[Path, Path]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "calls.log"
-    fundev = bin_dir / "super-dev"
+    fundev = bin_dir / "fundev"
     fundev.write_text(
-        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$FAKE_SUPER_DEV_LOG"\n',
+        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$FAKE_FUNDEV_LOG"\n',
         encoding="utf-8",
     )
     python = bin_dir / "python3"
@@ -337,7 +331,7 @@ def _run_install_script(tmp_path: Path, *args: str) -> subprocess.CompletedProce
     bin_dir, log = _fake_host_commands(tmp_path)
     env = os.environ.copy()
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
-    env["FAKE_SUPER_DEV_LOG"] = str(log)
+    env["FAKE_FUNDEV_LOG"] = str(log)
     return subprocess.run(
         [resolve_bash(), str(ROOT / "install.sh"), *args],
         cwd=tmp_path,

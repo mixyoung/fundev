@@ -1,4 +1,4 @@
-"""Shadow-only nine-stage change ledger for the adaptive Super Dev Harness."""
+"""Shadow-only nine-stage change ledger for the adaptive Fundev Harness."""
 
 from __future__ import annotations
 
@@ -286,7 +286,7 @@ class ChangeLedger:
     work_mode: str
     stages: list[StageLedgerEntry]
     schema_version: int = 1
-    harness_id: str = "super-dev"
+    harness_id: str = "fundev"
     shadow_only: bool = True
     scope_advisory: ScopeAdvisory | None = None
 
@@ -295,8 +295,8 @@ class ChangeLedger:
             raise ChangeLedgerError("change_id is required")
         if self.schema_version != 1:
             raise ChangeLedgerError("Unsupported change-ledger schema_version")
-        if self.harness_id != "super-dev" or not self.harness_version.strip():
-            raise ChangeLedgerError("Ledger must identify the active Super Dev Harness")
+        if self.harness_id != "fundev" or not self.harness_version.strip():
+            raise ChangeLedgerError("Ledger must identify the active Fundev Harness")
         if not should_create_change_ledger(self.intent):
             raise ChangeLedgerError("Chat and explain intents do not create a change ledger")
         if not self.shadow_only:
@@ -412,7 +412,7 @@ class ChangeLedger:
             raise ChangeLedgerError("Invalid scope_advisory payload") from exc
         return cls(
             schema_version=int(payload.get("schema_version", 1)),
-            harness_id=str(payload.get("harness_id", "super-dev")),
+            harness_id=str(payload.get("harness_id", "fundev")),
             harness_version=str(payload["harness_version"]),
             change_id=str(payload["change_id"]),
             intent=intent,

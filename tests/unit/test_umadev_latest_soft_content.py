@@ -21,7 +21,7 @@ def test_spec_scaffold_keeps_unresolved_bindings_empty(tmp_path: Path) -> None:
     assert len([line for line in table.splitlines() if line.startswith("|")]) == 1
     assert "只修改现有帮助文字，无 API 或 UI 变更" in spec
     assert "[x]" not in spec
-    assert not (tmp_path / ".super-dev/workflow-state.json").exists()
+    assert not (tmp_path / ".fundev/workflow-state.json").exists()
     # Existing user-authored artifacts still win over regenerated template defaults.
     original = "# 已确认设计\n保留需求 FR-1 与不做清单。\n"
     artifacts["plan.md"].write_text(original, encoding="utf-8")
@@ -36,7 +36,7 @@ def test_builder_cannot_create_spec_before_docs_confirmation(tmp_path: Path) -> 
     builder = SpecBuilder(tmp_path, "unconfirmed", "修订帮助文字")
     with pytest.raises(RuntimeError):
         builder.create_change([], {"frontend": "none", "backend": "none"})
-    assert not (tmp_path / ".super-dev/changes/unconfirmed").exists()
+    assert not (tmp_path / ".fundev/changes/unconfirmed").exists()
 
 
 @pytest.mark.parametrize(

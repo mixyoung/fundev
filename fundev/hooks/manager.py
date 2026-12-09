@@ -7,7 +7,7 @@ Pipeline hook 系统架构:
 - Shell 命令执行 + 超时控制
 - 执行结果记录和日志
 
-开发：Super Dev Team
+开发：Fundev Team
 创建时间：2026-03-31
 """
 
@@ -62,7 +62,7 @@ class HookManager:
     def from_yaml_config(
         cls, yaml_config: dict[str, Any], project_dir: Path | None = None
     ) -> HookManager:
-        """从 super-dev.yaml 的 hooks 段创建管理器"""
+        """从 fundev.yaml 的 hooks 段创建管理器"""
         config = HookConfig.from_dict(yaml_config.get("hooks"))
         return cls(config=config, project_dir=project_dir)
 
@@ -70,7 +70,7 @@ class HookManager:
     def hook_history_file(project_dir: Path | str) -> Path:
         """Path to persisted hook execution history."""
         project_path = Path(project_dir).resolve()
-        return project_path / ".super-dev" / "hook-history.jsonl"
+        return project_path / ".fundev" / "hook-history.jsonl"
 
     @classmethod
     def load_recent_history(
@@ -123,9 +123,9 @@ class HookManager:
         project_dir: Path | str,
         payload: dict[str, Any],
     ) -> list[HookResult]:
-        """从 super-dev.yaml 动态加载并分发 workflow 事件 hook。"""
+        """从 fundev.yaml 动态加载并分发 workflow 事件 hook。"""
         project_path = Path(project_dir).resolve()
-        config_path = project_path / "super-dev.yaml"
+        config_path = project_path / "fundev.yaml"
         yaml_config: dict[str, Any] = {}
         if config_path.exists():
             try:
@@ -314,14 +314,14 @@ class HookManager:
             )
 
         env = {
-            "SUPER_DEV_EVENT": event_name,
-            "SUPER_DEV_PHASE": context.get("phase", ""),
-            "SUPER_DEV_PROJECT": str(self.project_dir),
+            "FUNDEV_EVENT": event_name,
+            "FUNDEV_PHASE": context.get("phase", ""),
+            "FUNDEV_PROJECT": str(self.project_dir),
         }
         # 添加上下文环境变量 (只取字符串值)
         for key, val in context.items():
             if isinstance(val, str):
-                env[f"SUPER_DEV_{key.upper()}"] = val
+                env[f"FUNDEV_{key.upper()}"] = val
 
         execution = StructuredExecutor(project_dir=self.project_dir).run(
             CommandSpec(

@@ -35,7 +35,7 @@ def test_current_ui_failure_invalidates_completed_quality(
     from tests.support.ui_evidence_inputs import dump, publish_source, publish_vision
 
     evidence = create_ui_project(tmp_path)
-    change = tmp_path / ".super-dev/changes" / evidence.prefix
+    change = tmp_path / ".fundev/changes" / evidence.prefix
     (change / "proposal.md").write_text("synthetic proposal", encoding="utf-8")
     (change / "tasks.md").write_text("- [x] synthetic task", encoding="utf-8")
     save_workflow_state(tmp_path, {**load_workflow_state(tmp_path), "flow_variant": variant})
@@ -81,8 +81,8 @@ def test_build_host_entry_prompts_supports_seeai_codex():
     )
 
     prompts = payload["entry_prompts"]
-    assert prompts["cli"].startswith("$super-dev-seeai ")
-    assert prompts["fallback"].startswith("super-dev-seeai:")
+    assert prompts["cli"].startswith("$fundev-seeai ")
+    assert prompts["fallback"].startswith("fundev-seeai:")
 
 
 def test_build_host_entry_prompts_supports_kimi_skill_and_flow_entries():
@@ -96,9 +96,9 @@ def test_build_host_entry_prompts_supports_kimi_skill_and_flow_entries():
     assert payload["preferred_entry"] == "skill"
     assert payload["preferred_entry_label"] == "Skill"
     assert payload["entry_labels"]["skill"] == "Skill"
-    assert payload["entry_prompts"]["skill"].startswith("/skill:super-dev ")
-    assert payload["entry_prompts"]["flow"].startswith("/flow:super-dev ")
-    assert payload["entry_prompts"]["fallback"].startswith("super-dev:")
+    assert payload["entry_prompts"]["skill"].startswith("/skill:fundev ")
+    assert payload["entry_prompts"]["flow"].startswith("/flow:fundev ")
+    assert payload["entry_prompts"]["fallback"].startswith("fundev:")
 
 
 def test_build_host_entry_prompts_supports_droid_headless_resume_entry():
@@ -111,7 +111,7 @@ def test_build_host_entry_prompts_supports_droid_headless_resume_entry():
 
     assert payload["preferred_entry"] == "slash"
     assert payload["entry_labels"]["headless"] == "Headless"
-    assert payload["entry_prompts"]["slash"].startswith("/super-dev ")
+    assert payload["entry_prompts"]["slash"].startswith("/fundev ")
     assert "droid exec --session-id" in payload["entry_prompts"]["headless"]
 
 
@@ -121,12 +121,12 @@ def test_build_host_flow_probe_uses_adapter_for_codebuddy_and_droid_cli():
 
     assert codebuddy_probe["enabled"] is True
     assert "CodeBuddy" in codebuddy_probe["title"]
-    assert any("super-dev-seeai" in step for step in codebuddy_probe["steps"])
+    assert any("fundev-seeai" in step for step in codebuddy_probe["steps"])
     assert "SEEAI" in codebuddy_probe["success_signal"]
 
     assert droid_probe["enabled"] is True
     assert "Droid CLI" in droid_probe["title"]
-    assert any("super-dev-seeai" in step for step in droid_probe["steps"])
+    assert any("fundev-seeai" in step for step in droid_probe["steps"])
     assert any("droid exec --session-id" in step for step in droid_probe["steps"])
     assert "SEEAI" in droid_probe["success_signal"]
 
@@ -136,7 +136,7 @@ def test_build_host_flow_probe_preserves_codex_special_probe():
 
     assert codex_probe["enabled"] is True
     assert codex_probe["title"] == "Codex CLI 双入口同流程验收"
-    assert any("$super-dev" in step for step in codex_probe["steps"])
+    assert any("$fundev" in step for step in codex_probe["steps"])
 
 
 def test_build_host_flow_probe_generates_generic_probe_for_official_hosts():
@@ -145,21 +145,21 @@ def test_build_host_flow_probe_generates_generic_probe_for_official_hosts():
 
     assert qoder_probe["enabled"] is True
     assert "Qoder" in qoder_probe["title"]
-    assert any("/super-dev" in step for step in qoder_probe["steps"])
+    assert any("/fundev" in step for step in qoder_probe["steps"])
 
     assert workbuddy_probe["enabled"] is True
     assert "WorkBuddy" in workbuddy_probe["title"]
-    assert any("super-dev: <需求描述>" in step for step in workbuddy_probe["steps"])
+    assert any("fundev: <需求描述>" in step for step in workbuddy_probe["steps"])
 
 
 def test_detect_pipeline_summary_seeai_skips_preview_gate(temp_project_dir: Path):
     from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     evidence = create_ui_project(temp_project_dir)
-    change = temp_project_dir / ".super-dev" / "changes" / evidence.prefix
+    change = temp_project_dir / ".fundev" / "changes" / evidence.prefix
     (change / "proposal.md").write_text("proposal", encoding="utf-8")
     (change / "tasks.md").write_text("tasks", encoding="utf-8")
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         f"name: {evidence.prefix}\nplatform: web\nfrontend: react\nbackend: python\n",
         encoding="utf-8",
     )
@@ -179,16 +179,16 @@ def test_detect_pipeline_summary_seeai_skips_preview_gate(temp_project_dir: Path
 
 
 def _prepare_implemented_project(temp_project_dir: Path, *, frontend: str, backend: str) -> None:
-    superdev_dir = temp_project_dir / ".super-dev"
+    fundev_dir = temp_project_dir / ".fundev"
     output_dir = temp_project_dir / "output"
-    changes_dir = superdev_dir / "changes" / "demo-change"
+    changes_dir = fundev_dir / "changes" / "demo-change"
     output_dir.mkdir(parents=True, exist_ok=True)
     changes_dir.mkdir(parents=True, exist_ok=True)
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": "evolve"}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "\n".join(
             [
                 "name: existing-cli",
@@ -274,12 +274,12 @@ def _prepare_active_change_pipeline(
     active_change_id: str = "active-change",
     frontend: str = "none",
 ) -> tuple[Path, Path]:
-    superdev_dir = project_dir / ".super-dev"
+    fundev_dir = project_dir / ".fundev"
     output_dir = project_dir / "output"
-    change_dir = superdev_dir / "changes" / active_change_id
+    change_dir = fundev_dir / "changes" / active_change_id
     output_dir.mkdir(parents=True, exist_ok=True)
     change_dir.mkdir(parents=True, exist_ok=True)
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps(
             {"active_change_id": active_change_id, "work_mode": "new"},
             ensure_ascii=False,
@@ -287,7 +287,7 @@ def _prepare_active_change_pipeline(
         ),
         encoding="utf-8",
     )
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         f"name: configured-project\nfrontend: {frontend}\nbackend: none\n",
         encoding="utf-8",
     )
@@ -305,18 +305,18 @@ def _prepare_active_change_pipeline(
 def test_active_change_research_docs_and_spec_ignore_other_changes(
     temp_project_dir: Path,
 ) -> None:
-    superdev_dir = temp_project_dir / ".super-dev"
+    fundev_dir = temp_project_dir / ".fundev"
     output_dir = temp_project_dir / "output"
-    active_dir = superdev_dir / "changes" / "active-change"
-    other_dir = superdev_dir / "changes" / "other-change"
+    active_dir = fundev_dir / "changes" / "active-change"
+    other_dir = fundev_dir / "changes" / "other-change"
     output_dir.mkdir(parents=True)
     active_dir.mkdir(parents=True)
     other_dir.mkdir(parents=True)
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"active_change_id": "active-change", "work_mode": "new"}),
         encoding="utf-8",
     )
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "frontend: none\nbackend: none\n",
         encoding="utf-8",
     )
@@ -420,7 +420,7 @@ def test_frontend_none_quality_freshness_ignores_ui_and_other_change_artifacts(
 
 def test_cli_delivery_does_not_require_service_rehearsal(temp_project_dir: Path) -> None:
     output_dir, _ = _prepare_active_change_pipeline(temp_project_dir, frontend="none")
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "name: configured-project\nplatform: cli\nfrontend: none\nbackend: none\n",
         encoding="utf-8",
     )
@@ -445,7 +445,7 @@ def test_cli_delivery_does_not_require_service_rehearsal(temp_project_dir: Path)
 
 def test_service_delivery_still_requires_rehearsal(temp_project_dir: Path) -> None:
     output_dir, _ = _prepare_active_change_pipeline(temp_project_dir, frontend="none")
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "name: configured-project\nplatform: web\nfrontend: none\nbackend: none\n",
         encoding="utf-8",
     )
@@ -478,7 +478,7 @@ def test_detect_pipeline_summary_includes_read_only_shadow_ledger(
         governance_depth="bounded",
         work_mode="patch",
     )
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "summary-ledger" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "summary-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(
         json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2),
@@ -505,7 +505,7 @@ def test_shadow_ledger_does_not_change_workflow_control_fields(
         governance_depth="commercial",
         work_mode="evolve",
     )
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "control-check" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "control-check" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(json.dumps(ledger.to_dict()), encoding="utf-8")
 
@@ -532,10 +532,10 @@ def test_shadow_ledger_does_not_change_workflow_control_fields(
 
 
 def test_detect_pipeline_summary_includes_expert_governance(temp_project_dir: Path):
-    superdev_dir = temp_project_dir / ".super-dev"
-    review_state_dir = superdev_dir / "review-state"
+    fundev_dir = temp_project_dir / ".fundev"
+    review_state_dir = fundev_dir / "review-state"
     output_dir = temp_project_dir / "output"
-    changes_dir = superdev_dir / "changes" / "demo-change"
+    changes_dir = fundev_dir / "changes" / "demo-change"
     review_state_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
     changes_dir.mkdir(parents=True, exist_ok=True)
@@ -567,13 +567,13 @@ def test_detect_pipeline_summary_includes_expert_governance(temp_project_dir: Pa
 
 
 def test_detect_pipeline_summary_blocks_resume_mode_on_resume_gate(temp_project_dir: Path):
-    superdev_dir = temp_project_dir / ".super-dev"
-    review_state_dir = superdev_dir / "review-state"
+    fundev_dir = temp_project_dir / ".fundev"
+    review_state_dir = fundev_dir / "review-state"
     output_dir = temp_project_dir / "output"
     review_state_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": "resume"}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
@@ -595,13 +595,13 @@ def test_detect_pipeline_summary_blocks_resume_mode_on_resume_gate(temp_project_
 
 
 def test_detect_pipeline_summary_waits_for_baseline_confirmation(temp_project_dir: Path):
-    superdev_dir = temp_project_dir / ".super-dev"
-    review_state_dir = superdev_dir / "review-state"
+    fundev_dir = temp_project_dir / ".fundev"
+    review_state_dir = fundev_dir / "review-state"
     output_dir = temp_project_dir / "output"
     review_state_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": "evolve"}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
@@ -629,13 +629,13 @@ def test_detect_pipeline_summary_waits_for_baseline_confirmation(temp_project_di
 def test_detect_pipeline_summary_resume_gate_precedes_missing_baseline_for_existing_project(
     temp_project_dir: Path,
 ):
-    superdev_dir = temp_project_dir / ".super-dev"
-    review_state_dir = superdev_dir / "review-state"
+    fundev_dir = temp_project_dir / ".fundev"
+    review_state_dir = fundev_dir / "review-state"
     output_dir = temp_project_dir / "output"
     review_state_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": "variant"}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
@@ -660,13 +660,13 @@ def test_detect_pipeline_summary_resume_gate_precedes_missing_baseline_for_exist
 def test_detect_pipeline_summary_waits_for_baseline_confirmation_after_audit(
     temp_project_dir: Path,
 ):
-    superdev_dir = temp_project_dir / ".super-dev"
-    review_state_dir = superdev_dir / "review-state"
+    fundev_dir = temp_project_dir / ".fundev"
+    review_state_dir = fundev_dir / "review-state"
     output_dir = temp_project_dir / "output"
     review_state_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    (superdev_dir / "workflow-state.json").write_text(
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": "evolve"}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )

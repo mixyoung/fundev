@@ -18,7 +18,7 @@ class DeliveryFactStatus(str, Enum):
 
 
 def resolve_project_target_version(project_dir: Path, *, configured_version: str = "") -> str:
-    """Resolve the reviewed project's version, never the Super Dev package version."""
+    """Resolve the reviewed project's version, never the Fundev package version."""
 
     root = Path(project_dir).resolve()
     pyproject = root / "pyproject.toml"

@@ -6,7 +6,7 @@ from fundev.review_state import save_host_runtime_validation, save_workflow_stat
 
 
 def _write_framework_gap(project_dir: Path) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: web\nfrontend: uni-app\nbackend: python\n",
         encoding="utf-8",
     )

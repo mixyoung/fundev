@@ -21,32 +21,32 @@ from .models import CandidateIdentity, ExtensionEvent, ExtensionResult
 
 # Owned by KnowledgeStatsDB, not project source or application databases.
 _RUNTIME_CACHE_PATHS = (
-    ".super-dev/knowledge-stats.db",
-    ".super-dev/knowledge-stats.db-wal",
-    ".super-dev/knowledge-stats.db-shm",
+    ".fundev/knowledge-stats.db",
+    ".fundev/knowledge-stats.db-wal",
+    ".fundev/knowledge-stats.db-shm",
 )
 _CANDIDATE_EXCLUDED_PATHS = (
     *_RUNTIME_CACHE_PATHS,
     ".claude/settings.local.json",
-    ".super-dev/SESSION_BRIEF.md",
-    ".super-dev/hook-history.jsonl",
-    ".super-dev/edit-debt.json",  # Verification receipts must not invalidate their own code identity.
-    ".super-dev/install-manifest.json",
-    ".super-dev/pipeline-state.json",
-    ".super-dev/policy.yaml",
-    ".super-dev/project.md",
-    ".super-dev/state.lock",
-    ".super-dev/workflow-events.jsonl",
-    ".super-dev/workflow-state.json",
+    ".fundev/SESSION_BRIEF.md",
+    ".fundev/hook-history.jsonl",
+    ".fundev/edit-debt.json",  # Verification receipts must not invalidate their own code identity.
+    ".fundev/install-manifest.json",
+    ".fundev/pipeline-state.json",
+    ".fundev/policy.yaml",
+    ".fundev/project.md",
+    ".fundev/state.lock",
+    ".fundev/workflow-events.jsonl",
+    ".fundev/workflow-state.json",
 )
 _CANDIDATE_EXCLUDED_ROOTS = (
-    ".super-dev/baselines/windows-test-foundation/runs",
-    ".super-dev/checkpoints",
-    ".super-dev/decisions",
-    ".super-dev/extensions",
-    ".super-dev/review-state",
-    ".super-dev/runs",
-    ".super-dev/workflow-history",
+    ".fundev/baselines/windows-test-foundation/runs",
+    ".fundev/checkpoints",
+    ".fundev/decisions",
+    ".fundev/extensions",
+    ".fundev/review-state",
+    ".fundev/runs",
+    ".fundev/workflow-history",
 )
 
 
@@ -319,7 +319,7 @@ class HistoryRead:
 class EvidenceStore:
     def __init__(self, project_dir: Path):
         self.project_dir = Path(project_dir).resolve()
-        self.base_dir = self._project_path(self.project_dir / ".super-dev" / "extensions")
+        self.base_dir = self._project_path(self.project_dir / ".fundev" / "extensions")
         self.runs_dir = self._project_path(self.base_dir / "runs")
         self.history_path = self._project_path(self.base_dir / "history.jsonl")
         self.metrics_dir = self._project_path(self.base_dir / "metrics")
@@ -371,7 +371,7 @@ class EvidenceStore:
     def write_result(self, result: ExtensionResult) -> Path:
         path = self.run_dir(result.run_id) / "result.json"
         payload = result.to_dict()
-        workflow_state_path = self.project_dir / ".super-dev" / "workflow-state.json"
+        workflow_state_path = self.project_dir / ".fundev" / "workflow-state.json"
         workflow_state: dict[str, Any] = {}
         try:
             loaded = json.loads(workflow_state_path.read_text(encoding="utf-8"))

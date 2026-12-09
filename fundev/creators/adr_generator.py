@@ -241,7 +241,7 @@ class ADRGenerator:
 
     def __init__(self, project_dir: Path | str) -> None:
         self.project_dir = Path(project_dir)
-        self.adr_dir = self.project_dir / ".super-dev" / "decisions"
+        self.adr_dir = self.project_dir / ".fundev" / "decisions"
         self._next_id: int = 1
         self._sync_next_id()
 
@@ -260,7 +260,7 @@ class ADRGenerator:
         - 缓存选型 (Redis vs Memcached)
 
         Args:
-            arch_config: 架构配置字典，通常来自 ``super-dev.yaml`` 或架构文档解析结果.
+            arch_config: 架构配置字典，通常来自 ``fundev.yaml`` 或架构文档解析结果.
                         支持的键: ``database``, ``frontend``, ``backend``,
                         ``deployment``, ``cache``.
 
@@ -385,7 +385,7 @@ class ADRGenerator:
     def list_adrs(self) -> list[ArchitectureDecisionRecord]:
         """列出所有已保存的 ADR。
 
-        从磁盘 ``.super-dev/decisions/`` 目录读取所有 ADR Markdown 文件并解析。
+        从磁盘 ``.fundev/decisions/`` 目录读取所有 ADR Markdown 文件并解析。
 
         Returns:
             已保存的 ADR 列表（按编号排序）.

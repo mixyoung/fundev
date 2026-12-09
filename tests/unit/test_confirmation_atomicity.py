@@ -14,7 +14,7 @@ from fundev.workflow_guard import save_bound_docs_confirmation
 
 def _prepare_docs(project_dir: Path) -> None:
     output = project_dir / "output"
-    (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
+    (project_dir / ".fundev" / "review-state").mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     for doc in ("prd", "architecture", "uiux"):
         (output / f"atomic-{doc}.md").write_text(f"# {doc}\n", encoding="utf-8")
@@ -45,5 +45,5 @@ def test_docs_confirmation_commit_writes_file_and_event_consistently(tmp_path: P
     payload = load_docs_confirmation(tmp_path) or {}
     assert payload.get("status") == "confirmed"
     assert ledger_entry.get("stage") == "docs_confirm"
-    events = (tmp_path / ".super-dev" / "workflow-events.jsonl").read_text(encoding="utf-8")
+    events = (tmp_path / ".fundev" / "workflow-events.jsonl").read_text(encoding="utf-8")
     assert "docs_confirmation_saved" in events

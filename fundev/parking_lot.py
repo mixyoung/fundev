@@ -1,7 +1,7 @@
 """未决事项登记簿 (Parking Lot Register)
 
 管理跨会话、跨迭代的架构妥协与挂起决策。
-将暂缓/妥协项统一归口到 `.super-dev/parking-lot.json`，保持核心 PRD/架构文档只记录已冻结定论，
+将暂缓/妥协项统一归口到 `.fundev/parking-lot.json`，保持核心 PRD/架构文档只记录已冻结定论，
 避免在核心文档反复打补丁而稀释 AI 注意力；解除挂起时要求先将最终定论回写核心文档。
 """
 
@@ -19,7 +19,7 @@ from typing import Any
 _logger = logging.getLogger("fundev.parking_lot")
 
 PARKING_LOT_FILENAME = "parking-lot.json"
-PARKING_LOT_DIR = ".super-dev"
+PARKING_LOT_DIR = ".fundev"
 _PLACEHOLDER_VALUES = {"", "tbd", "todo", "待定", "待办", "待评估", "暂无", "none", "n/a"}
 _VALID_STATUSES = {"pending", "resolved", "superseded"}
 _SELF_REFERENTIAL_FILENAMES = {"parking-lot.json", "session_brief.md"}
@@ -74,7 +74,7 @@ def _allowed_resolution_docs(project_dir: Path | str) -> tuple[set[str], str]:
         return set(), ""
     allowed = {f"output/{identity.artifact_prefix}{suffix}" for suffix in _CORE_DOC_SUFFIXES}
     decision_dir = (
-        f".super-dev/changes/{identity.active_change_id}/decisions/"
+        f".fundev/changes/{identity.active_change_id}/decisions/"
         if identity.active_change_id
         else ""
     )
@@ -217,7 +217,7 @@ class ParkingLotRegister:
         return reg
 
     def save(self, project_dir: Path | str) -> Path:
-        """持久化保存登记簿到 .super-dev/parking-lot.json"""
+        """持久化保存登记簿到 .fundev/parking-lot.json"""
         path = self.get_file_path(project_dir)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
@@ -414,8 +414,8 @@ class ParkingLotRegister:
         normalized_lower = path_part.replace("\\", "/").lower().lstrip("./")
         if (
             posix_path.name.lower() in _SELF_REFERENTIAL_FILENAMES
-            or normalized_lower.endswith(".super-dev/parking-lot.json")
-            or normalized_lower.endswith(".super-dev/session_brief.md")
+            or normalized_lower.endswith(".fundev/parking-lot.json")
+            or normalized_lower.endswith(".fundev/session_brief.md")
         ):
             return ["禁止将未决事项账本或简报本身作为定论回写目标，请先写回核心 PRD/架构/Spec 文档"]
 
@@ -638,7 +638,7 @@ def scan_core_docs_for_untracked_deferrals(
                 elif _FIELD_DEFERRAL_RE.search(cleaned):
                     reason = "核心文档字段存在待定/暂定/暂无定论占位值"
                 elif _PATCH_DEFERRAL_RE.search(cleaned):
-                    reason = "核心文档正文出现未归口到 .super-dev/parking-lot.json 的暂缓/妥协描述"
+                    reason = "核心文档正文出现未归口到 .fundev/parking-lot.json 的暂缓/妥协描述"
 
             if reason:
                 leaks.append(

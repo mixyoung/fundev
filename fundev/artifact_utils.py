@@ -121,7 +121,7 @@ def _validated_change_id(project_dir: Path, value: Any) -> str:
     if not change_id:
         return ""
 
-    changes_root = (Path(project_dir).resolve() / ".super-dev" / "changes").resolve()
+    changes_root = (Path(project_dir).resolve() / ".fundev" / "changes").resolve()
     try:
         change_dir = (changes_root / change_id).resolve()
         change_dir.relative_to(changes_root)

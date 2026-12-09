@@ -73,7 +73,7 @@ SEVERITY_WEIGHTS: dict[str, float] = {
 _CONTENT_SCAN_IGNORED_DIRS = frozenset(
     {
         ".git",
-        ".super-dev",
+        ".fundev",
         ".venv",
         "venv",
         "env",
@@ -544,7 +544,7 @@ class ValidationRuleEngine:
             passed=False,
             message=f"{rule.name}: 发现 {len(flagged)} 处静态清扫问题 ({preview})",
             severity=rule.severity,
-            fix_suggestion="运行 `super-dev quality --type sweep` 查看详情并修复损坏导入、占位存根或内联密钥。",
+            fix_suggestion="运行 `fundev quality --type sweep` 查看详情并修复损坏导入、占位存根或内联密钥。",
         )
 
     def _builtin_edit_debt_clear(
@@ -619,7 +619,7 @@ class ValidationRuleEngine:
 
     def _load_project_rules(self, project_dir: Path) -> None:
         """加载项目级自定义规则，同 ID 规则覆盖默认规则。"""
-        custom_path = project_dir / ".super-dev" / "rules" / "custom_rules.yaml"
+        custom_path = project_dir / ".fundev" / "rules" / "custom_rules.yaml"
         custom_rules = _load_rules_from_yaml(custom_path)
         if not custom_rules:
             return

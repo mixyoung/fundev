@@ -143,24 +143,24 @@ def inspect_baseline_governance(
         blocking_reason = "当前存在恢复门，必须先明确恢复点，再继续当前流程。"
         recommended_command = "在宿主里先确认恢复点；如果通过，直接说“恢复点确认，可以继续当前流程”"
         host_guidance_summary = "当前先处理 resume gate，明确从哪个阶段恢复，再继续当前流程。"
-        next_host_action = "/super-dev-run resume"
-        fallback_text_entry = "super-dev-run: resume"
+        next_host_action = "/fundev-run resume"
+        fallback_text_entry = "fundev-run: resume"
     elif baseline_state in {"revision_requested", "missing_confirmation", "pending_confirmation"}:
         entry_gate = "waiting_baseline_confirmation"
         entry_gate_open = False
         can_enter_delta_flow = False
         blocking_reason = blocker
         host_guidance_summary = "已有项目先 baseline，再确认 baseline，之后才继续差量文档与实现。"
-        next_host_action = "/super-dev-review baseline confirm"
-        fallback_text_entry = "super-dev-review: baseline confirm"
+        next_host_action = "/fundev-review baseline confirm"
+        fallback_text_entry = "fundev-review: baseline confirm"
     elif baseline_state == "missing_audit":
         entry_gate = "missing_baseline"
         entry_gate_open = False
         can_enter_delta_flow = False
         blocking_reason = blocker
         host_guidance_summary = "已有项目必须先做 baseline 扫描，确认现状和差量范围后再继续。"
-        next_host_action = "/super-dev 在当前项目里继续当前流程，先做 baseline"
-        fallback_text_entry = "super-dev: 先扫描当前项目并建立 baseline，再继续当前流程"
+        next_host_action = "/fundev 在当前项目里继续当前流程，先做 baseline"
+        fallback_text_entry = "fundev: 先扫描当前项目并建立 baseline，再继续当前流程"
     else:
         entry_gate = "ready"
         entry_gate_open = True
@@ -171,8 +171,8 @@ def inspect_baseline_governance(
             if required
             else "当前模式不需要 baseline，可以直接继续当前流程。"
         )
-        next_host_action = "/super-dev 继续当前流程"
-        fallback_text_entry = "super-dev: 继续当前流程"
+        next_host_action = "/fundev 继续当前流程"
+        fallback_text_entry = "fundev: 继续当前流程"
 
     return {
         "work_mode": work_mode,

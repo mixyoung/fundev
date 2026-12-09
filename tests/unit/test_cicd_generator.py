@@ -73,5 +73,5 @@ class TestCICDGenerator:
         ci = files[".github/workflows/ci.yml"]
         cd = files[".github/workflows/cd.yml"]
 
-        assert "/super-dev-app:latest" in ci
-        assert "deployment/super-dev-app" in cd
+        assert "/fundev-app:latest" in ci
+        assert "deployment/fundev-app" in cd

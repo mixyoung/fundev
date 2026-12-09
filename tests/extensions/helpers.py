@@ -28,10 +28,10 @@ def manifest_payload(
             "may_spawn_subworkers": False,
         },
         "writes": {
-            "allowed": [".super-dev/extensions/runs/**"],
+            "allowed": [".fundev/extensions/runs/**"],
             "forbidden": [
                 ".git/**",
-                ".super-dev/workflow-state.json",
+                ".fundev/workflow-state.json",
                 "$USER_SURFACES/**",
             ],
         },

@@ -603,8 +603,8 @@ class KnowledgePusher:
 
             # 从 knowledge_dir 向上推断 project_dir
             project_dir = self.knowledge_dir.parent
-            db_path = project_dir / ".super-dev" / "knowledge-stats.db"
-            if db_path.exists() or (project_dir / ".super-dev").is_dir():
+            db_path = project_dir / ".fundev" / "knowledge-stats.db"
+            if db_path.exists() or (project_dir / ".fundev").is_dir():
                 self._evolution_analyzer = KnowledgeEvolutionAnalyzer(project_dir)
                 self.logger.debug("知识演化分析器已加载")
         except Exception as exc:

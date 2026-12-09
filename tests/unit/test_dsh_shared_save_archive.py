@@ -123,7 +123,7 @@ def test_flow_yaml_archive_roundtrips_effective_and_user_metadata(ordinary):
     path.write_text(yaml.safe_dump(metadata, default_flow_style=True), encoding="utf-8")
     before = manager._change_snapshot(item)
     result = manager.archive_change(item, specs)
-    archived = project / ".super-dev/archive" / item
+    archived = project / ".fundev/archive" / item
     saved = yaml.safe_load((archived / "change.yaml").read_bytes())
     assert result.status == ChangeStatus.ARCHIVED and saved["status"] == "archived"
     assert all(saved[key] == value for key, value in metadata.items() if key != "status")
@@ -200,7 +200,7 @@ def test_backup_preparation_failure_never_changes_business_or_blocks_retry(
             manager.archive_change(item, specs)
     assert manager._change_snapshot(item) == original
     assert specs.get_spec_path("tasks").read_bytes() == original_spec
-    assert not list((project / ".super-dev/archive").glob(".archive-rollback-*"))
+    assert not list((project / ".fundev/archive").glob(".archive-rollback-*"))
     manager.archive_change(item, specs)
     assert [r.name for r in specs.load_spec("tasks").requirements] == ["Existing", "Added"]
 
@@ -233,11 +233,11 @@ def test_committed_archive_cleanup_failure_returns_archived_result(ordinary, mon
         result = manager.archive_change(item, specs)
     assert result.status == ChangeStatus.ARCHIVED
     assert "cleanup" in result._archive_cleanup_pending
-    assert (project / ".super-dev/archive" / item / "change.yaml").is_file()
+    assert (project / ".fundev/archive" / item / "change.yaml").is_file()
     assert not manager.get_change_path(item).exists()
     assert len(specs.load_spec("tasks").requirements) == 2
     if failure == "remove":
-        assert not list((project / ".super-dev/archive").glob(".archive-rollback-*"))
+        assert not list((project / ".fundev/archive").glob(".archive-rollback-*"))
 
 
 def test_rolled_back_archive_cleanup_residue_does_not_block_a_normal_retry(ordinary, monkeypatch):
@@ -292,7 +292,7 @@ def test_failed_backup_retirement_can_remove_only_its_verified_backup(
             scoped.setattr(module, "atomic_write", failed_metadata)
             with pytest.raises(OSError, match="fixture metadata write"):
                 manager.archive_change(item, specs)
-    assert not list((project / ".super-dev/archive").glob(".archive-rollback-*"))
+    assert not list((project / ".fundev/archive").glob(".archive-rollback-*"))
     if not committed:
         assert manager._change_snapshot(item) == original
         assert specs.get_spec_path("tasks").read_bytes() == old_spec
@@ -317,7 +317,7 @@ def test_real_rollback_io_failure_retains_original_backup_and_blocks_retry(ordin
         scoped.setattr(module, "atomic_write", io_failure)
         with pytest.raises(RuntimeError, match="fixture rollback write failure"):
             manager.archive_change(item, specs)
-    backups = list((project / ".super-dev/archive").glob(".archive-rollback-*"))
+    backups = list((project / ".fundev/archive").glob(".archive-rollback-*"))
     assert len(backups) == 1
     assert (backups[0] / path.relative_to(project)).read_bytes() == original
     before = files(project)
@@ -333,20 +333,20 @@ def test_cleanup_preserves_later_content_in_its_own_backup(ordinary, monkeypatch
     def later_note(source, target):
         rename(source, target)
         if source == manager.get_change_path(item):
-            backup = next((project / ".super-dev/archive").glob(".archive-rollback-*"))
+            backup = next((project / ".fundev/archive").glob(".archive-rollback-*"))
             (backup / "later-user-note.md").write_text("Keep this later note", encoding="utf-8")
 
     monkeypatch.setattr(module.os, "rename", later_note)
     result = manager.archive_change(item, specs)
     assert result.status == ChangeStatus.ARCHIVED
     assert "后来内容" in result._archive_cleanup_pending
-    backup = next((project / ".super-dev/archive").glob(".archive-rollback-*"))
+    backup = next((project / ".fundev/archive").glob(".archive-rollback-*"))
     assert (backup / "later-user-note.md").read_text(encoding="utf-8") == "Keep this later note"
 
 
 def test_archive_never_cleans_an_old_preparation_directory(ordinary):
     project, item, manager, specs = ordinary
-    old = project / ".super-dev/archive" / f".archive-preparing-{item}-old-user-content"
+    old = project / ".fundev/archive" / f".archive-preparing-{item}-old-user-content"
     old.mkdir(parents=True)
     note = old / "user-note.md"
     note.write_text("Keep old user content", encoding="utf-8")

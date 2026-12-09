@@ -203,7 +203,7 @@ def _read_stdin_json() -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Super Dev multi-host hook runner")
+    parser = argparse.ArgumentParser(description="Fundev multi-host hook runner")
     parser.add_argument(
         "--event",
         required=True,

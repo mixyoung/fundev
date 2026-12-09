@@ -240,7 +240,7 @@ class PipelineGovernance:
 
         # 统计 ADR
         adr_count = 0
-        adr_dir = self.project_dir / ".super-dev" / "decisions"
+        adr_dir = self.project_dir / ".fundev" / "decisions"
         if adr_dir.exists():
             adr_count = sum(1 for f in adr_dir.glob("*.md"))
 

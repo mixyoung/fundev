@@ -198,7 +198,7 @@ def test_runtime_validation_overrides_prefer_special_host_adapters():
     assert overrides["pass_criteria"]
     assert overrides["resume_checklist"]
     assert any(
-        "比赛入口" in item or "super-dev-seeai" in item for item in overrides["runtime_checklist"]
+        "比赛入口" in item or "fundev-seeai" in item for item in overrides["runtime_checklist"]
     )
     assert any("droid exec --session-id" in item for item in overrides["resume_checklist"])
 
@@ -257,7 +257,7 @@ def test_host_override_path_candidates_support_explicit_env_override(temp_projec
     custom_path = temp_project_dir / "custom" / "Codex.exe"
     custom_path.parent.mkdir(parents=True, exist_ok=True)
     custom_path.write_text("", encoding="utf-8")
-    monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(custom_path))
+    monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(custom_path))
 
     candidates = host_override_path_candidates("codex-cli")
 
@@ -270,7 +270,7 @@ def test_host_detection_path_candidates_include_override_and_registry(
     custom_path = temp_project_dir / "custom" / "Trae.exe"
     custom_path.parent.mkdir(parents=True, exist_ok=True)
     custom_path.write_text("", encoding="utf-8")
-    monkeypatch.setenv("SUPER_DEV_HOST_PATH_TRAE", str(custom_path))
+    monkeypatch.setenv("FUNDEV_HOST_PATH_TRAE", str(custom_path))
     registry_path = temp_project_dir / "registry" / "Trae.exe"
     registry_path.parent.mkdir(parents=True, exist_ok=True)
     registry_path.write_text("", encoding="utf-8")

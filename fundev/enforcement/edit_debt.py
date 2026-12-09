@@ -21,7 +21,7 @@ from ..policy.manager import PipelinePolicyManager
 from ..state_store import StateStore
 
 _IGNORED_DEBT_PREFIXES = (
-    ".super-dev/",
+    ".fundev/",
     "output/",
     ".git/",
     "__pycache__/",
@@ -37,7 +37,7 @@ def _utc_now_iso() -> str:
 
 @dataclass
 class EditDebtState:
-    """`.super-dev/edit-debt.json` 的持久化状态模型。"""
+    """`.fundev/edit-debt.json` 的持久化状态模型。"""
 
     pending_files: list[str] = field(default_factory=list)
     edits_since_verify: int = 0
@@ -99,11 +99,11 @@ class EditDebtState:
 
 
 class EditDebtTracker:
-    """追踪 `.super-dev/edit-debt.json` 的轻量编辑债务与防漂移检查。"""
+    """追踪 `.fundev/edit-debt.json` 的轻量编辑债务与防漂移检查。"""
 
     def __init__(self, project_dir: Path) -> None:
         self.project_dir = Path(project_dir).resolve()
-        self.debt_file = self.project_dir / ".super-dev" / "edit-debt.json"
+        self.debt_file = self.project_dir / ".fundev" / "edit-debt.json"
 
     def normalize_rel_path(self, file_path: str) -> str:
         raw = str(file_path or "").strip()
@@ -317,7 +317,7 @@ def build_drift_reminder(
     """生成每 N 步编辑后的周期防漂移提醒（结合主目标锚点、AGENTS 规范与 diff 摘要）。"""
     root = Path(project_dir).resolve()
     objective = ""
-    primary_file = root / ".super-dev" / "primary-task.json"
+    primary_file = root / ".fundev" / "primary-task.json"
     if primary_file.is_file():
         try:
             payload = json.loads(primary_file.read_text(encoding="utf-8"))
@@ -344,7 +344,7 @@ def build_drift_reminder(
 
     agents_hint = "AGENTS.md" if (root / "AGENTS.md").is_file() else "工作区规范"
     lines = [
-        f"[Super Dev Drift Guard] 已连续编辑 {edits_since_verify} 步未完成验证（未验证文件 {len(pending_files)} 个）。",
+        f"[Fundev Drift Guard] 已连续编辑 {edits_since_verify} 步未完成验证（未验证文件 {len(pending_files)} 个）。",
     ]
     if objective:
         lines.append(f"- 原始主目标: {objective[:180]}")

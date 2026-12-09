@@ -185,7 +185,7 @@ class QualityScorer:
 
     def score_spec(self) -> int:
         """第 3 阶段：Spec 规范质量评分"""
-        spec_dir = self.project_dir / ".super-dev" / "changes"
+        spec_dir = self.project_dir / ".fundev" / "changes"
         if not spec_dir.exists():
             return 55  # 没有 Spec，宽松评分
 

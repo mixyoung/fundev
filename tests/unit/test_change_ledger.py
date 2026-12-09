@@ -150,7 +150,7 @@ def test_foreign_harness_identity_is_rejected() -> None:
     payload = ledger.to_dict()
     payload["harness_id"] = "another-harness"
 
-    with pytest.raises(ChangeLedgerError, match="active Super Dev"):
+    with pytest.raises(ChangeLedgerError, match="active Fundev"):
         ChangeLedger.from_dict(payload)
 
 

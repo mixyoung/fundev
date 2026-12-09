@@ -14,7 +14,7 @@ else:
 from fundev import __version__
 from fundev.branding import VERSION
 from fundev.config.manager import ConfigManager, ProjectConfig
-from fundev.skills.skill_template import SUPER_DEV_VERSION
+from fundev.skills.skill_template import FUNDEV_VERSION
 
 
 def test_runtime_version_surfaces_agree_with_pyproject(capsys):
@@ -26,7 +26,7 @@ def test_runtime_version_surfaces_agree_with_pyproject(capsys):
         for line in (root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
         if line.startswith("version = ")
     )
-    assert version_line.split('"')[1] == __version__ == VERSION == SUPER_DEV_VERSION
+    assert version_line.split('"')[1] == __version__ == VERSION == FUNDEV_VERSION
     assert ProjectConfig(name="release-test").version == __version__
     with pytest.raises(SystemExit) as result:
         FundevCLI().run(["--version"])
@@ -41,9 +41,9 @@ def test_current_configuration_and_generated_documents_use_runtime_version(tmp_p
     from fundev.deployers.delivery import DeliveryPackager
 
     root = Path(__file__).resolve().parents[2]
-    configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
+    configured = yaml.safe_load((root / "fundev.yaml").read_text(encoding="utf-8"))
     locked = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
-    package = next(item for item in locked["package"] if item["name"] == "super-dev")
+    package = next(item for item in locked["package"] if item["name"] == "fundev")
     assert configured["version"] == package["version"] == __version__
     assert ConfigManager.DEFAULT_CONFIG["version"] == __version__
     assert (
@@ -136,7 +136,7 @@ def test_ci_browser_cache_uses_a_job_level_available_context():
 
 def test_generated_skill_versions_match_runtime():
     root = Path(__file__).resolve().parents[2]
-    for name in ("super-dev", "super-dev-seeai"):
+    for name in ("fundev", "fundev-seeai"):
         text = (root / ".agents" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = yaml.safe_load(text.split("---", 2)[1])
         assert frontmatter["metadata"]["version"] == __version__

@@ -102,7 +102,7 @@ class TestMechanicalSweepAndScopeRouting:
         from fundev.reviewers.mechanical_sweep import select_affected_checks
         from fundev.reviewers.validation_rules import ValidationRuleEngine
 
-        (tmp_path / "super-dev.yaml").write_text("name: demo\n", encoding="utf-8")
+        (tmp_path / "fundev.yaml").write_text("name: demo\n", encoding="utf-8")
         (tmp_path / "app").mkdir()
         (tmp_path / "app" / "__init__.py").write_text("", encoding="utf-8")
         (tmp_path / "app" / "core.py").write_text(
@@ -178,8 +178,8 @@ class TestEditDebtMultiHostHooksAndReorient:
         import subprocess
         import sys
 
-        (tmp_path / ".super-dev/changes/demo").mkdir(parents=True)
-        (tmp_path / ".super-dev/workflow-state.json").write_text(
+        (tmp_path / ".fundev/changes/demo").mkdir(parents=True)
+        (tmp_path / ".fundev/workflow-state.json").write_text(
             json.dumps({"active_change_id": "demo"}), encoding="utf-8"
         )
         (tmp_path / "src").mkdir()
@@ -242,12 +242,12 @@ class TestEditDebtMultiHostHooksAndReorient:
         assert overwritten.objective == "Updated anchor"
         assert load_primary_objective(tmp_path) is not None
 
-        change_dir = tmp_path / ".super-dev" / "changes" / "c1"
+        change_dir = tmp_path / ".fundev" / "changes" / "c1"
         change_dir.mkdir(parents=True)
         (change_dir / "tasks.md").write_text(
             "- [x] Done\n- [ ] Wire billing webhook\n", encoding="utf-8"
         )
-        (tmp_path / ".super-dev/workflow-state.json").write_text(
+        (tmp_path / ".fundev/workflow-state.json").write_text(
             json.dumps({"active_change_id": "c1"}), encoding="utf-8"
         )
         card = build_compact_reorient_card(tmp_path, max_tokens=800)
@@ -285,8 +285,8 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         from fundev.web.api import app
 
         monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("SUPER_DEV_API_KEY", "test-api-key")
-        store = MemoryStore(tmp_path / ".super-dev" / "memory")
+        monkeypatch.setenv("FUNDEV_API_KEY", "test-api-key")
+        store = MemoryStore(tmp_path / ".fundev" / "memory")
         tracker = RepairTransitionTracker(tmp_path)
         tracker.record_run(
             check_name="ruff",
@@ -315,7 +315,7 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         resp_list = client.get(
             "/api/memory/proposals",
             params={"project_dir": "."},
-            headers={"X-Super-Dev-Key": "test-api-key"},
+            headers={"X-Fundev-Key": "test-api-key"},
         )
         assert resp_list.status_code == 200
         assert resp_list.json()["proposed_count"] == 1
@@ -323,7 +323,7 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         resp_approve = client.post(
             f"/api/memory/proposals/{proposals[0].filename}/approve",
             params={"project_dir": "."},
-            headers={"X-Super-Dev-Key": "test-api-key"},
+            headers={"X-Fundev-Key": "test-api-key"},
         )
         assert resp_approve.status_code == 200
         assert resp_approve.json()["approved_count"] == 1
@@ -347,7 +347,7 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         augmenter = KnowledgeAugmenter(tmp_path, web_enabled=False)
         res = augmenter.augment("电商购物车结算设计")
         assert any(item["title"] == "cart-guide" for item in res["local_knowledge"])
-        db_file = tmp_path / ".super-dev" / "knowledge-index.db"
+        db_file = tmp_path / ".fundev" / "knowledge-index.db"
         assert db_file.is_file()
         stats_second = augmenter.sync_local_fts_index()
         assert stats_second["fts_enabled"] == 1
@@ -381,7 +381,7 @@ class TestSurfaceIntentAndWebMarkupAPI:
             isinstance(rec["page_surface_intents"], list) and len(rec["page_surface_intents"]) >= 1
         )
 
-        (tmp_path / "super-dev.yaml").write_text(
+        (tmp_path / "fundev.yaml").write_text(
             "name: demo\nfrontend: react\ndescription: SaaS admin dashboard\n",
             encoding="utf-8",
         )
@@ -413,7 +413,7 @@ class TestSurfaceIntentAndWebMarkupAPI:
         assert 'ref="annotatorCanvas"' in index_html
 
         monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("SUPER_DEV_API_KEY", "test-api-key")
+        monkeypatch.setenv("FUNDEV_API_KEY", "test-api-key")
         client = TestClient(app)
         from tests.support.ui_evidence_inputs import synthetic_png
 
@@ -421,7 +421,7 @@ class TestSurfaceIntentAndWebMarkupAPI:
         resp = client.post(
             "/api/ui-feedback/annotations",
             params={"project_dir": "."},
-            headers={"X-Super-Dev-Key": "test-api-key"},
+            headers={"X-Fundev-Key": "test-api-key"},
             json={
                 "run_id": "run-1",
                 "page_url": "/dashboard",

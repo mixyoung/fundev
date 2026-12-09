@@ -1,4 +1,4 @@
-# Super Dev 项目忽略文件
+# Fundev 项目忽略文件
 
 # Python
 __pycache__/
@@ -9,9 +9,9 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-!super_dev/web/frontend/
-!super_dev/web/frontend/dist/
-!super_dev/web/frontend/dist/index.html
+!fundev/web/frontend/
+!fundev/web/frontend/dist/
+!fundev/web/frontend/dist/index.html
 downloads/
 eggs/
 .eggs/
@@ -59,15 +59,15 @@ htmlcov/
 
 # 输出文件
 output/
-.super-dev/baselines/windows-test-foundation/runs/
+.fundev/baselines/windows-test-foundation/runs/
 .research/
 docs/plans/
 *.docx
 *.pdf
 artifacts/
-.super-dev/runs/
-.super-dev/review-state/
-/.super-dev/policy.yaml
+.fundev/runs/
+.fundev/review-state/
+/.fundev/policy.yaml
 
 # Host runtime / onboarding artifacts (project-local generated files)
 /.agent/
@@ -86,18 +86,18 @@ artifacts/
 logs/
 dist_2_0_9/
 
-# Super Dev runtime state (per-project, not code)
-.super-dev/decisions/
-.super-dev/workflow-history/
-.super-dev/workflow-events.jsonl
-.super-dev/knowledge-stats.db
-.super-dev/knowledge-stats.db-wal
-.super-dev/knowledge-stats.db-shm
-.super-dev/install-manifest.json
-.super-dev/checkpoints/
-.super-dev/extensions/
-.super-dev/pipeline-state.json
-.super-dev/SESSION_BRIEF.md
-.super-dev/workflow-state.json
-.super-dev/state.lock
-.super-dev/project.md
+# Fundev runtime state (per-project, not code)
+.fundev/decisions/
+.fundev/workflow-history/
+.fundev/workflow-events.jsonl
+.fundev/knowledge-stats.db
+.fundev/knowledge-stats.db-wal
+.fundev/knowledge-stats.db-shm
+.fundev/install-manifest.json
+.fundev/checkpoints/
+.fundev/extensions/
+.fundev/pipeline-state.json
+.fundev/SESSION_BRIEF.md
+.fundev/workflow-state.json
+.fundev/state.lock
+.fundev/project.md

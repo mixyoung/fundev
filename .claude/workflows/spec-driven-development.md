@@ -1,6 +1,6 @@
 # Spec-Driven Development Workflow
 
-使用 Super Dev 进行规范驱动开发 (SDD)，类似 OpenSpec 工作流。
+使用 Fundev 进行规范驱动开发 (SDD)，类似 OpenSpec 工作流。
 
 ## 工作流程
 
@@ -16,17 +16,17 @@ Draft Change → Review & Align → Implement → Archive
 
 ```bash
 # 初始化 SDD 项目结构（首次使用）
-super-dev spec init
+fundev spec init
 
 # 创建新的变更提案
-super-dev spec propose add-user-auth \
+fundev spec propose add-user-auth \
   --title "Add User Authentication" \
   --description "Implement JWT-based user authentication with OAuth2"
 ```
 
 这会创建以下结构：
 ```
-.super-dev/changes/add-user-auth/
+.fundev/changes/add-user-auth/
 ├── proposal.md      # 变更提案
 ├── tasks.md         # 任务清单
 ├── design.md        # 设计文档（可选）
@@ -41,10 +41,10 @@ super-dev spec propose add-user-auth \
 
 ```bash
 # 查看变更详情
-super-dev spec show add-user-auth
+fundev spec show add-user-auth
 
 # 添加需求到规范
-super-dev spec add-req add-user-auth auth user-registration \
+fundev spec add-req add-user-auth auth user-registration \
   "The system SHALL allow user registration with email and password"
 ```
 
@@ -79,13 +79,13 @@ Updated to support JWT tokens with 15-minute expiration...
 
 ```bash
 # 验证单个变更
-super-dev spec validate add-user-auth
+fundev spec validate add-user-auth
 
 # 验证所有变更
-super-dev spec validate
+fundev spec validate
 
 # 查看仪表板
-super-dev spec view
+fundev spec view
 ```
 
 ### 4. Implement (实现)
@@ -97,7 +97,7 @@ super-dev spec view
 请实现以下规范变更：
 
 ```bash
-super-dev spec show add-user-auth --full
+fundev spec show add-user-auth --full
 ```
 
 请按照规范中的需求 (SHALL/MUST/SHOULD/MAY) 和场景 (Scenario) 实现功能。
@@ -109,7 +109,7 @@ super-dev spec show add-user-auth --full
 
 ```bash
 # 归档变更，更新源规范
-super-dev spec archive add-user-auth
+fundev spec archive add-user-auth
 ```
 
 ## 关键关键词
@@ -127,16 +127,16 @@ super-dev spec archive add-user-auth
 
 ```
 # 列出所有变更
-请运行：super-dev spec list
+请运行：fundev spec list
 
 # 查看变更详情
-请运行：super-dev spec show <change-id>
+请运行：fundev spec show <change-id>
 
 # 验证规范格式
-请运行：super-dev spec validate
+请运行：fundev spec validate
 
 # 显示仪表板
-请运行：super-dev spec view
+请运行：fundev spec view
 ```
 
 ### 最佳实践
@@ -150,7 +150,7 @@ super-dev spec archive add-user-auth
 ## 目录结构
 
 ```
-.super-dev/
+.fundev/
 ├── specs/          # 当前规范（单一事实源）
 │   └── auth/
 │       └── spec.md
@@ -171,14 +171,14 @@ super-dev spec archive add-user-auth
 
 ```bash
 # 查看详细错误信息
-super-dev spec validate <change-id> -v
+fundev spec validate <change-id> -v
 ```
 
 ### 问题：找不到变更
 
 ```bash
 # 列出所有变更
-super-dev spec list
+fundev spec list
 ```
 
 ### 问题：规范格式错误

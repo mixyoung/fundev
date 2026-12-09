@@ -11,7 +11,7 @@ import pytest
 
 
 def main() -> int:
-    with tempfile.TemporaryDirectory(prefix="super-dev-pytest-") as directory:
+    with tempfile.TemporaryDirectory(prefix="fundev-pytest-") as directory:
         root = Path(directory)
         home = root / "home"
         home.mkdir()

@@ -79,7 +79,7 @@ class ShadowLedgerSummary:
 
 
 def _changes_root(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "changes"
+    return Path(project_dir).resolve() / ".fundev" / "changes"
 
 
 def _is_within(path: Path, root: Path) -> bool:

@@ -5,7 +5,7 @@ version: "1.0.0"
 phase: docs
 description: 架构设计文档生成 Prompt 模板，覆盖系统架构、技术选型、部署架构、安全架构等
 variables: [name, description, platform, frontend, backend, database, deployment, domain, knowledge_summary]
-author: Super Dev
+author: Fundev
 quality_score: 0
 usage_count: 0
 created_at: "2026-03-28"

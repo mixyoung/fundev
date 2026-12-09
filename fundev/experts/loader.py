@@ -6,10 +6,10 @@ Expert 定义加载器 — 支持从 Markdown frontmatter 加载专家定义。
 
 加载优先级 (后者覆盖前者):
   1. 内置专家: fundev/experts/builtin/*.md
-  2. 用户全局: ~/.super-dev/experts/*.md
-  3. 项目级:   .super-dev/experts/*.md
+  2. 用户全局: ~/.fundev/experts/*.md
+  3. 项目级:   .fundev/experts/*.md
 
-开发：Super Dev Team
+开发：Fundev Team
 创建时间：2026-03-31
 """
 
@@ -253,8 +253,8 @@ def load_expert_definitions(
 
     优先级 (后者覆盖前者):
       1. 内置专家
-      2. 用户全局 (~/.super-dev/experts/)
-      3. 项目级 (.super-dev/experts/)
+      2. 用户全局 (~/.fundev/experts/)
+      3. 项目级 (.fundev/experts/)
     """
     experts: dict[str, ExpertDefinition] = {}
 
@@ -267,7 +267,7 @@ def load_expert_definitions(
                 experts[defn.name] = defn
 
     # 2. 用户全局
-    user_dir = Path.home() / ".super-dev" / "experts"
+    user_dir = Path.home() / ".fundev" / "experts"
     if user_dir.is_dir():
         for md_file in sorted(user_dir.glob("*.md")):
             defn = parse_expert_from_markdown(md_file, source="user")
@@ -276,7 +276,7 @@ def load_expert_definitions(
 
     # 3. 项目级
     if project_dir:
-        project_expert_dir = Path(project_dir) / ".super-dev" / "experts"
+        project_expert_dir = Path(project_dir) / ".fundev" / "experts"
         if project_expert_dir.is_dir():
             for md_file in sorted(project_expert_dir.glob("*.md")):
                 defn = parse_expert_from_markdown(md_file, source="project")

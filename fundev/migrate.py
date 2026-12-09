@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import yaml
@@ -10,14 +9,6 @@ import yaml
 from . import __version__
 from .integrations import IntegrationManager
 from .integrations.install_manifest import load_install_manifest, record_install_manifest
-
-
-def _legacy_skill_alias() -> str:
-    return "super-dev" + "-core"
-
-
-def _legacy_agent_file() -> str:
-    return _legacy_skill_alias() + ".md"
 
 
 def _detect_onboarded_hosts(project_dir: Path) -> list[str]:
@@ -53,62 +44,6 @@ def _detect_onboarded_hosts(project_dir: Path) -> list[str]:
     return detected
 
 
-def _cleanup_claude_code_legacy(project_dir: Path, changes: list[str]) -> None:
-    """清理 Claude Code 旧版技能别名残留。"""
-    legacy_paths = [
-        Path.home() / ".claude" / "skills" / _legacy_skill_alias(),
-        Path.home() / ".claude" / "agents" / _legacy_agent_file(),
-        project_dir / ".claude" / "agents" / _legacy_agent_file(),
-    ]
-    for legacy in legacy_paths:
-        if legacy.exists():
-            try:
-                if legacy.is_dir():
-                    shutil.rmtree(legacy)
-                else:
-                    legacy.unlink()
-                changes.append(f"已清理旧版残留: {legacy.name}")
-            except Exception:
-                pass
-
-
-def _cleanup_legacy_skill_for_target(project_dir: Path, target: str, changes: list[str]) -> None:
-    """清理指定宿主的旧版技能别名残留。"""
-    from .skills.manager import SkillManager
-
-    sm = SkillManager(project_dir=project_dir)
-
-    try:
-        removed = sm.cleanup_legacy_skill_aliases(target)
-        if removed:
-            changes.append(f"{target}: 已清理旧版 Super Dev Skill 残留")
-    except Exception:
-        pass
-
-    # 清理宿主特定的 agent 文件
-    legacy_agent_map: dict[str, list[Path]] = {
-        "claude-code": [
-            Path.home() / ".claude" / "agents" / _legacy_agent_file(),
-            project_dir / ".claude" / "agents" / _legacy_agent_file(),
-        ],
-        "codebuddy": [
-            project_dir / ".codebuddy" / "agents" / _legacy_agent_file(),
-            Path.home() / ".codebuddy" / "agents" / _legacy_agent_file(),
-        ],
-        "codebuddy-cli": [
-            project_dir / ".codebuddy" / "agents" / _legacy_agent_file(),
-            Path.home() / ".codebuddy" / "agents" / _legacy_agent_file(),
-        ],
-    }
-    for legacy_path in legacy_agent_map.get(target, []):
-        if legacy_path.exists():
-            try:
-                legacy_path.unlink()
-                changes.append(f"{target}: 已清理旧版 {legacy_path.name}")
-            except Exception:
-                pass
-
-
 def migrate_project(project_dir: Path) -> list[str]:
     """将旧版项目迁移到当前版本。
 
@@ -117,8 +52,8 @@ def migrate_project(project_dir: Path) -> list[str]:
     """
     changes: list[str] = []
 
-    # 1. 更新 super-dev.yaml 版本号
-    config_path = project_dir / "super-dev.yaml"
+    # 1. 更新 fundev.yaml 版本号
+    config_path = project_dir / "fundev.yaml"
     if config_path.exists():
         try:
             text = config_path.read_text(encoding="utf-8")
@@ -130,9 +65,9 @@ def migrate_project(project_dir: Path) -> list[str]:
                     yaml.dump(data, allow_unicode=True, default_flow_style=False),
                     encoding="utf-8",
                 )
-                changes.append(f"super-dev.yaml 版本号 {old_version} -> {__version__}")
+                changes.append(f"fundev.yaml 版本号 {old_version} -> {__version__}")
         except Exception as exc:
-            changes.append(f"super-dev.yaml 更新失败: {exc}")
+            changes.append(f"fundev.yaml 更新失败: {exc}")
 
     # 2. 检测所有已接入宿主并重新生成配置
     detected_hosts = _detect_onboarded_hosts(project_dir)
@@ -178,7 +113,7 @@ def migrate_project(project_dir: Path) -> list[str]:
                     ):
                         skill_name = sm.default_skill_name(target)
                         sm.install(
-                            source="super-dev",
+                            source="fundev",
                             target=target,
                             name=skill_name,
                             force=True,
@@ -228,19 +163,11 @@ def migrate_project(project_dir: Path) -> list[str]:
             except Exception:
                 pass
 
-        # 清理所有宿主的旧版技能别名残留
-        for target in detected_hosts:
-            _cleanup_legacy_skill_for_target(project_dir, target, changes)
-
-        # Claude Code 特有的 Skill 目录清理（用户级）
-        if "claude-code" in detected_hosts:
-            _cleanup_claude_code_legacy(project_dir, changes)
-
-    # 3. 创建 .super-dev/memory/ 目录
-    memory_dir = project_dir / ".super-dev" / "memory"
+    # 3. 创建 .fundev/memory/ 目录
+    memory_dir = project_dir / ".fundev" / "memory"
     if not memory_dir.exists():
         memory_dir.mkdir(parents=True, exist_ok=True)
-        changes.append("已创建 .super-dev/memory/ 目录")
+        changes.append("已创建 .fundev/memory/ 目录")
 
     if not changes:
         changes.append("项目已是最新版本，无需迁移")

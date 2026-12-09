@@ -107,7 +107,7 @@ class CliPipelineRuntimeMixin:
                 self.console.print(f"  - {item}")
             self.console.print(f"[dim]策略文件: {policy_manager.policy_path}[/dim]")
             self.console.print(
-                "[dim]请检查 .super-dev/policy.yaml 或 super-dev.yaml 中的当前治理配置[/dim]"
+                "[dim]请检查 .fundev/policy.yaml 或 fundev.yaml 中的当前治理配置[/dim]"
             )
             return 1
 
@@ -138,7 +138,7 @@ class CliPipelineRuntimeMixin:
         pipeline_policy = policy_manager.load()
 
         self.console.print(f"[cyan]{'=' * 60}[/cyan]")
-        self.console.print("[cyan]Super Dev 完整流水线[/cyan]")
+        self.console.print("[cyan]Fundev 完整流水线[/cyan]")
         self.console.print(f"[cyan]{'=' * 60}[/cyan]")
         self.console.print(f"[dim]项目: {project_name}[/dim]")
         self.console.print(f"[dim]请求模式: {request_mode_override}[/dim]")
@@ -484,7 +484,7 @@ class CliPipelineRuntimeMixin:
                 from .orchestrator.knowledge import KnowledgeAugmenter
 
                 disable_web = args.offline or (
-                    os.getenv("SUPER_DEV_DISABLE_WEB", "").strip().lower() in {"1", "true", "yes"}
+                    os.getenv("FUNDEV_DISABLE_WEB", "").strip().lower() in {"1", "true", "yes"}
                 )
                 augmenter = KnowledgeAugmenter(
                     project_dir=project_dir,
@@ -679,7 +679,7 @@ class CliPipelineRuntimeMixin:
                     "  1. 在宿主中查看并修订 output/*-prd.md / *-architecture.md / *-uiux.md"
                 )
                 self.console.print("  2. 在宿主中明确回复：“文档确认，可以继续”")
-                self.console.print("  3. 继续留在当前 Super Dev 流程内，不要切回普通聊天")
+                self.console.print("  3. 继续留在当前 Fundev 流程内，不要切回普通聊天")
                 metric_files = _finalize_metrics(success=False, reason="waiting_confirmation")
                 contract_files = _finalize_contract(success=False, reason="waiting_confirmation")
                 _persist_run_state(
@@ -715,7 +715,7 @@ class CliPipelineRuntimeMixin:
                     "和界面审查（UI review）"
                 )
                 self.console.print("  3. 在宿主中明确回复：“UI 改版已完成，继续当前流程”")
-                self.console.print("  4. 继续留在当前 Super Dev 流程内，不要重新开题")
+                self.console.print("  4. 继续留在当前 Fundev 流程内，不要重新开题")
                 metric_files = _finalize_metrics(success=False, reason="waiting_ui_revision")
                 contract_files = _finalize_contract(success=False, reason="waiting_ui_revision")
                 _persist_run_state(
@@ -750,7 +750,7 @@ class CliPipelineRuntimeMixin:
                 self.console.print("  1. 先更新 output/*-architecture.md")
                 self.console.print("  2. 同步调整任务拆解与相关实现方案")
                 self.console.print("  3. 在宿主中明确回复：“架构调整已完成，继续当前流程”")
-                self.console.print("  4. 继续留在当前 Super Dev 流程内，不要重新开题")
+                self.console.print("  4. 继续留在当前 Fundev 流程内，不要重新开题")
                 metric_files = _finalize_metrics(
                     success=False, reason="waiting_architecture_revision"
                 )
@@ -791,7 +791,7 @@ class CliPipelineRuntimeMixin:
                     "  2. 重新执行 quality gate，并刷新 proof-pack / readiness 等交付证据"
                 )
                 self.console.print("  3. 在宿主中明确回复：“质量整改已完成，继续当前流程”")
-                self.console.print("  4. 继续留在当前 Super Dev 流程内，不要重新开题")
+                self.console.print("  4. 继续留在当前 Fundev 流程内，不要重新开题")
                 metric_files = _finalize_metrics(success=False, reason="waiting_quality_revision")
                 contract_files = _finalize_contract(
                     success=False, reason="waiting_quality_revision"
@@ -868,7 +868,7 @@ class CliPipelineRuntimeMixin:
                 )
 
                 self.console.print(f"  [green]✓[/green] 变更 ID: {change_id}")
-                self.console.print(f"  [green]✓[/green] Spec: .super-dev/changes/{change_id}/")
+                self.console.print(f"  [green]✓[/green] Spec: .fundev/changes/{change_id}/")
                 shadow_result = spec_builder.last_shadow_ledger_result or {}
                 if shadow_result.get("status") == "created":
                     self.console.print(
@@ -1006,7 +1006,7 @@ class CliPipelineRuntimeMixin:
                 self.console.print("[cyan]继续方式:[/cyan]")
                 self.console.print("  1. 在宿主中查看并修订当前前端预览")
                 self.console.print("  2. 在宿主中明确回复：“前端预览确认，可以继续”")
-                self.console.print("  3. 继续留在当前 Super Dev 流程内，不要切回普通聊天")
+                self.console.print("  3. 继续留在当前 Fundev 流程内，不要切回普通聊天")
                 metric_files = _finalize_metrics(
                     success=False, reason="waiting_preview_confirmation"
                 )

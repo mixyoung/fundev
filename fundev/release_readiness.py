@@ -533,26 +533,26 @@ class ReleaseReadinessEvaluator:
     REQUIRED_DOCS = {
         "README.md": [
             "uv tool install",
-            "/super-dev",
-            "super-dev:",
+            "/fundev",
+            "fundev:",
             "fundev update",
         ],
         "README_EN.md": [
             "uv tool install",
-            "/super-dev",
-            "super-dev:",
+            "/fundev",
+            "fundev:",
             "fundev update",
         ],
         "docs/INSTALL_OPTIONS.md": ["uv tool install", "fundev update"],
         "docs/README.md": ["用户文档", "维护者文档"],
-        "docs/HOST_USAGE_GUIDE.md": ["Smoke", "/super-dev", "super-dev:"],
+        "docs/HOST_USAGE_GUIDE.md": ["Smoke", "/fundev", "fundev:"],
         "docs/HOST_CAPABILITY_AUDIT.md": ["官方依据", "integrate smoke / validate"],
         "docs/HOST_RUNTIME_VALIDATION.md": [
             "host runtime validation",
             "research",
             "fundev review docs",
         ],
-        "docs/HOST_INSTALL_SURFACES.md": ["Codex CLI", "super-dev:", "继续当前流程"],
+        "docs/HOST_INSTALL_SURFACES.md": ["Codex CLI", "fundev:", "继续当前流程"],
         "docs/WORKFLOW_GUIDE.md": ["fundev review docs", "继续当前流程"],
         "docs/WORKFLOW_GUIDE_EN.md": ["fundev review docs", "continue current workflow"],
         "docs/PRODUCT_AUDIT.md": ["fundev product-audit", "proof-pack", "release readiness"],
@@ -561,8 +561,8 @@ class ReleaseReadinessEvaluator:
     REQUIRED_RUNTIME_IGNORE_RULES = [
         "output/",
         "artifacts/",
-        ".super-dev/runs/",
-        ".super-dev/review-state/",
+        ".fundev/runs/",
+        ".fundev/review-state/",
         "/.agent/",
         "/.claude/",
         "/.codebuddy/",
@@ -722,7 +722,7 @@ class ReleaseReadinessEvaluator:
             )
         else:
             dependencies.append(self._latest("*-uiux.md"))
-        parking_lot_file = self.project_dir / ".super-dev" / "parking-lot.json"
+        parking_lot_file = self.project_dir / ".fundev" / "parking-lot.json"
         if parking_lot_file.is_file():
             from .parking_lot import ParkingLotRegister
 
@@ -1025,7 +1025,7 @@ class ReleaseReadinessEvaluator:
                 severity="medium",
                 recommendation="明确本次发布对应的 change；不按目录时间或旧固定名称猜测。",
             )
-        change_dir = self.project_dir / ".super-dev" / "changes" / self.active_change_id
+        change_dir = self.project_dir / ".fundev" / "changes" / self.active_change_id
         required = [
             change_dir / "proposal.md",
             change_dir / "tasks.md",
@@ -1071,7 +1071,7 @@ class ReleaseReadinessEvaluator:
                 passed=False,
                 detail="baseline confirmation missing",
                 severity="critical",
-                recommendation="先执行 `super-dev review baseline --status confirmed`，再进入 delta research / docs / spec / implementation。",
+                recommendation="先执行 `fundev review baseline --status confirmed`，再进入 delta research / docs / spec / implementation。",
             )
         return ReleaseReadinessCheck(
             name="Baseline Confirmation",
@@ -1268,7 +1268,7 @@ class ReleaseReadinessEvaluator:
             if self.frontend_required:
                 required_areas += "、UIUX 违例"
             recommendation = (
-                f"重新执行 `super-dev compliance --type all`，先修复 {required_areas}，"
+                f"重新执行 `fundev compliance --type all`，先修复 {required_areas}，"
                 "再生成 quality gate / proof-pack / release readiness。"
             )
         elif self.frontend_required:
@@ -1328,7 +1328,7 @@ class ReleaseReadinessEvaluator:
                 passed=False,
                 detail=f"pytest execution failed: {exc}",
                 severity="critical",
-                recommendation="修复测试环境后重新执行 `super-dev release readiness --verify-tests`。",
+                recommendation="修复测试环境后重新执行 `fundev release readiness --verify-tests`。",
             )
         output = "\n".join(
             part for part in [result.stdout.strip(), result.stderr.strip()] if part
@@ -1642,7 +1642,7 @@ class ReleaseReadinessEvaluator:
                 passed=True,
                 detail="no active workflow recovery trail recorded",
                 severity="low",
-                recommendation="如当前发布来自活跃 Super Dev 流程，建议补齐 workflow-state、history snapshots 与 workflow events。",
+                recommendation="如当前发布来自活跃 Fundev 流程，建议补齐 workflow-state、history snapshots 与 workflow events。",
             )
 
         status = str(
@@ -1673,7 +1673,7 @@ class ReleaseReadinessEvaluator:
             passed=passed,
             detail=detail,
             severity="medium" if not passed else "low",
-            recommendation="补齐 .super-dev/workflow-state.json、workflow-history 快照和 workflow-events.jsonl，确保关窗、断开和次日恢复有正式证据。",
+            recommendation="补齐 .fundev/workflow-state.json、workflow-history 快照和 workflow-events.jsonl，确保关窗、断开和次日恢复有正式证据。",
         )
 
     def _check_hook_audit_trail(self) -> ReleaseReadinessCheck:
@@ -1844,7 +1844,7 @@ class ReleaseReadinessEvaluator:
             "仅目录发现，未核验本次适用性与内容，不计分。仅按当前需求补充或审查。"
             for label, paths in groups.items()
         ]
-        gaps_file = self.project_dir / ".super-dev" / "governance-gaps.jsonl"
+        gaps_file = self.project_dir / ".fundev" / "governance-gaps.jsonl"
         if gaps_file.is_file():
             notes.append(
                 "治理降级：检测到 governance-gaps.jsonl 记录（可选治理组件曾以降级模式继续运行）。"

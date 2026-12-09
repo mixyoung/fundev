@@ -69,7 +69,7 @@ class HookResult:
 
 @dataclass
 class HookConfig:
-    """Hook 配置（从 super-dev.yaml 的 hooks 段加载）
+    """Hook 配置（从 fundev.yaml 的 hooks 段加载）
 
     YAML 格式:
     ```yaml

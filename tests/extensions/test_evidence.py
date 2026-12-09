@@ -105,14 +105,14 @@ def test_candidate_digest_changes_when_git_index_is_unreadable(tmp_path: Path) -
 def test_candidate_digest_ignores_fundev_runtime_state(tmp_path: Path) -> None:
     project = _repo(tmp_path)
     before = build_candidate_identity(project)
-    superdev = project / ".super-dev"
-    (superdev / "workflow-history").mkdir(parents=True)
-    (superdev / "review-state").mkdir(parents=True)
-    (superdev / "workflow-state.json").write_text('{"revision": 1}', encoding="utf-8")
-    (superdev / "SESSION_BRIEF.md").write_text("# brief\n", encoding="utf-8")
-    (superdev / "state.lock").write_bytes(b"\0")
-    (superdev / "workflow-history" / "latest.json").write_text('{"revision": 1}', encoding="utf-8")
-    (superdev / "review-state" / "document-confirmation.json").write_text(
+    fundev = project / ".fundev"
+    (fundev / "workflow-history").mkdir(parents=True)
+    (fundev / "review-state").mkdir(parents=True)
+    (fundev / "workflow-state.json").write_text('{"revision": 1}', encoding="utf-8")
+    (fundev / "SESSION_BRIEF.md").write_text("# brief\n", encoding="utf-8")
+    (fundev / "state.lock").write_bytes(b"\0")
+    (fundev / "workflow-history" / "latest.json").write_text('{"revision": 1}', encoding="utf-8")
+    (fundev / "review-state" / "document-confirmation.json").write_text(
         '{"status": "confirmed"}', encoding="utf-8"
     )
 
@@ -148,13 +148,13 @@ def test_filesystem_snapshot_excludes_only_the_existing_roots_and_files(
         "src/app.py": b"value = 1\n",
         "src/output/local.txt": b"nested source\n",
         "output-preview/page.txt": b"active source\n",
-        ".super-dev/review-state-copy/original.txt": b"active configuration\n",
+        ".fundev/review-state-copy/original.txt": b"active configuration\n",
     }
     excluded = (
         output_file,
         ".git/internal.txt",
         ".claude/settings.local.json",
-        ".super-dev/review-state/current.json",
+        ".fundev/review-state/current.json",
         "src/__pycache__/generated.txt",
     )
     for name, body in included.items():
@@ -255,7 +255,7 @@ def test_evidence_store_rejects_symlinked_base_outside_project(tmp_path: Path) -
     project = _repo(tmp_path)
     outside = tmp_path / "outside"
     outside.mkdir()
-    fundev_dir = project / ".super-dev"
+    fundev_dir = project / ".fundev"
     fundev_dir.mkdir()
     link = fundev_dir / "extensions"
     try:
@@ -273,7 +273,7 @@ def test_evidence_store_rejects_junctioned_base_outside_project(tmp_path: Path) 
     project = _repo(tmp_path)
     outside = tmp_path / "junction-outside"
     outside.mkdir()
-    fundev_dir = project / ".super-dev"
+    fundev_dir = project / ".fundev"
     fundev_dir.mkdir()
     link = fundev_dir / "extensions"
     completed = subprocess.run(

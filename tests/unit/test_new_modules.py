@@ -1,4 +1,4 @@
-"""Unit tests for Super Dev 2.3.0 new modules."""
+"""Unit tests for Fundev 2.3.0 new modules."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class TestSkillTemplate:
         from fundev.skills.skill_template import SkillFrontmatter
 
         fm = SkillFrontmatter()
-        assert fm.name == "super-dev"
+        assert fm.name == "fundev"
         assert fm.user_invocable is True
         assert "Read" in fm.allowed_tools
 
@@ -54,16 +54,16 @@ class TestSkillTemplate:
     def test_skill_template_render(self):
         from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "claude-code")
+        tpl = SkillTemplate.for_builtin("fundev", "claude-code")
         output = tpl.render("claude-code")
         assert output.startswith("---")
-        assert "super-dev" in output
+        assert "fundev" in output
         assert "PHASE_CHAIN" in output
 
     def test_skill_template_codex(self):
         from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "codex-cli")
+        tpl = SkillTemplate.for_builtin("fundev", "codex-cli")
         output = tpl.render("codex-cli")
         assert "Codex CLI" in output
         assert "## 沟通与环境适配（强制）" in output
@@ -72,9 +72,9 @@ class TestSkillTemplate:
     def test_skill_template_generic(self):
         from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "cursor")
+        tpl = SkillTemplate.for_builtin("fundev", "cursor")
         output = tpl.render("cursor")
-        assert "Super Dev" in output
+        assert "Fundev" in output
 
 
 # =====================================================================
@@ -559,7 +559,7 @@ class TestExpertLoader:
     def test_load_expert_definitions_project_dir(self, tmp_path):
         from fundev.experts.loader import load_expert_definitions
 
-        experts_dir = tmp_path / ".super-dev" / "experts"
+        experts_dir = tmp_path / ".fundev" / "experts"
         experts_dir.mkdir(parents=True)
         (experts_dir / "custom.md").write_text(
             textwrap.dedent("""\

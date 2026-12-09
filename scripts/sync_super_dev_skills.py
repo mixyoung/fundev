@@ -1,4 +1,4 @@
-"""Synchronize generated Super Dev Skill surfaces from one canonical template."""
+"""Synchronize generated Fundev Skill surfaces from one canonical template."""
 
 from __future__ import annotations
 
@@ -13,28 +13,28 @@ if str(REPO_ROOT) not in sys.path:
 
 TRACKED_SURFACES = {
     "codex": (
-        REPO_ROOT / ".agents" / "skills" / "super-dev" / "SKILL.md",
-        REPO_ROOT / "plugins" / "super-dev-codex" / "skills" / "super-dev" / "SKILL.md",
+        REPO_ROOT / ".agents" / "skills" / "fundev" / "SKILL.md",
+        REPO_ROOT / "plugins" / "fundev-codex" / "skills" / "fundev" / "SKILL.md",
     ),
     "claude-code": (
-        REPO_ROOT / ".claude" / "skills" / "super-dev" / "SKILL.md",
-        REPO_ROOT / "plugins" / "super-dev-claude" / "skills" / "super-dev" / "SKILL.md",
+        REPO_ROOT / ".claude" / "skills" / "fundev" / "SKILL.md",
+        REPO_ROOT / "plugins" / "fundev-claude" / "skills" / "fundev" / "SKILL.md",
     ),
 }
 
 
 SEEAI_SURFACES = (
-    REPO_ROOT / ".agents" / "skills" / "super-dev-seeai" / "SKILL.md",
-    REPO_ROOT / "plugins" / "super-dev-codex" / "skills" / "super-dev-seeai" / "SKILL.md",
+    REPO_ROOT / ".agents" / "skills" / "fundev-seeai" / "SKILL.md",
+    REPO_ROOT / "plugins" / "fundev-codex" / "skills" / "fundev-seeai" / "SKILL.md",
 )
 
 DSH_SURFACES = {
     name: REPO_ROOT / ".dsh" / "skills" / name / "SKILL.md"
-    for name in ("super-dev", "super-dev-seeai")
+    for name in ("fundev", "fundev-seeai")
 }
 
 
-def rendered_skill(host: str, skill_name: str = "super-dev") -> str:
+def rendered_skill(host: str, skill_name: str = "fundev") -> str:
     from fundev.skills.skill_template import SkillTemplate
 
     return SkillTemplate.for_builtin(skill_name, host).render(host)
@@ -49,7 +49,7 @@ def collect_mismatches(user_codex_path: Path | None = None) -> list[Path]:
             for path in paths
             if not path.exists() or path.read_text(encoding="utf-8") != expected
         )
-    expected_seeai = rendered_skill("codex", "super-dev-seeai")
+    expected_seeai = rendered_skill("codex", "fundev-seeai")
     mismatches.extend(
         path
         for path in SEEAI_SURFACES
@@ -76,11 +76,11 @@ def write_surfaces(user_codex_path: Path | None = None) -> None:
             path.write_text(expected, encoding="utf-8")
     for path in SEEAI_SURFACES:
         if path.exists() and path.read_text(encoding="utf-8") == rendered_skill(
-            "codex", "super-dev-seeai"
+            "codex", "fundev-seeai"
         ):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(rendered_skill("codex", "super-dev-seeai"), encoding="utf-8")
+        path.write_text(rendered_skill("codex", "fundev-seeai"), encoding="utf-8")
     if user_codex_path is not None:
         user_codex_path.parent.mkdir(parents=True, exist_ok=True)
         user_codex_path.write_text(rendered_skill("codex"), encoding="utf-8")
@@ -93,7 +93,7 @@ def write_surfaces(user_codex_path: Path | None = None) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Check or write all Super Dev Skill copies from skill_template.py."
+        description="Check or write all Fundev Skill copies from skill_template.py."
     )
     parser.add_argument("--write", action="store_true", help="Write generated tracked copies.")
     parser.add_argument(
@@ -112,7 +112,7 @@ def main() -> int:
             print(f"OUT_OF_SYNC={path}")
         return 1
 
-    print("SUPER_DEV_SKILLS_IN_SYNC=yes")
+    print("FUNDEV_SKILLS_IN_SYNC=yes")
     return 0
 
 

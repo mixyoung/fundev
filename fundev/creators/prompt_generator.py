@@ -75,7 +75,7 @@ class AIPromptGenerator:
 
         from ..design import UIIntelligenceAdvisor
 
-        config_path = self.project_dir / "super-dev.yaml"
+        config_path = self.project_dir / "fundev.yaml"
         project_config: dict = {}
         if config_path.exists():
             with open(config_path, encoding="utf-8") as f:
@@ -237,7 +237,7 @@ class AIPromptGenerator:
         request_mode = ctx["request_mode"]
         return f"""# {name} - AI 开发提示词
 
-> 由 Super Dev 自动生成
+> 由 Fundev 自动生成
 > 生成时间: {self._get_timestamp()}
 
 ---
@@ -274,9 +274,9 @@ class AIPromptGenerator:
 
 ## 首轮响应契约（首次触发必须执行）
 
-1. 第一轮回复必须明确说明：`Super Dev` 流水线已激活，当前不是普通聊天模式。
+1. 第一轮回复必须明确说明：`Fundev` 流水线已激活，当前不是普通聊天模式。
 2. 继续前核对有效记录，当前阶段是 `{self._current_phase()}`；仅在研究阶段待完成时读取 `knowledge/` 与 `output/knowledge-cache/{name}-knowledge-bundle.json`（若存在），再使用宿主原生联网 / browse / search 研究同类产品。
-2.1 第一轮回复前，优先读取 `.super-dev/WORKFLOW.md` 与 `output/{name}-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。
+2.1 第一轮回复前，优先读取 `.fundev/WORKFLOW.md` 与 `output/{name}-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。
 3. 第一轮回复必须明确说明固定顺序：
    - research
    - 三份核心文档
@@ -285,14 +285,14 @@ class AIPromptGenerator:
    - 本轮适用时前端优先并运行验证
    - 标准模式暂停等待用户预览确认（无 UI 和 SEEAI 沿用各自合同）
    - 后端 / 测试 / 交付
-4. 第一轮回复必须明确说明：三份核心文档完成后会暂停等待用户确认；未经确认不会创建 `.super-dev/changes/*`，也不会开始编码。
+4. 第一轮回复必须明确说明：三份核心文档完成后会暂停等待用户确认；未经确认不会创建 `.fundev/changes/*`，也不会开始编码。
 5. 如果当前需求明显属于 bugfix / regression / hotfix，第一轮回复必须明确说明会先整理问题现象、复现条件、影响范围与回归风险，再输出轻量 PRD / Architecture / UIUX 补丁文档。
 
 ---
 
 ## 多专家 Agent 架构
 
-Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专业目标、思维框架和质量标准。在不同阶段以不同专家的专业身份工作。
+Fundev 内置 11 位专家 Agent，每位专家有独立的角色定义、专业目标、思维框架和质量标准。在不同阶段以不同专家的专业身份工作。
 
 ### 阶段-专家映射
 
@@ -438,7 +438,7 @@ Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专
 > PRD 由 PM 专家主导（关注用户价值、商业规则）；架构由 ARCHITECT 专家主导（关注技术选型、系统边界）；UIUX 由 UI/UX 设计师主导（关注视觉系统、组件规范、品牌一致性）
 
 1. 先完整读取 `output/*-research.md`
-1.0 先读取 `.super-dev/WORKFLOW.md` 与 `output/{name}-bootstrap.md`（若存在），确认该仓库已经完成 bootstrap，以及固定触发方式、阶段顺序和产物路径。
+1.0 先读取 `.fundev/WORKFLOW.md` 与 `output/{name}-bootstrap.md`（若存在），确认该仓库已经完成 bootstrap，以及固定触发方式、阶段顺序和产物路径。
 2. 再读取 `output/*-prd.md`
 3. 再读取 `output/*-architecture.md`
 4. 再读取 `output/*-uiux.md`
@@ -456,13 +456,13 @@ Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专
    - `确认进入 Spec / 开发`
    - `提出修改意见`
 3. 如果用户提出修改意见，先只修改文档并再次汇报，不得跳过确认门。
-4. **未经用户明确确认，不得创建 `.super-dev/changes/*`、不得开始前端、不得开始后端、不得声称进入实现阶段。**
+4. **未经用户明确确认，不得创建 `.fundev/changes/*`、不得开始前端、不得开始后端、不得声称进入实现阶段。**
 
 ### 阶段 2. 创建 Spec 与任务（PM + CODE 专家协作）
 
 > 以产品经理的需求拆解能力 + 代码专家的技术评估能力协作
 
-1. 仅在用户明确确认三份文档后，才允许创建 `.super-dev/changes/*/proposal.md` 与 `tasks.md`
+1. 仅在用户明确确认三份文档后，才允许创建 `.fundev/changes/*/proposal.md` 与 `tasks.md`
 2. Spec 必须完整继承 research、PRD、架构、UIUX 中已经冻结的结论
 3. 创建 Spec 后，向用户说明本次 change id、任务总数、前后端实施顺序
 
@@ -612,7 +612,7 @@ Super Dev 内置 11 位专家 Agent，每位专家有独立的角色定义、专
 7. **测试完整性反作弊红线**：严禁通过注释断言（`# assert` / `// expect`）、无条件跳过标记（`@pytest.mark.skip` / `it.skip`）或空断言占位测试来换取绿灯；合法的平台或环境条件跳过必须带有明确的动态条件守卫。
 8. **多视角与按风险分级自审**：常规微调做极简自检，高风险变更按“架构一致性、安全防御、性能并发、契约兼容”四视角逐一复核；发现缺证据时如实标明未验证。
 9. **设计双方案与词表契约**：重大架构选型需给出至少 2 个独立备选方案及放弃理由（常规 CRUD 与局部微调豁免）；核心业务实体严格沿用 PRD 领域词汇表的唯一标准名称与禁用别名约定。
-10. **未决事项独立停泊硬门禁**：暂缓或妥协决策统一通过 `super-dev parking add` 写入 `.super-dev/parking-lot.json`（同步至 `SESSION_BRIEF.md`；交付前必须拍板的项附加 `--blocks-delivery`），核心 PRD/架构文档禁止残留 `TBD`/`[待定]`/暂缓补丁；解除时必须先修改核心文档写回最终定论，再携带真实非空文档及命中的 `#锚点` 与 `--notes` 执行 `super-dev parking resolve`，否则 `workflow_guard` / `QualityGate` / `ReleaseReadiness` / `Delivery` 全链路硬门禁将直接拦截。
+10. **未决事项独立停泊硬门禁**：暂缓或妥协决策统一通过 `fundev parking add` 写入 `.fundev/parking-lot.json`（同步至 `SESSION_BRIEF.md`；交付前必须拍板的项附加 `--blocks-delivery`），核心 PRD/架构文档禁止残留 `TBD`/`[待定]`/暂缓补丁；解除时必须先修改核心文档写回最终定论，再携带真实非空文档及命中的 `#锚点` 与 `--notes` 执行 `fundev parking resolve`，否则 `workflow_guard` / `QualityGate` / `ReleaseReadiness` / `Delivery` 全链路硬门禁将直接拦截。
 
 ### 安全规范
 
@@ -978,7 +978,7 @@ import {{ Save, Search, Settings }} from 'lucide-react';
             if knowledge_dir.is_dir():
                 import yaml as _yaml  # type: ignore[import-untyped]
 
-                _cfg_path = self.project_dir / "super-dev.yaml"
+                _cfg_path = self.project_dir / "fundev.yaml"
                 _tech: dict = {}
                 _project_description = ""
                 if _cfg_path.exists():
@@ -1228,7 +1228,7 @@ import {{ Save, Search, Settings }} from 'lucide-react';
 ### 任务
 """
 
-        tasks_path = self.project_dir / ".super-dev" / "changes" / change.id / "tasks.md"
+        tasks_path = self.project_dir / ".fundev" / "changes" / change.id / "tasks.md"
         if tasks_path.exists():
             content += tasks_path.read_text(encoding="utf-8", errors="ignore")
         else:

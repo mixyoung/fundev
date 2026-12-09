@@ -93,7 +93,7 @@ def test_python_validation_uses_current_interpreter(temp_project_dir: Path, monk
 
 
 def test_task_executor_uses_spec_refs_from_tasks_file(temp_project_dir: Path) -> None:
-    change_dir = temp_project_dir / ".super-dev" / "changes" / "meta-change"
+    change_dir = temp_project_dir / ".fundev" / "changes" / "meta-change"
     change_dir.mkdir(parents=True, exist_ok=True)
     (change_dir / "change.yaml").write_text(
         (
@@ -132,7 +132,7 @@ def test_task_executor_uses_spec_refs_from_tasks_file(temp_project_dir: Path) ->
 
 
 def test_task_executor_respects_dependencies(temp_project_dir: Path) -> None:
-    change_dir = temp_project_dir / ".super-dev" / "changes" / "dep-change"
+    change_dir = temp_project_dir / ".fundev" / "changes" / "dep-change"
     change_dir.mkdir(parents=True, exist_ok=True)
     (change_dir / "change.yaml").write_text(
         (
@@ -215,7 +215,7 @@ def test_task_executor_requires_docs_confirmation_when_docs_context_exists(
     (output_dir / "demo-architecture.md").write_text("# architecture", encoding="utf-8")
     (output_dir / "demo-uiux.md").write_text("# uiux", encoding="utf-8")
 
-    change_dir = temp_project_dir / ".super-dev" / "changes" / "blocked-change"
+    change_dir = temp_project_dir / ".fundev" / "changes" / "blocked-change"
     change_dir.mkdir(parents=True, exist_ok=True)
     (change_dir / "change.yaml").write_text(
         (
@@ -290,7 +290,7 @@ def test_task_executor_requires_preview_confirmation_for_backend_and_quality_tas
         encoding="utf-8",
     )
 
-    change_dir = temp_project_dir / ".super-dev" / "changes" / "preview-blocked-change"
+    change_dir = temp_project_dir / ".fundev" / "changes" / "preview-blocked-change"
     change_dir.mkdir(parents=True, exist_ok=True)
     (change_dir / "change.yaml").write_text(
         (

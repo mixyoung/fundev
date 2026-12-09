@@ -253,8 +253,8 @@ class CliHostGuidanceMixin:
         action_examples = ["先装 Codex", "我先用 Claude Code", "先把宿主接好再开始"]
         next_actions = [
             "先安装一个受支持宿主，优先 Claude Code 或 Codex。",
-            "如果宿主装在自定义目录，先设置对应的 SUPER_DEV_HOST_PATH_* 环境变量。",
-            "安装后重新运行 super-dev，完成接入后直接回宿主里触发 /super-dev 或 super-dev:。",
+            "如果宿主装在自定义目录，先设置对应的 FUNDEV_HOST_PATH_* 环境变量。",
+            "安装后重新运行 fundev，完成接入后直接回宿主里触发 /fundev 或 fundev:。",
         ]
         first_action = next_actions[0]
         return build_no_host_decision_card(
@@ -426,13 +426,13 @@ class CliHostGuidanceMixin:
         if not idea:
             return ""
         if target == "codex":
-            return f"/super-dev {idea}"
+            return f"/fundev {idea}"
         if target == "codex-cli":
-            return f"/super-dev {idea}"
+            return f"/fundev {idea}"
         if target == "trae":
             return f"{IntegrationManager.TEXT_TRIGGER_PREFIX} {idea}"
         if IntegrationManager.supports_slash(target):
-            return f"/super-dev {idea}"
+            return f"/fundev {idea}"
         return f"{IntegrationManager.TEXT_TRIGGER_PREFIX} {idea}"
 
     def _build_onboard_next_steps(self, *, targets: list[str]) -> list[str]:
@@ -570,21 +570,21 @@ class CliHostGuidanceMixin:
         ]
         if host_id == "codex":
             trigger_text = (
-                "App/Desktop 从 `/` 列表选 super-dev；自然语言回退是 `super-dev: 你的需求`"
+                "App/Desktop 从 `/` 列表选 fundev；自然语言回退是 `fundev: 你的需求`"
             )
         elif host_id == "codex-cli":
-            trigger_text = "App/Desktop 从 `/` 列表选 super-dev；CLI 输入 `$super-dev`；自然语言回退是 `super-dev: 你的需求`"
+            trigger_text = "App/Desktop 从 `/` 列表选 fundev；CLI 输入 `$fundev`；自然语言回退是 `fundev: 你的需求`"
         elif host_id == "claude-code":
-            trigger_text = "优先 `/super-dev 你的需求`；需要文本回退时用 `super-dev: 你的需求`"
+            trigger_text = "优先 `/fundev 你的需求`；需要文本回退时用 `fundev: 你的需求`"
         elif host_id == "kimi-code":
-            trigger_text = "优先 `/skill:super-dev 你的需求`；也可 `/flow:super-dev 你的需求`；文本回退是 `super-dev: 你的需求`"
+            trigger_text = "优先 `/skill:fundev 你的需求`；也可 `/flow:fundev 你的需求`；文本回退是 `fundev: 你的需求`"
         elif host_id == "droid-cli":
-            trigger_text = '优先 `/super-dev 你的需求`；headless 续跑用 `droid exec --session-id <id> "continue with next steps"`；文本回退是 `super-dev: 你的需求`'
+            trigger_text = '优先 `/fundev 你的需求`；headless 续跑用 `droid exec --session-id <id> "continue with next steps"`；文本回退是 `fundev: 你的需求`'
         elif host_id == "trae-solo":
-            trigger_text = "当前工作区优先 `/super-dev 你的需求`；文本回退是 `super-dev: 你的需求`"
+            trigger_text = "当前工作区优先 `/fundev 你的需求`；文本回退是 `fundev: 你的需求`"
         elif host_id == "trae-solocn":
             trigger_text = (
-                "当前工作区优先 `super-dev: 你的需求`；比赛模式用 `super-dev-seeai: 比赛需求`"
+                "当前工作区优先 `fundev: 你的需求`；比赛模式用 `fundev-seeai: 比赛需求`"
             )
         session_hint = session_hint or {}
         continue_prompt = str(session_hint.get("continue_prompt", "") or "").strip()
@@ -644,9 +644,9 @@ class CliHostGuidanceMixin:
                 "",
                 "终端到此为止，真正开发回到宿主里。",
                 (
-                    "当前会话目标：继续仓库里已有的 Super Dev 流程"
+                    "当前会话目标：继续仓库里已有的 Fundev 流程"
                     if continue_mode
-                    else "当前会话目标：启动一次新的 Super Dev 流程"
+                    else "当前会话目标：启动一次新的 Fundev 流程"
                 ),
                 "",
                 "现在只做这四步",
@@ -690,8 +690,8 @@ class CliHostGuidanceMixin:
             if continue_mode:
                 lines.extend(
                     [
-                        "流程状态卡：.super-dev/SESSION_BRIEF.md",
-                        "继续规则：用户继续修改、补充或确认时，仍留在当前 Super Dev 流程。",
+                        "流程状态卡：.fundev/SESSION_BRIEF.md",
+                        "继续规则：用户继续修改、补充或确认时，仍留在当前 Fundev 流程。",
                         "退出条件：只有用户明确说取消当前流程、重新开始或切回普通聊天，才允许离开流程。",
                     ]
                 )
@@ -717,8 +717,8 @@ class CliHostGuidanceMixin:
                 [
                     "",
                     "如果没进入正确流程，再回终端",
-                    f"super-dev setup --host {host_id} --force --yes",
-                    f"super-dev doctor --host {host_id} --repair --force",
+                    f"fundev setup --host {host_id} --force --yes",
+                    f"fundev doctor --host {host_id} --repair --force",
                 ]
             )
             return "\n".join(lines)
@@ -730,7 +730,7 @@ class CliHostGuidanceMixin:
             (
                 "当前会话目标：继续已有流程"
                 if continue_mode
-                else "当前会话目标：启动新的 Super Dev 流程"
+                else "当前会话目标：启动新的 Fundev 流程"
             ),
             "",
             "现在只做这四步",
@@ -772,8 +772,8 @@ class CliHostGuidanceMixin:
         if continue_mode:
             lines.extend(
                 [
-                    f"{next_index}. 流程状态卡：.super-dev/SESSION_BRIEF.md",
-                    f"{next_index + 1}. 用户继续修改、补充或确认时，仍留在当前 Super Dev 流程。",
+                    f"{next_index}. 流程状态卡：.fundev/SESSION_BRIEF.md",
+                    f"{next_index + 1}. 用户继续修改、补充或确认时，仍留在当前 Fundev 流程。",
                     f"{next_index + 2}. 只有用户明确说取消当前流程、重新开始或切回普通聊天，才允许离开流程。",
                 ]
             )
@@ -812,8 +812,8 @@ class CliHostGuidanceMixin:
             [
                 "",
                 "如果没进入正确流程，再回终端",
-                f"super-dev setup --host {host_id} --force --yes",
-                f"super-dev doctor --host {host_id} --repair --force",
+                f"fundev setup --host {host_id} --force --yes",
+                f"fundev doctor --host {host_id} --repair --force",
             ]
         )
         return "\n".join(lines)
@@ -821,54 +821,54 @@ class CliHostGuidanceMixin:
     def _build_host_priority_notes(self, *, host_id: str) -> list[str]:
         if host_id == "codex":
             return [
-                "Codex App/Desktop 优先从 `/` 列表选择 `super-dev`；这是已启用 Skill 的官方入口。",
-                "如果你已经在自然语言上下文里继续当前流程，也可以直接输入 `super-dev: 你的需求`。",
+                "Codex App/Desktop 优先从 `/` 列表选择 `fundev`；这是已启用 Skill 的官方入口。",
+                "如果你已经在自然语言上下文里继续当前流程，也可以直接输入 `fundev: 你的需求`。",
                 "接入完成后建议彻底重开 Codex App/Desktop，会话才会重新加载 AGENTS.md 和 Skill。",
                 "先确认当前会话已经绑定到目标项目，再开始新流程。",
             ]
         if host_id == "codex-cli":
             return [
-                "Codex App/Desktop 优先从 `/` 列表选择 `super-dev`；这是已启用 Skill 的官方入口。",
-                "Codex CLI 优先显式输入 `$super-dev`。",
-                "如果你已经在自然语言上下文里继续当前流程，也可以直接输入 `super-dev: 你的需求`。",
+                "Codex App/Desktop 优先从 `/` 列表选择 `fundev`；这是已启用 Skill 的官方入口。",
+                "Codex CLI 优先显式输入 `$fundev`。",
+                "如果你已经在自然语言上下文里继续当前流程，也可以直接输入 `fundev: 你的需求`。",
                 "接入完成后必须彻底重开 `codex`，旧会话不会重新加载 AGENTS.md 和 Skill。",
                 "先确认当前终端就在目标项目目录里，再开始新会话。",
             ]
         if host_id == "claude-code":
             return [
-                "Claude Code 优先直接用 `/super-dev`，不要先普通聊天开题。",
-                "如果 slash 刷新异常，再回退到 `super-dev: 你的需求`。",
+                "Claude Code 优先直接用 `/fundev`，不要先普通聊天开题。",
+                "如果 slash 刷新异常，再回退到 `fundev: 你的需求`。",
                 "重开窗口后先说“继续当前流程”，不要重新描述项目背景。",
             ]
         if host_id == "kimi-code":
             return [
-                "Kimi Code 优先走 `/skill:super-dev`，这样最稳定。",
-                "如果你在 Flow 入口里组织多阶段工作，可以改用 `/flow:super-dev`。",
+                "Kimi Code 优先走 `/skill:fundev`，这样最稳定。",
+                "如果你在 Flow 入口里组织多阶段工作，可以改用 `/flow:fundev`。",
                 "中断恢复优先 `kimi --continue`、`kimi --session <id>` 或运行中的 `/sessions` / `/resume`，再回到当前流程。",
             ]
         if host_id == "droid-cli":
             return [
-                "Droid CLI 优先在当前 session 用 `/super-dev` 开始，不要先普通对话探路。",
+                "Droid CLI 优先在当前 session 用 `/fundev` 开始，不要先普通对话探路。",
                 '需要 headless 续跑时，优先 `droid exec --session-id <id> "continue with next steps"`。',
                 "Factory rules / skills 更新后，先重开当前 session 再继续；`.factory/commands/` 只作为 legacy compatibility 排查。",
             ]
         if host_id == "trae-solo":
             return [
-                "Trae SOLO 优先在当前 workspace 用 `/super-dev` 开题。",
+                "Trae SOLO 优先在当前 workspace 用 `/fundev` 开题。",
                 "确保当前 workspace 就是目标项目，别在错误目录里继续流程。",
-                "slash 和文本回退都要汇入同一条 Super Dev 流程，不要分成两套会话。",
+                "slash 和文本回退都要汇入同一条 Fundev 流程，不要分成两套会话。",
             ]
         if host_id == "trae-solocn":
             return [
-                "Trae SOLOCN 当前默认以自然语言入口 `super-dev:` 最稳。",
-                "如果你在用内建 `/plan` / `/spec`，要确保它们仍围绕同一条 Super Dev 流程服务。",
+                "Trae SOLOCN 当前默认以自然语言入口 `fundev:` 最稳。",
+                "如果你在用内建 `/plan` / `/spec`，要确保它们仍围绕同一条 Fundev 流程服务。",
                 "恢复时先回当前工作区，再说“继续当前流程”，不要重新开题。",
             ]
         if host_id == "opencode":
             return [
-                "直接在 OpenCode 会话里输入 `/super-dev 你的需求`。",
+                "直接在 OpenCode 会话里输入 `/fundev 你的需求`。",
                 "通常不需要重启；如果命令列表没有刷新，关掉当前会话再重开一次。",
-                "优先保留项目级 `.opencode/commands/super-dev.md`，不要只依赖全局命令目录。",
+                "优先保留项目级 `.opencode/commands/fundev.md`，不要只依赖全局命令目录。",
             ]
         return []
 

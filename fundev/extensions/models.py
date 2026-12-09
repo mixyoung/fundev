@@ -258,7 +258,7 @@ class ExtensionResult:
     finished_at: str = ""
     duration_ms: float = 0.0
     process_tree_clean: bool = True
-    next_action: str = "return-control-to-super-dev"
+    next_action: str = "return-control-to-fundev"
 
     def to_dict(self) -> dict[str, Any]:
         return {

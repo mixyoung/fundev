@@ -20,7 +20,7 @@ def snapshot(project):
 
 
 def prepare(project, mode="standard", frontend="none"):
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: fixture\nplatform: {'cli' if frontend == 'none' else 'web'}\nfrontend: {frontend}\nbackend: python\n",
         encoding="utf-8",
     )
@@ -81,13 +81,13 @@ def test_an_unpaired_or_changed_request_is_not_a_core_grant(tmp_path):
     save_bound_docs_confirmation(
         tmp_path, {"status": "revision_requested", "actor": "fixture-operator"}
     )
-    (tmp_path / ".super-dev/review-state/stage-ledger.json").unlink()
+    (tmp_path / ".fundev/review-state/stage-ledger.json").unlink()
     result = request(tmp_path, "inspect", item=item)
     assert result["revision"] is None and result["policy"] == "wait"
 
 
 def test_review_can_explain_corrupt_state_without_recovering_or_replacing_it(tmp_path):
-    state = tmp_path / ".super-dev/workflow-state.json"
+    state = tmp_path / ".fundev/workflow-state.json"
     state.parent.mkdir()
     state.write_text("{broken", encoding="utf-8")
     before = snapshot(tmp_path)

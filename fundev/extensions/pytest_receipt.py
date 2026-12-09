@@ -47,10 +47,10 @@ def pytest_collection_finish(session: Any) -> None:
 
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session: Any, exitstatus: int) -> None:
-    path = Path(os.environ["SUPER_DEV_PYTEST_RECEIPT"])
+    path = Path(os.environ["FUNDEV_PYTEST_RECEIPT"])
     payload = {
         "schema_version": 1,
-        "receipt_id": os.environ["SUPER_DEV_PYTEST_RECEIPT_ID"],
+        "receipt_id": os.environ["FUNDEV_PYTEST_RECEIPT_ID"],
         "collection_complete": _complete,
         "collected": _collected,
         "selected": _selected,

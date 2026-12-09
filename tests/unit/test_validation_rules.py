@@ -183,7 +183,7 @@ class TestEngineLoading:
         first_default = engine.rules[0]
         custom_name = "Overridden Rule Name"
 
-        custom_dir = tmp_path / ".super-dev" / "rules"
+        custom_dir = tmp_path / ".fundev" / "rules"
         _write_rules_yaml(
             custom_dir / "custom_rules.yaml",
             [

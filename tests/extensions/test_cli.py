@@ -59,7 +59,7 @@ def _candidate_project(tmp_path: Path, *, fresh_verification: bool) -> Path:
                 "timeout_seconds": 30,
             },
         }
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "candidate-demo",
@@ -73,14 +73,14 @@ def _candidate_project(tmp_path: Path, *, fresh_verification: bool) -> Path:
         encoding="utf-8",
     )
     (project_dir / ".gitignore").write_text(
-        "/output/\n/.super-dev/extensions/\n",
+        "/output/\n/.fundev/extensions/\n",
         encoding="utf-8",
     )
     (project_dir / "source.py").write_text("VALUE = 1\n", encoding="utf-8")
     _git(project_dir, "init")
     _git(project_dir, "config", "user.email", "tests@example.com")
     _git(project_dir, "config", "user.name", "Tests")
-    _git(project_dir, "add", ".gitignore", "super-dev.yaml", "source.py")
+    _git(project_dir, "add", ".gitignore", "fundev.yaml", "source.py")
     _git(project_dir, "commit", "-m", "initial")
 
     output_dir = project_dir / "output"
@@ -166,7 +166,7 @@ def _write_current_quality_gate(project_dir: Path) -> Path:
 
 def test_extension_validate_and_disabled_probe(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -190,7 +190,7 @@ def test_extension_validate_and_disabled_probe(tmp_path: Path, monkeypatch) -> N
 
 def test_enabled_probe_and_history_are_wired(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -208,7 +208,7 @@ def test_enabled_probe_and_history_are_wired(tmp_path: Path, monkeypatch) -> Non
 
     assert cli.run(["extension", "probe-contract", "--json"]) == 0
     assert cli.run(["extension", "history", "--limit", "10", "--json"]) == 0
-    assert (tmp_path / ".super-dev" / "extensions" / "history.jsonl").exists()
+    assert (tmp_path / ".fundev" / "extensions" / "history.jsonl").exists()
 
 
 def test_release_readiness_is_the_only_fresh_verification_entry(
@@ -216,7 +216,7 @@ def test_release_readiness_is_the_only_fresh_verification_entry(
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -256,7 +256,7 @@ def test_release_readiness_is_the_only_fresh_verification_entry(
     result_payload = json.loads(Path(check["evidence"]["result_path"]).read_text(encoding="utf-8"))
     assert check["evidence"]["candidate_digest"] == result_payload["candidate"]["candidate_digest"]
     assert (
-        tmp_path / ".super-dev" / "extensions" / "metrics" / "verification-pilot.jsonl"
+        tmp_path / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl"
     ).exists()
 
 
@@ -265,7 +265,7 @@ def test_enabled_fresh_verification_does_not_repeat_legacy_verify_tests(
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -308,7 +308,7 @@ def test_release_readiness_first_screen_explains_non_strict_xpass(
     capsys,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -361,7 +361,7 @@ def test_release_readiness_first_screen_distinguishes_fail_and_blocked(
     expected_label: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: cli-test\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
@@ -383,7 +383,7 @@ def test_proof_pack_and_web_api_do_not_trigger_fresh_verification(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "cli-test",
@@ -428,7 +428,7 @@ def test_proof_pack_and_web_api_do_not_trigger_fresh_verification(
         item for item in proof_report.artifacts if item.name == "Release Readiness"
     )
     assert release_artifact.status == "pending"
-    assert "super-dev release readiness" in release_artifact.summary
+    assert "fundev release readiness" in release_artifact.summary
     asyncio.run(
         get_release_readiness(
             project_dir=str(tmp_path),
@@ -587,7 +587,7 @@ def test_source_change_invalidates_quality_release_and_proof_fresh_evidence(
     assert "current code version" in quality_artifact.summary
     assert release_artifact.status == "pending"
     assert "stale" in release_artifact.summary
-    assert "super-dev release readiness" in release_artifact.summary
+    assert "fundev release readiness" in release_artifact.summary
     assert result_path.read_bytes() == result_bytes
     assert quality_path.read_bytes() == quality_bytes
     assert release_path.read_bytes() == release_bytes
@@ -598,7 +598,7 @@ def test_release_readiness_blocks_when_verification_evidence_cannot_be_written(
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: cli-test\nfrontend: next\nbackend: python\n",
         encoding="utf-8",
     )
@@ -624,7 +624,7 @@ def test_release_readiness_blocks_when_verification_evidence_cannot_be_written(
 def test_compliance_spec_preserves_project_description(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     description = "宿主内 AI Coding 流程治理与商业级软件交付的 Python CLI 工具"
-    config_path = tmp_path / "super-dev.yaml"
+    config_path = tmp_path / "fundev.yaml"
     config_path.write_text(
         yaml.safe_dump(
             {
@@ -646,7 +646,7 @@ def test_quality_identity_for_frontend_none_keeps_core_doc_and_fresh_result_only
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: cli-test\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
@@ -655,7 +655,7 @@ def test_quality_identity_for_frontend_none_keeps_core_doc_and_fresh_result_only
     (output_dir / "cli-test-uiux.md").write_text("# 使用体验\n", encoding="utf-8")
     (output_dir / "cli-test-ui-review.json").write_text("{}", encoding="utf-8")
     (output_dir / "cli-test-ui-contract-alignment.json").write_text("{}", encoding="utf-8")
-    fresh_result = tmp_path / ".super-dev" / "extensions" / "runs" / "run-1" / "result.json"
+    fresh_result = tmp_path / ".fundev" / "extensions" / "runs" / "run-1" / "result.json"
     fresh_result.parent.mkdir(parents=True)
     fresh_result.write_text('{"status":"PASS"}\n', encoding="utf-8")
 
@@ -679,7 +679,7 @@ def test_quality_identity_for_frontend_none_keeps_core_doc_and_fresh_result_only
         item.replace("\\", "/") for item in payload["evidence_identity"]["dependencies"]
     ]
     assert "output/cli-test-uiux.md" in dependencies
-    assert ".super-dev/extensions/runs/run-1/result.json" in dependencies
+    assert ".fundev/extensions/runs/run-1/result.json" in dependencies
     assert "output/cli-test-ui-review.json" not in dependencies
     assert "output/cli-test-ui-contract-alignment.json" not in dependencies
 
@@ -700,13 +700,13 @@ def test_lightweight_quality_requires_exact_active_change_document(
     suffix: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: historical\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
-    change_dir = tmp_path / ".super-dev" / "changes" / "current-change"
+    change_dir = tmp_path / ".fundev" / "changes" / "current-change"
     change_dir.mkdir(parents=True)
-    (tmp_path / ".super-dev" / "workflow-state.json").write_text(
+    (tmp_path / ".fundev" / "workflow-state.json").write_text(
         json.dumps({"active_change_id": "current-change"}),
         encoding="utf-8",
     )
@@ -725,12 +725,12 @@ def test_lightweight_quality_sanitizes_active_change_artifact_prefix(
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: historical\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
-    (tmp_path / ".super-dev" / "changes" / "My_Change").mkdir(parents=True)
-    (tmp_path / ".super-dev" / "workflow-state.json").write_text(
+    (tmp_path / ".fundev" / "changes" / "My_Change").mkdir(parents=True)
+    (tmp_path / ".fundev" / "workflow-state.json").write_text(
         json.dumps({"active_change_id": "My_Change"}),
         encoding="utf-8",
     )
@@ -746,7 +746,7 @@ def test_lightweight_quality_keeps_glob_compatibility_without_active_change(
     monkeypatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )

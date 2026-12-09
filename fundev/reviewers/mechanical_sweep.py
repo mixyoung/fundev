@@ -36,7 +36,7 @@ from .source_inventory import SourceScanError, source_scan_scope
 _SWEEP_SCAN_IGNORED_DIRS = frozenset(
     {
         ".git",
-        ".super-dev",
+        ".fundev",
         ".venv",
         "venv",
         "env",
@@ -349,7 +349,7 @@ def select_affected_checks(
     global_triggers = {
         "pyproject.toml",
         "package.json",
-        "super-dev.yaml",
+        "fundev.yaml",
         "conftest.py",
         "go.mod",
         "go.sum",
@@ -699,7 +699,7 @@ class MechanicalSweep:
                                 line=tok.start[0],
                                 symbol="",
                                 message=f"残留注释标记: {text[:80]}",
-                                suggestion="在交付或合并前解决该标记或移入 .super-dev/parking-lot.json。",
+                                suggestion="在交付或合并前解决该标记或移入 .fundev/parking-lot.json。",
                             )
                         )
         except tokenize.TokenError:

@@ -166,7 +166,7 @@ class FeatureChecklistBuilder:
 
     def build(self) -> FeatureCoverageReport:
         prd_path = self._latest("*-prd.md")
-        task_path = self._latest("tasks.md", self.project_dir / ".super-dev" / "changes")
+        task_path = self._latest("tasks.md", self.project_dir / ".fundev" / "changes")
         markdown_sources = [
             path
             for path in self.output_dir.glob("*.md")

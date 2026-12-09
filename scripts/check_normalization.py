@@ -30,9 +30,9 @@ EXEMPT_PREFIXES = {
     "tests/": "测试夹具、反向样例与断言",
     "output/": "本地生成的历史验证证据",
     "artifacts-local/": "本地历史测试输出",
-    ".super-dev/changes/": "历史 change 回执与当时证据",
-    ".super-dev/baselines/": "历史测试基线",
-    ".super-dev/extensions/": "本地运行生成的测试证据",
+    ".fundev/changes/": "历史 change 回执与当时证据",
+    ".fundev/baselines/": "历史测试基线",
+    ".fundev/extensions/": "本地运行生成的测试证据",
 }
 EXEMPT_FILES = {
     "CHANGELOG.md": "历史发布说明保留当时事实",
@@ -90,6 +90,17 @@ def relative_path(root: Path, path: Path) -> str:
 
 def exemption_for(root: Path, path: Path) -> str | None:
     relative = relative_path(root, path)
+    parts = Path(relative).parts
+    if parts:
+        state_name = parts[0]
+        if state_name.startswith(".") and state_name != ".fundev":
+            state_root = root / state_name
+            if "changes" in parts and (state_root / "changes").is_dir():
+                return "非当前 change 档案保留当时事实"
+            if (state_root / "SESSION_BRIEF.md").exists() or (
+                state_root / "workflow-state.json"
+            ).exists():
+                return "非当前本地状态目录不参与当前文案检查"
     if path.name in EXEMPT_NAMES:
         return "第三方依赖锁文件"
     if relative in EXEMPT_FILES:
@@ -249,17 +260,17 @@ def check_version(root: Path) -> list[Finding]:
         runtime_version, runtime_line = version_line(
             root, "fundev/__init__.py", r'^__version__\s*=\s*["\']([^"\']+)["\']'
         )
-        configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
+        configured = yaml.safe_load((root / "fundev.yaml").read_text(encoding="utf-8"))
         config_version = str(configured["version"])
         config_line = next(
             index
             for index, line in enumerate(
-                (root / "super-dev.yaml").read_text(encoding="utf-8").splitlines(), 1
+                (root / "fundev.yaml").read_text(encoding="utf-8").splitlines(), 1
             )
             if line.startswith("version:")
         )
         template = (root / "fundev/skills/skill_template.py").read_text(encoding="utf-8")
-        if "SUPER_DEV_VERSION = __version__" not in template:
+        if "FUNDEV_VERSION = __version__" not in template:
             return [
                 Finding(
                     "version",
@@ -273,7 +284,7 @@ def check_version(root: Path) -> list[Finding]:
     findings = []
     for actual, relative, line in (
         (runtime_version, "fundev/__init__.py", runtime_line),
-        (config_version, "super-dev.yaml", config_line),
+        (config_version, "fundev.yaml", config_line),
     ):
         if actual != expected:
             findings.append(

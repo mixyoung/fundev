@@ -187,7 +187,7 @@ if [[ "$CREATE_GITHUB_RELEASE" -eq 1 ]]; then
     if [[ -n "$RELEASE_NOTES_FILE" ]]; then CREATE_ARGS+=("--notes-file" "$RELEASE_NOTES_FILE"); else CREATE_ARGS+=("--generate-notes"); fi
     # A concurrent existing Release causes failure; never edit/upload --clobber.
     gh release create "${CREATE_ARGS[@]}" "${ASSETS[@]}" --repo "$RELEASE_GITHUB_REPO"
-    if [[ -f ".super-dev/workflow-state.json" ]]; then
+    if [[ -f ".fundev/workflow-state.json" ]]; then
         OBSERVATION_ARGS=(
             "-m" "fundev.release_observation" "--project-dir" "."
             "--target-version" "$VERSION" "--tag" "$TAG"

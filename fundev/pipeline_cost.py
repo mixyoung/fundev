@@ -2,7 +2,7 @@
 Pipeline 执行成本追踪 — 记录每个阶段的耗时和资源消耗。
 
 用于在 pipeline 执行过程中收集各阶段的性能指标，
-包括耗时、文件读写数、命令执行数等，并支持持久化到 .super-dev/metrics/。
+包括耗时、文件读写数、命令执行数等，并支持持久化到 .fundev/metrics/。
 """
 
 from __future__ import annotations
@@ -155,8 +155,8 @@ class PipelineCostTracker:
         )
 
     def save(self, project_dir: Path) -> Path:
-        """持久化到 .super-dev/metrics/pipeline-cost.json，返回文件路径。"""
-        metrics_dir = project_dir / ".super-dev" / "metrics"
+        """持久化到 .fundev/metrics/pipeline-cost.json，返回文件路径。"""
+        metrics_dir = project_dir / ".fundev" / "metrics"
         metrics_dir.mkdir(parents=True, exist_ok=True)
         out_path = metrics_dir / "pipeline-cost.json"
 
@@ -177,8 +177,8 @@ class PipelineCostTracker:
         return out_path
 
     def load(self, project_dir: Path) -> PipelineCost | None:
-        """从 .super-dev/metrics/pipeline-cost.json 加载，不存在则返回 None。"""
-        path = project_dir / ".super-dev" / "metrics" / "pipeline-cost.json"
+        """从 .fundev/metrics/pipeline-cost.json 加载，不存在则返回 None。"""
+        path = project_dir / ".fundev" / "metrics" / "pipeline-cost.json"
         if not path.exists():
             return None
         try:

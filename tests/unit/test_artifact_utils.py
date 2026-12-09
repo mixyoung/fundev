@@ -17,13 +17,13 @@ from fundev.reviewers.quality_gate import QualityGateChecker
 
 
 def _create_change(project_dir: Path, change_id: str) -> Path:
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     change_dir.mkdir(parents=True, exist_ok=True)
     return change_dir
 
 
 def _write_workflow_state(project_dir: Path, payload: dict[str, object]) -> None:
-    state_file = project_dir / ".super-dev" / "workflow-state.json"
+    state_file = project_dir / ".fundev" / "workflow-state.json"
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(payload), encoding="utf-8")
 
@@ -125,7 +125,7 @@ def test_quality_release_and_proof_pack_share_active_change_prefix(
         json.dumps({"passed": True}),
         encoding="utf-8",
     )
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "name: configured-project\nfrontend: none\nbackend: none\n",
         encoding="utf-8",
     )

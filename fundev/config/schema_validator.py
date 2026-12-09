@@ -1,4 +1,4 @@
-"""Schema validator for super-dev.yaml configuration files."""
+"""Schema validator for fundev.yaml configuration files."""
 
 import re
 
@@ -48,7 +48,7 @@ KNOWN_FIELDS = {
 
 
 def validate_config(config: dict) -> list[str]:
-    """Validate a super-dev.yaml configuration dict.
+    """Validate a fundev.yaml configuration dict.
 
     Args:
         config: Parsed YAML configuration dictionary.
@@ -198,7 +198,7 @@ def validate_config(config: dict) -> list[str]:
 
 
 class ConfigSchemaValidator:
-    """Validates super-dev.yaml configuration against the expected schema."""
+    """Validates fundev.yaml configuration against the expected schema."""
 
     def validate(self, config: dict) -> list[str]:
         """Validate config and return a list of error messages."""

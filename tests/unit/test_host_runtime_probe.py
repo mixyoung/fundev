@@ -14,7 +14,7 @@ def _prepare_core_docs(project_dir: Path) -> None:
     (output_dir / f"{project_dir.name}-prd.md").write_text("# prd\n", encoding="utf-8")
     (output_dir / f"{project_dir.name}-architecture.md").write_text("# arch\n", encoding="utf-8")
     (output_dir / f"{project_dir.name}-uiux.md").write_text("# uiux\n", encoding="utf-8")
-    change_dir = project_dir / ".super-dev" / "changes" / "demo-change"
+    change_dir = project_dir / ".fundev" / "changes" / "demo-change"
     change_dir.mkdir(parents=True, exist_ok=True)
     (change_dir / "proposal.md").write_text("# proposal\n", encoding="utf-8")
     (change_dir / "tasks.md").write_text("# tasks\n", encoding="utf-8")
@@ -38,8 +38,8 @@ def test_host_runtime_probe_passes_for_frontend_stage_with_recovery_artifacts(
     temp_project_dir: Path,
 ) -> None:
     _prepare_core_docs(temp_project_dir)
-    (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-    (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").write_text(
+    (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+    (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").write_text(
         "当前步骤: 先做前端与运行验证\n",
         encoding="utf-8",
     )
@@ -69,8 +69,8 @@ def test_host_runtime_probe_fails_when_active_context_lacks_workflow_event_trail
     temp_project_dir: Path,
 ) -> None:
     _prepare_core_docs(temp_project_dir)
-    (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-    (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").write_text(
+    (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+    (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").write_text(
         "当前步骤: 先做前端与运行验证\n",
         encoding="utf-8",
     )
@@ -99,10 +99,10 @@ def test_host_runtime_probe_does_not_confuse_browser_and_source_results(
     temp_project_dir: Path,
 ) -> None:
     evidence = create_ui_project(temp_project_dir)
-    (temp_project_dir / ".super-dev/changes" / FIXTURE / "proposal.md").write_text(
+    (temp_project_dir / ".fundev/changes" / FIXTURE / "proposal.md").write_text(
         "# proposal", encoding="utf-8"
     )
-    (temp_project_dir / ".super-dev/changes" / FIXTURE / "tasks.md").write_text(
+    (temp_project_dir / ".fundev/changes" / FIXTURE / "tasks.md").write_text(
         "# tasks", encoding="utf-8"
     )
     publish_browser(evidence)
@@ -118,8 +118,8 @@ def test_host_runtime_probe_reports_missing_baseline_workflow_context(
     temp_project_dir: Path,
 ) -> None:
     _prepare_core_docs(temp_project_dir)
-    (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-    (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").write_text(
+    (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+    (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").write_text(
         "当前步骤: 先做 baseline\n",
         encoding="utf-8",
     )
@@ -147,10 +147,10 @@ def test_host_runtime_probe_reports_missing_baseline_workflow_context(
     assert context["blocking_gate"] == "missing_baseline"
     assert (
         context["recommended_host_action"]
-        == "$super-dev 先扫描当前项目并建立 baseline，再继续当前流程"
+        == "$fundev 先扫描当前项目并建立 baseline，再继续当前流程"
     )
     assert (
         context["recommended_host_sentence"]
-        == "super-dev: 先扫描当前项目并建立 baseline，再继续当前流程"
+        == "fundev: 先扫描当前项目并建立 baseline，再继续当前流程"
     )
     assert context["can_progress"] is False

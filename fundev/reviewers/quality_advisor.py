@@ -236,7 +236,7 @@ class QualityAdvisor:
                 action=primary_action,
                 effort="small",
                 impact="high",
-                knowledge_ref=".super-dev/review-state/host-runtime-validation.json",
+                knowledge_ref=".fundev/review-state/host-runtime-validation.json",
             )
         ]
 

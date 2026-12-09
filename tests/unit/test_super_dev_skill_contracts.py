@@ -4,8 +4,8 @@ from fundev.integrations.manager import IntegrationManager
 from fundev.skills.skill_template import SkillTemplate
 
 ROOT = Path(__file__).resolve().parents[2]
-CODEX_SKILL = ROOT / "plugins" / "super-dev-codex" / "skills" / "super-dev" / "SKILL.md"
-CLAUDE_SKILL = ROOT / "plugins" / "super-dev-claude" / "skills" / "super-dev" / "SKILL.md"
+CODEX_SKILL = ROOT / "plugins" / "fundev-codex" / "skills" / "fundev" / "SKILL.md"
+CLAUDE_SKILL = ROOT / "plugins" / "fundev-claude" / "skills" / "fundev" / "SKILL.md"
 MAINLAND_CHINESE_CONTRACT = """## 面向中国大陆用户的语言与术语契约（强制）
 - 面向中国大陆用户的用户界面、聊天、确认问题、错误提示和报告，优先使用自然、直接、符合中国大陆语言习惯的中文。
 - 优先使用中国大陆日常开发和产品沟通中的常见说法；避免生僻词、直译腔、翻译软件式句子和不必要的中英混杂。
@@ -22,7 +22,7 @@ def _skill_text(path: Path) -> str:
 
 def test_host_skills_adapt_language_and_environment() -> None:
     for host in ("codex", "claude-code"):
-        skill = SkillTemplate.for_builtin("super-dev", host).render(host)
+        skill = SkillTemplate.for_builtin("fundev", host).render(host)
         assert "## 沟通与环境适配（强制）" in skill
         assert "自然、直接、符合中国大陆语言习惯的中文" in skill
         assert "避免生僻词、直译腔、翻译软件式句子和不必要的中英混杂" in skill
@@ -42,7 +42,7 @@ def test_claude_harnesses_share_mainland_chinese_contract() -> None:
 
 def test_host_skills_keep_one_lifecycle_and_one_placement_owner() -> None:
     for host in ("codex", "claude-code"):
-        skill = SkillTemplate.for_builtin("super-dev", host).render(host)
+        skill = SkillTemplate.for_builtin("fundev", host).render(host)
         assert "`PLACEMENT_OWNER`" in skill
         assert "`MAY_SPAWN_SUBWORKERS`" in skill
         assert "Orca" in skill
@@ -52,7 +52,7 @@ def test_host_skills_keep_one_lifecycle_and_one_placement_owner() -> None:
 
 def test_standard_guidance_preserves_scope_without_weakening_existing_gates() -> None:
     for host in ("codex", "claude-code"):
-        skill = SkillTemplate.for_builtin("super-dev", host).render(host)
+        skill = SkillTemplate.for_builtin("fundev", host).render(host)
         assert "读取或评审本 Skill 的文本不等于要求执行其中的流程" in skill
         assert "无显式适用条件时继续默认强制" in skill
         assert "明确带条件的按原条件适用" in skill
@@ -64,8 +64,8 @@ def test_standard_guidance_preserves_scope_without_weakening_existing_gates() ->
 
 
 def test_standard_claude_skill_does_not_block_all_emoji_text() -> None:
-    standard = SkillTemplate.for_builtin("super-dev", "claude-code").render("claude-code")
-    seeai = SkillTemplate.for_builtin("super-dev-seeai", "claude-code").render("claude-code")
+    standard = SkillTemplate.for_builtin("fundev", "claude-code").render("claude-code")
+    seeai = SkillTemplate.for_builtin("fundev-seeai", "claude-code").render("claude-code")
 
     assert "禁止用 emoji 代替" in standard
     assert "不因包含 emoji 而被删除或改写" in standard
@@ -76,13 +76,13 @@ def test_standard_claude_skill_does_not_block_all_emoji_text() -> None:
 
 
 def test_tracked_skill_surfaces_match_the_canonical_generator() -> None:
-    expected_codex = SkillTemplate.for_builtin("super-dev", "codex").render("codex")
-    expected_claude = SkillTemplate.for_builtin("super-dev", "claude-code").render("claude-code")
+    expected_codex = SkillTemplate.for_builtin("fundev", "codex").render("codex")
+    expected_claude = SkillTemplate.for_builtin("fundev", "claude-code").render("claude-code")
 
-    assert _skill_text(ROOT / ".agents" / "skills" / "super-dev" / "SKILL.md") == expected_codex
+    assert _skill_text(ROOT / ".agents" / "skills" / "fundev" / "SKILL.md") == expected_codex
     assert _skill_text(CODEX_SKILL) == expected_codex
-    assert _skill_text(ROOT / ".claude" / "skills" / "super-dev" / "SKILL.md") == expected_claude
+    assert _skill_text(ROOT / ".claude" / "skills" / "fundev" / "SKILL.md") == expected_claude
     assert _skill_text(CLAUDE_SKILL) == expected_claude
 
     manager = IntegrationManager(ROOT)
-    assert manager._build_codex_plugin_skill_content(skill_name="super-dev") == expected_codex
+    assert manager._build_codex_plugin_skill_content(skill_name="fundev") == expected_codex

@@ -35,7 +35,7 @@ from tests.support.user_surface_snapshot import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BASELINE_ROOT = PROJECT_ROOT / ".super-dev" / "baselines" / "windows-test-foundation"
+BASELINE_ROOT = PROJECT_ROOT / ".fundev" / "baselines" / "windows-test-foundation"
 
 MODE_SELECTORS: dict[str, tuple[str, ...]] = {
     "isolation-smoke": (
@@ -336,7 +336,7 @@ def run_baseline(
     try:
         if runner_error is not None:
             raise RuntimeError(runner_error)
-        with tempfile.TemporaryDirectory(prefix="super-dev-baseline-") as temp_root_raw:
+        with tempfile.TemporaryDirectory(prefix="fundev-baseline-") as temp_root_raw:
             temp_root = Path(temp_root_raw).resolve()
             isolated_home = temp_root / "home"
             isolated_home.mkdir()
@@ -348,7 +348,7 @@ def run_baseline(
             )
             isolated_directories = UserDirectoryContext.from_home(isolated_home)
             isolated_environment = isolated_directories.environment(os.environ)
-            isolated_environment["SUPER_DEV_BASELINE_RUN"] = "1"
+            isolated_environment["FUNDEV_BASELINE_RUN"] = "1"
             isolated_environment["PYTHONNOUSERSITE"] = "1"
             isolated_environment["PYTHONPATH"] = _isolated_pytest_pythonpath()
             for index, stage_mode in enumerate(execution_modes, start=1):
@@ -456,7 +456,7 @@ def run_baseline(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Super Dev 安全测试基线入口")
+    parser = argparse.ArgumentParser(description="Fundev 安全测试基线入口")
     parser.add_argument("mode", choices=sorted(MODE_SELECTORS))
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--timeout-seconds", type=int, default=900)

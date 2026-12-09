@@ -1,6 +1,6 @@
 """
 开发：Excellent（11964948@qq.com）
-功能：Super Dev CLI 主入口
+功能：Fundev CLI 主入口
 作用：提供命令行界面，统一访问所有功能
 创建时间：2025-12-30
 最后修改：2025-01-29
@@ -115,7 +115,7 @@ class FundevCLI(
     CliSpecMixin,
     CliGovernanceMixin,
 ):
-    """Super Dev 命令行接口"""
+    """Fundev 命令行接口"""
 
     @staticmethod
     def _display_final_trigger(profile) -> str:
@@ -136,7 +136,7 @@ class FundevCLI(
     def _print_public_help(self) -> None:
         self._print_banner()
         lines = [
-            "Super Dev Public Help",
+            "Fundev Public Help",
             "",
             "公开终端入口:",
             "  fundev           打开宿主安装 / 接入引导",
@@ -144,11 +144,11 @@ class FundevCLI(
             "  fundev uninstall 完整清理宿主接入面",
             "",
             "宿主内使用:",
-            "  slash 宿主: /super-dev 你的需求",
-            "  文本宿主: super-dev: 你的需求",
+            "  slash 宿主: /fundev 你的需求",
+            "  文本宿主: fundev: 你的需求",
             "  流程继续: 在宿主里说“继续当前流程”",
             "  查询下一步: 在宿主里说“现在下一步是什么”",
-            "  高级维护: /super-dev-work / /super-dev-run / /super-dev-review",
+            "  高级维护: /fundev-work / /fundev-run / /fundev-review",
             "",
             "说明:",
             "  默认帮助只展示公开产品入口。",
@@ -171,7 +171,7 @@ class FundevCLI(
 
         # 启动更新提示缓存 24h；离线运行不能隐式联网或写入版本查询缓存。
         offline_notice = "--offline" in argv or os.getenv(
-            "SUPER_DEV_DISABLE_WEB", ""
+            "FUNDEV_DISABLE_WEB", ""
         ).strip().lower() in {"1", "true", "yes", "on"}
         if argv and not argv[0].startswith("-") and "--json" not in argv and not offline_notice:
             try:
@@ -192,7 +192,7 @@ class FundevCLI(
             return 0
         if len(argv) == 1 and argv[0] in {"--help-all", "help-all"}:
             self._print_banner()
-            self.console.print("Super Dev Internal Command Index")
+            self.console.print("Fundev Internal Command Index")
             self.console.print(
                 "以下命令属于内部维护 / 治理 / 高级用法，不属于普通用户公开终端入口。"
             )
@@ -251,7 +251,7 @@ class FundevCLI(
                 host=None,
                 all=False,
                 auto=False,
-                skill_name="super-dev",
+                skill_name="fundev",
                 no_skill=False,
                 skip_integrate=False,
                 skip_slash=False,
@@ -883,12 +883,12 @@ class FundevCLI(
         from .web.api import find_available_port
 
         raw_host = getattr(args, "host", None)
-        host = str(raw_host) if raw_host else (os.getenv("SUPER_DEV_API_HOST") or "127.0.0.1")
-        raw_port = getattr(args, "port", None) or os.getenv("SUPER_DEV_API_PORT") or "7890"
+        host = str(raw_host) if raw_host else (os.getenv("FUNDEV_API_HOST") or "127.0.0.1")
+        raw_port = getattr(args, "port", None) or os.getenv("FUNDEV_API_PORT") or "7890"
         target_port = raw_port if isinstance(raw_port, int) else int(str(raw_port))
         port = find_available_port(host, target_port)
 
-        self.console.print("[bold cyan]启动 Super Dev 本地可视化控制台与 API 服务...[/bold cyan]")
+        self.console.print("[bold cyan]启动 Fundev 本地可视化控制台与 API 服务...[/bold cyan]")
         if port != target_port:
             self.console.print(
                 f"[yellow]提示: 目标端口 {target_port} 已被占用，已自动递增切换到可用端口 {port}。[/yellow]"
@@ -909,7 +909,7 @@ class FundevCLI(
             return 1
 
     def _cmd_parking(self, args: Any) -> int:
-        """管理跨会话未决事项登记簿 (.super-dev/parking-lot.json)"""
+        """管理跨会话未决事项登记簿 (.fundev/parking-lot.json)"""
         import json
 
         from .parking_lot import ParkingLotRegister
@@ -978,7 +978,7 @@ class FundevCLI(
                 self.console.print(
                     f"[green]✓ 已登记未决事项 {item.id}{gate_tag}: {item.title}[/green] ({saved_path})"
                 )
-                self.console.print("[dim]已自动同步至 .super-dev/SESSION_BRIEF.md[/dim]")
+                self.console.print("[dim]已自动同步至 .fundev/SESSION_BRIEF.md[/dim]")
             return 0
 
         if action == "resolve":
@@ -1207,7 +1207,7 @@ class FundevCLI(
         return cleaned or "my-project"
 
     def _pipeline_run_state_path(self, project_dir: Path) -> Path:
-        return project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+        return project_dir / ".fundev" / "runs" / "last-pipeline.json"
 
     def _normalize_run_status(self, status: Any) -> str:
         normalized = str(status or "").strip().lower()
@@ -1601,7 +1601,7 @@ class FundevCLI(
     def _run_direct_requirement(
         self, description: str, direct_overrides: dict[str, Any] | None = None
     ) -> int:
-        """将 `super-dev <需求描述>` 直达路由到完整流水线"""
+        """将 `fundev <需求描述>` 直达路由到完整流水线"""
         if not description:
             self.console.print("[red]请提供需求描述[/red]")
             return 1
@@ -1672,7 +1672,7 @@ class FundevCLI(
         """保存技术栈到项目配置文件"""
         import yaml  # type: ignore[import-untyped]
 
-        config_file = project_dir / "super-dev.yaml"
+        config_file = project_dir / "fundev.yaml"
 
         # 读取现有配置（如果有）
         config: dict[str, Any] = {}
@@ -1799,7 +1799,7 @@ class FundevCLI(
 
         def _write_env_example(file_path: Path, platform: str, items: list[dict]) -> None:
             lines = [
-                "# Super Dev Deployment Environment Template",
+                "# Fundev Deployment Environment Template",
                 f"# Platform: {platform}",
                 f"# only_missing: {str(only_missing).lower()}",
                 "",
@@ -1909,12 +1909,12 @@ class FundevCLI(
             from rich.text import Text
 
             banner = Text()
-            banner.append("Super Dev ", style="bold cyan")
+            banner.append("Fundev ", style="bold cyan")
             banner.append(f"v{__version__}\n", style="dim")
             banner.append(__description__, style="white")
-            banner.append("\n宿主负责编码，Super Dev 负责治理与交付标准", style="dim")
+            banner.append("\n宿主负责编码，Fundev 负责治理与交付标准", style="dim")
 
-            self.console.print(Panel.fit(banner, title="Super Dev", border_style="cyan"))
+            self.console.print(Panel.fit(banner, title="Fundev", border_style="cyan"))
 
     def _print_governance_boundary_notice(self, message: str) -> None:
         if not self.console:

@@ -1,4 +1,4 @@
-"""Formal host registry for Super Dev.
+"""Formal host registry for Fundev.
 
 This module keeps host metadata in one place so callers can read display names,
 install modes, trigger surfaces, and documentation surfaces without depending
@@ -96,10 +96,10 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="DSH 原生技能菜单 + .dsh/skills + AGENTS.local.md",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "/super-dev-seeai", "super-dev:", "super-dev："),
+            triggers=_tuple("/fundev", "/fundev-seeai", "fundev:", "fundev："),
             docs=_tuple(
-                "Project-level `.dsh/skills/super-dev/SKILL.md`",
-                "Project-level `.dsh/skills/super-dev-seeai/SKILL.md`",
+                "Project-level `.dsh/skills/fundev/SKILL.md`",
+                "Project-level `.dsh/skills/fundev-seeai/SKILL.md`",
                 "Project root `AGENTS.local.md` (DSH-scoped managed block)",
                 "Optional user-level `$DSH_HOME/skills/` (default `~/.dsh/skills/`)",
                 "Native skill slash entries; no custom command files",
@@ -112,14 +112,14 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="recommended-gemini-workflow",
             protocol_summary="当前推荐接入模型: GEMINI.md + custom commands + optional workflows",
             supports_slash=True,
-            triggers=_tuple("super-dev: <需求描述>", "super-dev：<需求描述>", "/super-dev"),
+            triggers=_tuple("fundev: <需求描述>", "fundev：<需求描述>", "/fundev"),
             docs=_tuple(
                 "Project root `GEMINI.md`",
                 "Project-level `.gemini/commands/` (custom commands)",
                 "Current recommended enhancement: `.agent/workflows/`",
                 "Optional user-level `~/.gemini/GEMINI.md` (`--with-user-surfaces`)",
                 "Optional user-level `~/.gemini/commands/` (`--with-user-surfaces`)",
-                "Current compatibility enhancement: `~/.gemini/skills/super-dev/SKILL.md`",
+                "Current compatibility enhancement: `~/.gemini/skills/fundev/SKILL.md`",
             ),
         ),
         HostDefinition(
@@ -129,7 +129,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-projects",
             protocol_summary="官方 Projects + project instructions + project knowledge + desktop extensions/MCP",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "Claude Projects",
                 "Claude Project Instructions",
@@ -144,19 +144,19 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 CLAUDE.md + settings + project/user skills + subagents",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `CLAUDE.md`",
                 "Project-level `.claude/CLAUDE.md`",
                 "Optional project-level `.claude/settings.json`",
                 "Optional project-level `.claude/settings.local.json`",
-                "Project-level `.claude/skills/super-dev/`",
-                "Project-level `.claude/agents/super-dev.md`",
+                "Project-level `.claude/skills/fundev/`",
+                "Project-level `.claude/agents/fundev.md`",
                 "Optional user-level `~/.claude/CLAUDE.md` (`--with-user-surfaces`)",
                 "Optional user-level `~/.claude/settings.json` (`--with-user-surfaces`)",
-                "User-level `~/.claude/skills/super-dev/`",
-                "User-level `~/.claude/agents/super-dev.md`",
-                "Optional project-level `.claude/commands/super-dev.md`",
+                "User-level `~/.claude/skills/fundev/`",
+                "User-level `~/.claude/agents/fundev.md`",
+                "Optional project-level `.claude/commands/fundev.md`",
             ),
         ),
         HostDefinition(
@@ -166,12 +166,12 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 .clinerules + skills + AGENTS.md compatibility",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.clinerules/`",
                 "Project-level `.cline/skills/`",
-                "User-level `~/.cline/skills/super-dev/SKILL.md`",
+                "User-level `~/.cline/skills/fundev/SKILL.md`",
             ),
         ),
         HostDefinition(
@@ -181,7 +181,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-subagent",
             protocol_summary="官方 CODEBUDDY.md + rules + commands + skills + agents",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `CODEBUDDY.md`",
                 "Project-level `.codebuddy/rules/`",
@@ -201,7 +201,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-subagent",
             protocol_summary="官方 CODEBUDDY.md + rules + skills + task/workspace continuity",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `CODEBUDDY.md`",
                 "Project-level `.codebuddy/rules/`",
@@ -218,7 +218,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-subagent",
             protocol_summary="官方 CODEBUDDY.md + rules + skills + 中文任务/workspace continuity",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `CODEBUDDY.md`",
                 "Project-level `.codebuddy/rules/`",
@@ -235,7 +235,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-factory",
             protocol_summary="官方 AGENTS.md + .factory/rules + skills (+ legacy commands)",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.factory/rules/`",
@@ -253,12 +253,12 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 AGENTS.md + Skills + App/Desktop enabled Skill entry",
             supports_slash=False,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
-                "Project-level `.agents/skills/super-dev/`",
-                "Project-level `.agents/skills/super-dev-seeai/`",
-                "User-level `~/.agents/skills/super-dev/`",
+                "Project-level `.agents/skills/fundev/`",
+                "Project-level `.agents/skills/fundev-seeai/`",
+                "User-level `~/.agents/skills/fundev/`",
                 "Optional user-level `~/.codex/AGENTS.md` (`--with-user-surfaces`)",
             ),
         ),
@@ -269,13 +269,13 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 AGENTS.md + Skills + CLI $skill entry",
             supports_slash=False,
-            triggers=_tuple("$super-dev", "$super-dev-seeai", "super-dev:", "super-dev："),
+            triggers=_tuple("$fundev", "$fundev-seeai", "fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
-                "Project-level `.agents/skills/super-dev/`",
-                "Project-level `.agents/skills/super-dev-seeai/`",
-                "User-level `~/.agents/skills/super-dev/`",
-                "User-level `~/.agents/skills/super-dev-seeai/`",
+                "Project-level `.agents/skills/fundev/`",
+                "Project-level `.agents/skills/fundev-seeai/`",
+                "User-level `~/.agents/skills/fundev/`",
+                "User-level `~/.agents/skills/fundev-seeai/`",
                 "Optional repo plugin enhancement: `.agents/plugins/marketplace.json`",
                 "Optional user-level `~/.codex/AGENTS.md` (`--with-user-surfaces`)",
             ),
@@ -287,7 +287,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 copilot-instructions + AGENTS.md + skills + agents",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project root `.github/copilot-instructions.md`",
@@ -307,7 +307,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 AGENTS.md + .cursor/rules + native resume",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.cursor/rules/`",
@@ -322,7 +322,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 Agent Chat + AGENTS.md + rules (+ beta commands)",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev："),
+            triggers=_tuple("/fundev", "fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.cursor/rules/`",
@@ -338,7 +338,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 GEMINI.md + settings + custom commands",
             supports_slash=True,
-            triggers=_tuple("super-dev:", "super-dev：", "/super-dev"),
+            triggers=_tuple("fundev:", "fundev：", "/fundev"),
             docs=_tuple(
                 "Project root `GEMINI.md`",
                 "Project-level `.gemini/commands/`",
@@ -346,7 +346,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
                 "Optional user-level `~/.gemini/GEMINI.md` (`--with-user-surfaces`)",
                 "Optional user-level `~/.gemini/commands/` (`--with-user-surfaces`)",
                 "Optional user-level `~/.gemini/settings.json` (`--with-user-surfaces`)",
-                "Current compatibility enhancement: `~/.gemini/skills/super-dev/SKILL.md`",
+                "Current compatibility enhancement: `~/.gemini/skills/fundev/SKILL.md`",
             ),
         ),
         HostDefinition(
@@ -356,7 +356,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-steering",
             protocol_summary="官方 AGENTS.md + steering + skills + native resume",
             supports_slash=True,
-            triggers=_tuple("super-dev:", "super-dev：", "/super-dev"),
+            triggers=_tuple("fundev:", "fundev：", "/fundev"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.kiro/steering/`",
@@ -372,7 +372,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-steering",
             protocol_summary="官方 AGENTS.md + steering + skills + agent continuity",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev："),
+            triggers=_tuple("/fundev", "fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.kiro/steering/`",
@@ -388,7 +388,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 commands + rules",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project-level `.kilocode/rules/`",
                 "Project-level `.kilocode/commands/`",
@@ -401,10 +401,10 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-agents-entry",
             protocol_summary="AGENTS.md + explicit /skill:/flow entries + native session resume",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
-                "Current explicit entries used by this integration: `/skill:super-dev` and `/flow:super-dev`",
+                "Current explicit entries used by this integration: `/skill:fundev` and `/flow:fundev`",
                 "Native resume surfaces observed in Kimi Code: `kimi --continue` / `kimi --session <id>` / `/sessions` / `/resume`",
                 "Current implementation enhancement: project-level `.kimi/skills/`",
                 "Optional user-level `~/.kimi/skills/` (`--with-user-surfaces`)",
@@ -419,7 +419,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 AGENTS.md + commands + skills (+ optional agents)",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev："),
+            triggers=_tuple("/fundev", "fundev:", "fundev："),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.opencode/commands/`",
@@ -438,7 +438,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 AGENTS.md + rules + commands + skills (+ optional agents)",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.qoder/rules/`",
@@ -458,7 +458,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 AGENTS.md + rules + commands + skills (+ optional agents)",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.qoder/rules/`",
@@ -478,7 +478,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 QWEN.md + settings + commands + skills + agents + /resume",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `QWEN.md`",
                 "Project-level `.qwen/settings.json`",
@@ -499,7 +499,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-skill",
             protocol_summary="官方 commands + rules",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project-level `.roo/rules/`",
                 "Project-level `.roo/commands/`",
@@ -512,7 +512,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-context",
             protocol_summary="官方 copilot-instructions.md + @workspace 项目上下文",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev："),
+            triggers=_tuple("fundev:", "fundev："),
             docs=_tuple(
                 "Project-level `.github/copilot-instructions.md`",
                 "Project root `AGENTS.md` (compatibility enhancement)",
@@ -525,13 +525,13 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="recommended-project-context",
             protocol_summary="当前推荐项目上下文模型: project rules + compatibility rules + optional skills",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "Current recommended project context: `.trae/project_rules.md`",
                 "Optional compatibility `.trae/rules.md`",
                 "Optional user-level `~/.trae/user_rules.md` (`--with-user-surfaces`)",
                 "Optional user-level `~/.trae/rules.md` (`--with-user-surfaces`)",
-                "Current implementation enhancement: `~/.trae/skills/super-dev/SKILL.md`",
+                "Current implementation enhancement: `~/.trae/skills/fundev/SKILL.md`",
             ),
         ),
         HostDefinition(
@@ -541,7 +541,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="recommended-cn-workspace-flow",
             protocol_summary="当前推荐中文工作区模型: workspace skills + built-in /plan /spec + CN continuity",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "Current recommended project context: `.trae/project_rules.md` + `.trae/rules.md`",
                 "Project-level `.trae/skills/`",
@@ -556,7 +556,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="workspace-rules-commands-skills",
             protocol_summary="当前推荐工作区接入模型: rules + commands + skills + workspace continuity",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md` / `CLAUDE.md` compatibility enhancement",
                 "Current recommended project-level `.trae/rules/`",
@@ -571,7 +571,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="workspace-mtc-code-skills",
             protocol_summary="当前推荐中文工作区模型: MTC / Code + skills + built-in /plan /spec + continuity",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "Current recommended project-level `.trae/rules/`",
                 "Current recommended project-level `.trae/skills/`",
@@ -586,7 +586,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="official-workflow",
             protocol_summary="官方 AGENTS.md + rules + workflows + skills",
             supports_slash=True,
-            triggers=_tuple("/super-dev", "super-dev:", "super-dev：", "/super-dev-seeai"),
+            triggers=_tuple("/fundev", "fundev:", "fundev：", "/fundev-seeai"),
             docs=_tuple(
                 "Project root `AGENTS.md`",
                 "Project-level `.windsurf/rules/`",
@@ -602,7 +602,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
             protocol_mode="manual-task-workbench-mcp",
             protocol_summary="当前推荐任务工作台模型: Skills + MCP + task continuity",
             supports_slash=False,
-            triggers=_tuple("super-dev:", "super-dev：", "super-dev-seeai:", "super-dev-seeai："),
+            triggers=_tuple("fundev:", "fundev：", "fundev-seeai:", "fundev-seeai："),
             docs=_tuple(
                 "WorkBuddy 当前任务 / 对话会话",
                 "WorkBuddy 技能市场 / 技能导入",

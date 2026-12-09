@@ -4,7 +4,7 @@ Pipeline 阶段间上下文压缩引擎 — 9 段结构化摘要
 每个阶段结束时，将阶段输出压缩为结构化摘要（CompactSummary），
 后续阶段仅读取前序阶段的压缩摘要而非完整上下文，大幅降低 token 消耗。
 
-摘要以 JSON + Markdown 双格式持久化到 .super-dev/checkpoints/compact/。
+摘要以 JSON + Markdown 双格式持久化到 .fundev/checkpoints/compact/。
 """
 
 from __future__ import annotations
@@ -133,7 +133,7 @@ class CompactEngine:
 
     def __init__(self, project_dir: Path):
         self.project_dir = project_dir
-        self.compact_dir = project_dir / ".super-dev" / "checkpoints" / "compact"
+        self.compact_dir = project_dir / ".fundev" / "checkpoints" / "compact"
 
     # ------------------------------------------------------------------
     # Core API

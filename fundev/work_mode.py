@@ -36,7 +36,7 @@ def detect_work_mode(project_dir: Path, workflow_payload: dict[str, Any] | None 
 
     project_dir = Path(project_dir).resolve()
     output_dir = project_dir / "output"
-    review_state_dir = project_dir / ".super-dev" / "review-state"
+    review_state_dir = project_dir / ".fundev" / "review-state"
 
     if (review_state_dir / "resume-gate.json").exists():
         return "resume"

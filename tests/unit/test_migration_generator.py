@@ -11,7 +11,7 @@ class TestMigrationGenerator:
     def test_infer_entities_from_change_specs_modules(self, temp_project_dir: Path):
         spec_file = (
             temp_project_dir
-            / ".super-dev"
+            / ".fundev"
             / "changes"
             / "add-payment"
             / "specs"
@@ -51,7 +51,7 @@ class TestMigrationGenerator:
     def test_prisma_migration_uses_inferred_module_table(self, temp_project_dir: Path):
         spec_file = (
             temp_project_dir
-            / ".super-dev"
+            / ".fundev"
             / "changes"
             / "add-booking"
             / "specs"

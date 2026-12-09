@@ -19,7 +19,7 @@ from .review_state import (
 )
 from .workflow_state import build_host_entry_prompts, load_framework_playbook_summary
 
-GENERIC_CONTINUE_RULE = "用户继续修改、补充或确认时，仍留在当前 Super Dev 流程。"
+GENERIC_CONTINUE_RULE = "用户继续修改、补充或确认时，仍留在当前 Fundev 流程。"
 GENERIC_EXIT_RULE = "只有用户明确说取消当前流程、重新开始或切回普通聊天，才允许离开流程。"
 
 
@@ -30,7 +30,7 @@ def _normalize_string_list(values: list[Any] | None) -> list[str]:
 def _collect_session_resume_context(project_dir: Path) -> dict[str, Any]:
     recent_hook_events = HookManager.load_recent_history(project_dir, limit=3)
     return {
-        "session_brief_path": (project_dir / ".super-dev" / "SESSION_BRIEF.md")
+        "session_brief_path": (project_dir / ".fundev" / "SESSION_BRIEF.md")
         .resolve()
         .as_posix(),
         "workflow_state_path": workflow_state_file(project_dir).resolve().as_posix(),

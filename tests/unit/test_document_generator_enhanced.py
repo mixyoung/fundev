@@ -19,7 +19,7 @@ def _generated_ui_inputs(project: Path, *, platform: str, frontend: str):
     from fundev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
 
     prefix = "generated-ui"
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: {prefix}\nplatform: {platform}\nfrontend: {frontend}\nbackend: none\n",
         encoding="utf-8",
     )
@@ -43,7 +43,7 @@ def _generated_ui_inputs(project: Path, *, platform: str, frontend: str):
     )
     assert not docs_gate_status(project)["confirmed"]
     save_bound_docs_confirmation(project, {"status": "confirmed", "actor": "synthetic-fixture"})
-    (project / ".super-dev/changes" / prefix).mkdir(parents=True, exist_ok=True)
+    (project / ".fundev/changes" / prefix).mkdir(parents=True, exist_ok=True)
     bind_standard_work_item(project, prefix)
     assert docs_gate_status(project)["confirmed"]
     evidence = UIReviewEvidence(project, prefix)

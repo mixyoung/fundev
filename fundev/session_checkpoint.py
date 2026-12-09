@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-CHECKPOINT_DIR = ".super-dev/checkpoints/sessions"
+CHECKPOINT_DIR = ".fundev/checkpoints/sessions"
 
 
 def save_checkpoint(project_dir: Path, phase: str, context: dict[str, Any]) -> Path:

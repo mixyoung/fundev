@@ -131,7 +131,7 @@ def test_pipeline_bugfix_scope_survives_resume_and_reaches_spec_ledger(
     )
     ledger = load_shadow_ledger(
         temp_project_dir,
-        temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json",
+        temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json",
     ).ledger
 
     assert ledger.work_mode == "patch"
@@ -172,7 +172,7 @@ def test_spec_propose_creates_complete_advisory_from_declared_scope(
 
     assert cli._cmd_spec(args) == 0
 
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "fix-order-api" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "fix-order-api" / "ledger.json"
     ledger = load_shadow_ledger(temp_project_dir, ledger_path).ledger
     assert ledger.work_mode == "patch"
     assert ledger.governance_depth == "bounded"
@@ -212,7 +212,7 @@ def test_spec_propose_without_declared_scope_keeps_full_advisory(
 
     ledger = load_shadow_ledger(
         temp_project_dir,
-        temp_project_dir / ".super-dev" / "changes" / "unknown-scope" / "ledger.json",
+        temp_project_dir / ".fundev" / "changes" / "unknown-scope" / "ledger.json",
     ).ledger
     assert ledger.scope_advisory is not None
     assert ledger.scope_advisory.scope_complete is False
@@ -244,7 +244,7 @@ def test_spec_propose_without_scaffold_does_not_create_ledger_early(
 
     assert cli._cmd_spec(args) == 0
     assert not (
-        temp_project_dir / ".super-dev" / "changes" / "proposal-only" / "ledger.json"
+        temp_project_dir / ".fundev" / "changes" / "proposal-only" / "ledger.json"
     ).exists()
 
 
@@ -275,7 +275,7 @@ def test_spec_propose_never_overwrites_existing_scope_ledger(
         ]
     )
     assert cli._cmd_spec(first_args) == 0
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "stable-scope" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "stable-scope" / "ledger.json"
     original = ledger_path.read_bytes()
 
     second_args = cli.parser.parse_args(

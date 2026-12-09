@@ -43,7 +43,7 @@ _IGNORE_DIRS: frozenset[str] = frozenset(
         "dist",
         "build",
         ".next",
-        ".super-dev",
+        ".fundev",
         "output",
         ".pytest_cache",
         ".ruff_cache",

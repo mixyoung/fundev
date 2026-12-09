@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Dev Dashboard</title>
+    <title>Fundev Dashboard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1170,13 +1170,13 @@
     <div id="app">
         <div class="container">
             <div class="header">
-                <h1>Super Dev Dashboard</h1>
-                <p>宿主内 AI 开发治理与编排工具，宿主负责编码，Super Dev 负责把事做对</p>
+                <h1>Fundev Dashboard</h1>
+                <p>宿主内 AI 开发治理与编排工具，宿主负责编码，Fundev 负责把事做对</p>
             </div>
 
             <div class="hero-strip">
                 <div class="hero-pill"><span>Positioning</span>Host-native governance layer</div>
-                <div class="hero-pill"><span>Responsibility</span>Host writes code / Super Dev governs process and quality</div>
+                <div class="hero-pill"><span>Responsibility</span>Host writes code / Fundev governs process and quality</div>
                 <div class="hero-pill"><span>Flow</span>研究 -> 文档 -> Spec -> 宿主开发 -> 红队 -> 门禁 -> 交付</div>
             </div>
 
@@ -1354,7 +1354,7 @@
                         读取项目配置
                     </button>
                     <span style="font-size: 12px; color: #666; align-self: center;">
-                        运行时会同步更新 super-dev.yaml 对应门禁阈值
+                        运行时会同步更新 fundev.yaml 对应门禁阈值
                     </span>
                 </div>
                 <div class="workflow-actions">
@@ -1800,7 +1800,7 @@
                         <div>
                             <h2 style="font-size: 1.2rem; margin-bottom: 6px;">未决事项登记簿（第二套账本）</h2>
                             <div style="font-size: 13px; color: #5c7084;">
-                                挂起决策统一登记在 <code>.super-dev/parking-lot.json</code>，核心 PRD / 架构文档保持定论纯净；解除前必须先回写核心文档真实锚点。
+                                挂起决策统一登记在 <code>.fundev/parking-lot.json</code>，核心 PRD / 架构文档保持定论纯净；解除前必须先回写核心文档真实锚点。
                             </div>
                         </div>
                         <div class="pipeline-summary-meta">
@@ -1916,7 +1916,7 @@
                         <div>
                             <h2 style="font-size: 1.2rem; margin-bottom: 6px;">视觉截图圈改与批注 (Canvas Markup)</h2>
                             <div style="font-size: 13px; color: #5c7084;">
-                                可随时载入当前 Run 截图或上传任意页面截图，在画布上进行框选、箭头、画笔与文字批注，保存为 PNG 与矢量数据到 <code>.super-dev/ui-feedback/</code>。
+                                可随时载入当前 Run 截图或上传任意页面截图，在画布上进行框选、箭头、画笔与文字批注，保存为 PNG 与矢量数据到 <code>.fundev/ui-feedback/</code>。
                             </div>
                         </div>
                         <div class="pipeline-summary-meta">
@@ -1971,11 +1971,11 @@
                                 @input="persistHostDoctorApiKey"
                                 @change="loadUIFeedbackAnnotations"
                                 type="password"
-                                placeholder="X-Super-Dev-Key（私有读写）"
+                                placeholder="X-Fundev-Key（私有读写）"
                                 style="width:190px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:4px;"
                             />
                             <button class="btn btn-primary" :disabled="loading" @click="saveUIFeedbackAnnotation">
-                                保存批注到 .super-dev/ui-feedback/
+                                保存批注到 .fundev/ui-feedback/
                             </button>
                         </div>
                         <div v-if="uiFeedbackAnnotations.length" style="margin-top:10px;font-size:12px;">
@@ -1992,7 +1992,7 @@
             <div v-if="activeTab === 'hosts'" class="card">
                 <h2>宿主工具生态</h2>
                 <div class="form-hint" style="margin-bottom: 12px;">
-                    安装后优先按宿主真实入口触发。支持 slash 的宿主使用 `/super-dev`，恢复优先 `/super-dev-run resume`；不支持 slash 的宿主统一使用 `super-dev: 你的需求`，恢复时直接说 `super-dev: 继续当前流程`。已有项目做增量迭代、派生版本或缺陷修复时，必须先 baseline 再进入三文档与实现。
+                    安装后优先按宿主真实入口触发。支持 slash 的宿主使用 `/fundev`，恢复优先 `/fundev-run resume`；不支持 slash 的宿主统一使用 `fundev: 你的需求`，恢复时直接说 `fundev: 继续当前流程`。已有项目做增量迭代、派生版本或缺陷修复时，必须先 baseline 再进入三文档与实现。
                 </div>
 
                 <div class="host-overview">
@@ -2069,7 +2069,7 @@
                         自动检测宿主（无检测结果时回退全部）
                     </label>
                     <input v-model="hostDoctorApiKey" @input="persistHostDoctorApiKey"
-                        type="password" placeholder="API Key（修复操作需要，对应 SUPER_DEV_API_KEY）"
+                        type="password" placeholder="API Key（修复操作需要，对应 FUNDEV_API_KEY）"
                         style="padding:6px 10px; border:1px solid #d1d5db; border-radius:6px; min-width:220px;" />
                     <button class="btn btn-secondary" :disabled="loading" @click="runHostDoctor(false)">
                         {{ loading ? '诊断中...' : '诊断接入状态' }}
@@ -2167,7 +2167,7 @@
                     <div style="margin-top: 10px;">
                         <div class="form-hint"><strong>首轮响应契约</strong></div>
                         <ol class="host-step-list">
-                            <li>宿主第一次收到 <code>{{ selectedHostTool.final_trigger || (selectedHostTool.commands && selectedHostTool.commands.trigger) || selectedHostTool.primary_entry }}</code> 后，必须先说明已进入 Super Dev 流水线，而不是普通聊天。</li>
+                            <li>宿主第一次收到 <code>{{ selectedHostTool.final_trigger || (selectedHostTool.commands && selectedHostTool.commands.trigger) || selectedHostTool.primary_entry }}</code> 后，必须先说明已进入 Fundev 流水线，而不是普通聊天。</li>
                             <li>第一轮回复必须说明当前阶段是 <code>research</code>，会先读取 <code>knowledge/</code> 与 <code>output/knowledge-cache/*-knowledge-bundle.json</code>，再研究同类产品。</li>
                             <li>第一轮回复必须说明固定顺序：research → 三份核心文档 → 等待确认 → Spec / tasks → 前端优先并运行验证 → 后端 / 测试 / 交付。</li>
                             <li>第一轮回复必须说明：三份核心文档完成后会暂停等待用户确认；未经确认不会创建 Spec，也不会开始编码。</li>
@@ -2360,12 +2360,12 @@
         createApp({
             data() {
                 const defaultHostCommands = (hostId) => ({
-                    setup: `super-dev setup --host ${hostId} --force --yes`,
-                    onboard: `super-dev onboard --host ${hostId} --force --yes`,
-                    doctor: `super-dev doctor --host ${hostId} --repair --force`,
-                    run: 'super-dev',
-                    slash: '/super-dev 你的需求',
-                    resume: '/super-dev-run resume',
+                    setup: `fundev setup --host ${hostId} --force --yes`,
+                    onboard: `fundev onboard --host ${hostId} --force --yes`,
+                    doctor: `fundev doctor --host ${hostId} --repair --force`,
+                    run: 'fundev',
+                    slash: '/fundev 你的需求',
+                    resume: '/fundev-run resume',
                 });
 
                 return {
@@ -2473,7 +2473,7 @@
                     selectedHostId: '',
                     hostTools: [],
                     hostDoctorAuto: false,
-                    hostDoctorApiKey: localStorage.getItem('superDevApiKey') || '',
+                    hostDoctorApiKey: localStorage.getItem('fundevApiKey') || '',
                     hostDoctorResult: null,
                     hostValidationResult: null,
                     phases: [],
@@ -2668,14 +2668,14 @@
                         const response = await axios.get('/api/catalogs');
                         const payload = response.data || {};
                         const defaultHostCommands = (hostId, supportsSlash, triggerCommand) => ({
-                            setup: `super-dev setup --host ${hostId} --force --yes`,
-                            onboard: `super-dev onboard --host ${hostId} --force --yes`,
-                            doctor: `super-dev doctor --host ${hostId} --repair --force`,
-                            resume: supportsSlash ? '/super-dev-run resume' : 'super-dev: 继续当前流程',
-                            run: 'super-dev',
-                            slash: supportsSlash ? '/super-dev 你的需求' : '',
-                            trigger: triggerCommand || (supportsSlash ? '/super-dev 你的需求' : 'super-dev: 你的需求'),
-                            skill: 'super-dev',
+                            setup: `fundev setup --host ${hostId} --force --yes`,
+                            onboard: `fundev onboard --host ${hostId} --force --yes`,
+                            doctor: `fundev doctor --host ${hostId} --repair --force`,
+                            resume: supportsSlash ? '/fundev-run resume' : 'fundev: 继续当前流程',
+                            run: 'fundev',
+                            slash: supportsSlash ? '/fundev 你的需求' : '',
+                            trigger: triggerCommand || (supportsSlash ? '/fundev 你的需求' : 'fundev: 你的需求'),
+                            skill: 'fundev',
                         });
                         const normalizeCatalog = (items) => (
                             items
@@ -3259,7 +3259,7 @@
                         host.certification_reason || '当前宿主已接入，但应按认证等级理解适配深度。',
                         '',
                         '1. 在项目根目录完成接入',
-                        `${host.commands?.setup || `super-dev setup --host ${host.id} --force --yes`}`,
+                        `${host.commands?.setup || `fundev setup --host ${host.id} --force --yes`}`,
                     ];
 
                     if (host.requires_restart_after_onboard) {
@@ -3277,7 +3277,7 @@
                     lines.push(`推荐触发命令: ${finalTrigger}`);
 
                     lines.push('', '首轮响应契约');
-                    lines.push('1. 宿主第一次回复必须先说明：已进入 Super Dev 流水线，而不是普通聊天。');
+                    lines.push('1. 宿主第一次回复必须先说明：已进入 Fundev 流水线，而不是普通聊天。');
                     lines.push('2. 宿主第一次回复必须先说明：当前阶段是 research，会先读取 knowledge/ 与 output/knowledge-cache/*-knowledge-bundle.json，再联网研究同类产品。');
                     lines.push('3. 宿主第一次回复必须先说明：会先写 research、PRD、Architecture、UIUX，并在三文档完成后暂停等待确认。');
                     lines.push('4. 宿主第一次回复必须先说明：未经确认不会创建 Spec，也不会开始编码。');
@@ -3309,7 +3309,7 @@
                     if (host.commands?.run) {
                         lines.push('', '终端兜底入口');
                         lines.push(`${host.commands.run}`);
-                        lines.push('注意：终端入口只触发 Super Dev 本地编排，不替代宿主模型会话。');
+                        lines.push('注意：终端入口只触发 Fundev 本地编排，不替代宿主模型会话。');
                     }
 
                     return lines.join('\n');
@@ -3386,7 +3386,7 @@
                 },
 
                 persistHostDoctorApiKey() {
-                    localStorage.setItem('superDevApiKey', this.hostDoctorApiKey || '');
+                    localStorage.setItem('fundevApiKey', this.hostDoctorApiKey || '');
                 },
                 async runHostDoctor(repair) {
                     this.loading = true;
@@ -3403,7 +3403,7 @@
                                 { auto: this.hostDoctorAuto, host: params.host || null, force: true },
                                 {
                                     params: { project_dir: params.project_dir },
-                                    headers: apiKey ? { 'X-Super-Dev-Key': apiKey } : {},
+                                    headers: apiKey ? { 'X-Fundev-Key': apiKey } : {},
                                 });
                         } else {
                             response = await axios.get('/api/hosts/doctor', { params });
@@ -3769,7 +3769,7 @@
 
                 apiAuthHeaders() {
                     const apiKey = (this.hostDoctorApiKey || '').trim();
-                    return apiKey ? { 'X-Super-Dev-Key': apiKey } : {};
+                    return apiKey ? { 'X-Fundev-Key': apiKey } : {};
                 },
 
                 async loadParkingLot() {
@@ -3829,7 +3829,7 @@
                             blocks_delivery: false,
                         };
                         await this.loadParkingLot();
-                        this.message = { type: 'success', text: '已将未决事项登记至 .super-dev/parking-lot.json' };
+                        this.message = { type: 'success', text: '已将未决事项登记至 .fundev/parking-lot.json' };
                     } catch (error) {
                         this.message = { type: 'error', text: error.response?.data?.detail || '新增未决事项失败' };
                     } finally {
@@ -4059,7 +4059,7 @@
                         });
                         this.uiFeedbackAnnotations = Array.isArray(res.data?.items) ? res.data.items : [];
                         this.uiAnnotator.note = '';
-                        this.message = { type: 'success', text: '已将截图标注保存到 .super-dev/ui-feedback/' };
+                        this.message = { type: 'success', text: '已将截图标注保存到 .fundev/ui-feedback/' };
                     } catch (error) {
                         this.message = { type: 'error', text: error.response?.data?.detail || '保存 UI 截图标注失败' };
                     } finally {

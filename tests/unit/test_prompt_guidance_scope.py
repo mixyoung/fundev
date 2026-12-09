@@ -16,7 +16,7 @@ from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_previ
 
 
 def project(tmp_path: Path, frontend: str = "none") -> AIPromptGenerator:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "demo",
@@ -33,7 +33,7 @@ def project(tmp_path: Path, frontend: str = "none") -> AIPromptGenerator:
 def bind_change(tmp_path: Path, change_id: str = "chosen") -> None:
     manager = SpecGenerator(tmp_path)
     manager.create_change(change_id, "当前任务", "必须保留的当前需求")
-    (tmp_path / ".super-dev/workflow-state.json").write_text(
+    (tmp_path / ".fundev/workflow-state.json").write_text(
         json.dumps({"active_change_id": change_id}), encoding="utf-8"
     )
     output = tmp_path / "output"
@@ -186,7 +186,7 @@ def test_framework_name_does_not_authorize_migration(tmp_path, frontend):
 
 @pytest.mark.parametrize("host", ["codex", "claude-code"])
 def test_standard_skills_keep_user_selected_knowledge_authority(host):
-    skill = SkillTemplate.for_builtin("super-dev", host).render(host)
+    skill = SkillTemplate.for_builtin("fundev", host).render(host)
     assert "无显式适用条件" in skill and "默认强制" in skill
     assert "为何适用" in skill
     assert "不自动成为新需求" not in skill

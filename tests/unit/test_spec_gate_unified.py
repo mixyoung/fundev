@@ -54,4 +54,4 @@ def test_spec_builder_allowed_after_docs_confirmation(tmp_path: Path) -> None:
     )
 
     assert change_id
-    assert (tmp_path / ".super-dev" / "changes" / change_id).is_dir()
+    assert (tmp_path / ".fundev" / "changes" / change_id).is_dir()

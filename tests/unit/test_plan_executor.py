@@ -67,7 +67,7 @@ class TestPlanExecutorInit:
     def test_creates_plans_directory(self, temp_project_dir: Path) -> None:
         executor = PlanExecutor(project_dir=temp_project_dir)
         assert executor.plans_dir.exists()
-        assert executor.plans_dir == (temp_project_dir / ".super-dev" / "plans").resolve()
+        assert executor.plans_dir == (temp_project_dir / ".fundev" / "plans").resolve()
 
     def test_accepts_string_path(self, temp_project_dir: Path) -> None:
         executor = PlanExecutor(project_dir=str(temp_project_dir))

@@ -101,7 +101,7 @@ class CliGovernanceMixin:
         script_path = project_dir / "scripts" / "validate-superdev.sh"
         if not script_path.exists():
             self.console.print(
-                "[yellow]未找到验证脚本。" "请先运行 'super-dev enforce install'。[/yellow]"
+                "[yellow]未找到验证脚本。" "请先运行 'fundev enforce install'。[/yellow]"
             )
             return 1
 
@@ -166,7 +166,7 @@ class CliGovernanceMixin:
 
             gate = PreCodeGate()
             complete, incomplete = gate.check_completion(project_dir)
-            if (project_dir / ".super-dev" / "PRE_CODE_CHECKLIST.md").exists():
+            if (project_dir / ".fundev" / "PRE_CODE_CHECKLIST.md").exists():
                 if complete:
                     self.console.print("\n[green]Pre-code checklist: ALL COMPLETE[/green]")
                 else:
@@ -371,7 +371,7 @@ class CliGovernanceMixin:
         from .memory.store import MemoryEntry, MemoryStore, format_untrusted_recall
 
         project_dir = Path.cwd()
-        store = MemoryStore(project_dir / ".super-dev" / "memory")
+        store = MemoryStore(project_dir / ".fundev" / "memory")
         action = getattr(args, "memory_action", None)
 
         if action == "list":

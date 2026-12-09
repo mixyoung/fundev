@@ -27,8 +27,8 @@ def test_pipeline_quality_threshold_precedence(
     config = "name: threshold-demo\nplatform: cli\nfrontend: none\nbackend: python\n"
     if configured is not None:
         config += f"quality_gate: {configured}\n"
-    (tmp_path / "super-dev.yaml").write_text(config, encoding="utf-8")
-    state_dir = tmp_path / ".super-dev" / "runs"
+    (tmp_path / "fundev.yaml").write_text(config, encoding="utf-8")
+    state_dir = tmp_path / ".fundev" / "runs"
     state_dir.mkdir(parents=True)
     (state_dir.parent / "policy.yaml").write_text(
         f"min_quality_threshold: {policy_minimum}\n", encoding="utf-8"

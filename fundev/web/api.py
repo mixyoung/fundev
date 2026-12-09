@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 开发：Excellent（11964948@qq.com）
-功能：Super Dev Web API - FastAPI 后端
+功能：Fundev Web API - FastAPI 后端
 作用：提供 REST API 服务，支持项目管理和工作流执行
 创建时间：2025-12-30
 最后修改：2025-12-30
@@ -314,7 +314,7 @@ class ParkingLotResolveRequest(BaseModel):
 # ==================== FastAPI 应用 ====================
 
 app = FastAPI(
-    title="Super Dev API", description=f"{__description__} - Web API", version=__version__
+    title="Fundev API", description=f"{__description__} - Web API", version=__version__
 )
 
 # CORS 配置
@@ -328,7 +328,7 @@ app.add_middleware(
     allow_origins=[o.strip() for o in _CORS_ORIGINS if o.strip()],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "X-Super-Dev-Key"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "X-Fundev-Key"],
 )
 
 app.add_middleware(cast(Any, RateLimitMiddleware))
@@ -340,28 +340,28 @@ v1_router = APIRouter(prefix="/api/v1")
 
 # ==================== API Key 认证 ====================
 
-API_KEY_HEADER = APIKeyHeader(name="X-Super-Dev-Key", auto_error=False)
+API_KEY_HEADER = APIKeyHeader(name="X-Fundev-Key", auto_error=False)
 
 
 def get_api_key(api_key: str | None = Security(API_KEY_HEADER)) -> str:
     """验证 API Key.
 
     写入端点强制要求 API Key:
-    - 如果设置了 SUPER_DEV_API_KEY 环境变量, 则必须提供匹配的 key
+    - 如果设置了 FUNDEV_API_KEY 环境变量, 则必须提供匹配的 key
     - 如果未设置环境变量, 则生成一次性 key 并写入启动日志 (仅限开发环境)
-    - 生产环境必须设置 SUPER_DEV_API_KEY
+    - 生产环境必须设置 FUNDEV_API_KEY
     """
-    expected_key = os.environ.get("SUPER_DEV_API_KEY")
+    expected_key = os.environ.get("FUNDEV_API_KEY")
     if not expected_key:
-        _generated = os.environ.get("SUPER_DEV_GENERATED_KEY", "")
+        _generated = os.environ.get("FUNDEV_GENERATED_KEY", "")
         if not _generated:
             import secrets
 
             _generated = secrets.token_urlsafe(32)
-            os.environ["SUPER_DEV_GENERATED_KEY"] = _generated
+            os.environ["FUNDEV_GENERATED_KEY"] = _generated
             logging.getLogger("fundev.web").warning(
-                "SUPER_DEV_API_KEY not set. Generated one-time key for this session. "
-                "Set SUPER_DEV_API_KEY in production!"
+                "FUNDEV_API_KEY not set. Generated one-time key for this session. "
+                "Set FUNDEV_API_KEY in production!"
             )
         expected_key = _generated
     if api_key != expected_key:
@@ -369,7 +369,7 @@ def get_api_key(api_key: str | None = Security(API_KEY_HEADER)) -> str:
             status_code=401,
             detail={
                 "error": "invalid_api_key",
-                "message": "Valid X-Super-Dev-Key header required. Set SUPER_DEV_API_KEY env var.",
+                "message": "Valid X-Fundev-Key header required. Set FUNDEV_API_KEY env var.",
             },
         )
     return api_key
@@ -403,7 +403,7 @@ def _utc_now() -> str:
 
 
 def _run_state_dir(project_dir: Path) -> Path:
-    return project_dir / ".super-dev" / "runs"
+    return project_dir / ".fundev" / "runs"
 
 
 def _run_state_file(project_dir: Path, run_id: str) -> Path:
@@ -1299,9 +1299,9 @@ async def get_workflow_baseline_confirmation(project_dir: str = ".") -> dict:
             ),
             "fallback_text_entry": str(baseline_governance.get("fallback_text_entry", "")).strip()
             or (
-                "super-dev: 继续当前流程"
+                "fundev: 继续当前流程"
                 if status == "confirmed"
-                else "super-dev: baseline 确认，可以继续当前流程"
+                else "fundev: baseline 确认，可以继续当前流程"
             ),
         },
     }
@@ -1842,7 +1842,7 @@ async def doctor_hosts(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
-    skill_name: str = "super-dev",
+    skill_name: str = "fundev",
     skip_integrate: bool = False,
     skip_skill: bool = False,
     skip_slash: bool = False,
@@ -1853,7 +1853,7 @@ async def doctor_hosts(
     if repair:
         raise HTTPException(
             status_code=400,
-            detail="repair 属于写操作：请改用 POST /api/hosts/doctor/repair 并携带 X-Super-Dev-Key",
+            detail="repair 属于写操作：请改用 POST /api/hosts/doctor/repair 并携带 X-Fundev-Key",
         )
     project_dir_path = _validate_project_dir(project_dir)
     return run_host_doctor(
@@ -1874,7 +1874,7 @@ class HostDoctorRepairRequest(BaseModel):
 
     host: str | None = None
     auto: bool = False
-    skill_name: str = "super-dev"
+    skill_name: str = "fundev"
     skip_integrate: bool = False
     skip_skill: bool = False
     skip_slash: bool = False
@@ -1903,7 +1903,7 @@ async def validate_hosts(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
-    skill_name: str = "super-dev",
+    skill_name: str = "fundev",
 ) -> dict[str, Any]:
     project_dir_path = _validate_project_dir(project_dir)
     integration_manager = IntegrationManager(project_dir_path)
@@ -2076,7 +2076,7 @@ async def get_hosts_runtime_validation(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
-    skill_name: str = "super-dev",
+    skill_name: str = "fundev",
 ) -> dict[str, Any]:
     """读取宿主真人运行时验收状态。"""
     return await validate_hosts(
@@ -2152,7 +2152,7 @@ async def get_release_readiness(
         raise HTTPException(
             status_code=400,
             detail="verify_tests/persist 属于执行或写操作：请改用 POST /api/release/readiness "
-            "并携带 X-Super-Dev-Key",
+            "并携带 X-Fundev-Key",
         )
     project_dir_path = _validate_project_dir(project_dir)
     evaluator = ReleaseReadinessEvaluator(project_dir_path, persist_artifacts=False)
@@ -2199,7 +2199,7 @@ async def get_release_proof_pack(
         raise HTTPException(
             status_code=400,
             detail="verify_tests/persist 属于执行或写操作：请改用 POST /api/release/proof-pack "
-            "并携带 X-Super-Dev-Key",
+            "并携带 X-Fundev-Key",
         )
     project_dir_path = _validate_project_dir(project_dir)
     builder = ProofPackBuilder(project_dir_path, persist_artifacts=False)
@@ -2267,7 +2267,7 @@ def _build_parking_lot_payload(project_dir_path: Path) -> dict[str, Any]:
 @app.get("/api/parking-lot")
 @v1_router.get("/parking-lot")
 async def get_parking_lot(project_dir: str = ".") -> dict[str, Any]:
-    """只读获取未决事项登记簿（.super-dev/parking-lot.json）"""
+    """只读获取未决事项登记簿（.fundev/parking-lot.json）"""
     project_dir_path = _validate_project_dir(project_dir)
     return _build_parking_lot_payload(project_dir_path)
 
@@ -2463,7 +2463,7 @@ def _safe_memory_filename(raw_name: str) -> str:
 def _build_memory_payload(project_dir_path: Path) -> dict[str, Any]:
     from ..memory.store import MemoryStore, format_untrusted_recall
 
-    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    store = MemoryStore(project_dir_path / ".fundev" / "memory")
     approved = store.list_all()
     proposed = store.list_proposals(status="proposed")
     rejected = store.list_proposals(status="rejected")
@@ -2528,7 +2528,7 @@ async def approve_memory_proposal(filename: str, project_dir: str = ".") -> dict
 
     project_dir_path = _validate_project_dir(project_dir)
     safe_name = _safe_memory_filename(filename)
-    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    store = MemoryStore(project_dir_path / ".fundev" / "memory")
     approved = store.approve_proposal(safe_name)
     if approved is None:
         raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
@@ -2549,7 +2549,7 @@ async def reject_memory_proposal(
 
     project_dir_path = _validate_project_dir(project_dir)
     safe_name = _safe_memory_filename(filename)
-    store = MemoryStore(project_dir_path / ".super-dev" / "memory")
+    store = MemoryStore(project_dir_path / ".fundev" / "memory")
     rejected = store.reject_proposal(safe_name, reason=request.reason)
     if rejected is None:
         raise HTTPException(status_code=404, detail=f"未找到记忆提案: {safe_name}")
@@ -2557,7 +2557,7 @@ async def reject_memory_proposal(
 
 
 def _ui_feedback_dir(project_dir_path: Path) -> Path:
-    directory = project_dir_path / ".super-dev" / "ui-feedback"
+    directory = project_dir_path / ".fundev" / "ui-feedback"
     for path in (directory.parent, directory, directory / "annotations.json"):
         if path.is_symlink() or (
             path.exists() and getattr(path.lstat(), "st_file_attributes", 0) & 0x400
@@ -2600,7 +2600,7 @@ async def save_ui_feedback_annotation(
     request: UIFeedbackAnnotationRequest,
     project_dir: str = ".",
 ) -> dict[str, Any]:
-    """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .super-dev/ui-feedback/"""
+    """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .fundev/ui-feedback/"""
     import base64
     from datetime import datetime, timezone
 
@@ -2711,14 +2711,14 @@ def find_available_port(
 
 def main():
     """启动 API 服务器"""
-    host = os.getenv("SUPER_DEV_API_HOST", "127.0.0.1")
-    raw_port = int(os.getenv("SUPER_DEV_API_PORT", "7890"))
+    host = os.getenv("FUNDEV_API_HOST", "127.0.0.1")
+    raw_port = int(os.getenv("FUNDEV_API_PORT", "7890"))
     port = find_available_port(host, raw_port)
     if port != raw_port:
         logging.getLogger("fundev.web.api").info(
             "端口 %d 已被占用，已自动切换到可用端口: %d", raw_port, port
         )
-    reload_enabled = os.getenv("SUPER_DEV_API_RELOAD", "true").strip().lower() in {
+    reload_enabled = os.getenv("FUNDEV_API_RELOAD", "true").strip().lower() in {
         "1",
         "true",
         "yes",

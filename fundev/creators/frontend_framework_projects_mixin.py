@@ -336,7 +336,7 @@ class FrontendFrameworkProjectsMixin:
         pubspec.write_text(
             (
                 f"name: {self.name.lower().replace(' ', '_')}_app\n"
-                "description: Super Dev Flutter scaffold\n"
+                "description: Fundev Flutter scaffold\n"
                 "publish_to: 'none'\n"
                 "environment:\n"
                 "  sdk: '>=3.4.0 <4.0.0'\n"

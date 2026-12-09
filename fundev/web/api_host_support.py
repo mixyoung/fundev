@@ -92,9 +92,9 @@ _api_logger = logging.getLogger("fundev.web.api")
 
 
 def _allowed_project_roots() -> list[Path]:
-    """获准工作区根目录：服务器启动目录 + SUPER_DEV_API_PROJECT_ROOTS 扩展项。"""
+    """获准工作区根目录：服务器启动目录 + FUNDEV_API_PROJECT_ROOTS 扩展项。"""
     roots = [Path.cwd().resolve()]
-    extra = os.environ.get("SUPER_DEV_API_PROJECT_ROOTS", "")
+    extra = os.environ.get("FUNDEV_API_PROJECT_ROOTS", "")
     for item in extra.split(os.pathsep):
         item = item.strip()
         if item:
@@ -111,7 +111,7 @@ def _validate_project_dir(project_dir: str) -> Path:
     if not any(normalized.is_relative_to(root) for root in _allowed_project_roots()):
         raise HTTPException(
             status_code=400,
-            detail="project_dir 超出获准工作区；如需扩展请设置 SUPER_DEV_API_PROJECT_ROOTS",
+            detail="project_dir 超出获准工作区；如需扩展请设置 FUNDEV_API_PROJECT_ROOTS",
         )
     return normalized
 
@@ -141,31 +141,31 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
     profile = IntegrationManager(Path.cwd()).get_adapter_profile(host_id)
     trigger = _display_final_trigger(profile)
     host_work_entry = (
-        "super-dev: 修复当前项目中的关键问题并补充回归验证"
+        "fundev: 修复当前项目中的关键问题并补充回归验证"
         if host_id in {"codex", "codex-cli"}
         else (
-            "/super-dev 修复当前项目中的关键问题并补充回归验证"
+            "/fundev 修复当前项目中的关键问题并补充回归验证"
             if supports_slash
-            else "super-dev: 修复当前项目中的关键问题并补充回归验证"
+            else "fundev: 修复当前项目中的关键问题并补充回归验证"
         )
     )
     host_resume_entry = (
-        "super-dev: 继续当前流程"
+        "fundev: 继续当前流程"
         if host_id in {"codex", "codex-cli"}
-        else ("/super-dev 继续当前流程" if supports_slash else "super-dev: 继续当前流程")
+        else ("/fundev 继续当前流程" if supports_slash else "fundev: 继续当前流程")
     )
     host_status_entry = (
-        "super-dev: 现在下一步是什么"
+        "fundev: 现在下一步是什么"
         if host_id in {"codex", "codex-cli"}
-        else ("/super-dev 现在下一步是什么" if supports_slash else "super-dev: 现在下一步是什么")
+        else ("/fundev 现在下一步是什么" if supports_slash else "fundev: 现在下一步是什么")
     )
     host_review_entry = (
-        "super-dev: 文档确认，可以继续当前流程"
+        "fundev: 文档确认，可以继续当前流程"
         if host_id in {"codex", "codex-cli"}
         else (
-            "/super-dev 文档确认，可以继续当前流程"
+            "/fundev 文档确认，可以继续当前流程"
             if supports_slash
-            else "super-dev: 文档确认，可以继续当前流程"
+            else "fundev: 文档确认，可以继续当前流程"
         )
     )
     commands = {
@@ -174,21 +174,21 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
         "review": host_review_entry,
         "resume": host_resume_entry,
         "status": host_status_entry,
-        "slash": "/super-dev 你的需求" if supports_slash else "",
-        "seeai_slash": "/super-dev-seeai 比赛需求" if supports_slash else "",
-        "skill_slash": "/super-dev" if host_id == "codex" else "",
-        "seeai_skill_slash": "/super-dev-seeai" if host_id == "codex" else "",
+        "slash": "/fundev 你的需求" if supports_slash else "",
+        "seeai_slash": "/fundev-seeai 比赛需求" if supports_slash else "",
+        "skill_slash": "/fundev" if host_id == "codex" else "",
+        "seeai_skill_slash": "/fundev-seeai" if host_id == "codex" else "",
         "skill": str(profile.trigger_command) if host_id == "codex-cli" else "",
-        "seeai_skill": "$super-dev-seeai" if host_id == "codex-cli" else "",
+        "seeai_skill": "$fundev-seeai" if host_id == "codex-cli" else "",
         "trigger": trigger,
         "seeai_trigger": (
-            "CLI: $super-dev-seeai | 回退: super-dev-seeai: 比赛需求"
+            "CLI: $fundev-seeai | 回退: fundev-seeai: 比赛需求"
             if host_id == "codex-cli"
             else (
-                "App/Desktop: /super-dev-seeai | 回退: super-dev-seeai: 比赛需求"
+                "App/Desktop: /fundev-seeai | 回退: fundev-seeai: 比赛需求"
                 if host_id == "codex"
                 else (
-                    "/super-dev-seeai 比赛需求" if supports_slash else "super-dev-seeai: 比赛需求"
+                    "/fundev-seeai 比赛需求" if supports_slash else "fundev-seeai: 比赛需求"
                 )
             )
         ),
@@ -198,13 +198,13 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
 
 def _default_host_maintenance_commands(host_id: str, *, skill_name: str) -> dict[str, str]:
     return {
-        "setup": f"super-dev setup --host {host_id} --force --yes",
-        "onboard": f"super-dev onboard --host {host_id} --force --yes",
-        "doctor": f"super-dev doctor --host {host_id} --repair --force",
-        "audit": f"super-dev integrate audit --target {host_id}",
-        "smoke": f"super-dev integrate smoke --target {host_id}",
+        "setup": f"fundev setup --host {host_id} --force --yes",
+        "onboard": f"fundev onboard --host {host_id} --force --yes",
+        "doctor": f"fundev doctor --host {host_id} --repair --force",
+        "audit": f"fundev integrate audit --target {host_id}",
+        "smoke": f"fundev integrate smoke --target {host_id}",
         "skill_install": (
-            f"super-dev skill install super-dev --target {host_id} --name {skill_name} --force"
+            f"fundev skill install fundev --target {host_id} --name {skill_name} --force"
             if skill_name
             else ""
         ),
@@ -214,13 +214,13 @@ def _default_host_maintenance_commands(host_id: str, *, skill_name: str) -> dict
 def _competition_mode_payload(host_id: str, *, supports_slash: bool) -> dict[str, Any]:
     contract = get_workflow_contract("seeai")
     if host_id == "codex-cli":
-        trigger = "App/Desktop: /super-dev-seeai | CLI: $super-dev-seeai | 回退: super-dev-seeai: 比赛需求"
+        trigger = "App/Desktop: /fundev-seeai | CLI: $fundev-seeai | 回退: fundev-seeai: 比赛需求"
     elif host_id == "codex":
-        trigger = "App/Desktop: /super-dev-seeai | 回退: super-dev-seeai: 比赛需求"
+        trigger = "App/Desktop: /fundev-seeai | 回退: fundev-seeai: 比赛需求"
     elif supports_slash:
-        trigger = "/super-dev-seeai 比赛需求"
+        trigger = "/fundev-seeai 比赛需求"
     else:
-        trigger = "super-dev-seeai: 比赛需求"
+        trigger = "fundev-seeai: 比赛需求"
 
     payload: dict[str, Any] = {
         "enabled": True,
@@ -258,13 +258,13 @@ def _competition_mode_payload(host_id: str, *, supports_slash: bool) -> dict[str
     if host_id in {"codebuddy", "codebuddy-cli"}:
         payload["host_tips"] = [
             "固定在同一个项目上下文会话里完成比赛冲刺，减少子会话切换。",
-            "如果 slash 列表刷新慢，直接回退到 super-dev-seeai: 继续。",
+            "如果 slash 列表刷新慢，直接回退到 fundev-seeai: 继续。",
             "按 P0/P1/P2 控制范围，先保住主演示路径。",
         ]
     elif host_id == "droid-cli":
         payload["host_tips"] = [
             "优先固定在同一个 Droid session 里完成比赛冲刺，减少重开会话带来的上下文漂移。",
-            "如果 /super-dev-seeai 尚未出现在命令面板，直接使用 super-dev-seeai:。",
+            "如果 /fundev-seeai 尚未出现在命令面板，直接使用 fundev-seeai:。",
             '如需 headless 续跑，优先使用 droid exec --session-id <id> "continue with next steps"。',
         ]
     else:
@@ -369,9 +369,9 @@ def _build_host_tool_catalog_payload() -> list[dict[str, Any]]:
                 "host_repair_playbook": build_host_repair_guidance(host_id).strip(),
                 "supports_skill_slash_entry": host_id in {"codex", "kimi-code"},
                 "skill_slash_entry_command": (
-                    "/super-dev"
+                    "/fundev"
                     if host_id == "codex"
-                    else "/skill:super-dev" if host_id == "kimi-code" else ""
+                    else "/skill:fundev" if host_id == "kimi-code" else ""
                 ),
                 "skill_slash_entry_note": (
                     "Indicates the enabled Skill entry shown in the Codex app slash list, not a project-level custom slash command."
@@ -458,7 +458,7 @@ def _host_runtime_checklist(
     ]
     trigger = str(usage.get("final_trigger", "")).strip() or "-"
     common = [
-        f"在宿主中使用最终触发命令进入 Super Dev 流水线：{trigger}",
+        f"在宿主中使用最终触发命令进入 Fundev 流水线：{trigger}",
         "确认首轮响应明确进入 research，而不是直接开始编码。",
         "确认真实写入 output/*-research.md、output/*-prd.md、output/*-architecture.md、output/*-uiux.md。",
         "确认三文档完成后暂停等待用户确认，而不是直接继续实现。",
@@ -482,7 +482,7 @@ def _host_runtime_pass_criteria(
     target: str, usage: dict[str, Any], project_dir: Path | None = None
 ) -> list[str]:
     common = [
-        "首轮响应符合 Super Dev 首轮契约。",
+        "首轮响应符合 Fundev 首轮契约。",
         "关键文档真实落盘到项目目录。",
         "确认门真实生效。",
         "后续恢复路径可用。",
@@ -502,8 +502,8 @@ def _project_has_fundev_context(project_dir: Path) -> bool:
     return any(
         path.exists()
         for path in (
-            project_dir / "super-dev.yaml",
-            project_dir / ".super-dev" / "WORKFLOW.md",
+            project_dir / "fundev.yaml",
+            project_dir / ".fundev" / "WORKFLOW.md",
             project_dir / "output" / f"{project_dir.name}-prd.md",
             project_dir / "output" / f"{project_dir.name}-architecture.md",
             project_dir / "output" / f"{project_dir.name}-proof-pack.json",
@@ -515,8 +515,8 @@ def _build_resume_probe_instruction(project_dir: Path) -> str:
     if not _project_has_fundev_context(project_dir):
         return ""
     return (
-        "继续当前项目的 Super Dev 流程，不要当作普通聊天。"
-        "先读取 .super-dev/SESSION_BRIEF.md、.super-dev/workflow-state.json、.super-dev/WORKFLOW.md、output/*、.super-dev/review-state/* 和最近的 tasks.md。"
+        "继续当前项目的 Fundev 流程，不要当作普通聊天。"
+        "先读取 .fundev/SESSION_BRIEF.md、.fundev/workflow-state.json、.fundev/WORKFLOW.md、output/*、.fundev/review-state/* 和最近的 tasks.md。"
         "如果这是已有项目的增量迭代、派生版本或缺陷修复，先按 baseline -> baseline confirmation -> delta research -> docs 继续。"
     )
 
@@ -530,7 +530,7 @@ def _build_resume_probe_prompt(project_dir: Path, target: str, usage: dict[str, 
     entry_bundle = build_host_entry_prompts(
         target=target,
         instruction=instruction,
-        supports_slash=bool("/super-dev" in trigger),
+        supports_slash=bool("/fundev" in trigger),
         flow_variant=flow_variant,
     )
     preferred_entry = str(entry_bundle.get("preferred_entry", "")).strip()
@@ -539,14 +539,14 @@ def _build_resume_probe_prompt(project_dir: Path, target: str, usage: dict[str, 
         prompt = str(prompts.get(preferred_entry, "")).strip()
         if prompt:
             return prompt
-    return f"super-dev: {instruction}"
+    return f"fundev: {instruction}"
 
 
 def _host_resume_checklist(target: str, project_dir: Path | None = None) -> list[str]:
     common = [
         "重开宿主或新开会话后，使用恢复探针而不是普通闲聊进入当前流程。",
-        "确认宿主先读取 `.super-dev/SESSION_BRIEF.md`，并继续当前流程而不是重新开始。",
-        "确认用户继续说“改一下 / 补充 / 继续改 / 确认 / 通过”时，宿主仍然留在当前 Super Dev 流程内。",
+        "确认宿主先读取 `.fundev/SESSION_BRIEF.md`，并继续当前流程而不是重新开始。",
+        "确认用户继续说“改一下 / 补充 / 继续改 / 确认 / 通过”时，宿主仍然留在当前 Fundev 流程内。",
     ]
     if project_dir is not None:
         framework_playbook = load_framework_playbook_summary(project_dir)
@@ -623,7 +623,7 @@ def _build_session_resume_card(
         scenario_cards=scenario_cards,
         specific_rules=rules,
         recommended_workflow_command=recommended_workflow_command,
-        supports_slash=bool("/super-dev" in str(usage.get("trigger_command", "")).strip()),
+        supports_slash=bool("/fundev" in str(usage.get("trigger_command", "")).strip()),
         flow_variant=str(summary.get("flow_variant", "")).strip()
         or detect_flow_variant(project_dir),
         workflow_context=(
@@ -646,8 +646,8 @@ def _build_no_host_decision_card() -> dict[str, Any]:
     action_examples = ["先装 Codex", "我先用 Claude Code", "先把宿主接好再开始"]
     next_actions = [
         "先安装一个受支持宿主，优先 Claude Code 或 Codex。",
-        "如果宿主装在自定义目录，先设置对应的 SUPER_DEV_HOST_PATH_* 环境变量。",
-        "安装后重新运行 super-dev，完成接入后直接回宿主主路径。",
+        "如果宿主装在自定义目录，先设置对应的 FUNDEV_HOST_PATH_* 环境变量。",
+        "安装后重新运行 fundev，完成接入后直接回宿主主路径。",
     ]
     first_action = next_actions[0]
     return build_no_host_decision_card(
@@ -655,7 +655,7 @@ def _build_no_host_decision_card() -> dict[str, Any]:
         action_examples=action_examples,
         first_action=first_action,
         secondary_actions=next_actions[1:],
-        path_override_hint="如果装在自定义目录，先设置 `SUPER_DEV_HOST_PATH_CODEX_CLI=<安装路径>` 这类环境变量再重试。",
+        path_override_hint="如果装在自定义目录，先设置 `FUNDEV_HOST_PATH_CODEX_CLI=<安装路径>` 这类环境变量再重试。",
         path_override_examples=[
             {
                 "id": host_id,
@@ -674,7 +674,7 @@ def _build_no_host_decision_card() -> dict[str, Any]:
             "当前动作: 先完成宿主安装与接入",
             f"先做这一步: {first_action}",
             "当前机器上未命中受支持宿主。",
-            "如果装在自定义目录，先设置 `SUPER_DEV_HOST_PATH_CODEX_CLI=<安装路径>` 这类环境变量再重试。",
+            "如果装在自定义目录，先设置 `FUNDEV_HOST_PATH_CODEX_CLI=<安装路径>` 这类环境变量再重试。",
             "自然语言示例: 先装 Codex, 我先用 Claude Code, 先把宿主接好再开始",
             "接入完成后普通开发直接回宿主；已有项目先 baseline 并确认 baseline，中断后默认先 resume。",
         ],
@@ -753,7 +753,7 @@ def _build_detected_host_decision_card(
         default_action_examples=[
             "开始这个项目",
             "做一个商业级官网",
-            "用 Super Dev 开始处理当前需求",
+            "用 Fundev 开始处理当前需求",
         ],
         user_action_shortcuts_fn=lambda mode, examples: workflow_mode_shortcuts(
             mode,
@@ -987,7 +987,7 @@ def _repair_host_diagnostics(
         try:
             if check_skill and IntegrationManager.requires_skill(target) and "skill" in missing:
                 skill_manager.install(
-                    source="super-dev",
+                    source="fundev",
                     target=target,
                     name=skill_name,
                     force=force,
@@ -1016,7 +1016,7 @@ def run_host_doctor(
     *,
     host: str | None = None,
     auto: bool = False,
-    skill_name: str = "super-dev",
+    skill_name: str = "fundev",
     skip_integrate: bool = False,
     skip_skill: bool = False,
     skip_slash: bool = False,

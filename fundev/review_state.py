@@ -116,7 +116,7 @@ def _normalize_work_item_fields(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def review_state_dir(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "review-state"
+    return Path(project_dir).resolve() / ".fundev" / "review-state"
 
 
 def docs_confirmation_file(project_dir: Path) -> Path:
@@ -152,11 +152,11 @@ def host_runtime_validation_file(project_dir: Path) -> Path:
 
 
 def workflow_state_file(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "workflow-state.json"
+    return Path(project_dir).resolve() / ".fundev" / "workflow-state.json"
 
 
 def workflow_state_history_dir(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "workflow-history"
+    return Path(project_dir).resolve() / ".fundev" / "workflow-history"
 
 
 def latest_workflow_snapshot_file(project_dir: Path) -> Path:
@@ -164,7 +164,7 @@ def latest_workflow_snapshot_file(project_dir: Path) -> Path:
 
 
 def workflow_event_log_file(project_dir: Path) -> Path:
-    return Path(project_dir).resolve() / ".super-dev" / "workflow-events.jsonl"
+    return Path(project_dir).resolve() / ".fundev" / "workflow-events.jsonl"
 
 
 def _append_workflow_event(

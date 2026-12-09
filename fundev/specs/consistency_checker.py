@@ -183,7 +183,7 @@ class SpecConsistencyChecker:
 
     def __init__(self, project_dir: Path | str):
         self.project_dir = Path(project_dir).resolve()
-        self.changes_dir = self.project_dir / ".super-dev" / "changes"
+        self.changes_dir = self.project_dir / ".fundev" / "changes"
 
     def check(self, change_id: str) -> ConsistencyReport:
         """执行一致性检测"""
@@ -238,10 +238,10 @@ class SpecConsistencyChecker:
         return issues
 
     def _check_config_consistency(self) -> list[ConsistencyIssue]:
-        """检查配置一致性: super-dev.yaml 声明的技术栈 vs 实际项目"""
+        """检查配置一致性: fundev.yaml 声明的技术栈 vs 实际项目"""
         issues: list[ConsistencyIssue] = []
 
-        config_path = self.project_dir / "super-dev.yaml"
+        config_path = self.project_dir / "fundev.yaml"
         if not config_path.exists():
             return issues
 
@@ -291,9 +291,9 @@ class SpecConsistencyChecker:
                             ConsistencyIssue(
                                 severity="medium",
                                 category="config_drift",
-                                spec_reference=(f"super-dev.yaml 声明前端框架: {framework}"),
+                                spec_reference=(f"fundev.yaml 声明前端框架: {framework}"),
                                 actual_state="package.json 中未找到对应框架依赖",
-                                suggestion=(f"安装 {framework} 依赖或更新 super-dev.yaml 配置"),
+                                suggestion=(f"安装 {framework} 依赖或更新 fundev.yaml 配置"),
                             )
                         )
 
@@ -332,9 +332,9 @@ class SpecConsistencyChecker:
                             ConsistencyIssue(
                                 severity="medium",
                                 category="config_drift",
-                                spec_reference=(f"super-dev.yaml 声明后端框架: {framework}"),
+                                spec_reference=(f"fundev.yaml 声明后端框架: {framework}"),
                                 actual_state=f"{check_file} 中未找到 {check_pkg}",
-                                suggestion=(f"安装 {framework} 依赖或更新 super-dev.yaml 配置"),
+                                suggestion=(f"安装 {framework} 依赖或更新 fundev.yaml 配置"),
                             )
                         )
 
@@ -377,11 +377,11 @@ class SpecConsistencyChecker:
                             ConsistencyIssue(
                                 severity="low",
                                 category="config_drift",
-                                spec_reference=(f"super-dev.yaml 声明数据库: {db_type}"),
+                                spec_reference=(f"fundev.yaml 声明数据库: {db_type}"),
                                 actual_state="docker-compose 中未找到对应数据库服务",
                                 suggestion=(
                                     f"在 docker-compose 中添加 {db_type} 服务"
-                                    " 或更新 super-dev.yaml"
+                                    " 或更新 fundev.yaml"
                                 ),
                             )
                         )

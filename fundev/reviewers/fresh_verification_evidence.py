@@ -275,7 +275,7 @@ def quality_evidence_dependency_paths(
     if include_fresh_verification and fresh_verification_required(config):
         evidence = inspect_current_fresh_verification(project_dir)
         dependencies.extend(evidence.dependencies)
-    parking_lot_path = Path(project_dir) / ".super-dev" / "parking-lot.json"
+    parking_lot_path = Path(project_dir) / ".fundev" / "parking-lot.json"
     if parking_lot_path.is_file():
         from ..parking_lot import ParkingLotRegister
 

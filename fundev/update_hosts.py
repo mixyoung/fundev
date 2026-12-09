@@ -43,7 +43,7 @@ def _surfaces(
             for key, path in paths.items()
             if key.startswith(("skill:", "global-", "compatibility-protocol:"))
         }
-        for skill in ("super-dev", "super-dev-seeai"):
+        for skill in ("fundev", "fundev-seeai"):
             for path in manager.expected_skill_paths(host, skill, project_dir=project):
                 paths[f"skill:{path}"] = path
         for key, path in paths.items():
@@ -65,7 +65,7 @@ def _surfaces(
                 markers = manager._managed_agents_markers(host)
             if host == "claude-code" and path.name == "CLAUDE.md":
                 markers = (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
-            if path.name == "SKILL.md" and path.parent.name in {"super-dev", "super-dev-seeai"}:
+            if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-seeai"}:
                 content = SkillTemplate.for_builtin(path.parent.name, host).render(host)
             elif "slash:" in key:
                 builder = (
@@ -161,7 +161,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
     surfaces = _surfaces(project, include_user)
     issues = list(snapshot.get("issues", []))
     changed: list[str] = []
-    backup_dir = project / ".super-dev" / "update-backups" / uuid.uuid4().hex
+    backup_dir = project / ".fundev" / "update-backups" / uuid.uuid4().hex
     for entry in snapshot.get("entries", []):
         key = entry["key"]
         try:
@@ -215,7 +215,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 )
                 changed.append(str(path))
                 continue
-            fd, temporary = tempfile.mkstemp(prefix=".super-dev-update-", dir=path.parent)
+            fd, temporary = tempfile.mkstemp(prefix=".fundev-update-", dir=path.parent)
             try:
                 with os.fdopen(fd, "wb") as stream:
                     stream.write((text[:start] + replacement + text[stop:]).encode("utf-8"))

@@ -348,4 +348,4 @@ UI设计师负责构建一致、专业、可扩展的视觉系统。核心职责
 - **色彩理论**：WCAG 2.1 色彩对比度标准（AA级4.5:1，AAA级7:1）
 - **排版**：Practical Typography（Butterick）、Inter字体设计文档
 - **响应式**：Ethan Marcotte《Responsive Web Design》、Container Queries规范
-- **反模板化**：Super Dev UI Intelligence反模式库
+- **反模板化**：Fundev UI Intelligence反模式库

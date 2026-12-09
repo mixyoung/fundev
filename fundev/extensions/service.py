@@ -94,9 +94,9 @@ class ExtensionService:
     # Core's receipt authority is independent of an untrusted extension manifest.
     _RECEIPT_WRITES = WriteSpec(
         allowed=(
-            ".super-dev/extensions/runs/**",
-            ".super-dev/extensions/metrics/**",
-            ".super-dev/extensions/history.jsonl",
+            ".fundev/extensions/runs/**",
+            ".fundev/extensions/metrics/**",
+            ".fundev/extensions/history.jsonl",
         ),
         forbidden=("$USER_SURFACES/**",),
     )
@@ -202,7 +202,7 @@ class ExtensionService:
         if not self.enabled():
             return ProbeOutcome(
                 status=ExtensionStatus.NOT_APPLICABLE,
-                message="当前项目没有启用扩展，正在使用原有 Super Dev 流程。",
+                message="当前项目没有启用扩展，正在使用原有 Fundev 流程。",
             )
         if self.BUILTIN_ID not in self.allowed_builtin_methods():
             return ProbeOutcome(
@@ -583,8 +583,8 @@ class ExtensionService:
             if collect_receipts:
                 collection_path = batch_junit_path.with_suffix(".collection.json")
                 collection_id = uuid.uuid4().hex
-                batch_env["SUPER_DEV_PYTEST_RECEIPT"] = str(collection_path)
-                batch_env["SUPER_DEV_PYTEST_RECEIPT_ID"] = collection_id
+                batch_env["FUNDEV_PYTEST_RECEIPT"] = str(collection_path)
+                batch_env["FUNDEV_PYTEST_RECEIPT_ID"] = collection_id
                 invocation = (
                     "-c",
                     _DEVELOPMENT_PYTEST,
@@ -1275,7 +1275,7 @@ class ExtensionService:
         metric_path = cast(Path, self.store.append_verification_metric(payload))
         replay_contract_path = (
             self.project_dir
-            / ".super-dev"
+            / ".fundev"
             / "changes"
             / "completion-verification"
             / "replay-scenarios.yaml"

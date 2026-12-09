@@ -164,7 +164,7 @@ def check(root: Path, changed: set[str]) -> list[str]:
     owners: dict[str, str] = {}
     for path in sorted(changed):
         if (
-            re.fullmatch(r"\.super-dev/changes/[^/]+/adoption\.md", path)
+            re.fullmatch(r"\.fundev/changes/[^/]+/adoption\.md", path)
             and (root / path).is_file()
         ):
             try:

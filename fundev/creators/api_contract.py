@@ -230,7 +230,7 @@ class APIContractGenerator:
         """Render the shared ``types.ts`` file."""
         lines: list[str] = [
             "// output/shared/types.ts — Auto-generated from output/*-architecture.md",
-            "// Do NOT edit manually. Re-generate with: super-dev generate types",
+            "// Do NOT edit manually. Re-generate with: fundev generate types",
             "",
             "export interface ApiResponse<T> {",
             "  success: boolean;",
@@ -295,7 +295,7 @@ class APIContractGenerator:
 
         lines: list[str] = [
             "// output/shared/api-client.ts — Auto-generated from output/*-architecture.md",
-            "// Do NOT edit manually. Re-generate with: super-dev generate types",
+            "// Do NOT edit manually. Re-generate with: fundev generate types",
             "",
             f'import type {{ {type_imports}, ApiResponse }} from "./types";',
             'import {{ API_ROUTES }} from "./types";',

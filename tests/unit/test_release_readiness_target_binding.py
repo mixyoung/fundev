@@ -23,7 +23,7 @@ def _quality_change(project_dir: Path, change_id: str, *, valid: bool = True) ->
     generator = SpecGenerator(project_dir)
     generator.create_change(change_id, "版本信息展示", "保持现有版本信息展示能力")
     generator.scaffold_change_artifacts(change_id)
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     if not valid:
         for spec in (change_dir / "specs").rglob("spec.md"):
             spec.unlink()
@@ -41,7 +41,7 @@ def _bind(project_dir: Path, change_id: str, **overrides: object) -> None:
         "flow_variant": "standard",
         **overrides,
     }
-    state = project_dir / ".super-dev" / "workflow-state.json"
+    state = project_dir / ".fundev" / "workflow-state.json"
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text(json.dumps(payload), encoding="utf-8")
 

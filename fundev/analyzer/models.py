@@ -1,5 +1,5 @@
 """
-Super Dev 分析器数据模型
+Fundev 分析器数据模型
 """
 
 from dataclasses import dataclass, field

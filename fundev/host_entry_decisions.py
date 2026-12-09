@@ -60,7 +60,7 @@ def _host_entry_example(usage: dict[str, Any]) -> str:
     trigger = str(usage.get("trigger_command", "")).strip()
     if trigger:
         return trigger.replace("<需求描述>", "你的需求")
-    return str(usage.get("primary_entry", "")).strip() or "super-dev: 你的需求"
+    return str(usage.get("primary_entry", "")).strip() or "fundev: 你的需求"
 
 
 def _host_resume_example(usage: dict[str, Any]) -> str:
@@ -78,7 +78,7 @@ def _host_resume_example(usage: dict[str, Any]) -> str:
     trigger = str(usage.get("trigger_command", "")).strip()
     if trigger:
         return trigger.replace("<需求描述>", "继续当前流程")
-    return "super-dev: 继续当前流程"
+    return "fundev: 继续当前流程"
 
 
 def build_host_start_guidance(
@@ -153,7 +153,7 @@ def build_host_repair_action(
     repair_guidance = build_host_repair_guidance(target)
     if phase == "surface":
         action = (
-            f"先重新运行 super-dev 修复 {host_label} 接入面；必要时再用 super-dev update 同步版本。"
+            f"先重新运行 fundev 修复 {host_label} 接入面；必要时再用 fundev update 同步版本。"
             f"完成后重开宿主，并先用 {entry} 回到当前流程。"
         )
         return f"{action}{repair_guidance}" if repair_guidance else action
@@ -336,7 +336,7 @@ def build_detected_host_decision_card(
     action_title = (
         str(session_resume_card.get("action_title", "")).strip()
         if session_resume_card.get("enabled")
-        else f"在 {selected_usage['host']} 里启动 Super Dev"
+        else f"在 {selected_usage['host']} 里启动 Fundev"
     )
     action_examples = (
         list(session_resume_card.get("action_examples") or [])
@@ -377,7 +377,7 @@ def build_detected_host_decision_card(
             )
             if bool(candidate_closure.get("standard_flow_ready", False))
             else (
-                f"先运行 super-dev 为 {usage['host']} 完成项目级接入，再回宿主从 "
+                f"先运行 fundev 为 {usage['host']} 完成项目级接入，再回宿主从 "
                 f"{_host_entry_example(usage)} 开始。"
             )
         )

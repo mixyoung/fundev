@@ -57,7 +57,7 @@ def test_capture_directory_alias_is_rejected_before_any_capture(
     outside.mkdir()
     marker = outside / "keep.txt"
     marker.write_bytes(b"unchanged")
-    capture = project / ".super-dev/extensions/command-captures"
+    capture = project / ".fundev/extensions/command-captures"
     capture.parent.mkdir(parents=True, exist_ok=True)
     junction = False
     try:

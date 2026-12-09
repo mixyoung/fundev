@@ -26,7 +26,7 @@ def _coordinator() -> AgentAssignment:
         agent_level=AgentLevel.COORDINATOR,
         role="shadow-evaluator",
         workspace="E:/shadow-validation",
-        write_scope=(".super-dev/changes/**",),
+        write_scope=(".fundev/changes/**",),
         forbidden_actions=("advance-stage", "merge", "push"),
         placement_owner="root",
         result_owner="root",
