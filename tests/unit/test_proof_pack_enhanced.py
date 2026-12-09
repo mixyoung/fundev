@@ -2,26 +2,26 @@
 """
 证据包构建器增强测试
 
-测试对象: super_dev.proof_pack
+测试对象: fundev.proof_pack
 """
 
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.proof_pack import ProofPackArtifact, ProofPackBuilder, ProofPackReport
-from super_dev.review_state import (
+from fundev.evidence_identity import build_evidence_identity
+from fundev.proof_pack import ProofPackArtifact, ProofPackBuilder, ProofPackReport
+from fundev.review_state import (
     save_baseline_confirmation,
     save_host_runtime_validation,
     save_workflow_state,
     workflow_event_log_file,
 )
-from super_dev.reviewers.uiux_compliance import (
+from fundev.reviewers.uiux_compliance import (
     inspect_uiux_compliance_artifact,
     run_uiux_compliance,
 )
-from super_dev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
+from fundev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
 
 # ---------------------------------------------------------------------------
 # ProofPackArtifact
@@ -1604,7 +1604,7 @@ def test_quality_gate_accepts_different_fresh_run_for_same_candidate(
         run_id="quality-run",
     )
     monkeypatch.setattr(
-        "super_dev.proof_pack.inspect_current_fresh_verification",
+        "fundev.proof_pack.inspect_current_fresh_verification",
         lambda project_dir: SimpleNamespace(
             passed=True,
             candidate_digest="candidate-current",
@@ -1633,7 +1633,7 @@ def test_quality_gate_rejects_fresh_run_for_different_candidate(
         run_id="quality-run",
     )
     monkeypatch.setattr(
-        "super_dev.proof_pack.inspect_current_fresh_verification",
+        "fundev.proof_pack.inspect_current_fresh_verification",
         lambda project_dir: SimpleNamespace(
             passed=True,
             candidate_digest="candidate-current",
@@ -1666,7 +1666,7 @@ def test_quality_gate_rejects_tampered_stored_identity(
     payload["evidence_identity"]["inputs_digest"] = "tampered"
     quality_path.write_text(json.dumps(payload), encoding="utf-8")
     monkeypatch.setattr(
-        "super_dev.proof_pack.inspect_current_fresh_verification",
+        "fundev.proof_pack.inspect_current_fresh_verification",
         lambda project_dir: SimpleNamespace(
             passed=True,
             candidate_digest="candidate-current",

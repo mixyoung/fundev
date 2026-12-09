@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from super_dev.error_handler import EXIT_ERROR, EXIT_INTERRUPTED, EXIT_USAGE, handle_cli_error
-from super_dev.exceptions import ConfigurationError, SuperDevError
-from super_dev.i18n import get_locale, set_locale
+from fundev.error_handler import EXIT_ERROR, EXIT_INTERRUPTED, EXIT_USAGE, handle_cli_error
+from fundev.exceptions import ConfigurationError, FundevError
+from fundev.i18n import get_locale, set_locale
 
 
 class TestHandleCliError:
@@ -16,12 +16,12 @@ class TestHandleCliError:
         code = handle_cli_error(KeyboardInterrupt(), command="test")
         assert code == EXIT_INTERRUPTED
 
-    def test_super_dev_error_returns_1(self):
-        err = SuperDevError("测试错误", code="TEST")
+    def test_fundev_error_returns_1(self):
+        err = FundevError("测试错误", code="TEST")
         code = handle_cli_error(err, command="test")
         assert code == EXIT_ERROR
 
-    def test_super_dev_error_with_details(self):
+    def test_fundev_error_with_details(self):
         err = ConfigurationError("配置缺失", details={"key": "name"})
         code = handle_cli_error(err, command="config")
         assert code == EXIT_ERROR

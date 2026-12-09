@@ -2,11 +2,11 @@
 """
 集成管理器增强测试 - 宿主检测、兼容性评分、适配器画像
 
-测试对象: super_dev.integrations.manager
+测试对象: fundev.integrations.manager
 """
 
 import pytest
-from super_dev.integrations.manager import IntegrationManager
+from fundev.integrations.manager import IntegrationManager
 
 # ---------------------------------------------------------------------------
 # Fixtures

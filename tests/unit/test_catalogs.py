@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.catalogs import (
+from fundev.catalogs import (
     BACKEND_TEMPLATE_CATALOG,
     CICD_PLATFORM_CATALOG,
     CICD_PLATFORM_IDS,
@@ -33,10 +33,10 @@ from super_dev.catalogs import (
     host_runtime_validation_overrides,
     normalize_host_tool_id,
 )
-from super_dev.config import ConfigManager
-from super_dev.config.schema_validator import VALID_PLATFORMS
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
+from fundev.config import ConfigManager
+from fundev.config.schema_validator import VALID_PLATFORMS
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
 
 
 def test_backend_catalog_ids_unique():
@@ -275,7 +275,7 @@ def test_host_detection_path_candidates_include_override_and_registry(
     registry_path.parent.mkdir(parents=True, exist_ok=True)
     registry_path.write_text("", encoding="utf-8")
     monkeypatch.setattr(
-        "super_dev.catalogs._windows_registry_path_candidates",
+        "fundev.catalogs._windows_registry_path_candidates",
         lambda host_id: [str(registry_path)] if host_id == "trae" else [],
     )
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.reviewers.validation_rules import (
+from fundev.reviewers.validation_rules import (
     VALID_CATEGORIES,
     VALID_CHECK_TYPES,
     VALID_PHASES,

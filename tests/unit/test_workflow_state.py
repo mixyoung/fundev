@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import ChangeLedger
-from super_dev.review_state import (
+from fundev.change_ledger import ChangeLedger
+from fundev.review_state import (
     save_baseline_confirmation,
     save_resume_gate,
     save_workflow_state,
 )
-from super_dev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
-from super_dev.workflow_state import (
+from fundev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
+from fundev.workflow_state import (
     build_host_entry_prompts,
     build_host_flow_probe,
     detect_pipeline_summary,
@@ -26,12 +26,12 @@ from tests.support.ui_evidence_inputs import create_ui_project, publish_browser
 def test_current_ui_failure_invalidates_completed_quality(
     tmp_path: Path, variant: str, changed: str
 ):
-    from super_dev.evidence_contract import EvidenceStatus
-    from super_dev.evidence_identity import attach_evidence_identity
-    from super_dev.review_state import load_workflow_state
-    from super_dev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
-    from super_dev.workflow_guard import save_bound_preview_confirmation
+    from fundev.evidence_contract import EvidenceStatus
+    from fundev.evidence_identity import attach_evidence_identity
+    from fundev.review_state import load_workflow_state
+    from fundev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.workflow_guard import save_bound_preview_confirmation
     from tests.support.ui_evidence_inputs import dump, publish_source, publish_vision
 
     evidence = create_ui_project(tmp_path)
@@ -153,7 +153,7 @@ def test_build_host_flow_probe_generates_generic_probe_for_official_hosts():
 
 
 def test_detect_pipeline_summary_seeai_skips_preview_gate(temp_project_dir: Path):
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     evidence = create_ui_project(temp_project_dir)
     change = temp_project_dir / ".super-dev" / "changes" / evidence.prefix
@@ -231,7 +231,7 @@ def test_detect_pipeline_summary_treats_root_python_cli_as_implemented_backend(
         '[project]\nname = "existing-cli"\nversion = "1.0.0"\n',
         encoding="utf-8",
     )
-    (temp_project_dir / "super_dev").mkdir()
+    (temp_project_dir / "fundev").mkdir()
 
     summary = detect_pipeline_summary(temp_project_dir)
 

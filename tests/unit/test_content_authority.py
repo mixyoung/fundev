@@ -4,9 +4,9 @@ import hashlib
 
 import pytest
 
-from super_dev.orchestrator.knowledge_pusher import KnowledgePush, LayeredKnowledgePush
-from super_dev.review_state import save_docs_confirmation, save_workflow_state
-from super_dev.workflow_contract import (
+from fundev.orchestrator.knowledge_pusher import KnowledgePush, LayeredKnowledgePush
+from fundev.review_state import save_docs_confirmation, save_workflow_state
+from fundev.workflow_contract import (
     ContentEffect,
     ContentSourceKind,
     ControlSource,
@@ -18,7 +18,7 @@ from super_dev.workflow_contract import (
     ensure_control_effect_allowed,
     requires_explicit_authority,
 )
-from super_dev.workflow_guard import record_stage_progress
+from fundev.workflow_guard import record_stage_progress
 
 
 def test_legacy_curated_knowledge_is_an_applicable_constraint_when_matched() -> None:
@@ -160,7 +160,7 @@ def test_rendered_knowledge_boundary_digest_matches_the_exact_visible_content() 
 
 
 def test_shared_guidance_preserves_the_full_l0_to_l4_order() -> None:
-    from super_dev.workflow_contract import knowledge_authority_guidance
+    from fundev.workflow_contract import knowledge_authority_guidance
 
     guidance = knowledge_authority_guidance()
     assert all(layer in guidance for layer in ("L0", "L1", "L2", "L3", "L4"))

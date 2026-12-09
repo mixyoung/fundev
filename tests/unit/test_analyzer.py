@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.analyzer import (
+from fundev.analyzer import (
     ArchitectureReport,
     Dependency,
     DependencyGraphBuilder,
@@ -23,7 +23,7 @@ from super_dev.analyzer import (
     detect_project_type,
     detect_tech_stack,
 )
-from super_dev.artifact_utils import sanitize_artifact_name
+from fundev.artifact_utils import sanitize_artifact_name
 
 
 class TestProjectCategory:
@@ -99,7 +99,7 @@ class TestTechStack:
 
     def test_tech_stack_creation(self):
         """测试技术栈创建"""
-        from super_dev.analyzer import FrameworkType
+        from fundev.analyzer import FrameworkType
 
         stack = TechStack(
             category=ProjectCategory.FRONTEND,
@@ -141,7 +141,7 @@ class TestArchitectureReport:
 
     def test_report_creation(self):
         """测试报告创建"""
-        from super_dev.analyzer import FrameworkType
+        from fundev.analyzer import FrameworkType
 
         report = ArchitectureReport(
             project_path=Path("/test/project"),

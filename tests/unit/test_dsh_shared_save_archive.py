@@ -7,12 +7,12 @@ from threading import Event
 import pytest
 import yaml
 
-from super_dev.cli import SuperDevCLI
-from super_dev.integrations import dsh_primary_bridge as bridge
-from super_dev.review_state import load_workflow_state
-from super_dev.specs import manager as module
-from super_dev.specs.models import ChangeStatus, TaskStatus
-from super_dev.state_store import StateLockTimeoutError, StateStore
+from fundev.cli import FundevCLI
+from fundev.integrations import dsh_primary_bridge as bridge
+from fundev.review_state import load_workflow_state
+from fundev.specs import manager as module
+from fundev.specs.models import ChangeStatus, TaskStatus
+from fundev.state_store import StateLockTimeoutError, StateStore
 from tests.unit import test_dsh_progress_transactions as progress_fixtures
 from tests.unit.test_dsh_spec_documents import call, files
 
@@ -362,7 +362,7 @@ def test_actual_cli_reports_committed_cleanup_as_success(ordinary, monkeypatch, 
         raise OSError("fixture CLI cleanup")
 
     monkeypatch.setattr(module.shutil, "rmtree", cleanup_error)
-    assert SuperDevCLI().run(["spec", "archive", item, "--yes"]) == 0
+    assert FundevCLI().run(["spec", "archive", item, "--yes"]) == 0
     output = capsys.readouterr().out
     assert "归档已提交" in output and "清理待做" in output and "归档失败" not in output
     assert len(specs.load_spec("tasks").requirements) == 2

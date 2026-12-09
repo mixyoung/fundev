@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from super_dev.host_experience_profile import (
+from fundev.host_experience_profile import (
     _EXPERIENCE_PROFILES,
     build_host_competition_first_prompt,
     build_host_experience_profile,
@@ -12,9 +12,9 @@ from super_dev.host_experience_profile import (
     build_host_standard_first_prompt,
     build_host_start_playbook,
 )
-from super_dev.host_registry import list_host_ids
-from super_dev.host_usage_profile import serialize_host_usage_profile
-from super_dev.integrations.manager import IntegrationManager
+from fundev.host_registry import list_host_ids
+from fundev.host_usage_profile import serialize_host_usage_profile
+from fundev.integrations.manager import IntegrationManager
 
 
 def test_build_host_resume_guidance_exposes_kimi_native_resume_and_entries():

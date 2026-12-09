@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.state_store import (
+from fundev.state_store import (
     PipelineStateMigrationError,
     StateConflictError,
     StateStore,

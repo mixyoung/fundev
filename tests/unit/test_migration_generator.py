@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from super_dev.deployers.migration import MigrationGenerator
+from fundev.deployers.migration import MigrationGenerator
 
 
 class TestMigrationGenerator:

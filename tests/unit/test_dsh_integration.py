@@ -11,19 +11,22 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from super_dev.catalogs import HOST_TOOL_ALIASES, HOST_TOOL_CATEGORY_MAP, normalize_host_tool_id
-from super_dev.cli import SuperDevCLI
-from super_dev.host_registry import HostInstallMode, get_host_definition
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.update_hosts import refresh_hosts, snapshot_hosts
-from super_dev.user_directories import UserDirectoryContext
-from tests.support.frozen_skill_template import frozen_skill_template
+from fundev.catalogs import HOST_TOOL_ALIASES, HOST_TOOL_CATEGORY_MAP, normalize_host_tool_id
+from fundev.cli import FundevCLI
+from fundev.host_registry import HostInstallMode, get_host_definition
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
+from fundev.skills.skill_template import SkillTemplate
+from fundev.update_hosts import refresh_hosts, snapshot_hosts
+from fundev.user_directories import UserDirectoryContext
+from tests.fixtures.frozen_skill_template import frozen_skill_template
+from tests.fixtures.historical_imports import ensure_historical_imports
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
 )
+
+ensure_historical_imports()
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -126,7 +129,7 @@ def _rework02_legacy_install(project, host, newline="windows", global_scope=Fals
         else legacy._managed_agents_markers(host)
     )
     if markers:
-        from super_dev.integrations.managed_content import block_span
+        from fundev.integrations.managed_content import block_span
 
         start, stop = block_span(installed, *markers)
         outside = installed[:start] + installed[stop:]
@@ -428,7 +431,7 @@ def test_dsh_update_keeps_ownership_and_outside_bytes(tmp_path, monkeypatch):
 
 def test_dsh_cli_project_default_doctor_and_real_uninstall(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     home = UserDirectoryContext.current().dsh_home
     assert cli._cmd_onboard(cli.parser.parse_args(["onboard", "--host", "dsh", "--yes"])) == 0
     assert not home.exists()
@@ -467,7 +470,7 @@ def test_dsh_cli_project_default_doctor_and_real_uninstall(tmp_path, monkeypatch
 
 def test_dsh_cli_opt_in_user_and_modified_content_failure(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli.parser.parse_args(["onboard", "--host", "dsh", "--yes", "--with-user-surfaces"])
     assert cli._cmd_onboard(args) == 0
     path = UserDirectoryContext.current().dsh_home / "skills/super-dev/SKILL.md"
@@ -500,7 +503,7 @@ def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatc
     modified_skill.write_bytes(edited)
     clean_skill = project / ".dsh/skills/super-dev-seeai/SKILL.md"
     capsys.readouterr()
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     result = cli._cmd_uninstall(
         cli.parser.parse_args(["uninstall", "--host", "dsh", "--yes", "--json"])
@@ -526,7 +529,7 @@ def test_dsh_doctor_reports_flows_not_ready_when_project_skill_content_is_modifi
     skill_file = tmp_path / ".dsh/skills" / skill_name / "SKILL.md"
     modified = skill_file.read_bytes() + b"\nFixture-only local edit.\n"
     skill_file.write_bytes(modified)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli.parser.parse_args(["doctor", "--host", "dsh", "--json"])
 
     assert cli._cmd_doctor(args) == 1
@@ -550,7 +553,7 @@ def test_dsh_doctor_repair_preserves_modified_project_skill(tmp_path, monkeypatc
     path = tmp_path / ".dsh/skills/super-dev/SKILL.md"
     modified = path.read_bytes() + b"USER MODIFICATION"
     path.write_bytes(modified)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli.parser.parse_args(["doctor", "--host", "dsh", "--json", "--repair", "--force"])
     assert cli._cmd_doctor(args) == 1
     assert path.read_bytes() == modified
@@ -572,7 +575,7 @@ def test_dsh_doctor_requires_a_complete_dsh_project_rule_block(
             IntegrationManager.DSH_AGENTS_BEGIN.encode(), b"<!-- BEGIN SUPER DEV OTHER -->"
         )
     rules_file.write_bytes(rules)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli.parser.parse_args(["doctor", "--host", "dsh", "--json"])
 
     assert cli._cmd_doctor(args) == 1
@@ -606,7 +609,7 @@ def test_dsh_corrupt_manifest_and_modified_block_are_preserved(tmp_path):
 
 
 def test_dsh_pending_ownership_recovers_after_manifest_commit_failure(tmp_path, monkeypatch):
-    from super_dev.integrations import managed_content
+    from fundev.integrations import managed_content
 
     manager = IntegrationManager(tmp_path)
     original_save = managed_content.save_record
@@ -631,7 +634,7 @@ def test_dsh_pending_ownership_recovers_after_manifest_commit_failure(tmp_path, 
 
 def test_dsh_doctor_fix_stays_in_selected_project(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert (
         cli._cmd_doctor(cli.parser.parse_args(["doctor", "--host", "dsh", "--fix", "--json"])) == 0
     )
@@ -669,7 +672,7 @@ def test_dsh_missing_both_registered_markers_is_preserved_and_reported(tmp_path)
 
 
 def test_dsh_reinstall_after_uninstall_clears_old_ownership(tmp_path):
-    from super_dev.integrations.managed_content import ownership
+    from fundev.integrations.managed_content import ownership
 
     manager = IntegrationManager(tmp_path)
     manager.setup(HOST)
@@ -686,13 +689,13 @@ def test_dsh_cli_does_not_rewrite_corrupt_ownership_manifest(tmp_path, monkeypat
     manifest = tmp_path / ".super-dev/install-manifest.json"
     original = b"{broken ownership manifest"
     manifest.write_bytes(original)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert cli._cmd_onboard(cli.parser.parse_args(["onboard", "--host", "dsh", "--yes"])) == 1
     assert manifest.read_bytes() == original
 
 
 def test_dsh_api_repair_is_project_only(tmp_path, monkeypatch):
-    from super_dev.web import api_host_support
+    from fundev.web import api_host_support
 
     monkeypatch.setattr(api_host_support, "_detect_host_targets", lambda targets: ([], {}))
     report = api_host_support.run_host_doctor(tmp_path, host=HOST, repair=True)
@@ -732,7 +735,7 @@ def test_dsh_install_intro_does_not_refresh_user_skill(tmp_path, monkeypatch):
         "cleanup_all_legacy",
         lambda *args, **kwargs: pytest.fail("安装介绍不应清理旧 Skill"),
     )
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli._render_install_intro(args=SimpleNamespace(auto=False, host=None, all=False))
     assert path.read_bytes() == original
 
@@ -742,7 +745,7 @@ def test_dsh_hardening_default_is_project_only(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         IntegrationManager, "compare_official_capabilities", lambda *arguments, **options: {}
     )
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli._cmd_integrate(cli.parser.parse_args(["integrate", "harden", "--target", "dsh", "--json"]))
     payload = json.loads(capsys.readouterr().out)
     assert not UserDirectoryContext.current().dsh_home.exists()
@@ -751,7 +754,7 @@ def test_dsh_hardening_default_is_project_only(tmp_path, monkeypatch, capsys):
 
 
 def test_dsh_migration_does_not_create_user_skill_for_unrelated_install(tmp_path):
-    from super_dev.migrate import migrate_project
+    from fundev.migrate import migrate_project
 
     IntegrationManager(tmp_path).setup(HOST)
     user_root = UserDirectoryContext.current().dsh_home / "skills"
@@ -767,7 +770,7 @@ def test_dsh_custom_home_install_manifest_scope_is_accurate(tmp_path, monkeypatc
     monkeypatch.chdir(tmp_path)
     custom = tmp_path / "custom-dsh-home"
     monkeypatch.setenv("DSH_HOME", str(custom))
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli.parser.parse_args(["onboard", "--host", "dsh", "--yes", "--with-user-surfaces"])
     for attempt in range(2):
         assert cli._cmd_onboard(args) == 0
@@ -781,7 +784,7 @@ def test_dsh_custom_home_install_manifest_scope_is_accurate(tmp_path, monkeypatc
 
 
 def test_dsh_migration_preserves_installed_user_scope(tmp_path):
-    from super_dev.migrate import migrate_project
+    from fundev.migrate import migrate_project
 
     IntegrationManager(tmp_path).setup(HOST)
     SkillManager(tmp_path).install("super-dev", HOST)
@@ -799,10 +802,10 @@ def test_dsh_migration_preserves_installed_user_scope(tmp_path):
 def test_dsh_real_uninstall_clears_target_and_does_not_resurrect_on_migration(
     tmp_path, monkeypatch
 ):
-    from super_dev.migrate import migrate_project
+    from fundev.migrate import migrate_project
 
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert cli._cmd_onboard(cli.parser.parse_args(["onboard", "--host", "dsh", "--yes"])) == 0
     assert (
         cli._cmd_uninstall(cli.parser.parse_args(["uninstall", "--host", "dsh", "--yes", "--json"]))
@@ -819,7 +822,7 @@ def test_dsh_real_uninstall_clears_target_and_does_not_resurrect_on_migration(
 
 def test_dsh_partial_scope_removal_keeps_only_remaining_owned_scope(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert (
         cli._cmd_onboard(
             cli.parser.parse_args(["onboard", "--host", "dsh", "--yes", "--with-user-surfaces"])
@@ -976,7 +979,7 @@ def test_rework01_project_only_uninstall_stays_out_of_other_project_user_scope(
     project_a, project_b = tmp_path / "a", tmp_path / "b"
     project_a.mkdir()
     project_b.mkdir()
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(project_a)
     assert (
         cli._cmd_onboard(
@@ -1014,7 +1017,7 @@ def test_rework01_project_only_uninstall_stays_out_of_other_project_user_scope(
 @pytest.mark.parametrize("original", [b"USER\r\n", None, b""])
 @pytest.mark.parametrize("retry", ["remove", "setup"])
 def test_rework01_deletion_commit_failure_recovers(tmp_path, monkeypatch, original, retry):
-    from super_dev.integrations import managed_content
+    from fundev.integrations import managed_content
 
     manager = IntegrationManager(tmp_path)
     rules = tmp_path / "AGENTS.local.md"
@@ -1046,7 +1049,7 @@ def test_rework01_deletion_commit_failure_recovers(tmp_path, monkeypatch, origin
 
 
 def test_rework01_deletion_pending_rejects_external_changes(tmp_path, monkeypatch):
-    from super_dev.integrations import managed_content
+    from fundev.integrations import managed_content
 
     manager = IntegrationManager(tmp_path)
     rules = tmp_path / "AGENTS.local.md"
@@ -1130,7 +1133,7 @@ def test_rework01_shared_update_rejects_changes_and_bad_manifest(tmp_path, monke
 
 
 def test_rework01_unowned_full_file_is_not_claimed_by_update(tmp_path, monkeypatch):
-    from super_dev.integrations.managed_content import ownership
+    from fundev.integrations.managed_content import ownership
 
     IntegrationManager(tmp_path).setup("codex")
     snapshot = snapshot_hosts(tmp_path, include_user=False)
@@ -1152,10 +1155,10 @@ def test_rework01_unowned_full_file_is_not_claimed_by_update(tmp_path, monkeypat
 def test_rework01_partial_user_install_can_be_uninstalled_without_final_target(
     tmp_path, monkeypatch, capsys
 ):
-    from super_dev.integrations import managed_content
+    from fundev.integrations import managed_content
 
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     original_write = managed_content.atomic_write
 
     def fail_after_user_file(path, content, **options):
@@ -1346,7 +1349,7 @@ def test_rework02_native_junction_install_is_rejected(tmp_path, location):
 
 @pytest.mark.parametrize("kind", ["directory_reparse", "file_reparse", "symbolic"])
 def test_rework02_link_metadata_is_checked_without_following(tmp_path, monkeypatch, kind):
-    from super_dev.integrations.managed_content import plain_path
+    from fundev.integrations.managed_content import plain_path
 
     node = tmp_path / "link-node"
     lstat = Path.lstat

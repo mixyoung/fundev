@@ -4,10 +4,10 @@ Spec 管理器测试
 
 from pathlib import Path
 
-from super_dev.specs.generator import SpecGenerator
-from super_dev.specs.manager import ChangeManager
-from super_dev.specs.models import Task, TaskStatus
-from super_dev.specs.validator import SpecValidator
+from fundev.specs.generator import SpecGenerator
+from fundev.specs.manager import ChangeManager
+from fundev.specs.models import Task, TaskStatus
+from fundev.specs.validator import SpecValidator
 
 
 class TestSpecManager:

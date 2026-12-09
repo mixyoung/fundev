@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.creators.component_scaffold import ComponentScaffoldGenerator
+from fundev.creators.component_scaffold import ComponentScaffoldGenerator
 
 
 class TestComponentScaffoldGenerator:

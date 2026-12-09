@@ -9,9 +9,9 @@ import stat as stat_module
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
+from fundev.user_directories import UserDirectoryContext
 
 MAX_DIGEST_BYTES = 1024 * 1024
 SENSITIVE_NAME_PARTS = ("credential", "secret", "token", "auth.json", "api_key")

@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from super_dev.reviewers.redteam import ArchitectureIssue, RedTeamReport, RedTeamReviewer
+from fundev.reviewers.redteam import ArchitectureIssue, RedTeamReport, RedTeamReviewer
 
 
 class TestRedTeamReviewer:
@@ -202,7 +202,7 @@ def load_users(users, db):
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/bandit" if cmd == "bandit" else None,
         )
         monkeypatch.setattr(
@@ -237,7 +237,7 @@ def load_users(users, db):
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
         monkeypatch.setattr(
@@ -297,7 +297,7 @@ def load_users(users, db):
         )
         reviewer.enable_tool_scans = False
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
 

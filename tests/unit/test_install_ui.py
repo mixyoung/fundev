@@ -12,18 +12,18 @@ from unittest.mock import patch
 from rich.console import Console
 from rich.text import Text
 
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS, host_display_name
-from super_dev.cli import SuperDevCLI
-from super_dev.cli_host_discovery_mixin import (
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS, host_display_name
+from fundev.cli import FundevCLI
+from fundev.cli_host_discovery_mixin import (
     CliHostDiscoveryMixin,
     _trigger_matches_host_capability,
 )
-from super_dev.host_entry_decisions import (
+from fundev.host_entry_decisions import (
     format_host_final_trigger,
     rank_host_targets_for_display,
 )
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.utils.shell import resolve_bash
+from fundev.integrations.manager import IntegrationManager
+from fundev.utils.shell import resolve_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -57,7 +57,7 @@ def _renderable_text(renderable, width: int = 80) -> str:
 
 
 def _run_selector(monkeypatch, targets, detected, keys, width: int = 80, height: int = 24):
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli.console = Console(file=StringIO(), width=width, height=height, force_terminal=False)
     monkeypatch.setattr(
         cli,
@@ -73,8 +73,8 @@ def _run_selector(monkeypatch, targets, detected, keys, width: int = 80, height:
     monkeypatch.setattr("sys.stdout", types.SimpleNamespace(isatty=lambda: True))
     _FakeLive.instances.clear()
     with (
-        patch("super_dev.cli_host_discovery_mixin.RICH_AVAILABLE", True),
-        patch("super_dev.cli_host_discovery_mixin.Live", _FakeLive),
+        patch("fundev.cli_host_discovery_mixin.RICH_AVAILABLE", True),
+        patch("fundev.cli_host_discovery_mixin.Live", _FakeLive),
     ):
         try:
             result = cli._interactive_host_selector(available_targets=list(targets))
@@ -259,7 +259,7 @@ def test_uninstall_failure_is_visible_and_keeps_target_selected_for_retry(monkey
             return False
 
     monkeypatch.setattr(IntegrationManager, "remove", fail_once)
-    monkeypatch.setattr("super_dev.skills.SkillManager", FakeSkillManager)
+    monkeypatch.setattr("fundev.skills.SkillManager", FakeSkillManager)
     live = _run_selector(
         monkeypatch,
         ["deepseek-harness"],
@@ -297,7 +297,7 @@ def test_posix_escape_is_nonblocking(monkeypatch):
 
 
 def test_install_intro_is_display_only(monkeypatch):
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cleanup_calls = []
     monkeypatch.setattr(
         cli,
@@ -310,7 +310,7 @@ def test_install_intro_is_display_only(monkeypatch):
         lambda _health: (_ for _ in ()).throw(AssertionError("unexpected automatic repair")),
     )
     monkeypatch.setattr(
-        "super_dev.skills.SkillManager.cleanup_all_legacy",
+        "fundev.skills.SkillManager.cleanup_all_legacy",
         lambda: cleanup_calls.append("cleanup") or [],
     )
     cli._render_install_intro(args=types.SimpleNamespace(auto=False, host=None, all=False))
@@ -321,14 +321,14 @@ def _fake_host_commands(tmp_path: Path) -> tuple[Path, Path]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "calls.log"
-    super_dev = bin_dir / "super-dev"
-    super_dev.write_text(
+    fundev = bin_dir / "super-dev"
+    fundev.write_text(
         '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$FAKE_SUPER_DEV_LOG"\n',
         encoding="utf-8",
     )
     python = bin_dir / "python3"
     python.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
-    super_dev.chmod(0o755)
+    fundev.chmod(0o755)
     python.chmod(0o755)
     return bin_dir, log
 

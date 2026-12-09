@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.parking_lot import ParkingLotRegister, scan_core_docs_for_untracked_deferrals
+from fundev.parking_lot import ParkingLotRegister, scan_core_docs_for_untracked_deferrals
 
 
 def bind(root: Path, work_item: str = "demo") -> None:
@@ -64,7 +64,7 @@ def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
     decision.write_text("# Cache\nDecision withdrawn.\n", encoding="utf-8")
     assert register.validate_compliance(tmp_path)
     register.save(tmp_path)
-    from super_dev.parking_lot import summarize_parking_lot
+    from fundev.parking_lot import summarize_parking_lot
 
     summary = summarize_parking_lot(tmp_path, artifact_prefix="demo")
     assert summary["resolved_count"] == 0
@@ -127,7 +127,7 @@ def test_c03_placeholder_context(tmp_path, text, blocked):
 
 def test_c04_pending_controls_and_leak_location():
     html = (
-        Path(__file__).resolve().parents[2] / "super_dev/web/frontend/dist/index.html"
+        Path(__file__).resolve().parents[2] / "fundev/web/frontend/dist/index.html"
     ).read_text(encoding="utf-8")
     assert "item.status === 'pending' || item.resolution_valid === false" in html
     assert "&& parkingLotResolveForms[item.id]" in html
@@ -136,8 +136,8 @@ def test_c04_pending_controls_and_leak_location():
 
 @pytest.mark.parametrize("current_leak", [False, True])
 def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_leak):
-    from super_dev.cli import SuperDevCLI
-    from super_dev.specs.generator import SpecGenerator
+    from fundev.cli import FundevCLI
+    from fundev.specs.generator import SpecGenerator
 
     bind(tmp_path)
     (tmp_path / "output").mkdir()
@@ -150,7 +150,7 @@ def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_l
     monkeypatch.setattr(
         SpecGenerator, "scaffold_change_artifacts", lambda *a, **k: called.append(True) or {}
     )
-    assert SuperDevCLI().run(["spec", "scaffold", "demo"]) == (1 if current_leak else 0)
+    assert FundevCLI().run(["spec", "scaffold", "demo"]) == (1 if current_leak else 0)
     assert bool(called) is not current_leak
 
 
@@ -172,7 +172,7 @@ def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_l
     ],
 )
 def test_c05_c06_python_test_body(tmp_path, source, blocked):
-    from super_dev.reviewers.test_integrity import TestIntegrityChecker
+    from fundev.reviewers.test_integrity import TestIntegrityChecker
 
     path = tmp_path / "test_sample.py"
     path.write_text(source, encoding="utf-8")
@@ -193,7 +193,7 @@ def test_c05_c06_python_test_body(tmp_path, source, blocked):
     ],
 )
 def test_c05_c06_js_lexical_body_and_jsx_discovery(tmp_path, source, blocked):
-    from super_dev.reviewers.test_integrity import TestIntegrityChecker
+    from fundev.reviewers.test_integrity import TestIntegrityChecker
 
     path = tmp_path / "button.test.jsx"
     path.write_text(source, encoding="utf-8")

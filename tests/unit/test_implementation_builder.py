@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.implementation_builder import ImplementationScaffoldBuilder
+from fundev.creators.implementation_builder import ImplementationScaffoldBuilder
 
 
 class TestImplementationScaffoldBuilder:
@@ -154,7 +154,7 @@ class TestImplementationScaffoldBuilder:
                 ["backend/build.gradle.kts", "backend/src/main/kotlin/com/superdev/Application.kt"],
             ),
             ("swift", ["backend/Package.swift", "backend/Sources/App/main.swift"]),
-            ("elixir", ["backend/mix.exs", "backend/lib/super_dev_backend.ex"]),
+            ("elixir", ["backend/mix.exs", "backend/lib/fundev_backend.ex"]),
             ("scala", ["backend/build.sbt", "backend/src/main/scala/Main.scala"]),
             ("dart", ["backend/pubspec.yaml", "backend/bin/server.dart"]),
         ],

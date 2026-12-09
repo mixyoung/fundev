@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessReport
+from fundev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessReport
 from tests.support import run_verification_replays as replay_runner
 
 

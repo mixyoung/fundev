@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from super_dev.migrate import _detect_onboarded_hosts, migrate_project
+from fundev.migrate import _detect_onboarded_hosts, migrate_project
 
 
 def test_detect_onboarded_hosts_ignores_shared_surface_only(tmp_path: Path) -> None:

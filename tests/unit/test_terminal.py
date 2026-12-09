@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from super_dev import terminal
+from fundev import terminal
 
 
 class _StdoutStub:

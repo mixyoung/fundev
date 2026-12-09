@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.specs.consistency_checker import (
+from fundev.specs.consistency_checker import (
     ConsistencyIssue,
     ConsistencyReport,
     SpecConsistencyChecker,

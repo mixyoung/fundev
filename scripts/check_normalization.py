@@ -247,7 +247,7 @@ def check_version(root: Path) -> list[Finding]:
             index for index, line in enumerate(pyproject_line, 1) if line.startswith("version = ")
         )
         runtime_version, runtime_line = version_line(
-            root, "super_dev/__init__.py", r'^__version__\s*=\s*["\']([^"\']+)["\']'
+            root, "fundev/__init__.py", r'^__version__\s*=\s*["\']([^"\']+)["\']'
         )
         configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
         config_version = str(configured["version"])
@@ -258,21 +258,21 @@ def check_version(root: Path) -> list[Finding]:
             )
             if line.startswith("version:")
         )
-        template = (root / "super_dev/skills/skill_template.py").read_text(encoding="utf-8")
+        template = (root / "fundev/skills/skill_template.py").read_text(encoding="utf-8")
         if "SUPER_DEV_VERSION = __version__" not in template:
             return [
                 Finding(
                     "version",
-                    "super_dev/skills/skill_template.py",
+                    "fundev/skills/skill_template.py",
                     1,
-                    "技能模板必须从 super_dev.__version__ 派生版本",
+                    "技能模板必须从 fundev.__version__ 派生版本",
                 )
             ]
     except (OSError, KeyError, StopIteration, ValueError, yaml.YAMLError) as exc:
         return [Finding("version", "pyproject.toml", 1, str(exc))]
     findings = []
     for actual, relative, line in (
-        (runtime_version, "super_dev/__init__.py", runtime_line),
+        (runtime_version, "fundev/__init__.py", runtime_line),
         (config_version, "super-dev.yaml", config_line),
     ):
         if actual != expected:

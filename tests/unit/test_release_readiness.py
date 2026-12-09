@@ -2,35 +2,35 @@ import json
 import subprocess
 from pathlib import Path
 
-from super_dev import __version__
-from super_dev.artifact_utils import resolve_active_change_id, resolve_current_artifact_prefix
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.hooks.manager import HookManager
-from super_dev.release_readiness import (
+from fundev import __version__
+from fundev.artifact_utils import resolve_active_change_id, resolve_current_artifact_prefix
+from fundev.evidence_contract import EvidenceStatus
+from fundev.evidence_identity import build_evidence_identity
+from fundev.hooks.manager import HookManager
+from fundev.release_readiness import (
     ReleaseReadinessCheck,
     ReleaseReadinessEvaluator,
     ReleaseReadinessReport,
 )
-from super_dev.review_state import (
+from fundev.review_state import (
     save_baseline_confirmation,
     save_host_runtime_validation,
     save_workflow_state,
     workflow_event_log_file,
 )
-from super_dev.reviewers.architecture_drift import (
+from fundev.reviewers.architecture_drift import (
     _expected_identity as _architecture_drift_identity,
 )
-from super_dev.reviewers.quality_gate import (
+from fundev.reviewers.quality_gate import (
     quality_evidence_dependency_paths,
 )
-from super_dev.reviewers.spec_compliance import (
+from fundev.reviewers.spec_compliance import (
     _report_dependencies as _spec_compliance_dependencies,
 )
-from super_dev.reviewers.ui_review_evidence import RUNTIME, SOURCE, VISUAL, UIReviewEvidence
-from super_dev.reviewers.uiux_compliance import _expected_identity as _uiux_compliance_identity
-from super_dev.specs.generator import SpecGenerator
-from super_dev.workflow_guard import (
+from fundev.reviewers.ui_review_evidence import RUNTIME, SOURCE, VISUAL, UIReviewEvidence
+from fundev.reviewers.uiux_compliance import _expected_identity as _uiux_compliance_identity
+from fundev.specs.generator import SpecGenerator
+from fundev.workflow_guard import (
     record_stage_progress,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
@@ -56,11 +56,11 @@ def _prepare_release_ready_project(
     project_name = artifact_prefix or resolve_current_artifact_prefix(
         project_dir, fallback_name=project_dir.name
     )
-    (project_dir / "super_dev").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev").mkdir(parents=True, exist_ok=True)
     (project_dir / "docs").mkdir(parents=True, exist_ok=True)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / "pyproject.toml").write_text(
-        f'[project]\nversion = "{__version__}"\n[project.scripts]\nsuper-dev = "super_dev.cli:main"\n',
+        f'[project]\nversion = "{__version__}"\n[project.scripts]\nfundev = "fundev.cli:main"\n',
         encoding="utf-8",
     )
     (project_dir / ".gitignore").write_text(
@@ -88,19 +88,19 @@ def _prepare_release_ready_project(
         + "\n",
         encoding="utf-8",
     )
-    (project_dir / "super_dev" / "__init__.py").write_text(
+    (project_dir / "fundev" / "__init__.py").write_text(
         f'__version__ = "{__version__}"\n', encoding="utf-8"
     )
     (project_dir / "README.md").write_text(
-        f"当前版本：`{__version__}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"当前版本：`{__version__}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "README_EN.md").write_text(
-        f"Current version: `{__version__}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"Current version: `{__version__}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "INSTALL_OPTIONS.md").write_text(
-        "uv tool install super-dev\nsuper-dev update\n",
+        "uv tool install fundev\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
@@ -112,7 +112,7 @@ def _prepare_release_ready_project(
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_RUNTIME_VALIDATION.md").write_text(
-        "host runtime validation\nresearch\nsuper-dev review docs\n",
+        "host runtime validation\nresearch\nfundev review docs\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_INSTALL_SURFACES.md").write_text(
@@ -121,15 +121,15 @@ def _prepare_release_ready_project(
     )
     (project_dir / "docs" / "README.md").write_text("用户文档\n维护者文档\n", encoding="utf-8")
     (project_dir / "docs" / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev review docs\n继续当前流程\n",
+        "fundev review docs\n继续当前流程\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "WORKFLOW_GUIDE_EN.md").write_text(
-        "super-dev review docs\ncontinue current workflow\n",
+        "fundev review docs\ncontinue current workflow\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n",
+        "fundev product-audit\nproof-pack\nrelease readiness\n",
         encoding="utf-8",
     )
     (project_dir / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")

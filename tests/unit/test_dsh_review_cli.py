@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.review_state import (
+from fundev.cli import FundevCLI
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.review_state import (
     load_docs_confirmation,
     load_workflow_state,
     save_workflow_state,
 )
-from super_dev.workflow_guard import load_stage_ledger
+from fundev.workflow_guard import load_stage_ledger
 
 
 @pytest.mark.parametrize("mode", ["standard", "seeai"])
@@ -45,7 +45,7 @@ def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     assert waiting["stage"] == "docs_confirm" and waiting["policy"] == "wait"
     assert waiting["revision"] is None
     monkeypatch.chdir(project)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     capsys.readouterr()
 
     assert (
@@ -130,7 +130,7 @@ def test_session_brief_never_transfers_native_execution_bindings(tmp_path: Path,
         "artifact_prefix": started["item"],
         "status": "research",
     }
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     if target == "different-item":
         payload["work_item_id"] = "dsh-" + "2" * 20
         with pytest.raises(ValueError, match="artifact_prefix"):

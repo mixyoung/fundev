@@ -7,7 +7,7 @@ import pytest
 
 @pytest.fixture
 def governance(tmp_path):
-    from super_dev.orchestrator.governance import PipelineGovernance
+    from fundev.orchestrator.governance import PipelineGovernance
 
     (tmp_path / "knowledge").mkdir()
     (tmp_path / "output").mkdir()
@@ -49,7 +49,7 @@ class TestPipelineGovernance:
         governance.record_rework("frontend")
 
     def test_finish_governance_produces_report(self, governance):
-        from super_dev.orchestrator.governance import GovernanceReport
+        from fundev.orchestrator.governance import GovernanceReport
 
         governance.start_governance("test-project")
         governance.enter_phase("research")

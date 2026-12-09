@@ -2,8 +2,8 @@
 
 import pytest
 
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
 from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
 
@@ -99,7 +99,7 @@ def test_review_can_explain_corrupt_state_without_recovering_or_replacing_it(tmp
 
 
 def test_preview_revision_keeps_uiux_first_and_requires_new_document_binding(tmp_path):
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     item = prepare(tmp_path, frontend="react")
     dump(

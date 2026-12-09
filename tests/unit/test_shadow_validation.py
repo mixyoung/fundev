@@ -5,10 +5,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from super_dev.agent_contract import AgentAssignment, AgentLevel
-from super_dev.change_ledger import EvidenceReference, StageResolution
-from super_dev.stage_policy import StagePolicyError
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.agent_contract import AgentAssignment, AgentLevel
+from fundev.change_ledger import EvidenceReference, StageResolution
+from fundev.stage_policy import StagePolicyError
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 from tests.fixtures.shadow_scenarios import (
     representative_shadow_scenarios,
 )
@@ -42,7 +42,7 @@ def _writer() -> AgentAssignment:
         agent_level=AgentLevel.WRITER,
         role="writer",
         workspace="E:/shadow-validation",
-        write_scope=("super_dev/**",),
+        write_scope=("fundev/**",),
         forbidden_actions=("advance-stage", "merge", "push"),
         placement_owner="shadow-evaluator",
         result_owner="shadow-evaluator",

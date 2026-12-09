@@ -2,21 +2,21 @@
 """
 文档生成器增强测试 - PRD/架构/UIUX 文档生成
 
-测试对象: super_dev.creators.document_generator.DocumentGenerator
+测试对象: fundev.creators.document_generator.DocumentGenerator
 """
 
 import json
 from pathlib import Path
 
 import pytest
-from super_dev.creators.document_generator import DocumentGenerator
+from fundev.creators.document_generator import DocumentGenerator
 
 
 def _generated_ui_inputs(project: Path, *, platform: str, frontend: str):
     """Real generator output in a synthetic project; no hand-filled runtime targets."""
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
-    from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
-    from super_dev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.work_item_identity import bind_standard_work_item, start_standard_work_item
+    from fundev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
 
     prefix = "generated-ui"
     (project / "super-dev.yaml").write_text(
@@ -311,9 +311,9 @@ class TestUIUXGeneration:
                     assert (recipe["id"], device, state) in matrix
 
     def test_existing_missing_scope_is_not_backfilled_or_made_not_applicable(self, tmp_path):
-        from super_dev.evidence_contract import EvidenceStatus
-        from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
-        from super_dev.workflow_guard import save_bound_docs_confirmation
+        from fundev.evidence_contract import EvidenceStatus
+        from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+        from fundev.workflow_guard import save_bound_docs_confirmation
 
         evidence, contract, _ = _generated_ui_inputs(tmp_path, platform="web", frontend="next")
         contract["verification_handoff"].pop("runtime_targets", None)

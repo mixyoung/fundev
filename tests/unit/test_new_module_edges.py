@@ -2,7 +2,7 @@
 
 import pytest
 
-from super_dev.config.schema_validator import ConfigSchemaValidator, validate_config
+from fundev.config.schema_validator import ConfigSchemaValidator, validate_config
 
 
 class TestSchemaValidatorEdgeCases:
@@ -96,7 +96,7 @@ class TestRateLimitEdgeCases:
         os.environ["SUPER_DEV_RATE_WINDOW"] = "0"
         os.environ["SUPER_DEV_RATE_LIMIT"] = "50"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass
@@ -113,7 +113,7 @@ class TestRateLimitEdgeCases:
         os.environ["SUPER_DEV_RATE_LIMIT"] = "-5"
         os.environ["SUPER_DEV_RATE_WINDOW"] = "60"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass
@@ -130,7 +130,7 @@ class TestRateLimitEdgeCases:
         os.environ["SUPER_DEV_RATE_LIMIT"] = "abc"
         os.environ["SUPER_DEV_RATE_WINDOW"] = "xyz"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass

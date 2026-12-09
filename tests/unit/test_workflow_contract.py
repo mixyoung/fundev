@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from super_dev.workflow_contract import (
+from fundev.workflow_contract import (
     SEEAI_WORKFLOW_CONTRACT,
     STANDARD_WORKFLOW_CONTRACT,
     get_agent_team,

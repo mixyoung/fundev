@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.config import ConfigManager
-from super_dev.creators import SpecBuilder
-from super_dev.scope_advisory import resolve_pipeline_scope_declaration
-from super_dev.shadow_ledger_store import load_shadow_ledger
+from fundev.cli import FundevCLI
+from fundev.config import ConfigManager
+from fundev.creators import SpecBuilder
+from fundev.scope_advisory import resolve_pipeline_scope_declaration
+from fundev.shadow_ledger_store import load_shadow_ledger
 
 
 def _enable_scope_advisory(project_dir: Path) -> None:
@@ -23,7 +23,7 @@ def _enable_scope_advisory(project_dir: Path) -> None:
 
 
 def test_pipeline_parser_accepts_structured_changed_surfaces() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     args = cli.parser.parse_args(
         [
@@ -42,7 +42,7 @@ def test_pipeline_parser_accepts_structured_changed_surfaces() -> None:
 
 
 def test_spec_parser_accepts_structured_scope_and_work_mode() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     args = cli.parser.parse_args(
         [
@@ -69,7 +69,7 @@ def test_spec_parser_accepts_structured_scope_and_work_mode() -> None:
 
 
 def test_parser_rejects_unknown_changed_surface() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     with pytest.raises(SystemExit):
         cli.parser.parse_args(
@@ -148,7 +148,7 @@ def test_spec_propose_creates_complete_advisory_from_declared_scope(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _enable_scope_advisory(temp_project_dir)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     monkeypatch.setattr(cli, "_ensure_execution_gates", lambda *_args, **_kwargs: True)
     args = cli.parser.parse_args(
@@ -193,7 +193,7 @@ def test_spec_propose_without_declared_scope_keeps_full_advisory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _enable_scope_advisory(temp_project_dir)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     monkeypatch.setattr(cli, "_ensure_execution_gates", lambda *_args, **_kwargs: True)
     args = cli.parser.parse_args(
@@ -224,7 +224,7 @@ def test_spec_propose_without_scaffold_does_not_create_ledger_early(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _enable_scope_advisory(temp_project_dir)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     monkeypatch.setattr(cli, "_ensure_execution_gates", lambda *_args, **_kwargs: True)
     args = cli.parser.parse_args(
@@ -253,7 +253,7 @@ def test_spec_propose_never_overwrites_existing_scope_ledger(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _enable_scope_advisory(temp_project_dir)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     monkeypatch.setattr(cli, "_ensure_execution_gates", lambda *_args, **_kwargs: True)
     first_args = cli.parser.parse_args(

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from super_dev.deployers.rehearsal import LaunchRehearsalGenerator
+from fundev.deployers.rehearsal import LaunchRehearsalGenerator
 
 
 def test_rehearsal_generator_outputs_markdown_files(temp_project_dir: Path) -> None:

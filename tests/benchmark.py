@@ -17,8 +17,8 @@ try:
 except ImportError:
     RICH_AVAILABLE = False
 
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.orchestrator import Phase, WorkflowContext, WorkflowEngine
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.orchestrator import Phase, WorkflowContext, WorkflowEngine
 
 
 class PerformanceBenchmark:

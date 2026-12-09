@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from super_dev.orchestrator.plan_executor import (
+from fundev.orchestrator.plan_executor import (
     ExecutionPlan,
     PlanExecutor,
     PlanStep,
@@ -519,7 +519,7 @@ class TestVerifyGates:
         assert all_passed is False
         assert len(results) == 2
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_timeout_expired(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="sleep", timeout=1)
         step = _make_step(
@@ -532,7 +532,7 @@ class TestVerifyGates:
         assert all_passed is False
         assert "Timed out" in results[0]["error"]
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_os_error(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.side_effect = OSError("Command not found")
         step = _make_step(
@@ -550,7 +550,7 @@ class TestVerifyGates:
 
 
 class TestCodexReview:
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_codex_cli_not_found(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.side_effect = FileNotFoundError("codex not found")
         step = _make_step(step_id="s1")
@@ -559,7 +559,7 @@ class TestCodexReview:
         assert result["available"] is False
         assert result["passed"] is True
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_codex_timeout(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="codex", timeout=300)
         step = _make_step(step_id="s1")
@@ -568,14 +568,14 @@ class TestCodexReview:
         assert result["available"] is True
         assert "timed out" in result["error"]
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_codex_os_error(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.side_effect = OSError("OS error")
         step = _make_step(step_id="s1")
         result = executor.request_codex_review(step, "context")
         assert result["error"] == "OS error"
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_codex_returns_valid_json(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -588,7 +588,7 @@ class TestCodexReview:
         assert result["severity"] == "none"
         assert "parsed" in result
 
-    @patch("super_dev.orchestrator.plan_executor.subprocess.run")
+    @patch("fundev.orchestrator.plan_executor.subprocess.run")
     def test_codex_returns_non_json(self, mock_run: MagicMock, executor: PlanExecutor) -> None:
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -694,7 +694,7 @@ class TestLoadAndListPlans:
         phases = {p["phase"] for p in plans}
         assert phases == {"frontend", "backend"}
 
-    @patch("super_dev.orchestrator.plan_executor.Path.read_text")
+    @patch("fundev.orchestrator.plan_executor.Path.read_text")
     def test_load_corrupted_json_returns_none(
         self, mock_read: MagicMock, executor: PlanExecutor
     ) -> None:

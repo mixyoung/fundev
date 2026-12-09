@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.extensions.models import ExtensionStatus, WriteSpec
-from super_dev.extensions.path_guard import PathGuard
-from super_dev.user_directories import UserDirectoryContext
+from fundev.extensions.models import ExtensionStatus, WriteSpec
+from fundev.extensions.path_guard import PathGuard
+from fundev.user_directories import UserDirectoryContext
 
 
 def _guard(tmp_path: Path) -> PathGuard:

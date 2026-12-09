@@ -5,19 +5,22 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.review_state import (
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.review_state import (
     load_docs_confirmation,
     load_workflow_state,
     save_baseline_confirmation,
 )
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.workflow_guard import WorkflowGateError
-from tests.support.frozen_skill_template import frozen_skill_template
+from fundev.skills.skill_template import SkillTemplate
+from fundev.workflow_guard import WorkflowGateError
+from tests.fixtures.frozen_skill_template import frozen_skill_template
+from tests.fixtures.historical_imports import ensure_historical_imports
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
 )
+
+ensure_historical_imports()
 
 
 @pytest.fixture
@@ -158,7 +161,7 @@ def test_existing_projects_require_the_current_bound_baseline(project, mode):
 
 
 def test_standard_frontend_requires_operator_evidence_and_bound_preview(project):
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
     from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
     (project / "super-dev.yaml").write_text(
@@ -200,7 +203,7 @@ def test_standard_frontend_requires_operator_evidence_and_bound_preview(project)
 
 
 def test_same_approved_spec_attempt_can_resume_without_overwriting(project, monkeypatch):
-    import super_dev.integrations.dsh_primary_bridge as bridge
+    import fundev.integrations.dsh_primary_bridge as bridge
 
     item = call(project, "start")["item"]
     docs(project, item)

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.orchestrator import WorkflowContext, WorkflowEngine
-from super_dev.user_directories import UserDirectoryContext
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.orchestrator import WorkflowContext, WorkflowEngine
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     capture_user_surfaces,
     collect_user_surface_paths,
@@ -62,7 +62,7 @@ def isolated_user_directories(
 @pytest.fixture(autouse=True)
 def reset_global_config_manager():
     """重置全局配置管理器（每个测试前）"""
-    from super_dev.config import manager
+    from fundev.config import manager
 
     manager._global_config_managers.clear()
     yield

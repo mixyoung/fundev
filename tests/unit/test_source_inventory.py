@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.reviewers import architecture_drift, spec_compliance, uiux_compliance
-from super_dev.reviewers.source_inventory import (
+from fundev.reviewers import architecture_drift, spec_compliance, uiux_compliance
+from fundev.reviewers.source_inventory import (
     SourceInventory,
     SourceScanError,
     inventory_for,
@@ -20,7 +20,7 @@ from super_dev.reviewers.source_inventory import (
     source_scan_scope,
     write_scan_report,
 )
-from super_dev.reviewers.validation_rules import _is_path_ignored_for_scan
+from fundev.reviewers.validation_rules import _is_path_ignored_for_scan
 
 
 def put(root: Path, name: str, text: str = "value = 1\n") -> Path:

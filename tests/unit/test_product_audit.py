@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from super_dev.analyzer import (
+from fundev.analyzer import (
     ProductAuditBuilder,
     ProductAuditFinding,
     ProductAuditReport,
 )
-from super_dev.review_state import (
+from fundev.review_state import (
     save_host_runtime_validation,
     save_workflow_state,
 )

@@ -39,7 +39,7 @@ def test_terms_rule_covers_docs_python_user_output_and_tsx_copy(tmp_path):
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "probe.md").write_text("候选版本\n", encoding="utf-8")
-    package = tmp_path / "super_dev"
+    package = tmp_path / "fundev"
     package.mkdir()
     (package / "probe.py").write_text('self.console.print("结果是 PASS")\n', encoding="utf-8")
     component = tmp_path / "component.tsx"
@@ -49,7 +49,7 @@ def test_terms_rule_covers_docs_python_user_output_and_tsx_copy(tmp_path):
 
     assert {(item.path, item.line) for item in findings} == {
         ("docs/probe.md", 1),
-        ("super_dev/probe.py", 1),
+        ("fundev/probe.py", 1),
         ("component.tsx", 1),
     }
 
@@ -103,9 +103,9 @@ def test_no_git_fallback_scans_ignored_files_as_well(tmp_path):
 def test_version_rule_catches_synthetic_runtime_drift(tmp_path):
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.0.0"\n', encoding="utf-8")
     (tmp_path / "super-dev.yaml").write_text("version: 1.0.0\n", encoding="utf-8")
-    package = tmp_path / "super_dev" / "skills"
+    package = tmp_path / "fundev" / "skills"
     package.mkdir(parents=True)
-    (tmp_path / "super_dev" / "__init__.py").write_text('__version__ = "2.0.0"\n', encoding="utf-8")
+    (tmp_path / "fundev" / "__init__.py").write_text('__version__ = "2.0.0"\n', encoding="utf-8")
     (package / "skill_template.py").write_text(
         "from .. import __version__\nSUPER_DEV_VERSION = __version__\n",
         encoding="utf-8",
@@ -115,7 +115,7 @@ def test_version_rule_catches_synthetic_runtime_drift(tmp_path):
 
     assert {(item.path, item.line) for item in findings} == {
         ("pyproject.toml", 2),
-        ("super_dev/__init__.py", 1),
+        ("fundev/__init__.py", 1),
     }
 
 

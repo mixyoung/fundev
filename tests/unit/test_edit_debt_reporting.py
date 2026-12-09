@@ -5,8 +5,8 @@ import json
 import pytest
 from rich.console import Console
 
-from super_dev.cli import SuperDevCLI
-from super_dev.enforcement.edit_debt import EditDebtTracker
+from fundev.cli import FundevCLI
+from fundev.enforcement.edit_debt import EditDebtTracker
 
 
 @pytest.mark.parametrize("width", [40, 120])
@@ -19,7 +19,7 @@ def test_debt_query_json_preserves_ledger_and_command_routing(
     path = "src/" + "long_component_name_" * 6 + ".py"
     tracker.record_edit(path, tool_name="Edit")
     before = tracker.debt_file.read_bytes()
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli.console = Console(width=width, force_terminal=False)
     arguments = ["enforce", "check-debt", "--json", "--command", "reported pytest run"]
     if clear_requested:

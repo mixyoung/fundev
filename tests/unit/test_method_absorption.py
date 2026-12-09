@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.document_generator import DocumentGenerator
-from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
-from super_dev.skills import SkillManager
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.user_directories import UserDirectoryContext
+from fundev.creators.document_generator import DocumentGenerator
+from fundev.orchestrator.knowledge_pusher import KnowledgePusher
+from fundev.skills import SkillManager
+from fundev.skills.skill_template import SkillTemplate
+from fundev.user_directories import UserDirectoryContext
 
 ROOT = Path(__file__).resolve().parents[2]
 

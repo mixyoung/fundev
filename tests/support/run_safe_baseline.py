@@ -22,7 +22,7 @@ from pathlib import Path
 
 from defusedxml import ElementTree
 
-from super_dev.user_directories import UserDirectoryContext
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     SurfaceState,
     assert_safe_isolated_home,

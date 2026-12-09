@@ -1,4 +1,4 @@
-"""Unit tests for super_dev.metrics.pipeline_metrics"""
+"""Unit tests for fundev.metrics.pipeline_metrics"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.metrics.pipeline_metrics import (
+from fundev.metrics.pipeline_metrics import (
     PipelineMetricsAnalyzer,
     PipelineMetricsCollector,
     PipelineRunMetrics,

@@ -2,11 +2,11 @@
 
 import pytest
 
-from super_dev.integrations import dsh_primary_bridge as bridge
-from super_dev.review_state import load_workflow_state, save_workflow_state
-from super_dev.specs import ChangeManager, SpecManager
-from super_dev.specs import manager as manager_module
-from super_dev.specs.models import (
+from fundev.integrations import dsh_primary_bridge as bridge
+from fundev.review_state import load_workflow_state, save_workflow_state
+from fundev.specs import ChangeManager, SpecManager
+from fundev.specs import manager as manager_module
+from fundev.specs.models import (
     Change,
     ChangeStatus,
     DeltaType,
@@ -15,8 +15,8 @@ from super_dev.specs.models import (
     SpecDelta,
     TaskStatus,
 )
-from super_dev.state_store import StateConflictError
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.state_store import StateConflictError
+from fundev.workflow_guard import save_bound_docs_confirmation
 from tests.unit.test_dsh_spec_documents import call, files, prepare
 
 

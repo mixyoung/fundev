@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.config import ConfigManager, ProjectConfig, get_config_manager
+from fundev.config import ConfigManager, ProjectConfig, get_config_manager
 
 
 class TestProjectConfig:
@@ -102,7 +102,7 @@ class TestConfigManager:
             yaml.dump(config_data, f)
 
         caplog.clear()
-        caplog.set_level("WARNING", logger="super_dev.config")
+        caplog.set_level("WARNING", logger="fundev.config")
 
         manager = ConfigManager(temp_project_dir)
         config = manager.load()

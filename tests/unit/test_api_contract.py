@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from super_dev.creators.api_contract import APIContractGenerator
+from fundev.creators.api_contract import APIContractGenerator
 
 
 class TestAPIContractGenerator:

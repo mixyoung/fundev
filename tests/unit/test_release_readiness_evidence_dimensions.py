@@ -7,8 +7,8 @@ spec compliance 解析不到需求时不再给 100 分。历史报告不回溯�
 
 from pathlib import Path
 
-from super_dev.release_readiness import ReleaseReadinessEvaluator
-from super_dev.reviewers.spec_compliance import run_spec_compliance
+from fundev.release_readiness import ReleaseReadinessEvaluator
+from fundev.reviewers.spec_compliance import run_spec_compliance
 
 
 def _prepare_minimal_project(project_dir: Path) -> None:

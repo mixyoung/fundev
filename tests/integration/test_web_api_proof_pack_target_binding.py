@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
+import fundev.web.api as web_api
 from tests.unit.test_release_readiness_target_binding import _bind, _quality_change, _snapshot
 
 

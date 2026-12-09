@@ -4,7 +4,7 @@ CI/CD 生成器测试
 
 from pathlib import Path
 
-from super_dev.deployers import CICDGenerator
+from fundev.deployers import CICDGenerator
 
 
 class TestCICDGenerator:

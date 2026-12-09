@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.reviewers.architecture_drift import (
+from fundev.reviewers.architecture_drift import (
     inspect_architecture_drift_artifact,
     run_architecture_drift,
 )
-from super_dev.reviewers.spec_compliance import (
+from fundev.reviewers.spec_compliance import (
     _parse_change_spec_requirements,
     inspect_spec_compliance_artifact,
     run_spec_compliance,
 )
-from super_dev.reviewers.uiux_compliance import (
+from fundev.reviewers.uiux_compliance import (
     _check_emoji_usage,
     inspect_uiux_compliance_artifact,
     run_uiux_compliance,

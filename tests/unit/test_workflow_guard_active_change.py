@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.review_state import load_docs_confirmation, save_docs_confirmation
-from super_dev.workflow_guard import (
+from fundev.review_state import load_docs_confirmation, save_docs_confirmation
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,

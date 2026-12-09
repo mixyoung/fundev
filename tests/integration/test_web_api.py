@@ -11,30 +11,30 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev import __version__ as _super_dev_version
-from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
-from super_dev.cli import SuperDevCLI
-from super_dev.config import ConfigManager
-from super_dev.deployers.delivery import derive_delivery_applicability
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.integrations import IntegrationManager
-from super_dev.orchestrator import Phase, PhaseResult
-from super_dev.review_state import (
+import fundev.web.api as web_api
+from fundev import __version__ as _fundev_version
+from fundev.analyzer import BaselineAuditBuilder
+from fundev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
+from fundev.cli import FundevCLI
+from fundev.config import ConfigManager
+from fundev.deployers.delivery import derive_delivery_applicability
+from fundev.evidence_identity import build_evidence_identity
+from fundev.integrations import IntegrationManager
+from fundev.orchestrator import Phase, PhaseResult
+from fundev.review_state import (
     save_baseline_confirmation,
     save_docs_confirmation,
     save_resume_gate,
     save_ui_revision,
     save_workflow_state,
 )
-from super_dev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
-from super_dev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
-from super_dev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
-from super_dev.skills import SkillManager
-from super_dev.specs.generator import SpecGenerator
-from super_dev.workflow_guard import (
+from fundev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
+from fundev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from fundev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
+from fundev.skills import SkillManager
+from fundev.specs.generator import SpecGenerator
+from fundev.workflow_guard import (
     record_stage_progress,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
@@ -236,11 +236,11 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
 def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None = None) -> None:
     write_release_ready_docs(project_dir, change_id=change_id)
     project_name = resolve_current_artifact_prefix(project_dir)
-    (project_dir / "super_dev").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev").mkdir(parents=True, exist_ok=True)
     (project_dir / "docs").mkdir(parents=True, exist_ok=True)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / "pyproject.toml").write_text(
-        f'[project]\nversion = "{_super_dev_version}"\n[project.scripts]\nsuper-dev = "super_dev.cli:main"\n',
+        f'[project]\nversion = "{_fundev_version}"\n[project.scripts]\nfundev = "fundev.cli:main"\n',
         encoding="utf-8",
     )
     (project_dir / ".gitignore").write_text(
@@ -266,19 +266,19 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         + "\n",
         encoding="utf-8",
     )
-    (project_dir / "super_dev" / "__init__.py").write_text(
-        f'__version__ = "{_super_dev_version}"\n', encoding="utf-8"
+    (project_dir / "fundev" / "__init__.py").write_text(
+        f'__version__ = "{_fundev_version}"\n', encoding="utf-8"
     )
     (project_dir / "README.md").write_text(
-        f"当前版本：`{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"当前版本：`{_fundev_version}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "README_EN.md").write_text(
-        f"Current version: `{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"Current version: `{_fundev_version}`\nuv tool install fundev\n/super-dev\nsuper-dev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "INSTALL_OPTIONS.md").write_text(
-        "uv tool install super-dev\nsuper-dev update\n",
+        "uv tool install fundev\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
@@ -288,7 +288,7 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         "官方依据\nintegrate smoke / validate\n", encoding="utf-8"
     )
     (project_dir / "docs" / "HOST_RUNTIME_VALIDATION.md").write_text(
-        "host runtime validation\nresearch\nsuper-dev review docs\n",
+        "host runtime validation\nresearch\nfundev review docs\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_INSTALL_SURFACES.md").write_text(
@@ -297,13 +297,13 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
     )
     (project_dir / "docs" / "README.md").write_text("用户文档\n维护者文档\n", encoding="utf-8")
     (project_dir / "docs" / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev review docs\n继续当前流程\n", encoding="utf-8"
+        "fundev review docs\n继续当前流程\n", encoding="utf-8"
     )
     (project_dir / "docs" / "WORKFLOW_GUIDE_EN.md").write_text(
-        "super-dev review docs\ncontinue current workflow\n", encoding="utf-8"
+        "fundev review docs\ncontinue current workflow\n", encoding="utf-8"
     )
     (project_dir / "docs" / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
     (project_dir / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
     (project_dir / "output" / f"{project_name}-redteam.json").write_text(
@@ -2932,7 +2932,7 @@ class TestWebAPI:
     ):
         client = _make_client()
         # doctor 逻辑已收敛到 api_host_support.run_host_doctor，patch 需落在该模块。
-        from super_dev.web import api_host_support
+        from fundev.web import api_host_support
 
         monkeypatch.setattr(
             api_host_support, "_detect_host_targets", lambda available_targets: ([], {})
@@ -3784,7 +3784,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3822,7 +3822,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3850,7 +3850,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3902,7 +3902,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3986,7 +3986,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4079,7 +4079,7 @@ class TestWebAPI:
     def test_hosts_doctor_with_kimi_context_exposes_skill_and_flow_resume_entries(
         self, temp_project_dir: Path
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4109,7 +4109,7 @@ class TestWebAPI:
     def test_hosts_doctor_with_droid_context_exposes_headless_resume_entry(
         self, temp_project_dir: Path
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4155,7 +4155,7 @@ class TestWebAPI:
         expected_resume_line: str,
         expected_start_line: str,
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4201,7 +4201,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4292,7 +4292,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4318,7 +4318,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4442,7 +4442,7 @@ class TestWebAPI:
             },
         )
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:

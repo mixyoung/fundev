@@ -2,7 +2,7 @@
 
 import json
 
-from super_dev.pipeline_cost import PhaseCost, PipelineCost, PipelineCostTracker
+from fundev.pipeline_cost import PhaseCost, PipelineCost, PipelineCostTracker
 
 
 class TestPhaseCost:

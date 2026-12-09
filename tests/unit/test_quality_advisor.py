@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.review_state import save_host_runtime_validation, save_workflow_state
-from super_dev.reviewers.quality_advisor import (
+from fundev.review_state import save_host_runtime_validation, save_workflow_state
+from fundev.reviewers.quality_advisor import (
     QualityAdvice,
     QualityAdvisor,
     QualityAdvisorReport,

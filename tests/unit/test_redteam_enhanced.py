@@ -2,7 +2,7 @@
 """
 红队审查器增强测试 - 覆盖依赖安全、API 安全、密钥泄漏、声明式规则、0 文件场景
 
-测试对象: super_dev.reviewers.redteam
+测试对象: fundev.reviewers.redteam
 """
 
 import json
@@ -10,7 +10,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from super_dev.reviewers.redteam import (
+from fundev.reviewers.redteam import (
     ArchitectureIssue,
     PerformanceIssue,
     RedTeamReport,

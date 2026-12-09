@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from super_dev.design import UIIntelligenceAdvisor
-from super_dev.reviewers.ui_review import UIReviewReviewer
+from fundev.design import UIIntelligenceAdvisor
+from fundev.reviewers.ui_review import UIReviewReviewer
 
 
 class TestUIIntelligenceAdvisor:

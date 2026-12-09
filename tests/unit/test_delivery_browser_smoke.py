@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from scripts import delivery_smoke_browser as browser_smoke
-from scripts.check_delivery_ready import _run_smoke
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
-from super_dev.workflow_guard import (
+from fundev.evidence_contract import EvidenceStatus
+from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+from fundev.workflow_guard import (
     WorkflowGateError,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
+from scripts import delivery_smoke_browser as browser_smoke
+from scripts.check_delivery_ready import _run_smoke
 from tests.support.ui_evidence_inputs import create_ui_project
 
 
@@ -98,7 +98,7 @@ def test_fixture_install_rejects_unmarked_projects(tmp_path):
 
 
 def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path, monkeypatch):
-    from super_dev.user_directories import UserDirectoryContext
+    from fundev.user_directories import UserDirectoryContext
 
     real_browser = browser_smoke.verify_in_browser
 

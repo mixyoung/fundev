@@ -11,14 +11,14 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
-from super_dev import __version__
-from super_dev.branding import VERSION
-from super_dev.config.manager import ConfigManager, ProjectConfig
-from super_dev.skills.skill_template import SUPER_DEV_VERSION
+from fundev import __version__
+from fundev.branding import VERSION
+from fundev.config.manager import ConfigManager, ProjectConfig
+from fundev.skills.skill_template import SUPER_DEV_VERSION
 
 
 def test_runtime_version_surfaces_agree_with_pyproject(capsys):
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     root = Path(__file__).resolve().parents[2]
     version_line = next(
@@ -29,16 +29,16 @@ def test_runtime_version_surfaces_agree_with_pyproject(capsys):
     assert version_line.split('"')[1] == __version__ == VERSION == SUPER_DEV_VERSION
     assert ProjectConfig(name="release-test").version == __version__
     with pytest.raises(SystemExit) as result:
-        SuperDevCLI().run(["--version"])
+        FundevCLI().run(["--version"])
     assert result.value.code == 0
-    assert f"super-dev {__version__}" in capsys.readouterr().out
+    assert f"fundev {__version__}" in capsys.readouterr().out
 
 
 def test_current_configuration_and_generated_documents_use_runtime_version(tmp_path):
     import inspect
 
-    from super_dev.creators.document_generator import DocumentGenerator
-    from super_dev.deployers.delivery import DeliveryPackager
+    from fundev.creators.document_generator import DocumentGenerator
+    from fundev.deployers.delivery import DeliveryPackager
 
     root = Path(__file__).resolve().parents[2]
     configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
@@ -147,7 +147,7 @@ def test_package_data_declarations_cover_static_runtime_assets():
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     expected = {
         path.relative_to(root).as_posix()
-        for path in (root / "super_dev").rglob("*")
+        for path in (root / "fundev").rglob("*")
         if path.is_file() and path.suffix in {".csv", ".yaml", ".yml", ".md", ".html"}
     }
     declared = {

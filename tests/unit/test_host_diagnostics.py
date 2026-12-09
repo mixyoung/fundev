@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.host_diagnostics import build_host_injection_closure
+from fundev.host_diagnostics import build_host_injection_closure
 
 
 def _surface_sets(

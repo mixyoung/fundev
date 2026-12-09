@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-from super_dev.cli_release_quality_mixin import CliReleaseQualityMixin
-from super_dev.extensions.evidence import build_candidate_identity
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService
+from fundev.cli_release_quality_mixin import CliReleaseQualityMixin
+from fundev.extensions.evidence import build_candidate_identity
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService
 from tests.extensions.test_evidence import _repo
 from tests.extensions.test_fresh_verification_service import _configure
 

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.extensions import service as service_module
-from super_dev.extensions.evidence import build_candidate_identity
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService
+from fundev.extensions import service as service_module
+from fundev.extensions.evidence import build_candidate_identity
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService
 
 
 def _configure(

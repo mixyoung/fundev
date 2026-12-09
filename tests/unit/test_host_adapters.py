@@ -1,4 +1,4 @@
-from super_dev.host_adapters import (
+from fundev.host_adapters import (
     SpecialAdapterContext,
     build_special_usage_profile,
     get_adapter_mode_override,

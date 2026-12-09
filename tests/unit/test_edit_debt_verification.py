@@ -14,15 +14,15 @@ from threading import Event, Timer
 import pytest
 import yaml
 
-from super_dev.creators.spec_builder import SpecBuilder
-from super_dev.enforcement import debt_verification as module
-from super_dev.enforcement.debt_verification import DebtVerificationService
-from super_dev.enforcement.edit_debt import EditDebtTracker
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.review_state import load_workflow_state, save_workflow_state
-from super_dev.specs import SpecValidator
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.creators.spec_builder import SpecBuilder
+from fundev.enforcement import debt_verification as module
+from fundev.enforcement.debt_verification import DebtVerificationService
+from fundev.enforcement.edit_debt import EditDebtTracker
+from fundev.extensions.models import ExtensionStatus
+from fundev.review_state import load_workflow_state, save_workflow_state
+from fundev.specs import SpecValidator
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 
 @pytest.fixture(autouse=True)
@@ -461,7 +461,7 @@ def test_save_errors_reconcile_actual_commit(
 
 
 def test_clean_development_result_does_not_grant_project_label(tmp_path: Path) -> None:
-    from super_dev.orchestrator.standards_context import resolve_verification_status
+    from fundev.orchestrator.standards_context import resolve_verification_status
 
     _project(tmp_path, pending=("test_first.py",))
     result = DebtVerificationService(tmp_path).run()
@@ -480,11 +480,11 @@ def test_cli_json_and_readonly_query(
 ) -> None:
     from rich.console import Console
 
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     tracker = _project(tmp_path)
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli.console = Console(width=width, force_terminal=False)
     assert cli.run(["enforce", "verify-debt", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)

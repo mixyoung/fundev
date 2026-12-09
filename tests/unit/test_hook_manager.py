@@ -4,8 +4,8 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.hooks.manager import HookManager
-from super_dev.review_state import save_docs_confirmation
+from fundev.hooks.manager import HookManager
+from fundev.review_state import save_docs_confirmation
 
 
 def test_workflow_event_hook_dispatches_from_review_state(tmp_path: Path) -> None:

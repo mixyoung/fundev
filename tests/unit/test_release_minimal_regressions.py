@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 import pytest
 
-from super_dev.host_diagnostics import collect_host_diagnostics
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.orchestrator.governance import PipelineGovernance
-from super_dev.reviewers import validation_rules
+from fundev.host_diagnostics import collect_host_diagnostics
+from fundev.integrations.manager import IntegrationManager
+from fundev.orchestrator.governance import PipelineGovernance
+from fundev.reviewers import validation_rules
 
 
 @pytest.mark.parametrize("script", ["check_delivery_ready.py", "check_host_compatibility.py"])
@@ -132,7 +132,7 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
 
 
 def test_windows_bash_resolution_prefers_git_and_rejects_wsl_shim(tmp_path, monkeypatch):
-    from super_dev.utils import shell
+    from fundev.utils import shell
 
     monkeypatch.setattr(shell, "sys", SimpleNamespace(platform="win32"))
     git = tmp_path / "Git/cmd/git.exe"

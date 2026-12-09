@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from super_dev.deployers.delivery import DeliveryPackager
+from fundev.deployers.delivery import DeliveryPackager
 
 
 def _write(path: Path, content: str = "ok") -> None:

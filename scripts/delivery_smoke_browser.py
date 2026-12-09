@@ -18,10 +18,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.extensions.evidence import build_candidate_identity
-from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
-from super_dev.user_directories import UserDirectoryContext
+from fundev.evidence_contract import EvidenceStatus
+from fundev.extensions.evidence import build_candidate_identity
+from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+from fundev.user_directories import UserDirectoryContext
 
 FIXTURE_MARKER = "Disposable release delivery fixture; not a real project.\n"
 FIXTURES = Path(__file__).resolve().parents[1] / "tests/fixtures/delivery_smoke"

@@ -2,13 +2,13 @@
 """
 配置管理器增强测试
 
-测试对象: super_dev.config.manager
+测试对象: fundev.config.manager
 """
 
 import textwrap
 import yaml
-from super_dev import __version__
-from super_dev.config.manager import ConfigManager, ProjectConfig
+from fundev import __version__
+from fundev.config.manager import ConfigManager, ProjectConfig
 
 # ---------------------------------------------------------------------------
 # ProjectConfig 数据类

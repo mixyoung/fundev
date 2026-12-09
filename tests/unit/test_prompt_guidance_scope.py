@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.creators.prompt_generator import AIPromptGenerator
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.specs.generator import SpecGenerator
-from super_dev.specs.models import Task, TaskStatus
-from super_dev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
+from fundev.creators.prompt_generator import AIPromptGenerator
+from fundev.integrations.manager import IntegrationManager
+from fundev.skills.skill_template import SkillTemplate
+from fundev.specs.generator import SpecGenerator
+from fundev.specs.models import Task, TaskStatus
+from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
 
 
 def project(tmp_path: Path, frontend: str = "none") -> AIPromptGenerator:
@@ -210,7 +210,7 @@ def test_host_rules_do_not_treat_readonly_requests_as_stage_authorization(tmp_pa
 
 def test_extracted_knowledge_keeps_conditions_and_uses_target_project(tmp_path, monkeypatch):
     generator = project(tmp_path)
-    from super_dev.experts.toolkit import get_toolkit
+    from fundev.experts.toolkit import get_toolkit
 
     knowledge = tmp_path / "knowledge"
     knowledge.mkdir()

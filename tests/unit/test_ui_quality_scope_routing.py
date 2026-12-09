@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.reviewers.quality_gate import QualityGateChecker
-from super_dev.reviewers.quality_gate_models import CheckStatus
-from super_dev.reviewers.ui_review_evidence import RUNTIME, SOURCE, UIResult, UIReviewEvidence
+from fundev.evidence_contract import EvidenceStatus
+from fundev.reviewers.quality_gate import QualityGateChecker
+from fundev.reviewers.quality_gate_models import CheckStatus
+from fundev.reviewers.ui_review_evidence import RUNTIME, SOURCE, UIResult, UIReviewEvidence
 
 
 @pytest.mark.parametrize(

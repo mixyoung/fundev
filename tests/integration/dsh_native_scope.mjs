@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { apply } from '../../super_dev/integrations/dsh_primary_bundle/index.js';
+import { apply } from '../../fundev/integrations/dsh_primary_bundle/index.js';
 
 const python = process.env.SUPER_DEV_DSH_TEST_PYTHON;
 const frozen = process.env.SUPER_DEV_DSH_TEST_RUNTIME;
@@ -68,7 +68,7 @@ async function fixture({ commandName = 'super-dev', pythonExecutable = python } 
   }
   const host = adapter();
   async function operator(status) {
-    const script = 'import sys; from super_dev.workflow_guard import save_bound_docs_confirmation; save_bound_docs_confirmation(__import__("pathlib").Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator","comment":"补充失败路径"})';
+    const script = 'import sys; from fundev.workflow_guard import save_bound_docs_confirmation; save_bound_docs_confirmation(__import__("pathlib").Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator","comment":"补充失败路径"})';
     await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
   async function documents() {
@@ -86,8 +86,8 @@ async function fixture({ commandName = 'super-dev', pythonExecutable = python } 
   async function ui(operation) {
     const helper = fileURLToPath(new URL('../support/ui_evidence_inputs.py', import.meta.url));
     const script = `import importlib.util,json,pathlib,sys
-from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
-from super_dev.workflow_guard import save_bound_preview_confirmation
+from fundev.reviewers.ui_review_evidence import UIReviewEvidence
+from fundev.workflow_guard import save_bound_preview_confirmation
 p=pathlib.Path(sys.argv[1]); action=sys.argv[2]
 item=json.loads((p/'.super-dev/workflow-state.json').read_text())['work_item_id']
 spec=importlib.util.spec_from_file_location('synthetic_ui',sys.argv[3]); helper=importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
@@ -102,11 +102,11 @@ else:
   async function inspect() {
     const state = JSON.parse(await readFile(path.join(root, '.super-dev/workflow-state.json'), 'utf8'));
     const request = { op: 'inspect', project: root, session: id, mode: 'standard', item: state.work_item_id };
-    const result = await run(python, ['-I', '-B', '-m', 'super_dev.integrations.dsh_primary_bridge', JSON.stringify(request)], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+    const result = await run(python, ['-I', '-B', '-m', 'fundev.integrations.dsh_primary_bridge', JSON.stringify(request)], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
     return JSON.parse(result.stdout);
   }
   async function previewStatus(status) {
-    const script = 'import sys; from pathlib import Path; from super_dev.workflow_guard import save_bound_preview_confirmation; save_bound_preview_confirmation(Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator"})';
+    const script = 'import sys; from pathlib import Path; from fundev.workflow_guard import save_bound_preview_confirmation; save_bound_preview_confirmation(Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator"})';
     await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
   return { root, agent, host, adapter, operator, documents, ui, inspect, previewStatus };

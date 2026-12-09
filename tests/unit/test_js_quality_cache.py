@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from super_dev.reviewers.quality_gate import CheckStatus, QualityGateChecker
+from fundev.reviewers.quality_gate import CheckStatus, QualityGateChecker
 
 
 @pytest.mark.parametrize(
@@ -36,7 +36,7 @@ def test_quality_preserves_test_command_but_disables_supported_vitest_cache(
         package.write_text(json.dumps({"name": "vitest", "version": version}), encoding="utf-8")
     checker = QualityGateChecker(tmp_path, "fixture", {"frontend": "react", "platform": "web"})
     monkeypatch.setattr(
-        "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+        "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
         lambda name: "/fake/npm" if name == "npm" else None,
     )
     calls = []
@@ -72,7 +72,7 @@ def test_cache_control_does_not_turn_test_failure_or_timeout_into_success(
     package.write_text('{"name":"vitest","version":"3.2.7"}', encoding="utf-8")
     checker = QualityGateChecker(tmp_path, "fixture", {"frontend": "react", "platform": "web"})
     monkeypatch.setattr(
-        "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+        "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
         lambda name: "/fake/npm" if name == "npm" else None,
     )
     monkeypatch.setattr(

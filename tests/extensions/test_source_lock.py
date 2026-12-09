@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import yaml
 
-from super_dev.extensions.manifest import load_manifest, parse_manifest
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.source_lock import SourceLockVerifier, stable_content_digest
+from fundev.extensions.manifest import load_manifest, parse_manifest
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.source_lock import SourceLockVerifier, stable_content_digest
 
 from .helpers import manifest_payload
 

@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 
 export const inject = ['tools', 'workingDirectory'];
 const run = promisify(execFile);
-const MODULE = 'super_dev.integrations.dsh_plugin_snapshot';
+const MODULE = 'fundev.integrations.dsh_plugin_snapshot';
 const NAMES = ['standard', 'seeai', 'rules'];
 const CHECKS = {
   valid: '通过（PASS）', missing: '缺失（FAIL）', modified: '内容不符（FAIL）',
@@ -147,7 +147,7 @@ function workerEnvironment() {
 export function apply(ctx, config = {}) {
   const executable = config?.pythonExecutable;
   ctx.tools.register({
-    name: 'super_dev_status',
+    name: 'fundev_status',
     description: '只读查询当前项目的 Super Dev 双入口接入、已记录任务和确认等待状态；不推进或确认流程。',
     parameters: CLOSED({}),
     output: { schema: SCHEMA, render: (_args, value) => render(value) },

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.spec_builder import SpecBuilder
-from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
-from super_dev.specs.generator import SpecGenerator
+from fundev.creators.spec_builder import SpecBuilder
+from fundev.orchestrator.knowledge_pusher import KnowledgePusher
+from fundev.specs.generator import SpecGenerator
 
 ROOT = Path(__file__).resolve().parents[2]
 

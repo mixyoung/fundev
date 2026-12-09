@@ -31,12 +31,12 @@ def release_sandbox(tmp_path):
             encoding="utf-8",
             newline="\n",
         )
-    (tmp_path / "super_dev").mkdir()
-    (tmp_path / "super_dev/__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
+    (tmp_path / "fundev").mkdir()
+    (tmp_path / "fundev/__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
     (tmp_path / "README.md").write_text("Isolated release routing fixture\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "super-dev"\nversion = "9.9.9"\n'
-        "[tool.setuptools.package-data]\nsuper_dev = []\n",
+        '[project]\nname = "fundev"\nversion = "9.9.9"\n'
+        "[tool.setuptools.package-data]\nfundev = []\n",
         encoding="utf-8",
     )
     (tmp_path / "build_fixture.py").write_text(
@@ -46,16 +46,16 @@ root = Path.cwd()
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 version = "9.9.8" if (root / ".test-wrong-version").exists() else "9.9.9"
-metadata = f"Metadata-Version: 2.4\\nName: super-dev\\nVersion: {version}\\n"
-with zipfile.ZipFile(dist / "super_dev-9.9.9-py3-none-any.whl", "w") as archive:
-    archive.write(root / "super_dev/__init__.py", "super_dev/__init__.py")
-    archive.writestr("super_dev-9.9.9.dist-info/METADATA", metadata)
-    archive.writestr("super_dev-9.9.9.dist-info/WHEEL", "Wheel-Version: 1.0\\nTag: py3-none-any\\n")
-with tarfile.open(dist / "super_dev-9.9.9.tar.gz", "w:gz") as archive:
-    for name in ("super_dev/__init__.py", "pyproject.toml", "README.md"):
-        archive.add(root / name, arcname="super_dev-9.9.9/" + name)
+metadata = f"Metadata-Version: 2.4\\nName: fundev\\nVersion: {version}\\n"
+with zipfile.ZipFile(dist / "fundev-9.9.9-py3-none-any.whl", "w") as archive:
+    archive.write(root / "fundev/__init__.py", "fundev/__init__.py")
+    archive.writestr("fundev-9.9.9.dist-info/METADATA", metadata)
+    archive.writestr("fundev-9.9.9.dist-info/WHEEL", "Wheel-Version: 1.0\\nTag: py3-none-any\\n")
+with tarfile.open(dist / "fundev-9.9.9.tar.gz", "w:gz") as archive:
+    for name in ("fundev/__init__.py", "pyproject.toml", "README.md"):
+        archive.add(root / name, arcname="fundev-9.9.9/" + name)
     data = metadata.encode()
-    item = tarfile.TarInfo("super_dev-9.9.9/PKG-INFO")
+    item = tarfile.TarInfo("fundev-9.9.9/PKG-INFO")
     item.size = len(data)
     archive.addfile(item, io.BytesIO(data))
 if (root / ".test-dirty-after-build").exists():
@@ -90,10 +90,10 @@ if [[ -f .test-new-head ]]; then commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 case "$1" in
   branch) echo main ;;
   rev-parse|rev-list) echo "$commit" ;;
-  status) if [[ -f .test-dirty ]]; then echo ' M super_dev/__init__.py'; fi ;;
+  status) if [[ -f .test-dirty ]]; then echo ' M fundev/__init__.py'; fi ;;
   remote) echo https://github.com/mixyoung/super-dev.git ;;
   show-ref) if [[ -f .test-local-tag ]]; then exit 0; fi; exit 1 ;;
-  ls-files) printf 'super_dev/__init__.py\\0pyproject.toml\\0README.md\\0' ;;
+  ls-files) printf 'fundev/__init__.py\\0pyproject.toml\\0README.md\\0' ;;
   tag) touch .test-created-tag ;;
   ls-remote)
     if [[ -f .test-git-error ]]; then exit 7; fi
@@ -118,7 +118,7 @@ fi
 exit 0
 """,
         "python3": """echo "python3 $*" >> "$RELEASE_TEST_LOG"
-if [[ "$*" == *"from super_dev import __version__"* ]]; then
+if [[ "$*" == *"from fundev import __version__"* ]]; then
   echo 9.9.9
 elif [[ "$*" == "-m build" ]]; then
   exec "$RELEASE_TEST_PYTHON" build_fixture.py
@@ -126,6 +126,8 @@ elif [[ "$*" == "-m twine check "* ]]; then
   exit 0
 elif [[ "$1" == "scripts/check_release_artifacts.py" ]]; then
   exec "$RELEASE_TEST_PYTHON" check_fixture.py "$@"
+elif [[ "$1" == "-m" && "$2" == "fundev.release_observation" ]]; then
+  exec "$RELEASE_TEST_PYTHON" -I "$@"
 else
   exec "$RELEASE_TEST_PYTHON" "$@"
 fi
@@ -224,7 +226,7 @@ def test_explicit_github_release_records_fact_for_active_workflow(release_sandbo
     )
     result, calls = run("--push-tag", "--github-release")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "python3 -m super_dev.release_observation" in calls
+    assert "python3 -m fundev.release_observation" in calls
     assert (root / "output/release/release-test-9.9.9-release-observation.json").is_file()
 
 
@@ -233,7 +235,7 @@ def test_tag_without_github_release_does_not_record_released_fact(release_sandbo
     result, calls = run("--push-tag")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "git tag -a v9.9.9" in calls
-    assert "super_dev.release_observation" not in calls
+    assert "fundev.release_observation" not in calls
     assert not (root / "output/release").exists()
 
 
@@ -332,7 +334,7 @@ def test_reused_local_artifacts_must_match_current_source(release_sandbox):
     root, run = release_sandbox
     first, _ = run()
     assert first.returncode == 0, first.stdout + first.stderr
-    with (root / "super_dev/__init__.py").open("a", encoding="utf-8") as stream:
+    with (root / "fundev/__init__.py").open("a", encoding="utf-8") as stream:
         stream.write("VALUE = 2\n")
     result, calls = run("--skip-publish")
     assert result.returncode != 0

@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from super_dev.host_runtime_governance import collect_layered_runtime_governance_gap
-from super_dev.review_state import save_host_runtime_validation, save_workflow_state
+from fundev.host_runtime_governance import collect_layered_runtime_governance_gap
+from fundev.review_state import save_host_runtime_validation, save_workflow_state
 
 
 def _write_framework_gap(project_dir: Path) -> None:

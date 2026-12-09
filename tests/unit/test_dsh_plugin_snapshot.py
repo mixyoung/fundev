@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.integrations import IntegrationManager
-from super_dev.review_state import save_workflow_state
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.review_state import save_workflow_state
+from fundev.user_directories import UserDirectoryContext
 
 
 def _install(project: Path) -> None:
@@ -60,7 +60,7 @@ def _state(project: Path, flow: str, stage: str, *, binding: str = "bound") -> N
     ],
 )
 def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, binding, next_step):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _install(tmp_path)
     _state(tmp_path, flow, stage, binding=binding)
@@ -82,7 +82,7 @@ def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, bi
 
 
 def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _install(tmp_path)
     skill = tmp_path / ".dsh/skills/super-dev/SKILL.md"
@@ -108,8 +108,8 @@ def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
 
 @pytest.mark.parametrize("broken", ["corrupt", "missing"])
 def test_does_not_read_old_workflow_when_primary_unavailable(tmp_path, broken):
-    from super_dev.artifact_utils import resolve_work_item_identity
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.artifact_utils import resolve_work_item_identity
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _install(tmp_path)
     _state(tmp_path, "standard", "docs_confirm", binding="pre_spec")
@@ -133,7 +133,7 @@ def test_does_not_read_old_workflow_when_primary_unavailable(tmp_path, broken):
 
 
 def test_mismatched_work_item_never_gets_resume_guidance(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _state(tmp_path, "standard", "backend")
     source = tmp_path / ".super-dev/workflow-state.json"
@@ -148,7 +148,7 @@ def test_mismatched_work_item_never_gets_resume_guidance(tmp_path):
 
 
 def test_other_directory_is_not_selected_and_unowned_rules_are_not_read(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     other = tmp_path / "other"
     other.mkdir()
@@ -167,7 +167,7 @@ def test_other_directory_is_not_selected_and_unowned_rules_are_not_read(tmp_path
 
 
 def test_symlink_or_reparse_failure_is_not_treated_as_ready(tmp_path, monkeypatch):
-    from super_dev.integrations import dsh_plugin_snapshot as snapshot
+    from fundev.integrations import dsh_plugin_snapshot as snapshot
 
     _install(tmp_path)
     original = snapshot.ensure_plain_path
@@ -188,7 +188,7 @@ def test_symlink_or_reparse_failure_is_not_treated_as_ready(tmp_path, monkeypatc
 
 @pytest.mark.skipif(os.name != "nt", reason="uses a real Windows directory junction")
 def test_native_junction_does_not_allow_reading_another_projects_skill(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     project, other = tmp_path / "p", tmp_path / "q"
     project.mkdir()
@@ -216,7 +216,7 @@ def test_native_junction_does_not_allow_reading_another_projects_skill(tmp_path)
 
 
 def test_relative_or_parent_traversal_input_is_rejected(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     assert collect_snapshot(Path("not-an-absolute-project"))["reason"] == "workspace"
     assert collect_snapshot(tmp_path / ".." / tmp_path.name)["reason"] == "workspace"

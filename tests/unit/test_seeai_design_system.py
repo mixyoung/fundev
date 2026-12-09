@@ -1,4 +1,4 @@
-from super_dev.seeai_design_system import (
+from fundev.seeai_design_system import (
     SEEAI_EXECUTION_GUARDRAILS,
     SEEAI_FAILURE_PROTOCOL,
     SEEAI_JUDGE_CHECKLIST,

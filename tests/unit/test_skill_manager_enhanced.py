@@ -2,11 +2,11 @@
 """
 技能管理器增强测试 - 技能列表、安装路径、目标宿主检测
 
-测试对象: super_dev.skills.manager
+测试对象: fundev.skills.manager
 """
 
 import pytest
-from super_dev.skills.manager import SkillManager
+from fundev.skills.manager import SkillManager
 
 # ---------------------------------------------------------------------------
 # Fixtures

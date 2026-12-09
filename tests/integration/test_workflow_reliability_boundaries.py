@@ -8,17 +8,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev.cli import SuperDevCLI
-from super_dev.config import ConfigManager
-from super_dev.creators.task_executor import SpecTaskExecutor
-from super_dev.orchestrator import engine as engine_module
-from super_dev.orchestrator.engine import Phase, PhaseResult, WorkflowEngine
-from super_dev.review_state import save_docs_confirmation, save_preview_confirmation
-from super_dev.specs import ChangeManager
-from super_dev.specs.models import TaskStatus
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import (
+import fundev.web.api as web_api
+from fundev.cli import FundevCLI
+from fundev.config import ConfigManager
+from fundev.creators.task_executor import SpecTaskExecutor
+from fundev.orchestrator import engine as engine_module
+from fundev.orchestrator.engine import Phase, PhaseResult, WorkflowEngine
+from fundev.review_state import save_docs_confirmation, save_preview_confirmation
+from fundev.specs import ChangeManager
+from fundev.specs.models import TaskStatus
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import (
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
     preview_gate_status,
@@ -46,8 +46,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         engine_module, "get_logger", lambda *args, **kwargs: logging.getLogger(__name__)
     )
-    monkeypatch.setattr("super_dev.webhooks.send_webhook", lambda *args, **kwargs: None)
-    monkeypatch.setattr("super_dev.version_check.check_for_update", lambda: None)
+    monkeypatch.setattr("fundev.webhooks.send_webhook", lambda *args, **kwargs: None)
+    monkeypatch.setattr("fundev.version_check.check_for_update", lambda: None)
     web_api._RUN_STORE.clear()
     instance = TestClient(web_api.app, headers={"X-Super-Dev-Key": "workflow-regression-test-key"})
     yield instance
@@ -284,7 +284,7 @@ def test_cli_backend_dispatch_obeys_runtime_and_preview_confirmation(
         SpecTaskExecutor, "_ensure_backend_modules", lambda *args: calls.append("backend")
     )
     monkeypatch.chdir(tmp_path)
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "task",
             "run",
@@ -317,7 +317,7 @@ def test_cli_frontend_task_can_run_before_preview_confirmation(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "react", "--backend", "python"]
     )
 
@@ -336,7 +336,7 @@ def test_cli_non_ui_backend_does_not_require_preview(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "none", "--backend", "python"]
     )
 
@@ -352,7 +352,7 @@ def test_cli_preview_confirmation_rejects_failed_runtime(
     before = _state_bytes(tmp_path)
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["review", "preview", "--status", "confirmed", "--actor", "user", "--json"]
     )
 
@@ -373,7 +373,7 @@ def test_cli_legacy_incomplete_docs_cannot_create_spec(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "spec",
             "propose",
@@ -397,7 +397,7 @@ def test_corrupt_authoritative_state_blocks_api_cli_and_resume_guidance(
     monkeypatch: pytest.MonkeyPatch,
     invalid: str | None,
 ) -> None:
-    from super_dev.workflow_state import detect_pipeline_summary
+    from fundev.workflow_state import detect_pipeline_summary
 
     prepare_work_item(tmp_path)
     state = tmp_path / ".super-dev/workflow-state.json"
@@ -419,7 +419,7 @@ def test_corrupt_authoritative_state_blocks_api_cli_and_resume_guidance(
     assert web_api._RUN_STORE == {}
 
     monkeypatch.chdir(tmp_path)
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "none", "--backend", "python"]
     )
     assert result == 1

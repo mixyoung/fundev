@@ -9,21 +9,21 @@ from types import SimpleNamespace
 
 import pytest
 
-from super_dev.change_ledger import ChangeLedger
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.extensions.builtins.fresh_verification import parse_junit_summary
-from super_dev.extensions.evidence import build_candidate_identity
-from super_dev.review_state import save_host_runtime_validation, save_workflow_state
-from super_dev.reviewers.quality_gate import (
+from fundev.change_ledger import ChangeLedger
+from fundev.evidence_contract import EvidenceStatus
+from fundev.extensions.builtins.fresh_verification import parse_junit_summary
+from fundev.extensions.evidence import build_candidate_identity
+from fundev.review_state import save_host_runtime_validation, save_workflow_state
+from fundev.reviewers.quality_gate import (
     CheckStatus,
     QualityCheck,
     QualityGateChecker,
     QualityGateResult,
     inspect_current_fresh_verification,
 )
-from super_dev.reviewers.ui_review_evidence import RUNTIME, VISUAL
-from super_dev.scope_advisory import build_scope_advisory
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.reviewers.ui_review_evidence import RUNTIME, VISUAL
+from fundev.scope_advisory import build_scope_advisory
+from fundev.workflow_guard import save_bound_docs_confirmation
 from tests.support.ui_evidence_inputs import create_ui_project, dump, publish_source
 
 
@@ -149,7 +149,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": [surface]},
         )
         checker._rule_engine = None
@@ -231,7 +231,7 @@ class TestQualityGateChecker:
             return instance
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["authorization"]},
         )
         untrusted_checker = checker(False)
@@ -346,7 +346,7 @@ class TestQualityGateChecker:
     def test_high_risk_review_collection_exception_fails_closed(
         self, temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from super_dev.reviewers.external_reviews import ExternalReviewCollector
+        from fundev.reviewers.external_reviews import ExternalReviewCollector
 
         _write_quality_config(temp_project_dir, frontend="none")
         checker = QualityGateChecker(
@@ -362,7 +362,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["data"]},
         )
         monkeypatch.setattr(
@@ -398,7 +398,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["authorization"]},
         )
         checker._rule_engine = None
@@ -590,7 +590,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda _: "/usr/bin/pytest",
         )
         monkeypatch.setattr(
@@ -622,7 +622,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda _: "/usr/bin/pytest",
         )
         monkeypatch.setattr(
@@ -660,11 +660,11 @@ class TestQualityGateChecker:
             "candidate": {"candidate_digest": "candidate-current"},
         }
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         checker = QualityGateChecker(
@@ -705,11 +705,11 @@ class TestQualityGateChecker:
             "candidate": {"candidate_digest": "candidate-current"},
         }
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         if mutation == "delete-junit":
@@ -759,11 +759,11 @@ class TestQualityGateChecker:
             fresh_verification=True,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         checker = QualityGateChecker(
@@ -1015,7 +1015,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_generate_recommendations", lambda _c: [])
 
         monkeypatch.setattr(
-            "super_dev.reviewers.spec_compliance.run_spec_compliance",
+            "fundev.reviewers.spec_compliance.run_spec_compliance",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_requirements=3,
                 coverage_percent=66.7,
@@ -1023,7 +1023,7 @@ class TestQualityGateChecker:
             ),
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.architecture_drift.run_architecture_drift",
+            "fundev.reviewers.architecture_drift.run_architecture_drift",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_drifts=1,
                 critical_count=0,
@@ -1032,7 +1032,7 @@ class TestQualityGateChecker:
             ),
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.uiux_compliance.run_uiux_compliance",
+            "fundev.reviewers.uiux_compliance.run_uiux_compliance",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_violations=2,
                 files_scanned=4,
@@ -1255,7 +1255,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
         monkeypatch.setattr(

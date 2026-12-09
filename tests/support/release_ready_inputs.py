@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from super_dev.artifact_utils import resolve_active_change_id, sanitize_artifact_name
-from super_dev.host_runtime_validation import update_host_runtime_validation_state
-from super_dev.review_state import load_workflow_state, save_workflow_state
-from super_dev.specs import SpecGenerator
-from super_dev.workflow_guard import (
+from fundev.artifact_utils import resolve_active_change_id, sanitize_artifact_name
+from fundev.host_runtime_validation import update_host_runtime_validation_state
+from fundev.review_state import load_workflow_state, save_workflow_state
+from fundev.specs import SpecGenerator
+from fundev.workflow_guard import (
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )

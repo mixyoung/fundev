@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from super_dev.config import ConfigManager
-from super_dev.expert_stage_governance import collect_expert_stage_governance
-from super_dev.orchestrator.engine import Phase, WorkflowEngine
-from super_dev.review_state import load_workflow_state
+from fundev.config import ConfigManager
+from fundev.expert_stage_governance import collect_expert_stage_governance
+from fundev.orchestrator.engine import Phase, WorkflowEngine
+from fundev.review_state import load_workflow_state
 
 
 def test_engine_records_progress_without_pipeline_state_file(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from super_dev.config.manager import ConfigManager
-from super_dev.config.schema_validator import ConfigSchemaValidator, validate_config
+from fundev.config.manager import ConfigManager
+from fundev.config.schema_validator import ConfigSchemaValidator, validate_config
 
 
 def test_extensions_default_to_disabled(tmp_path) -> None:

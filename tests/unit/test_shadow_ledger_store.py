@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import ChangeLedger
-from super_dev.scope_advisory import build_scope_advisory
-from super_dev.shadow_ledger_store import (
+from fundev.change_ledger import ChangeLedger
+from fundev.scope_advisory import build_scope_advisory
+from fundev.shadow_ledger_store import (
     ShadowLedgerReadError,
     build_shadow_ledger_summary,
     list_shadow_ledger_paths,
@@ -113,7 +113,7 @@ def test_oversized_ledger_is_reported_as_invalid(
     temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _write_ledger(temp_project_dir, "too-large")
-    monkeypatch.setattr("super_dev.shadow_ledger_store.MAX_LEDGER_BYTES", 16)
+    monkeypatch.setattr("fundev.shadow_ledger_store.MAX_LEDGER_BYTES", 16)
 
     summary = build_shadow_ledger_summary(temp_project_dir)
 
@@ -127,7 +127,7 @@ def test_discovery_reports_when_directory_entry_limit_is_reached(
 ) -> None:
     _write_ledger(temp_project_dir, "change-1")
     _write_ledger(temp_project_dir, "change-2")
-    monkeypatch.setattr("super_dev.shadow_ledger_store.MAX_LEDGER_FILES", 1)
+    monkeypatch.setattr("fundev.shadow_ledger_store.MAX_LEDGER_FILES", 1)
 
     summary = build_shadow_ledger_summary(temp_project_dir)
 

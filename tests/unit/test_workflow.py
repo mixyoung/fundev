@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.orchestrator import Phase, PhaseResult, WorkflowContext, WorkflowEngine
-from super_dev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.orchestrator import Phase, PhaseResult, WorkflowContext, WorkflowEngine
+from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
 
 
 def _prepare_confirmed_workflow_gates(project_dir: Path) -> None:
@@ -270,7 +270,7 @@ class TestWorkflowEngine:
 
         # discovery 低分不应触发门禁
         async def low_score_handler(context):
-            from super_dev.orchestrator.engine import PhaseResult
+            from fundev.orchestrator.engine import PhaseResult
 
             return PhaseResult(
                 phase=Phase.DISCOVERY,
@@ -282,7 +282,7 @@ class TestWorkflowEngine:
 
         # QA 低分应触发门禁并停止
         async def qa_low_score_handler(context):
-            from super_dev.orchestrator.engine import PhaseResult
+            from fundev.orchestrator.engine import PhaseResult
 
             return PhaseResult(
                 phase=Phase.QA,

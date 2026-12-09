@@ -2,15 +2,15 @@
 """
 Spec 管理器增强测试 - 覆盖模板差异化、时间估算、变更影响分析
 
-测试对象: super_dev.specs.manager (SpecManager + ChangeManager)
+测试对象: fundev.specs.manager (SpecManager + ChangeManager)
 """
 
 import textwrap
 
 import pytest
 import yaml
-from super_dev.specs.manager import ChangeManager, SpecManager
-from super_dev.specs.models import (
+from fundev.specs.manager import ChangeManager, SpecManager
+from fundev.specs.models import (
     Change,
     ChangeStatus,
     DeltaType,

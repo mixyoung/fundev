@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators import ImplementationScaffoldBuilder, SpecBuilder, SpecTaskExecutor
-from super_dev.specs import ChangeManager
-from super_dev.specs.models import ChangeStatus, TaskStatus
-from super_dev.workflow_guard import (
+from fundev.creators import ImplementationScaffoldBuilder, SpecBuilder, SpecTaskExecutor
+from fundev.specs import ChangeManager
+from fundev.specs.models import ChangeStatus, TaskStatus
+from fundev.workflow_guard import (
     WorkflowGateError,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,

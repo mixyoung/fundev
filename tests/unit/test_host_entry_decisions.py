@@ -1,7 +1,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from super_dev.host_entry_decisions import (
+from fundev.host_entry_decisions import (
     build_detected_host_decision_card,
     build_host_repair_action,
     host_selection_reason,

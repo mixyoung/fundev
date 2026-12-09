@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.skills import SkillManager
+from fundev.skills import SkillManager
 
 
 class TestSkillManager:

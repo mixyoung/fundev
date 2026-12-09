@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.specs.traceability import (
+from fundev.specs.traceability import (
     RequirementTracer,
     TraceabilityMatrix,
     TracedRequirement,

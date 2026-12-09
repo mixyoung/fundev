@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from super_dev import __version__
+from fundev import __version__
 
 PYTHON = sys.executable
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +27,7 @@ def test_full_init_to_status_flow():
 
         # 1. Init
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "init", "smoke-test", "-f", "next", "-b", "node"],
+            [PYTHON, "-m", "fundev.cli", "init", "smoke-test", "-f", "next", "-b", "node"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -41,7 +41,7 @@ def test_full_init_to_status_flow():
 
         # 2. Status
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "status"],
+            [PYTHON, "-m", "fundev.cli", "status"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -53,7 +53,7 @@ def test_full_init_to_status_flow():
 
         # 3. Enforce status
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "enforce", "status"],
+            [PYTHON, "-m", "fundev.cli", "enforce", "status"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -64,7 +64,7 @@ def test_full_init_to_status_flow():
 
         # 7. Version
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "--version"],
+            [PYTHON, "-m", "fundev.cli", "--version"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -79,7 +79,7 @@ def test_root_help_surfaces_public_entrypoints_only():
     """Test: root help shows the public three-command model by default."""
     with tempfile.TemporaryDirectory() as tmpdir:
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "--help"],
+            [PYTHON, "-m", "fundev.cli", "--help"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -88,10 +88,10 @@ def test_root_help_surfaces_public_entrypoints_only():
         )
         assert result.returncode == 0
         assert "Super Dev Public Help" in result.stdout
-        assert "super-dev           打开宿主安装 / 接入引导" in result.stdout
-        assert "super-dev update    更新到最新版本" in result.stdout
-        assert "super-dev uninstall 完整清理宿主接入面" in result.stdout
-        assert "内部维护 / 治理命令请使用: super-dev --help-all" in result.stdout
+        assert "fundev           打开宿主安装 / 接入引导" in result.stdout
+        assert "fundev update    更新到最新版本" in result.stdout
+        assert "fundev uninstall 完整清理宿主接入面" in result.stdout
+        assert "内部维护 / 治理命令请使用: fundev --help-all" in result.stdout
         assert "可用命令:" not in result.stdout
 
 
@@ -99,7 +99,7 @@ def test_root_help_all_exposes_internal_command_index():
     """Test: help-all still exposes the internal command catalog."""
     with tempfile.TemporaryDirectory() as tmpdir:
         result = subprocess.run(
-            [PYTHON, "-m", "super_dev.cli", "--help-all"],
+            [PYTHON, "-m", "fundev.cli", "--help-all"],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -109,9 +109,7 @@ def test_root_help_all_exposes_internal_command_index():
         assert result.returncode == 0
         assert "Super Dev Internal Command Index" in result.stdout
         assert "内部维护命令索引" in result.stdout
-        assert (
-            "普通用户公开终端入口仍然只有 super-dev / super-dev update / super-dev" in result.stdout
-        )
+        assert "普通用户公开终端入口仍然只有 fundev / fundev update / fundev" in result.stdout
         assert "uninstall" in result.stdout
         assert "onboard             内部维护：首次接入向导" in result.stdout
         assert "resume              回到当前仓库的 Super Dev 流程" in result.stdout

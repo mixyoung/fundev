@@ -47,7 +47,7 @@ class TestMechanicalSweepAndScopeRouting:
     def test_detects_broken_imports_stubs_secrets_and_ignores_valid_or_abstract_code(
         self, tmp_path: Path
     ) -> None:
-        from super_dev.reviewers.mechanical_sweep import MechanicalSweep
+        from fundev.reviewers.mechanical_sweep import MechanicalSweep
 
         (tmp_path / "pyproject.toml").write_text(
             '[project]\nname = "demo"\ndependencies = ["rich>=13.0"]\n',
@@ -99,8 +99,8 @@ class TestMechanicalSweepAndScopeRouting:
         assert not any(f.file.endswith("good.py") for f in report.findings)
 
     def test_changed_scope_routing_and_validation_rule_integration(self, tmp_path: Path) -> None:
-        from super_dev.reviewers.mechanical_sweep import select_affected_checks
-        from super_dev.reviewers.validation_rules import ValidationRuleEngine
+        from fundev.reviewers.mechanical_sweep import select_affected_checks
+        from fundev.reviewers.validation_rules import ValidationRuleEngine
 
         (tmp_path / "super-dev.yaml").write_text("name: demo\n", encoding="utf-8")
         (tmp_path / "app").mkdir()
@@ -148,10 +148,10 @@ class TestEditDebtMultiHostHooksAndReorient:
     def test_edit_debt_policy_drift_and_clear_on_verify(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from super_dev.cli import SuperDevCLI
-        from super_dev.enforcement.edit_debt import EditDebtTracker
-        from super_dev.enforcement.hook_runner import run_hook_event
-        from super_dev.policy.manager import PipelinePolicy, PipelinePolicyManager
+        from fundev.cli import FundevCLI
+        from fundev.enforcement.edit_debt import EditDebtTracker
+        from fundev.enforcement.hook_runner import run_hook_event
+        from fundev.policy.manager import PipelinePolicy, PipelinePolicyManager
 
         monkeypatch.chdir(tmp_path)
         PipelinePolicyManager(tmp_path).save(
@@ -202,11 +202,11 @@ class TestEditDebtMultiHostHooksAndReorient:
         assert run_hook_event(tmp_path, event="pre-edit", file_path="src/c.py")["exit_code"] == 2
 
         run_hook_event(tmp_path, event="post-edit", file_path="src/d.py")
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         assert cli.run(["enforce", "check-debt", "--json"]) in {0, 1}
 
     def test_multihost_hooks_install_all_targets(self, tmp_path: Path) -> None:
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(tmp_path)
         for host in ("claude-code", "codex-cli", "cursor", "gemini-cli", "opencode"):
@@ -217,7 +217,7 @@ class TestEditDebtMultiHostHooksAndReorient:
             assert cfg.get_status(host=host)["hooks_installed"] is True
 
     def test_primary_objective_immutable_and_compact_reorient(self, tmp_path: Path) -> None:
-        from super_dev.session.brief import (
+        from fundev.session.brief import (
             _estimate_tokens,
             build_compact_reorient_card,
             load_primary_objective,
@@ -258,8 +258,8 @@ class TestEditDebtMultiHostHooksAndReorient:
 
 class TestStandardsMemoryRepairAndFTS5RepoMap:
     def test_manifest_standards_honesty_and_pusher_integration(self, tmp_path: Path) -> None:
-        from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
-        from super_dev.orchestrator.standards_context import build_standards_card
+        from fundev.orchestrator.knowledge_pusher import KnowledgePusher
+        from fundev.orchestrator.standards_context import build_standards_card
 
         (tmp_path / "pyproject.toml").write_text('[project]\nname="x"\n', encoding="utf-8")
         (tmp_path / "go.mod").write_text("module example.com/demo\n", encoding="utf-8")
@@ -280,9 +280,9 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
     def test_memory_propose_approve_repair_capsule_and_untrusted_recall(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from super_dev.extensions.repair_capsule import RepairTransitionTracker
-        from super_dev.memory.store import MemoryStore, format_untrusted_recall
-        from super_dev.web.api import app
+        from fundev.extensions.repair_capsule import RepairTransitionTracker
+        from fundev.memory.store import MemoryStore, format_untrusted_recall
+        from fundev.web.api import app
 
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("SUPER_DEV_API_KEY", "test-api-key")
@@ -336,8 +336,8 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
         )
 
     def test_incremental_fts5_knowledge_and_repomap_sha256_staleness(self, tmp_path: Path) -> None:
-        from super_dev.analyzer.repo_map import RepoMapBuilder
-        from super_dev.orchestrator.knowledge import KnowledgeAugmenter
+        from fundev.analyzer.repo_map import RepoMapBuilder
+        from fundev.orchestrator.knowledge import KnowledgeAugmenter
 
         kb_dir = tmp_path / "knowledge"
         kb_dir.mkdir()
@@ -366,8 +366,8 @@ class TestStandardsMemoryRepairAndFTS5RepoMap:
 
 class TestSurfaceIntentAndWebMarkupAPI:
     def test_orthogonal_surface_intent_advisor_and_ui_review(self, tmp_path: Path) -> None:
-        from super_dev.design.ui_intelligence import UIIntelligenceAdvisor
-        from super_dev.reviewers.ui_review import UIReviewReviewer
+        from fundev.design.ui_intelligence import UIIntelligenceAdvisor
+        from fundev.reviewers.ui_review import UIReviewReviewer
 
         rec = UIIntelligenceAdvisor().recommend(
             description="Enterprise billing dashboard and workbench",
@@ -403,10 +403,10 @@ class TestSurfaceIntentAndWebMarkupAPI:
     def test_web_ui_feedback_annotation_endpoint_and_canvas_markup(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from super_dev.web.api import app
+        from fundev.web.api import app
 
         root = Path(__file__).resolve().parents[2]
-        index_html = (root / "super_dev" / "web" / "frontend" / "dist" / "index.html").read_text(
+        index_html = (root / "fundev" / "web" / "frontend" / "dist" / "index.html").read_text(
             encoding="utf-8"
         )
         assert "saveUIFeedbackAnnotation" in index_html

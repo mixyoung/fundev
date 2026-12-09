@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.creators.prompt_generator import AIPromptGenerator
-from super_dev.review_state import save_workflow_state
-from super_dev.specs import SpecGenerator
-from super_dev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
+from fundev.creators.prompt_generator import AIPromptGenerator
+from fundev.review_state import save_workflow_state
+from fundev.specs import SpecGenerator
+from fundev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
 
 CODE_FILES = (
     "development/04-antipatterns/code-smell-antipatterns.md",

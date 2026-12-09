@@ -6,41 +6,41 @@
 最后修改:2025-01-29
 """
 
-from super_dev.exceptions import (
+from fundev.exceptions import (
     ExternalServiceError,
     FileSystemError,
+    FundevError,
     OpenAIError,
     PhaseExecutionError,
     QualityGateError,
-    SuperDevError,
     ValidationError,
 )
 
 
-class TestSuperDevError:
+class TestFundevError:
     """基础异常类测试"""
 
     def test_basic_error(self):
         """测试基本异常创建"""
-        error = SuperDevError("Test error")
-        assert str(error) == "[SuperDevError] Test error"
+        error = FundevError("Test error")
+        assert str(error) == "[FundevError] Test error"
         assert error.message == "Test error"
-        assert error.code == "SuperDevError"
+        assert error.code == "FundevError"
 
     def test_error_with_code(self):
         """测试带错误码的异常"""
-        error = SuperDevError("Test error", code="CUSTOM_ERROR")
+        error = FundevError("Test error", code="CUSTOM_ERROR")
         assert error.code == "CUSTOM_ERROR"
 
     def test_error_with_details(self):
         """测试带详细信息的异常"""
         details = {"field": "name", "value": "test"}
-        error = SuperDevError("Validation failed", details=details)
+        error = FundevError("Validation failed", details=details)
         assert error.details == details
 
     def test_error_to_dict(self):
         """测试异常转换为字典"""
-        error = SuperDevError("Test error", code="TEST_ERROR", details={"key": "value"})
+        error = FundevError("Test error", code="TEST_ERROR", details={"key": "value"})
         error_dict = error.to_dict()
         assert error_dict == {
             "error": "TEST_ERROR",

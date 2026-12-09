@@ -1,4 +1,4 @@
-from super_dev.cli_host_report_renderers import (
+from fundev.cli_host_report_renderers import (
     render_host_compatibility_markdown,
     render_host_hardening_markdown,
     render_host_runtime_validation_markdown,

@@ -5,24 +5,24 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.artifact_utils import (
+from fundev.artifact_utils import (
     normalize_work_item_id,
     resolve_active_change_id,
     resolve_current_artifact_prefix,
     resolve_work_item_identity,
 )
-from super_dev.review_state import (
+from fundev.review_state import (
     load_quality_revision,
     load_workflow_state,
     save_quality_revision,
     save_workflow_state,
 )
-from super_dev.work_item_identity import (
+from fundev.work_item_identity import (
     bind_standard_work_item,
     start_dsh_primary_work_item,
     start_standard_work_item,
 )
-from super_dev.workflow_guard import (
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     require_spec_work_item_binding,
@@ -96,7 +96,7 @@ def test_mismatched_work_item_and_change_fails_closed(tmp_path: Path) -> None:
 
 
 def test_binding_requires_matching_confirmed_document_digest(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "right-change")
     _write_docs(tmp_path, "right-change", "v1")
@@ -108,7 +108,7 @@ def test_binding_requires_matching_confirmed_document_digest(tmp_path: Path) -> 
 
 
 def test_binding_transitions_same_identity_without_guessing(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "right-change")
     _write_docs(tmp_path, "right-change", "v1")
@@ -200,15 +200,15 @@ def test_work_item_identity_uses_nfkc_normalization() -> None:
 def test_spec_propose_binds_the_confirmed_pre_spec_identity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from super_dev.cli import SuperDevCLI
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.cli import FundevCLI
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "confirmed-change")
     _write_docs(tmp_path, "confirmed-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "spec",
             "propose",
@@ -231,8 +231,8 @@ def test_spec_propose_binds_the_confirmed_pre_spec_identity(
 
 
 def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> None:
-    from super_dev.creators.spec_builder import SpecBuilder
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.creators.spec_builder import SpecBuilder
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "ABC-change")
     _write_docs(tmp_path, "abc-change", "v1")
@@ -270,7 +270,7 @@ def test_seeai_identity_and_binding_path_remains_legacy_compatible(tmp_path: Pat
 
 
 def test_start_does_not_downgrade_the_same_bound_work_item(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "bound-change")
     _write_docs(tmp_path, "bound-change", "v1")

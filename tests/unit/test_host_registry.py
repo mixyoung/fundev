@@ -1,6 +1,6 @@
 """Tests for the formal host registry module."""
 
-from super_dev.host_registry import (
+from fundev.host_registry import (
     HOST_REGISTRY,
     HostInstallMode,
     get_display_name,

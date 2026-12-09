@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from super_dev.orchestrator import standards_context
-from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
-from super_dev.reviewers.test_integrity import IGNORE_DIRS, TestIntegrityChecker
+from fundev.orchestrator import standards_context
+from fundev.orchestrator.knowledge_pusher import KnowledgePusher
+from fundev.reviewers.test_integrity import IGNORE_DIRS, TestIntegrityChecker
 
 
 def test_dynamic_standards_refresh_preserves_unchanged_cache_identity(tmp_path, monkeypatch):

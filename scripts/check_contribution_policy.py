@@ -31,14 +31,14 @@ SECTIONS = (
 )
 CONTROLLED_PREFIXES = (
     "knowledge/",
-    "super_dev/experts/",
-    "super_dev/skills/",
-    "super_dev/specs/",
-    "super_dev/creators/",
-    "super_dev/orchestrator/",
-    "super_dev/enforcement/",
-    "super_dev/reviewers/",
-    "super_dev/extensions/",
+    "fundev/experts/",
+    "fundev/skills/",
+    "fundev/specs/",
+    "fundev/creators/",
+    "fundev/orchestrator/",
+    "fundev/enforcement/",
+    "fundev/reviewers/",
+    "fundev/extensions/",
     ".agents/skills/",
     ".claude/skills/",
     "plugins/",
@@ -52,7 +52,7 @@ CONTROLLED_FILES = {
     ".claude/CLAUDE.md",
     "CONTRIBUTING.md",
     "docs/SUPER_DEV_EXTENSION_PLATFORM_PLAN.md",
-    "super_dev/stage_policy.py",
+    "fundev/stage_policy.py",
     "scripts/check_contribution_policy.py",
     "scripts/sync_super_dev_skills.py",
     "tests/unit/test_contribution_policy.py",
@@ -85,7 +85,7 @@ def is_controlled(path: str) -> bool:
     return (
         path in CONTROLLED_FILES
         or path.startswith(CONTROLLED_PREFIXES)
-        or (path.startswith("super_dev/workflow") and path.endswith(".py"))
+        or (path.startswith("fundev/workflow") and path.endswith(".py"))
     )
 
 

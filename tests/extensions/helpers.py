@@ -46,7 +46,7 @@ def manifest_payload(
         },
         "execution": {
             "executor": "builtin-python",
-            "entrypoint": "super_dev.extensions.builtins.contract_probe:run",
+            "entrypoint": "fundev.extensions.builtins.contract_probe:run",
             "timeout_seconds": 30,
         },
         "result": {"schema": "extension-result-v1"},

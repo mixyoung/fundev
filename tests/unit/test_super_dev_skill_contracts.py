@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.skills.skill_template import SkillTemplate
+from fundev.integrations.manager import IntegrationManager
+from fundev.skills.skill_template import SkillTemplate
 
 ROOT = Path(__file__).resolve().parents[2]
 CODEX_SKILL = ROOT / "plugins" / "super-dev-codex" / "skills" / "super-dev" / "SKILL.md"

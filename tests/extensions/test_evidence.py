@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.extensions import evidence as evidence_module
-from super_dev.extensions.evidence import (
+from fundev.extensions import evidence as evidence_module
+from fundev.extensions.evidence import (
     EvidenceStore,
     build_candidate_identity,
     candidate_matches,
     utc_now,
 )
-from super_dev.extensions.models import (
+from fundev.extensions.models import (
     ExtensionEvent,
     ExtensionEventType,
     ExtensionResult,
@@ -102,7 +102,7 @@ def test_candidate_digest_changes_when_git_index_is_unreadable(tmp_path: Path) -
     assert before.candidate_digest != after.candidate_digest
 
 
-def test_candidate_digest_ignores_super_dev_runtime_state(tmp_path: Path) -> None:
+def test_candidate_digest_ignores_fundev_runtime_state(tmp_path: Path) -> None:
     project = _repo(tmp_path)
     before = build_candidate_identity(project)
     superdev = project / ".super-dev"
@@ -255,9 +255,9 @@ def test_evidence_store_rejects_symlinked_base_outside_project(tmp_path: Path) -
     project = _repo(tmp_path)
     outside = tmp_path / "outside"
     outside.mkdir()
-    super_dev_dir = project / ".super-dev"
-    super_dev_dir.mkdir()
-    link = super_dev_dir / "extensions"
+    fundev_dir = project / ".super-dev"
+    fundev_dir.mkdir()
+    link = fundev_dir / "extensions"
     try:
         link.symlink_to(outside, target_is_directory=True)
     except OSError as exc:
@@ -273,9 +273,9 @@ def test_evidence_store_rejects_junctioned_base_outside_project(tmp_path: Path) 
     project = _repo(tmp_path)
     outside = tmp_path / "junction-outside"
     outside.mkdir()
-    super_dev_dir = project / ".super-dev"
-    super_dev_dir.mkdir()
-    link = super_dev_dir / "extensions"
+    fundev_dir = project / ".super-dev"
+    fundev_dir.mkdir()
+    link = fundev_dir / "extensions"
     completed = subprocess.run(
         ["cmd", "/c", "mklink", "/J", str(link), str(outside)],
         check=False,

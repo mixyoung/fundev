@@ -7,10 +7,10 @@ from urllib import error as urllib_error
 
 import pytest
 
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
-from super_dev.host_usage_profile import serialize_host_usage_profile
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
+from fundev.host_usage_profile import serialize_host_usage_profile
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
 
 
 class TestIntegrationManager:
@@ -45,7 +45,7 @@ class TestIntegrationManager:
             return FakeResponse()
 
         monkeypatch.setattr(
-            "super_dev.integrations.manager.urllib_request.urlopen",
+            "fundev.integrations.manager.urllib_request.urlopen",
             fake_urlopen,
         )
         manager = IntegrationManager(temp_project_dir)
@@ -766,7 +766,7 @@ class TestIntegrationManager:
         def _fake_urlopen(req, timeout=0):
             return _Resp()
 
-        monkeypatch.setattr("super_dev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
+        monkeypatch.setattr("fundev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
 
         result = manager.verify_official_docs("claude-code")
         assert result["status"] == "verified"
@@ -808,7 +808,7 @@ class TestIntegrationManager:
         def _fake_urlopen(req, timeout=0):
             return _Resp()
 
-        monkeypatch.setattr("super_dev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
+        monkeypatch.setattr("fundev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
 
         result = manager.compare_official_capabilities("claude-code")
         assert result["status"] == "passed"
@@ -837,7 +837,7 @@ class TestIntegrationManager:
                 raise urllib_error.HTTPError(req.full_url, 405, "Method Not Allowed", {}, None)
             return _Resp()
 
-        monkeypatch.setattr("super_dev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
+        monkeypatch.setattr("fundev.integrations.manager.urllib_request.urlopen", _fake_urlopen)
 
         result = manager.verify_official_docs("claude-code")
         assert result["status"] == "verified"

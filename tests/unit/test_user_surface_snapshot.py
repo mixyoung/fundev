@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.user_directories import UserDirectoryContext
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     assert_safe_isolated_home,
     canonical_path,

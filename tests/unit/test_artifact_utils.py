@@ -3,17 +3,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from super_dev import artifact_utils
-from super_dev.artifact_utils import (
+from fundev import artifact_utils
+from fundev.artifact_utils import (
     latest_artifact,
     resolve_active_change_id,
     resolve_current_artifact_prefix,
     sanitize_artifact_name,
 )
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.proof_pack import ProofPackBuilder
-from super_dev.release_readiness import ReleaseReadinessEvaluator
-from super_dev.reviewers.quality_gate import QualityGateChecker
+from fundev.evidence_identity import build_evidence_identity
+from fundev.proof_pack import ProofPackBuilder
+from fundev.release_readiness import ReleaseReadinessEvaluator
+from fundev.reviewers.quality_gate import QualityGateChecker
 
 
 def _create_change(project_dir: Path, change_id: str) -> Path:

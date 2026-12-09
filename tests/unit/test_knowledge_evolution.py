@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from super_dev.knowledge_evolution import (
+from fundev.knowledge_evolution import (
     EvolutionReport,
     EvolutionSuggestion,
     KnowledgeEvolutionAnalyzer,

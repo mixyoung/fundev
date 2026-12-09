@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from super_dev.memory.store import MemoryEntry, MemoryStore
+from fundev.memory.store import MemoryEntry, MemoryStore
 
 
 def entry(name: str = "缓存修复", filename: str = "proposal.md") -> MemoryEntry:
@@ -18,7 +18,7 @@ def entry(name: str = "缓存修复", filename: str = "proposal.md") -> MemoryEn
 @pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
 @pytest.mark.parametrize("endpoint", ["memory/proposals", "ui-feedback/annotations"])
 def test_u01_private_get_requires_key_and_is_read_only(tmp_path, monkeypatch, prefix, endpoint):
-    from super_dev.web.api import app
+    from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-local-key")
@@ -70,10 +70,10 @@ def test_u02_approval_does_not_overwrite_existing_memory(tmp_path):
 
 
 def test_u03_duplicate_and_unicode_proposals_remain_distinct(tmp_path, monkeypatch):
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     names = ["缓存修复", "支付失败", "缓存修复", "Cache 缓存修复"]
     for name in names:
         assert (
@@ -101,7 +101,7 @@ def test_u03_duplicate_and_unicode_proposals_remain_distinct(tmp_path, monkeypat
 
 
 def test_u14_separator_secret_redacted_at_both_persistence_exits(tmp_path):
-    from super_dev.extensions.repair_capsule import RepairTransitionTracker
+    from fundev.extensions.repair_capsule import RepairTransitionTracker
 
     secret = "sk-proj-" + "A" * 25 + "_" + "B" * 25 + "-" + "C" * 25
     store = MemoryStore(tmp_path / ".super-dev" / "memory")
@@ -143,8 +143,8 @@ def bind_work(root, work="demo"):
     ],
 )
 def test_u04_unbound_or_invalid_receipt_cannot_clear(tmp_path, command, response):
-    from super_dev.enforcement.edit_debt import EditDebtTracker
-    from super_dev.enforcement.hook_runner import run_hook_event
+    from fundev.enforcement.edit_debt import EditDebtTracker
+    from fundev.enforcement.hook_runner import run_hook_event
 
     tracker = EditDebtTracker(tmp_path)
     tracker.record_edit("src/a.py")
@@ -166,8 +166,8 @@ def test_u04_real_scoped_ruff_receipt_and_stale_version(tmp_path):
     import subprocess
     import sys
 
-    from super_dev.enforcement.edit_debt import EditDebtTracker
-    from super_dev.enforcement.hook_runner import run_hook_event
+    from fundev.enforcement.edit_debt import EditDebtTracker
+    from fundev.enforcement.hook_runner import run_hook_event
 
     bind_work(tmp_path)
     (tmp_path / "src").mkdir()
@@ -206,8 +206,8 @@ def test_u04_real_scoped_ruff_receipt_and_stale_version(tmp_path):
 
 
 def test_u04_cli_command_string_is_not_a_receipt(tmp_path, monkeypatch):
-    from super_dev.cli import SuperDevCLI
-    from super_dev.enforcement.edit_debt import EditDebtTracker
+    from fundev.cli import FundevCLI
+    from fundev.enforcement.edit_debt import EditDebtTracker
 
     monkeypatch.chdir(tmp_path)
     tracker = EditDebtTracker(tmp_path)
@@ -216,7 +216,7 @@ def test_u04_cli_command_string_is_not_a_receipt(tmp_path, monkeypatch):
     from argparse import Namespace
 
     assert (
-        SuperDevCLI()._cmd_enforce_check_debt(
+        FundevCLI()._cmd_enforce_check_debt(
             Namespace(clear_verified=True, command="pytest -q", json=True, strict=False)
         )
         == 1
@@ -228,9 +228,9 @@ def test_u04_u06_real_pytest_receipt_and_work_item_invalidation(tmp_path):
     import subprocess
     import sys
 
-    from super_dev.enforcement.edit_debt import EditDebtTracker
-    from super_dev.enforcement.hook_runner import run_hook_event
-    from super_dev.orchestrator.standards_context import resolve_verification_status
+    from fundev.enforcement.edit_debt import EditDebtTracker
+    from fundev.enforcement.hook_runner import run_hook_event
+    from fundev.orchestrator.standards_context import resolve_verification_status
 
     bind_work(tmp_path)
     (tmp_path / "test_local.py").write_text(
@@ -258,7 +258,7 @@ def test_u04_u06_real_pytest_receipt_and_work_item_invalidation(tmp_path):
 def test_u05_corruption_exclusions_and_concurrent_updates(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
 
-    from super_dev.enforcement.edit_debt import EditDebtTracker
+    from fundev.enforcement.edit_debt import EditDebtTracker
 
     tracker = EditDebtTracker(tmp_path)
     assert tracker.normalize_rel_path(".super-dev/tasks.md") == ""
@@ -282,7 +282,7 @@ def test_u05_corruption_exclusions_and_concurrent_updates(tmp_path):
 
 @pytest.mark.parametrize("digest", [None, "new"])
 def test_u06_missing_or_stale_evidence_never_verified(tmp_path, digest):
-    from super_dev.orchestrator.standards_context import resolve_verification_status
+    from fundev.orchestrator.standards_context import resolve_verification_status
 
     bind_work(tmp_path)
     evidence = tmp_path / ".super-dev/extensions/verification-evidence.json"
@@ -296,8 +296,8 @@ def test_u06_missing_or_stale_evidence_never_verified(tmp_path, digest):
 
 
 def test_u06_dynamic_card_not_phase_cached(tmp_path, monkeypatch):
-    from super_dev.orchestrator import standards_context
-    from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
+    from fundev.orchestrator import standards_context
+    from fundev.orchestrator.knowledge_pusher import KnowledgePusher
 
     (tmp_path / "knowledge").mkdir()
     (tmp_path / "pyproject.toml").write_text('[project]\nname="demo"\n', encoding="utf-8")
@@ -309,7 +309,7 @@ def test_u06_dynamic_card_not_phase_cached(tmp_path, monkeypatch):
 
 
 def test_u07_reorientation_uses_bound_identity_only(tmp_path):
-    from super_dev.session.brief import build_compact_reorient_card, pin_primary_objective
+    from fundev.session.brief import build_compact_reorient_card, pin_primary_objective
 
     bind_work(tmp_path, "current")
     (tmp_path / ".super-dev/changes/current/tasks.md").write_text(
@@ -333,7 +333,7 @@ def test_u07_reorientation_uses_bound_identity_only(tmp_path):
 def test_u08_critical_not_offset_by_score(tmp_path, monkeypatch, severity, passed):
     from types import SimpleNamespace
 
-    from super_dev.reviewers.quality_gate import CheckStatus, QualityCheck, QualityGateChecker
+    from fundev.reviewers.quality_gate import CheckStatus, QualityCheck, QualityGateChecker
 
     (tmp_path / "super-dev.yaml").write_text(
         "name: demo\nfrontend: none\nplatform: cli\n", encoding="utf-8"
@@ -372,25 +372,25 @@ def test_u08_critical_not_offset_by_score(tmp_path, monkeypatch, severity, passe
 
 
 def test_u08_high_is_cli_warning(tmp_path, monkeypatch):
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     (tmp_path / "main.py").write_text(
         "def run():\n    raise NotImplementedError\n", encoding="utf-8"
     )
     monkeypatch.chdir(tmp_path)
-    assert SuperDevCLI().run(["quality", "--type", "sweep"]) == 0
+    assert FundevCLI().run(["quality", "--type", "sweep"]) == 0
 
 
 @pytest.mark.parametrize("changed", [[], ["package.json"], ["uv.lock"], ["deleted.py"]])
 def test_u09_changed_fallback_scans_real_sources(tmp_path, monkeypatch, changed):
-    from super_dev.cli import SuperDevCLI
-    from super_dev.reviewers import mechanical_sweep
-    from super_dev.reviewers.validation_rules import ValidationRuleEngine
+    from fundev.cli import FundevCLI
+    from fundev.reviewers import mechanical_sweep
+    from fundev.reviewers.validation_rules import ValidationRuleEngine
 
     (tmp_path / "broken.py").write_text("from .missing import item\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(mechanical_sweep, "get_changed_files", lambda *a, **k: changed)
-    assert SuperDevCLI().run(["quality", "--type", "sweep", "--scope", "changed"]) == 1
+    assert FundevCLI().run(["quality", "--type", "sweep", "--scope", "changed"]) == 1
     results = (
         ValidationRuleEngine(tmp_path)
         .validate("quality", {"scope": "changed", "changed_files": changed})
@@ -402,7 +402,7 @@ def test_u09_changed_fallback_scans_real_sources(tmp_path, monkeypatch, changed)
 def test_u10_git_collects_nested_unicode_paths_and_rename(tmp_path):
     import subprocess
 
-    from super_dev.reviewers.mechanical_sweep import get_changed_files
+    from fundev.reviewers.mechanical_sweep import get_changed_files
 
     def git(*args):
         proc = subprocess.run(["git", "-C", str(tmp_path), *args], capture_output=True, text=True)
@@ -424,7 +424,7 @@ def test_u10_git_collects_nested_unicode_paths_and_rename(tmp_path):
 def test_u10_nul_rename_keeps_both_paths(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from super_dev.reviewers import mechanical_sweep
+    from fundev.reviewers import mechanical_sweep
 
     raw = "R  新 目录/new.py\0旧 目录/old.py\0?? 新 目录/child.py\0".encode()
     monkeypatch.setattr(
@@ -440,14 +440,14 @@ def test_u10_nul_rename_keeps_both_paths(tmp_path, monkeypatch):
 
 
 def test_s02_placeholder_does_not_hide_another_match():
-    from super_dev.reviewers.mechanical_sweep import MechanicalSweep
+    from fundev.reviewers.mechanical_sweep import MechanicalSweep
 
     source = 'KEYS = ["AKIAIOSFODNN7EXAMPLE", "' + "AKIA" + "B7" * 8 + '"] # example'
     assert len(MechanicalSweep._scan_secrets(rel="app.py", content=source)) == 1
 
 
 def test_u11_function_import_and_js_lexical_context(tmp_path):
-    from super_dev.reviewers.mechanical_sweep import MechanicalSweep
+    from fundev.reviewers.mechanical_sweep import MechanicalSweep
 
     (tmp_path / "app.py").write_text("def run():\n    from .missing import x\n", encoding="utf-8")
     (tmp_path / "view.ts").write_text(
@@ -464,8 +464,8 @@ def test_u11_function_import_and_js_lexical_context(tmp_path):
 
 
 def test_u11_unreadable_is_incomplete(tmp_path, monkeypatch):
-    from super_dev.reviewers.mechanical_sweep import MechanicalSweep
-    from super_dev.reviewers.source_inventory import SourceScanError
+    from fundev.reviewers.mechanical_sweep import MechanicalSweep
+    from fundev.reviewers.source_inventory import SourceScanError
 
     source = tmp_path / "main.py"
     source.write_text("VALUE = 1\n", encoding="utf-8")
@@ -492,7 +492,7 @@ def test_u11_unreadable_is_incomplete(tmp_path, monkeypatch):
     ],
 )
 def test_s02_unrelated_words_cannot_hide_synthetic_secret(suffix):
-    from super_dev.reviewers.mechanical_sweep import MechanicalSweep
+    from fundev.reviewers.mechanical_sweep import MechanicalSweep
 
     secret = "sk-proj-" + "Ab12Cd34Ef56" * 3
     assert (
@@ -504,7 +504,7 @@ def test_s02_unrelated_words_cannot_hide_synthetic_secret(suffix):
 
 
 @pytest.mark.parametrize(
-    "module", ["super_dev.reviewers.mechanical_sweep", "super_dev.orchestrator.standards_context"]
+    "module", ["fundev.reviewers.mechanical_sweep", "fundev.orchestrator.standards_context"]
 )
 def test_u12_tomli_fallback_without_tomllib(monkeypatch, module):
     import builtins
@@ -533,7 +533,7 @@ def test_u12_tomli_fallback_without_tomllib(monkeypatch, module):
 def test_u13_fts_content_digest_deletion_and_unreadable(tmp_path, monkeypatch):
     import os
 
-    from super_dev.orchestrator.knowledge import KnowledgeAugmenter
+    from fundev.orchestrator.knowledge import KnowledgeAugmenter
 
     knowledge = tmp_path / "knowledge"
     knowledge.mkdir()
@@ -573,7 +573,7 @@ def test_u13_fts_content_digest_deletion_and_unreadable(tmp_path, monkeypatch):
     ],
 )
 def test_u15_annotation_schema_bounds_before_save(tmp_path, monkeypatch, body):
-    from super_dev.web.api import app
+    from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
@@ -587,7 +587,7 @@ def test_u15_annotation_schema_bounds_before_save(tmp_path, monkeypatch, body):
 def test_u15_total_body_limit_and_invalid_image(tmp_path, monkeypatch):
     import base64
 
-    from super_dev.web.api import app
+    from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
@@ -610,7 +610,7 @@ def test_u15_total_body_limit_and_invalid_image(tmp_path, monkeypatch):
 
 
 def test_u15_normal_annotation_shapes(tmp_path, monkeypatch):
-    from super_dev.web.api import app
+    from fundev.web.api import app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SUPER_DEV_API_KEY", "synthetic-key")
@@ -638,7 +638,7 @@ def test_s03_posix_hook_argv_literal_shell_probe(tmp_path, monkeypatch, host):
     import shutil
     import subprocess
 
-    from super_dev.enforcement import host_hooks
+    from fundev.enforcement import host_hooks
 
     # No hook/host installs and no interpreter is executed. A POSIX shell function
     # reports exactly the argv its parser would pass, including the executable.
@@ -652,7 +652,7 @@ def test_s03_posix_hook_argv_literal_shell_probe(tmp_path, monkeypatch, host):
         if isinstance(rules, list)
         for rule in rules
         for h in rule["hooks"]
-        if "super_dev.enforcement.hook_runner" in h.get("command", "")
+        if "fundev.enforcement.hook_runner" in h.get("command", "")
     ]
     assert commands
     env = {**os.environ, "MSYS2_ARG_CONV_EXCL": "*"}

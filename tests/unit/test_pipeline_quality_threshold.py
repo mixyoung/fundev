@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
+from fundev.cli import FundevCLI
+from fundev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_pipeline_quality_threshold_precedence(
         json.dumps({"status": "waiting_quality_revision", "resume_from_stage": "6"}),
         encoding="utf-8",
     )
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     # Isolate threshold routing from previously tested document/preview gates.
     monkeypatch.setattr(cli, "_docs_confirmation_is_confirmed", lambda project_dir: True)
     monkeypatch.setattr(cli, "_preview_confirmation_is_confirmed", lambda project_dir: True)

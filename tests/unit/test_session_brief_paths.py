@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.session.brief import SessionBrief, pin_primary_objective
+from fundev.session.brief import SessionBrief, pin_primary_objective
 
 
 def _link(link: Path, target: Path, directory: bool = False) -> None:

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from super_dev.reviewers.test_integrity import TestIntegrityChecker
+from fundev.reviewers.test_integrity import TestIntegrityChecker
 
 
 def test_clean_python_test_passes(tmp_path: Path) -> None:
@@ -176,7 +176,7 @@ def test_scan_project_summary_and_ignores_host_dirs(tmp_path: Path) -> None:
     assert "拦截" in report.summary
 
 
-def test_scan_super_dev_repository_has_zero_blocking_errors() -> None:
+def test_scan_fundev_repository_has_zero_blocking_errors() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     report = TestIntegrityChecker.scan_project(repo_root)
     assert report.passed is True, report.blocking_violations

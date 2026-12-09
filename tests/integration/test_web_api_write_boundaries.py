@@ -13,8 +13,8 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev.web.api_host_support import _validate_project_dir
+import fundev.web.api as web_api
+from fundev.web.api_host_support import _validate_project_dir
 
 _TEST_API_KEY = "test-write-boundary-key-super-dev"
 _TEST_HEADERS = {"X-Super-Dev-Key": _TEST_API_KEY}

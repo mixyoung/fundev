@@ -1,8 +1,8 @@
 import pytest
 
-from super_dev.experts.toolkit import PHASE_EXPERT_MAP
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
-from super_dev.workflow_stage_truth import (
+from fundev.experts.toolkit import PHASE_EXPERT_MAP
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.workflow_stage_truth import (
     CANONICAL_WORKFLOW_STAGE_CHAIN,
     WORKFLOW_STAGE_EXPERTS,
     active_experts_for_stage,

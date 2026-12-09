@@ -4,15 +4,15 @@ import json
 
 import pytest
 
-from super_dev.hook_harness import HookHarnessBuilder
-from super_dev.hooks.manager import HookManager
-from super_dev.hooks.models import HookResult
-from super_dev.release_readiness import (
+from fundev.hook_harness import HookHarnessBuilder
+from fundev.hooks.manager import HookManager
+from fundev.hooks.models import HookResult
+from fundev.release_readiness import (
     ReleaseReadinessCheck,
     ReleaseReadinessEvaluator,
     ReleaseReadinessReport,
 )
-from super_dev.skills.skill_template import SkillTemplate
+from fundev.skills.skill_template import SkillTemplate
 
 
 def test_release_spec_uses_bound_change_without_legacy_layout(tmp_path):

@@ -19,9 +19,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from super_dev import __version__
-from super_dev.terminal import initialize_terminal_output
-from super_dev.user_directories import UserDirectoryContext
+from fundev import __version__
+from fundev.terminal import initialize_terminal_output
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     capture_user_surfaces,
     collect_user_surface_paths,
@@ -36,10 +36,10 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="cp1252")
     sys.stderr.reconfigure(encoding="cp1252")
 from pathlib import Path
-from super_dev import __version__
-from super_dev import release_channel, update_runtime
-from super_dev.cli import SuperDevCLI
-from super_dev.skills.skill_template import SkillTemplate
+from fundev import __version__
+from fundev import release_channel, update_runtime
+from fundev.cli import FundevCLI
+from fundev.skills.skill_template import SkillTemplate
 assert __version__ == "0.0.1", __version__
 wheel, project, target_version = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 project.mkdir()
@@ -62,7 +62,7 @@ def transport(url, **kwargs):
     assert url.endswith(wheel.name)
     return data
 release_channel._get = transport
-code = SuperDevCLI().run(["update", "--method", "pip"])
+code = FundevCLI().run(["update", "--method", "pip"])
 assert code == 0, code
 assert update_runtime.__version__ == "0.0.1"  # old process really remains loaded
 assert skill.read_bytes() != original
@@ -73,17 +73,17 @@ print("ISOLATED_OLD_PROCESS_NEW_INSTALL_PASS")
 
 
 def _old_fixture(wheel: Path, directory: Path) -> Path:
-    old_info = "super_dev-0.0.1.dist-info"
+    old_info = "fundev-0.0.1.dist-info"
     contents = {}
     with zipfile.ZipFile(wheel) as archive:
         for name in archive.namelist():
             if name.endswith("/RECORD"):
                 continue
             data = archive.read(name)
-            renamed = name.replace(f"super_dev-{__version__}.dist-info", old_info)
+            renamed = name.replace(f"fundev-{__version__}.dist-info", old_info)
             if name in {
-                "super_dev/__init__.py",
-                "super_dev/skills/skill_template.py",
+                "fundev/__init__.py",
+                "fundev/skills/skill_template.py",
             } or name.endswith("/METADATA"):
                 data = data.replace(__version__.encode(), b"0.0.1")
             contents[renamed] = data
@@ -94,7 +94,7 @@ def _old_fixture(wheel: Path, directory: Path) -> Path:
         writer.writerow((name, "sha256=" + digest, len(data)))
     writer.writerow((old_info + "/RECORD", "", ""))
     contents[old_info + "/RECORD"] = record.getvalue().encode()
-    target = directory / "super_dev-0.0.1-py3-none-any.whl"
+    target = directory / "fundev-0.0.1-py3-none-any.whl"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, data in contents.items():
             archive.writestr(name, data)
@@ -112,7 +112,7 @@ def main() -> int:
     if output == project or not output.is_relative_to(project):
         raise ValueError("证据目录必须是仓库内专用子目录")
     output.mkdir(parents=True, exist_ok=True)
-    wheels = list(args.wheel_dir.resolve().glob("super_dev-*.whl"))
+    wheels = list(args.wheel_dir.resolve().glob("fundev-*.whl"))
     if len(wheels) != 1:
         raise ValueError("需要唯一的当前代码 wheel")
     surfaces = collect_user_surface_paths(project, UserDirectoryContext.current())

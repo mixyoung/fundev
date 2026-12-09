@@ -24,7 +24,7 @@ def _subprocess_env() -> dict[str, str]:
 def _run(args: list[str], cwd: str, timeout: int = TIMEOUT) -> subprocess.CompletedProcess:
     """Helper: run a CLI command and return the result."""
     return subprocess.run(
-        [PYTHON, "-m", "super_dev.cli", *args],
+        [PYTHON, "-m", "fundev.cli", *args],
         cwd=cwd,
         env=_subprocess_env(),
         capture_output=True,

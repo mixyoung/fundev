@@ -1,7 +1,7 @@
 """
 交付打包器增强测试 - 覆盖 K8s/Docker Compose 配置生成、环境变量模板生成
 
-测试对象: super_dev.deployers.delivery.DeliveryPackager
+测试对象: fundev.deployers.delivery.DeliveryPackager
 """
 
 import json
@@ -11,8 +11,8 @@ from zipfile import ZipFile
 
 import pytest
 
-from super_dev import __version__
-from super_dev.deployers.delivery import ArtifactSpec, DeliveryPackager
+from fundev import __version__
+from fundev.deployers.delivery import ArtifactSpec, DeliveryPackager
 
 # ---------------------------------------------------------------------------
 # Fixtures

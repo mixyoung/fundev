@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.creators.prompt_generator import AIPromptGenerator
+from fundev.creators.prompt_generator import AIPromptGenerator
 
 
 class TestAIPromptGenerator:

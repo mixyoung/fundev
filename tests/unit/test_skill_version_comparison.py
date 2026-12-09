@@ -2,8 +2,8 @@
 
 import pytest
 
-from super_dev import __version__
-from super_dev.skills.skill_template import SkillTemplate
+from fundev import __version__
+from fundev.skills.skill_template import SkillTemplate
 from tests.support.skill_version_comparison import version_only_comparison
 
 

@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import StageStatus
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.creators import SpecBuilder
-from super_dev.shadow_ledger_lifecycle import (
+from fundev.change_ledger import StageStatus
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.creators import SpecBuilder
+from fundev.shadow_ledger_lifecycle import (
     adaptive_ledger_auto_create_enabled,
     adaptive_ledger_scope_advisory_enabled,
     ensure_shadow_change_ledger,
 )
-from super_dev.shadow_ledger_store import load_shadow_ledger
+from fundev.shadow_ledger_store import load_shadow_ledger
 
 
 def _change_dir(project_dir: Path, change_id: str = "change-1") -> Path:
@@ -177,7 +177,7 @@ def test_hard_link_failure_uses_exclusive_no_overwrite_fallback(
     def _fail_link(_source, _destination):
         raise OSError("simulated link failure")
 
-    monkeypatch.setattr("super_dev.shadow_ledger_lifecycle.os.link", _fail_link)
+    monkeypatch.setattr("fundev.shadow_ledger_lifecycle.os.link", _fail_link)
 
     result = _ensure(temp_project_dir)
 
@@ -198,9 +198,9 @@ def test_write_failure_is_reported_without_partial_final_file(
     def _fail_fallback(_destination, _serialized):
         raise OSError("simulated fallback failure")
 
-    monkeypatch.setattr("super_dev.shadow_ledger_lifecycle.os.link", _fail_link)
+    monkeypatch.setattr("fundev.shadow_ledger_lifecycle.os.link", _fail_link)
     monkeypatch.setattr(
-        "super_dev.shadow_ledger_lifecycle._write_exclusive_fallback",
+        "fundev.shadow_ledger_lifecycle._write_exclusive_fallback",
         _fail_fallback,
     )
 
@@ -515,7 +515,7 @@ def test_unexpected_shadow_error_after_tasks_does_not_fail_spec_creation(
         raise RuntimeError("unexpected shadow failure")
 
     monkeypatch.setattr(
-        "super_dev.creators.spec_builder.ensure_shadow_change_ledger",
+        "fundev.creators.spec_builder.ensure_shadow_change_ledger",
         _raise_unexpected,
     )
 

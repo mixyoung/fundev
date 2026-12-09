@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from super_dev.config import ConfigManager
-from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.config import ConfigManager
+from fundev.work_item_identity import bind_standard_work_item, start_standard_work_item
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 
 def prepare_work_item(

@@ -106,9 +106,9 @@ def _run_smoke(project_root: Path) -> Path:
         install_fixture,
         verify_in_browser,
     )
-    from super_dev.cli import SuperDevCLI
-    from super_dev.user_directories import UserDirectoryContext
-    from super_dev.workflow_guard import docs_gate_status, preview_gate_status
+    from fundev.cli import FundevCLI
+    from fundev.user_directories import UserDirectoryContext
+    from fundev.workflow_guard import docs_gate_status, preview_gate_status
 
     report_dir = project_root / "output" / "release" / ("delivery-smoke-" + uuid.uuid4().hex)
     report_dir.mkdir(parents=True, exist_ok=False)
@@ -146,7 +146,7 @@ def _run_smoke(project_root: Path) -> Path:
                 ),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "pipeline",
@@ -211,7 +211,7 @@ def _run_smoke(project_root: Path) -> Path:
                 }
                 == {"output/release-smoke-quality-gate.md"}
             ):
-                from super_dev.deployers.delivery import DeliveryPackager
+                from fundev.deployers.delivery import DeliveryPackager
 
                 _write_skipped_quality_gate_note(smoke_dir, "release-smoke")
                 manifest_payload = DeliveryPackager(

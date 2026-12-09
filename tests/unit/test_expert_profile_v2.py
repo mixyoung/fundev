@@ -5,10 +5,10 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from super_dev.experts.loader import load_expert_profiles, parse_expert_from_markdown
-from super_dev.experts.review_protocol import ReviewExecutionEvidence
-from super_dev.orchestrator.experts import EXPERT_PROFILES, ExpertRole, get_expert_prompt_section
-from super_dev.workflow_stage_truth import applicable_experts_for_stage
+from fundev.experts.loader import load_expert_profiles, parse_expert_from_markdown
+from fundev.experts.review_protocol import ReviewExecutionEvidence
+from fundev.orchestrator.experts import EXPERT_PROFILES, ExpertRole, get_expert_prompt_section
+from fundev.workflow_stage_truth import applicable_experts_for_stage
 
 
 def test_builtin_expert_profiles_expose_v2_contract_fields() -> None:
@@ -29,7 +29,7 @@ def test_builtin_expert_profiles_expose_v2_contract_fields() -> None:
 
 def test_builtin_profiles_use_work_stances_not_fake_credentials() -> None:
     banned = ("10 年", "12 年", "15 年", "CISSP", "曾为多个", "曾主导")
-    builtin_dir = Path(__file__).resolve().parents[2] / "super_dev" / "experts" / "builtin"
+    builtin_dir = Path(__file__).resolve().parents[2] / "fundev" / "experts" / "builtin"
     rendered = "\n".join(path.read_text(encoding="utf-8") for path in builtin_dir.glob("*.md"))
     rendered += "\n" + "\n".join(profile.backstory for profile in EXPERT_PROFILES.values())
     assert not any(marker in rendered for marker in banned)
@@ -196,9 +196,9 @@ def test_seeai_specific_stage_experts_are_not_filtered_by_standard_applicability
 def test_custom_external_review_requires_caller_attestation_for_current_candidate(
     tmp_path: Path,
 ) -> None:
-    from super_dev.extensions.evidence import build_candidate_identity
-    from super_dev.reviewers.external_reviews import ExternalReviewCollector
-    from super_dev.work_item_identity import start_standard_work_item
+    from fundev.extensions.evidence import build_candidate_identity
+    from fundev.reviewers.external_reviews import ExternalReviewCollector
+    from fundev.work_item_identity import start_standard_work_item
 
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "demo"\nversion = "1.0.0"\n', encoding="utf-8"
@@ -258,8 +258,8 @@ def test_custom_external_review_requires_caller_attestation_for_current_candidat
 
 
 def test_cross_review_engine_honors_an_explicit_canonical_subset() -> None:
-    from super_dev.experts.review_protocol import CrossReviewEngine
-    from super_dev.experts.toolkit import get_toolkit
+    from fundev.experts.review_protocol import CrossReviewEngine
+    from fundev.experts.toolkit import get_toolkit
 
     report = CrossReviewEngine({"ARCHITECT": get_toolkit("ARCHITECT")}).validate_artifact(
         "# Architecture\n\n模块边界与回退。", "docs"

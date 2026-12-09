@@ -95,8 +95,8 @@ print_host_usage_summary() {
 import sys
 from pathlib import Path
 
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.host_experience_profile import (
+from fundev.integrations.manager import IntegrationManager
+from fundev.host_experience_profile import (
     build_host_competition_first_prompt,
     build_host_official_workflow_checks,
     build_host_post_onboard_self_check,
@@ -104,7 +104,7 @@ from super_dev.host_experience_profile import (
     build_host_standard_first_prompt,
     build_host_start_playbook,
 )
-from super_dev.workflow_state import load_framework_playbook_summary
+from fundev.workflow_state import load_framework_playbook_summary
 
 target = sys.argv[1]
 manager = IntegrationManager(Path.cwd())

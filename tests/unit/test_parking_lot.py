@@ -9,26 +9,26 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from super_dev.cli import SuperDevCLI
-from super_dev.deployers.delivery import DeliveryPackager
-from super_dev.enforcement.pre_code_gate import PreCodeGate
-from super_dev.host_workflow_context import build_host_workflow_context
-from super_dev.integrations import IntegrationManager
-from super_dev.parking_lot import (
+from fundev.cli import FundevCLI
+from fundev.deployers.delivery import DeliveryPackager
+from fundev.enforcement.pre_code_gate import PreCodeGate
+from fundev.host_workflow_context import build_host_workflow_context
+from fundev.integrations import IntegrationManager
+from fundev.parking_lot import (
     ParkingLotItem,
     ParkingLotRegister,
     scan_core_docs_for_untracked_deferrals,
     summarize_parking_lot,
 )
-from super_dev.release_readiness import ReleaseReadinessEvaluator
-from super_dev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
-from super_dev.reviewers.quality_gate import CheckStatus, QualityGateChecker
-from super_dev.session.brief import SessionBrief
-from super_dev.specs.generator import SpecGenerator
-from super_dev.state_store import StateStore
-from super_dev.web.api import app
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import (
+from fundev.release_readiness import ReleaseReadinessEvaluator
+from fundev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+from fundev.reviewers.quality_gate import CheckStatus, QualityGateChecker
+from fundev.session.brief import SessionBrief
+from fundev.specs.generator import SpecGenerator
+from fundev.state_store import StateStore
+from fundev.web.api import app
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import (
     WorkflowGateError,
     docs_gate_status,
     require_docs_confirmation,
@@ -169,7 +169,7 @@ def test_session_brief_and_state_store_preserve_health_with_parking_lot(tmp_path
 def test_cli_parking_add_list_resolve_and_check(tmp_path: Path, monkeypatch, capsys) -> None:
     _bind_parking_project(tmp_path)
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     rc_bad = cli.run(
         [
@@ -550,7 +550,7 @@ def test_delivery_and_release_readiness_enforce_parking_lot_hard_gate(tmp_path: 
 
     # 回写真实核心文档并恢复合规后，DeliveryPackager 放行且纳入 parking-lot.json
     _bind_parking_project(tmp_path)
-    from super_dev.parking_lot import _snapshot_core_doc_digests
+    from fundev.parking_lot import _snapshot_core_doc_digests
 
     bad_reg.items[0].source_doc_digests = _snapshot_core_doc_digests(tmp_path)
     (output_dir / "demo-architecture.md").write_text(
@@ -668,7 +668,7 @@ def test_core_doc_untracked_deferral_leak_blocks_quality_gate_without_parking_lo
     assert all("TODO inside code block" not in item["snippet"] for item in leaks)
 
     # 即便 .super-dev/parking-lot.json 压根不存在，QualityGate 与 CLI check 也必须拦截泄漏
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert cli.run(["parking", "check", "--json"]) == 1
     check_payload = json.loads(capsys.readouterr().out)
     assert check_payload["passed"] is False
@@ -802,7 +802,7 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
     assert exc_legacy.value.gate == "parking_lot"
 
     # CLI spec scaffold also blocks core doc leaks
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     assert cli.run(["spec", "scaffold", "demo-chg"]) == 1
     assert "第二账本硬门禁" in capsys.readouterr().out
 
@@ -829,7 +829,7 @@ def test_spec_create_and_scaffold_enforce_parking_lot_and_emit_checklist(
     reg.save(tmp_path)
     change = generator.create_change("demo", "Demo Change", "说明")
     assert change.id == "demo"
-    from super_dev.work_item_identity import bind_standard_work_item
+    from fundev.work_item_identity import bind_standard_work_item
 
     bind_standard_work_item(tmp_path, "demo")
     assert cli.run(["spec", "scaffold", "demo"]) == 0

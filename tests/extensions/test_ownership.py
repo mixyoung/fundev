@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from super_dev.extensions.manifest import parse_manifest
-from super_dev.extensions.models import Capability, ExtensionStatus
-from super_dev.extensions.ownership import evaluate_ownership
+from fundev.extensions.manifest import parse_manifest
+from fundev.extensions.models import Capability, ExtensionStatus
+from fundev.extensions.ownership import evaluate_ownership
 
 from .helpers import manifest_payload
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from super_dev.host_runtime_probe import build_host_runtime_probe
-from super_dev.review_state import (
+from fundev.host_runtime_probe import build_host_runtime_probe
+from fundev.review_state import (
     save_workflow_state,
     workflow_event_log_file,
 )

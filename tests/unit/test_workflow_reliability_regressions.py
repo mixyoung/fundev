@@ -7,18 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.config import ConfigManager
-from super_dev.orchestrator import engine as engine_module
-from super_dev.orchestrator.engine import Phase, PhaseResult, WorkflowContext, WorkflowEngine
-from super_dev.review_state import (
+from fundev.config import ConfigManager
+from fundev.orchestrator import engine as engine_module
+from fundev.orchestrator.engine import Phase, PhaseResult, WorkflowContext, WorkflowEngine
+from fundev.review_state import (
     load_workflow_state,
     save_docs_confirmation,
     save_preview_confirmation,
     save_workflow_state,
 )
-from super_dev.state_store import StateStore, StateStoreError
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import (
+from fundev.state_store import StateStore, StateStoreError
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
@@ -30,7 +30,7 @@ from super_dev.workflow_guard import (
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
-from super_dev.workflow_state import detect_flow_variant, detect_pipeline_summary
+from fundev.workflow_state import detect_flow_variant, detect_pipeline_summary
 from tests.support.workflow_reliability import prepare_work_item as _prepare_work_item
 
 
@@ -52,7 +52,7 @@ def isolated_engine(
     monkeypatch.setattr(
         engine_module, "get_logger", lambda *args, **kwargs: logging.getLogger(__name__)
     )
-    monkeypatch.setattr("super_dev.webhooks.send_webhook", lambda *args, **kwargs: None)
+    monkeypatch.setattr("fundev.webhooks.send_webhook", lambda *args, **kwargs: None)
 
     def create() -> WorkflowEngine:
         engine = WorkflowEngine(tmp_path)
@@ -71,10 +71,10 @@ async def test_qa_publishes_independent_source_result(
 ) -> None:
     from types import SimpleNamespace
 
-    from super_dev.evidence_contract import EvidenceStatus
-    from super_dev.reviewers.quality_gate import QualityGateChecker
-    from super_dev.reviewers.ui_review import UIReviewReport
-    from super_dev.reviewers.ui_review_evidence import SOURCE, UIReviewEvidence
+    from fundev.evidence_contract import EvidenceStatus
+    from fundev.reviewers.quality_gate import QualityGateChecker
+    from fundev.reviewers.ui_review import UIReviewReport
+    from fundev.reviewers.ui_review_evidence import SOURCE, UIReviewEvidence
     from tests.support.ui_evidence_inputs import create_ui_project, publish_browser, publish_vision
 
     evidence = create_ui_project(tmp_path)
@@ -114,9 +114,9 @@ async def test_qa_publishes_independent_source_result(
     assert result["status"] == "quality_gate_passed"
     assert UIReviewEvidence(tmp_path, evidence.prefix).result(SOURCE).status is EvidenceStatus.PASS
     assert evidence.path(SOURCE).is_file()
-    from super_dev.proof_pack import ProofPackBuilder
-    from super_dev.release_readiness import ReleaseReadinessEvaluator
-    from super_dev.web import api
+    from fundev.proof_pack import ProofPackBuilder
+    from fundev.release_readiness import ReleaseReadinessEvaluator
+    from fundev.web import api
 
     assert (
         ProofPackBuilder(tmp_path, persist_artifacts=False)._ui_review_artifact().status == "ready"
@@ -412,8 +412,8 @@ async def test_qa_report_uses_project_threshold(
     isolated_engine: Callable[[], WorkflowEngine],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from super_dev.exceptions import QualityGateError
-    from super_dev.orchestrator.experts import ExpertDispatcher, ExpertOutput, ExpertRole
+    from fundev.exceptions import QualityGateError
+    from fundev.orchestrator.experts import ExpertDispatcher, ExpertOutput, ExpertRole
 
     output_dir = _prepare_work_item(tmp_path)
     engine = isolated_engine()
@@ -584,7 +584,7 @@ def test_summary_cannot_infer_docs_confirmation_from_existing_spec(tmp_path: Pat
 
 
 def _publish_synthetic_frontend(project: Path) -> None:
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
     from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
     dump(
@@ -680,7 +680,7 @@ async def test_failed_handlers_preserve_results_and_do_not_emit_success(
 ) -> None:
     from types import SimpleNamespace
 
-    from super_dev.exceptions import QualityGateError
+    from fundev.exceptions import QualityGateError
 
     _prepare_work_item(tmp_path)
     engine = isolated_engine()
@@ -983,11 +983,11 @@ async def test_real_drafting_uses_document_owner_not_product_display_name(
         )
 
     monkeypatch.setattr(
-        "super_dev.orchestrator.experts.ExpertDispatcher",
+        "fundev.orchestrator.experts.ExpertDispatcher",
         lambda project_dir: SimpleNamespace(dispatch_document_generation_async=generate),
     )
     monkeypatch.setattr(
-        "super_dev.creators.prompt_generator.AIPromptGenerator",
+        "fundev.creators.prompt_generator.AIPromptGenerator",
         lambda *args: SimpleNamespace(generate=lambda: "prompt"),
     )
     engine = isolated_engine()

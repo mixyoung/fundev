@@ -17,20 +17,20 @@ from unittest import mock
 
 import yaml
 
-from super_dev.cli_release_quality_mixin import CliReleaseQualityMixin
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.extensions.evidence import EvidenceStore, build_candidate_identity
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService, ProbeOutcome
-from super_dev.extensions.verification_metrics import (
+from fundev.cli_release_quality_mixin import CliReleaseQualityMixin
+from fundev.evidence_identity import build_evidence_identity
+from fundev.extensions.evidence import EvidenceStore, build_candidate_identity
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService, ProbeOutcome
+from fundev.extensions.verification_metrics import (
     REPLAY_MEASUREMENT_SCOPE,
     VerificationMetricsSummary,
     summarize_verification_metrics,
 )
-from super_dev.release_readiness import ReleaseReadinessEvaluator, ReleaseReadinessReport
-from super_dev.review_state import save_workflow_state
-from super_dev.reviewers.quality_gate import quality_evidence_dependency_paths
-from super_dev.user_directories import UserDirectoryContext
+from fundev.release_readiness import ReleaseReadinessEvaluator, ReleaseReadinessReport
+from fundev.review_state import save_workflow_state
+from fundev.reviewers.quality_gate import quality_evidence_dependency_paths
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     assert_safe_isolated_home,
     capture_user_surfaces,

@@ -23,7 +23,7 @@ from typing import Any
 
 def get_headers(token: str | None = None) -> dict[str, str]:
     headers = {
-        "User-Agent": "SuperDev-ReferenceWatcher/1.0",
+        "User-Agent": "Fundev-ReferenceWatcher/1.0",
         "Accept": "application/vnd.github.v3+json",
     }
     if token:

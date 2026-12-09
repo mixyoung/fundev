@@ -11,16 +11,16 @@ from types import SimpleNamespace
 import pytest
 from rich.console import Console
 
-from super_dev import release_channel as channel
-from super_dev import update_runtime as updater
-from super_dev import version_check
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.update_hosts import refresh_hosts, snapshot_hosts
+from fundev import release_channel as channel
+from fundev import update_runtime as updater
+from fundev import version_check
+from fundev.skills.skill_template import SkillTemplate
+from fundev.update_hosts import refresh_hosts, snapshot_hosts
 
 
 def _release(version="9.0.0"):
     base = f"https://github.com/{channel.REPOSITORY}/releases"
-    wheel = f"super_dev-{version}-py3-none-any.whl"
+    wheel = f"fundev-{version}-py3-none-any.whl"
     return {
         "tag_name": f"v{version}",
         "draft": False,
@@ -37,10 +37,10 @@ def _wheel(*, version="9.0.0", requires=">=3.10"):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr(
-            "super_dev-9.0.0.dist-info/METADATA",
-            f"Name: super-dev\nVersion: {version}\nRequires-Python: {requires}\n",
+            "fundev-9.0.0.dist-info/METADATA",
+            f"Name: fundev\nVersion: {version}\nRequires-Python: {requires}\n",
         )
-        archive.writestr("super_dev/__init__.py", "__version__ = '9.0.0'\n")
+        archive.writestr("fundev/__init__.py", "__version__ = '9.0.0'\n")
     return buffer.getvalue()
 
 
@@ -73,7 +73,7 @@ def test_wheel_verified_before_any_install(tmp_path, monkeypatch, problem):
         requires=">=99" if problem == "python" else ">=3.10",
     )
     digest = "0" * 64 if problem == "hash" else hashlib.sha256(content).hexdigest()
-    checksum = f"{digest}  super_dev-9.0.0-py3-none-any.whl\n"
+    checksum = f"{digest}  fundev-9.0.0-py3-none-any.whl\n"
     if problem == "duplicate":
         checksum *= 2
 
@@ -150,7 +150,7 @@ def test_editable_install_is_never_overwritten(monkeypatch):
 @pytest.mark.parametrize("method", ["pip", "uv", "uv-pip"])
 def test_installer_is_bound_to_verified_local_wheel(tmp_path, method):
     installation = updater.Installation(method, tmp_path / "python", "/tools/uv")
-    wheel = tmp_path / "super_dev-9.0.0-py3-none-any.whl"
+    wheel = tmp_path / "fundev-9.0.0-py3-none-any.whl"
     command = installation.command(wheel)
     assert command[-1] == str(wheel)
     assert "super-dev" not in command  # no unpinned PyPI package request
@@ -161,7 +161,7 @@ def test_installer_is_bound_to_verified_local_wheel(tmp_path, method):
 @pytest.mark.parametrize("failure", [None, "install", "post"])
 def test_new_interpreter_owns_post_install_and_partial_failure(tmp_path, monkeypatch, failure):
     monkeypatch.chdir(tmp_path)
-    wheel = tmp_path / "super_dev-9.0.0-py3-none-any.whl"
+    wheel = tmp_path / "fundev-9.0.0-py3-none-any.whl"
     wheel.write_bytes(_wheel())
     python = tmp_path / "installed" / "python"
     monkeypatch.setattr(updater, "latest_release", lambda: SimpleNamespace(version="9.0.0"))
@@ -193,7 +193,7 @@ def test_new_interpreter_owns_post_install_and_partial_failure(tmp_path, monkeyp
     if failure == "install":
         assert len(calls) == 1
     else:
-        assert calls[1][0][:4] == [str(python), "-I", "-m", "super_dev.update_runtime"]
+        assert calls[1][0][:4] == [str(python), "-I", "-m", "fundev.update_runtime"]
         assert "--include-user" not in calls[1][0]
         assert "files" in json.loads(calls[1][1]["input"])
     if failure:
@@ -254,14 +254,14 @@ def test_post_install_rejects_old_runtime_before_host_writes(tmp_path, monkeypat
 @pytest.mark.parametrize("kind", ["pip", "uv", "uv-pip", "unknown", "system", "wrong-source"])
 def test_installation_detection_uses_receipts_not_path_substrings(tmp_path, monkeypatch, kind):
     root = tmp_path / "tools"
-    prefix = root / "super-dev"
+    prefix = root / "fundev"
     prefix.mkdir(parents=True)
     monkeypatch.setattr(sys, "prefix", str(prefix))
     monkeypatch.setattr(
         sys, "base_prefix", str(prefix) if kind == "system" else str(tmp_path / "base")
     )
     monkeypatch.setattr(sys, "executable", str(prefix / "python"))
-    monkeypatch.setattr(updater, "__file__", str(prefix / "lib/super_dev/update_runtime.py"))
+    monkeypatch.setattr(updater, "__file__", str(prefix / "lib/fundev/update_runtime.py"))
     source = "another/fork" if kind == "wrong-source" else channel.REPOSITORY
     installer = "" if kind == "unknown" else "uv" if kind.startswith("uv") else "pip"
     distribution = SimpleNamespace(
@@ -275,7 +275,7 @@ def test_installation_detection_uses_receipts_not_path_substrings(tmp_path, monk
         updater.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=str(root))
     )
     if kind == "uv":
-        (prefix / "uv-receipt.toml").write_text('[tool]\nrequirements = [{name = "super-dev"}]\n')
+        (prefix / "uv-receipt.toml").write_text('[tool]\nrequirements = [{name = "fundev"}]\n')
     if kind in {"unknown", "system", "wrong-source"}:
         with pytest.raises(ValueError):
             updater.detect_installation("auto")
@@ -287,8 +287,8 @@ def test_installation_detection_uses_receipts_not_path_substrings(tmp_path, monk
 
 
 def test_shared_host_file_preserves_surrounding_user_rules(tmp_path, monkeypatch):
-    from super_dev.integrations.install_manifest import record_install_manifest
-    from super_dev.integrations.manager import IntegrationManager
+    from fundev.integrations.install_manifest import record_install_manifest
+    from fundev.integrations.manager import IntegrationManager
 
     manager = IntegrationManager(project_dir=tmp_path)
     path = tmp_path / "AGENTS.md"
@@ -347,16 +347,16 @@ def test_working_directory_does_not_reclassify_user_skills_as_project(location):
     "command,expected",
     [
         (
-            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.5.0" super-dev',
+            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.5.0" fundev',
             True,
         ),
-        ("uv tool install super-dev", True),
+        ("uv tool install fundev", True),
         (
-            'uv tool install --force --from "git+https://github.com/another/super-dev.git@v2.5.0" super-dev',
+            'uv tool install --force --from "git+https://github.com/another/super-dev.git@v2.5.0" fundev',
             False,
         ),
         (
-            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@main" super-dev',
+            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@main" fundev',
             False,
         ),
     ],
@@ -364,14 +364,12 @@ def test_working_directory_does_not_reclassify_user_skills_as_project(location):
 def test_release_gate_accepts_pinned_fork_install_without_weakening_old_checks(
     tmp_path, command, expected
 ):
-    from super_dev.release_readiness import ReleaseReadinessEvaluator
+    from fundev.release_readiness import ReleaseReadinessEvaluator
 
     (tmp_path / "install.sh").touch()
-    (tmp_path / "pyproject.toml").write_text(
-        '[project.scripts]\nsuper-dev = "super_dev.cli:main"\n'
-    )
+    (tmp_path / "pyproject.toml").write_text('[project.scripts]\nfundev = "fundev.cli:main"\n')
     (tmp_path / "docs").mkdir()
-    (tmp_path / "README.md").write_text(command + "\nsuper-dev update\n")
+    (tmp_path / "README.md").write_text(command + "\nfundev update\n")
     (tmp_path / "docs/INSTALL_OPTIONS.md").write_text(command + "\n")
     evaluator = ReleaseReadinessEvaluator(tmp_path)
     assert evaluator._check_packaging_entrypoints().passed is expected

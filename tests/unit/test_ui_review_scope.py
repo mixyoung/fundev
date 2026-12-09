@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.reviewers.ui_review import UIReviewReviewer
-from super_dev.reviewers.ui_review_scope import resolve_ui_review_scope
+from fundev.evidence_contract import EvidenceStatus
+from fundev.reviewers.ui_review import UIReviewReviewer
+from fundev.reviewers.ui_review_scope import resolve_ui_review_scope
 
 
 def project(

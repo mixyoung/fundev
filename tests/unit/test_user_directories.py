@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
+from fundev.user_directories import UserDirectoryContext
 
 
 def test_context_expands_current_user_without_using_process_home(tmp_path: Path):

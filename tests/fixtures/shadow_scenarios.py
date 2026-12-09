@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from super_dev.change_ledger import ChangeIntent
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.change_ledger import ChangeIntent
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 
 
 @dataclass(frozen=True)

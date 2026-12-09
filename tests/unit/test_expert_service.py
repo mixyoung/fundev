@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from super_dev.experts import (
+from fundev.experts import (
     has_expert,
     has_expert_team,
     list_expert_advice_history,
@@ -19,8 +19,8 @@ from super_dev.experts import (
 
 
 def test_default_qa_is_not_replaced_by_verification_variant(tmp_path):
-    from super_dev.experts.loader import load_expert_definitions, load_expert_profiles
-    from super_dev.orchestrator.experts import ExpertRole
+    from fundev.experts.loader import load_expert_definitions, load_expert_profiles
+    from fundev.orchestrator.experts import ExpertRole
 
     definitions = load_expert_definitions(tmp_path)
     profiles = load_expert_profiles(tmp_path)
@@ -31,7 +31,7 @@ def test_default_qa_is_not_replaced_by_verification_variant(tmp_path):
 
 
 def test_project_expert_definition_reaches_generated_prompt(tmp_path):
-    from super_dev.creators.prompt_generator import AIPromptGenerator
+    from fundev.creators.prompt_generator import AIPromptGenerator
 
     expert_dir = tmp_path / ".super-dev" / "experts"
     expert_dir.mkdir(parents=True)
@@ -53,10 +53,10 @@ def test_project_expert_definition_reaches_generated_prompt(tmp_path):
 def test_builtin_profiles_and_fallbacks_share_the_same_guidance():
     from dataclasses import asdict
 
-    from super_dev.experts.loader import definition_to_profile, parse_expert_from_markdown
-    from super_dev.orchestrator.experts import EXPERT_PROFILES, ExpertRole
+    from fundev.experts.loader import definition_to_profile, parse_expert_from_markdown
+    from fundev.orchestrator.experts import EXPERT_PROFILES, ExpertRole
 
-    builtin = Path(__file__).resolve().parents[2] / "super_dev" / "experts" / "builtin"
+    builtin = Path(__file__).resolve().parents[2] / "fundev" / "experts" / "builtin"
     for role in ExpertRole:
         path = builtin / f"{role.value}.md"
         if path.exists():
@@ -66,8 +66,8 @@ def test_builtin_profiles_and_fallbacks_share_the_same_guidance():
 
 
 def test_project_role_override_takes_priority_over_global_alias(tmp_path):
-    from super_dev.experts.loader import load_expert_profiles
-    from super_dev.orchestrator.experts import ExpertRole
+    from fundev.experts.loader import load_expert_profiles
+    from fundev.orchestrator.experts import ExpertRole
 
     user_dir = Path.home() / ".super-dev" / "experts"
     project_dir = tmp_path / ".super-dev" / "experts"

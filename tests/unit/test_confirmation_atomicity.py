@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-import super_dev.workflow_guard as guard
-from super_dev.review_state import load_docs_confirmation
-from super_dev.workflow_guard import save_bound_docs_confirmation
+import fundev.workflow_guard as guard
+from fundev.review_state import load_docs_confirmation
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 
 def _prepare_docs(project_dir: Path) -> None:

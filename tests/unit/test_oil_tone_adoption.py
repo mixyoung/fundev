@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.orchestrator.knowledge_pusher import PHASE_KNOWLEDGE_MAP, KnowledgePusher
+from fundev.orchestrator.knowledge_pusher import PHASE_KNOWLEDGE_MAP, KnowledgePusher
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = "product-discovery-and-prd-deep-dive.md"

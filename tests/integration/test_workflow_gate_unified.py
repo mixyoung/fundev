@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev.orchestrator.engine import Phase, WorkflowEngine
-from super_dev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
+import fundev.web.api as web_api
+from fundev.orchestrator.engine import Phase, WorkflowEngine
+from fundev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
 
 _TEST_API_KEY = "test-gate-unified-key"
 _TEST_HEADERS = {"X-Super-Dev-Key": _TEST_API_KEY}

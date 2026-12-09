@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.spec_builder import SpecBuilder
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
+from fundev.creators.spec_builder import SpecBuilder
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
 
 
 def _write_docs(project_dir: Path, prefix: str) -> None:

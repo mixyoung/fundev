@@ -5,9 +5,9 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService
-from super_dev.user_directories import UserDirectoryContext
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService
+from fundev.user_directories import UserDirectoryContext
 
 
 def _write_config(project: Path, *, enabled: bool, allowed: list[str]) -> None:

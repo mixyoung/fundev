@@ -35,7 +35,7 @@ DSH_SURFACES = {
 
 
 def rendered_skill(host: str, skill_name: str = "super-dev") -> str:
-    from super_dev.skills.skill_template import SkillTemplate
+    from fundev.skills.skill_template import SkillTemplate
 
     return SkillTemplate.for_builtin(skill_name, host).render(host)
 

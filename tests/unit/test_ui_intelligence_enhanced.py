@@ -2,11 +2,11 @@
 """
 UI Intelligence 增强测试 - 覆盖响应式设计验证、无障碍深度检查、Token 一致性检查
 
-测试对象: super_dev.design.ui_intelligence.UIIntelligenceAdvisor
+测试对象: fundev.design.ui_intelligence.UIIntelligenceAdvisor
 """
 
 import pytest
-from super_dev.design.ui_intelligence import (
+from fundev.design.ui_intelligence import (
     LibraryRecommendation,
     UIIntelligenceAdvisor,
 )

@@ -1,7 +1,7 @@
 import asyncio
 from pathlib import Path
 
-from super_dev.orchestrator.engine import WorkflowContext, WorkflowEngine
+from fundev.orchestrator.engine import WorkflowContext, WorkflowEngine
 
 
 def test_phase_discovery_prefers_cached_knowledge_bundle(
@@ -39,15 +39,15 @@ def test_phase_discovery_prefers_cached_knowledge_bundle(
         return output_dir / "knowledge-cache" / f"{project_name}-knowledge-bundle.json"
 
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.load_cached_bundle",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.load_cached_bundle",
         fake_load_cached_bundle,
     )
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.augment",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.augment",
         fake_augment,
     )
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.save_bundle",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.save_bundle",
         fake_save_bundle,
     )
 
@@ -92,15 +92,15 @@ def test_phase_discovery_saves_bundle_when_cache_miss(
         return output_dir / "knowledge-cache" / f"{project_name}-knowledge-bundle.json"
 
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.load_cached_bundle",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.load_cached_bundle",
         fake_load_cached_bundle,
     )
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.augment",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.augment",
         fake_augment,
     )
     monkeypatch.setattr(
-        "super_dev.orchestrator.knowledge.KnowledgeAugmenter.save_bundle",
+        "fundev.orchestrator.knowledge.KnowledgeAugmenter.save_bundle",
         fake_save_bundle,
     )
 

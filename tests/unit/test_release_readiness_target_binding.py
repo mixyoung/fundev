@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.artifact_utils import sanitize_artifact_name
-from super_dev.release_readiness import (
+from fundev.artifact_utils import sanitize_artifact_name
+from fundev.release_readiness import (
     ReleaseReadinessCheck,
     ReleaseReadinessEvaluator,
     ReleaseReadinessReport,
 )
-from super_dev.specs import SpecGenerator, SpecValidator
+from fundev.specs import SpecGenerator, SpecValidator
 
 
 def _quality_change(project_dir: Path, change_id: str, *, valid: bool = True) -> Path:

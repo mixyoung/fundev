@@ -2,11 +2,11 @@
 
 import pytest
 
-from super_dev.integrations import dsh_primary_bridge as bridge
-from super_dev.review_state import load_workflow_state
-from super_dev.specs import ChangeManager, SpecValidator
-from super_dev.specs.models import ChangeStatus, TaskStatus
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.integrations import dsh_primary_bridge as bridge
+from fundev.review_state import load_workflow_state
+from fundev.specs import ChangeManager, SpecValidator
+from fundev.specs.models import ChangeStatus, TaskStatus
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 PRD = """# 任务清单
 
@@ -200,7 +200,7 @@ def test_progress_does_not_overwrite_independent_task_body(tmp_path):
 
 
 def test_existing_task_executor_progress_save_keeps_native_resume_valid(tmp_path, monkeypatch):
-    from super_dev.creators.task_executor import SpecTaskExecutor
+    from fundev.creators.task_executor import SpecTaskExecutor
 
     item = prepare(tmp_path)
     call(tmp_path, "spec", item=item)

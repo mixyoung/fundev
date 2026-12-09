@@ -6,7 +6,7 @@ import { apply, decodeSnapshot } from '../index.js';
 function definition(get = () => assert.fail('unbound calls must not inspect a directory'), config) {
   const registered = [];
   apply({ tools: { register: item => registered.push(item) }, workingDirectory: { get } }, config);
-  assert.deepEqual(registered.map(item => item.name), ['super_dev_status']);
+  assert.deepEqual(registered.map(item => item.name), ['fundev_status']);
   return registered[0];
 }
 

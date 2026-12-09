@@ -4,13 +4,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import super_dev.cli_workflow_runtime_mixin as workflow_runtime
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
-from super_dev.change_ledger import ChangeLedger
-from super_dev.cli import SuperDevCLI
-from super_dev.review_state import save_workflow_state
-from super_dev.reviewers.ui_review_evidence import RUNTIME
-from super_dev.scope_advisory import build_scope_advisory
+import fundev.cli_workflow_runtime_mixin as workflow_runtime
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
+from fundev.change_ledger import ChangeLedger
+from fundev.cli import FundevCLI
+from fundev.review_state import save_workflow_state
+from fundev.reviewers.ui_review_evidence import RUNTIME
+from fundev.scope_advisory import build_scope_advisory
 from tests.support.ui_evidence_inputs import create_ui_project, dump, publish_browser
 
 
@@ -31,7 +31,7 @@ def _write_passed_frontend_runtime(project_dir: Path) -> None:
 
 
 def test_resume_stage_resolution_matrix() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     assert cli._resolve_resume_start_stage(None, skip_redteam=False) is None
     assert cli._resolve_resume_start_stage(4, skip_redteam=False) is None
@@ -45,7 +45,7 @@ def test_resume_stage_resolution_matrix() -> None:
 
 
 def test_extract_resume_context_prefers_state_and_backfills_from_metrics() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     run_state = {
         "context": {
             "scenario": "0-1",
@@ -67,7 +67,7 @@ def test_extract_resume_context_prefers_state_and_backfills_from_metrics() -> No
 
 
 def test_detect_failed_stage_from_metrics_payload() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     payload = {
         "success": False,
         "stages": [
@@ -81,7 +81,7 @@ def test_detect_failed_stage_from_metrics_payload() -> None:
 
 
 def test_adjust_resume_stage_falls_back_when_docs_missing(temp_project_dir) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -100,7 +100,7 @@ def test_adjust_resume_stage_falls_back_when_docs_missing(temp_project_dir) -> N
 def test_adjust_resume_stage_validates_current_runtime_if_required(
     temp_project_dir, runtime_state: str
 ) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     evidence = create_ui_project(temp_project_dir)
     required = cli._stage_one_artifact_paths(
         output_dir=evidence.output, project_name=evidence.prefix
@@ -133,7 +133,7 @@ def test_adjust_resume_stage_validates_current_runtime_if_required(
 
 
 def test_write_resume_audit_outputs_json_and_markdown(temp_project_dir) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -162,7 +162,7 @@ def test_write_resume_audit_outputs_json_and_markdown(temp_project_dir) -> None:
 
 
 def test_public_host_targets_prioritize_primary_product_scope() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     integration_manager = SimpleNamespace(
         list_targets=lambda: [
             SimpleNamespace(name=host_id)
@@ -179,7 +179,7 @@ def test_public_host_targets_prioritize_primary_product_scope() -> None:
 
 
 def test_public_host_targets_fallback_to_available_targets_when_primary_absent() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     integration_manager = SimpleNamespace(
         list_targets=lambda: [SimpleNamespace(name=host_id) for host_id in ("droid-cli",)]
     )
@@ -190,7 +190,7 @@ def test_public_host_targets_fallback_to_available_targets_when_primary_absent()
 
 
 def test_resolve_pipeline_stage_selector_supports_aliases() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     assert cli._resolve_pipeline_stage_selector("research") == 0
     assert cli._resolve_pipeline_stage_selector("docs") == 1
@@ -207,7 +207,7 @@ def test_resolve_pipeline_stage_selector_supports_aliases() -> None:
 
 
 def test_stage_jump_impact_includes_core_messages() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     docs_impact = cli._stage_jump_impact(1)
     frontend_impact = cli._stage_jump_impact(3)
     quality_impact = cli._stage_jump_impact(6)
@@ -220,7 +220,7 @@ def test_stage_jump_impact_includes_core_messages() -> None:
 def test_run_confirm_phase_updates_run_state_for_generic_phase(
     temp_project_dir, monkeypatch
 ) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     _write_passed_frontend_runtime(temp_project_dir)
     cli._write_pipeline_run_state(
@@ -245,7 +245,7 @@ def test_run_confirm_phase_updates_run_state_for_generic_phase(
 
 
 def test_run_confirm_phase_initializes_status_when_missing(temp_project_dir, monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     _write_passed_frontend_runtime(temp_project_dir)
 
@@ -262,7 +262,7 @@ def test_run_confirm_phase_initializes_status_when_missing(temp_project_dir, mon
 
 
 def test_run_status_recommendation_treats_missing_scope_status_as_unknown() -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
 
     recommendation = cli._run_status_recommendation(
         run_state={"status": "running"},
@@ -277,7 +277,7 @@ def test_run_status_recommendation_treats_missing_scope_status_as_unknown() -> N
 
 
 def test_run_status_not_initialized_json_is_valid(temp_project_dir, monkeypatch, capsys) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
 
     code = cli._cmd_run_status(type("Args", (), {"json": True})())
@@ -289,7 +289,7 @@ def test_run_status_not_initialized_json_is_valid(temp_project_dir, monkeypatch,
 def test_run_status_uses_running_for_existing_confirmation_only_state(
     temp_project_dir, monkeypatch, capsys
 ) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     cli._write_pipeline_run_state(
         temp_project_dir,
@@ -313,7 +313,7 @@ def test_run_status_uses_running_for_existing_confirmation_only_state(
 def test_run_status_json_exposes_shadow_ledger_as_read_only_observation(
     temp_project_dir, monkeypatch, capsys
 ) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     monkeypatch.chdir(temp_project_dir)
     cli._write_pipeline_run_state(temp_project_dir, {"status": "running"})
     ledger = ChangeLedger.create(
@@ -350,7 +350,7 @@ def test_run_status_json_exposes_shadow_ledger_as_read_only_observation(
 
 
 def test_finalized_next_step_payload_includes_shadow_ledger(temp_project_dir, monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     ledger = ChangeLedger.create(
         change_id="next-ledger",
         harness_version="2.4.0",
@@ -366,7 +366,7 @@ def test_finalized_next_step_payload_includes_shadow_ledger(temp_project_dir, mo
     )
     save_workflow_state(temp_project_dir, {"active_change_id": "next-ledger"})
     monkeypatch.setattr(cli, "_preferred_host_target_for_project", lambda _path: "codex-cli")
-    monkeypatch.setattr(cli, "_project_has_super_dev_context", lambda _path: True)
+    monkeypatch.setattr(cli, "_project_has_fundev_context", lambda _path: True)
     monkeypatch.setattr(cli, "_build_host_continue_instruction", lambda **_kwargs: "continue")
     monkeypatch.setattr(cli, "_build_host_continue_prompt", lambda **_kwargs: "continue")
 
@@ -386,7 +386,7 @@ def test_finalized_next_step_payload_includes_shadow_ledger(temp_project_dir, mo
 def test_next_step_uses_active_artifact_prefix_when_repo_name_differs(
     temp_project_dir, monkeypatch
 ) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
     change_id = "completion-verification"
@@ -402,7 +402,7 @@ def test_next_step_uses_active_artifact_prefix_when_repo_name_differs(
         json.dumps({"failed_checks": ["Delivery Closure"]}),
         encoding="utf-8",
     )
-    monkeypatch.setattr(cli, "_project_has_super_dev_context", lambda _path: True)
+    monkeypatch.setattr(cli, "_project_has_fundev_context", lambda _path: True)
     monkeypatch.setattr(
         workflow_runtime,
         "detect_pipeline_summary",
@@ -434,7 +434,7 @@ def test_next_step_uses_active_artifact_prefix_when_repo_name_differs(
 
 
 def test_status_alias_routes_to_run_status(monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     called = {"status": False}
 
     def _fake_status(_args):
@@ -447,7 +447,7 @@ def test_status_alias_routes_to_run_status(monkeypatch) -> None:
 
 
 def test_jump_alias_routes_to_run_from_stage(monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     called = {}
 
     def _fake_jump(*, stage_selector: str, show_impact: bool):
@@ -461,7 +461,7 @@ def test_jump_alias_routes_to_run_from_stage(monkeypatch) -> None:
 
 
 def test_confirm_alias_routes_to_run_confirm_phase(monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     called = {}
 
     def _fake_confirm(*, phase_name: str, comment: str, actor: str):
@@ -476,7 +476,7 @@ def test_confirm_alias_routes_to_run_confirm_phase(monkeypatch) -> None:
 
 
 def test_run_positional_stage_routes_to_targeted_refresh(monkeypatch) -> None:
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     called = {"target": ""}
 
     def _fake_refresh(target: str):
