@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from . import __version__
@@ -27,11 +29,16 @@ class Installation:
     method: str
     python: Path
     installer: str
+    with_requirements: tuple[str, ...] = ()
 
     def command(self, wheel: Path) -> list[str]:
         if self.method == "uv":
             base = str(getattr(sys, "_base_executable", self.python))
-            return [self.installer, "tool", "install", "--force", "--python", base, str(wheel)]
+            command = [self.installer, "tool", "install", "--force", "--python", base]
+            for requirement in self.with_requirements:
+                command.extend(["--with", requirement])
+            command.append(str(wheel))
+            return command
         if self.method == "uv-pip":
             return [
                 self.installer,
@@ -43,6 +50,40 @@ class Installation:
                 str(wheel),
             ]
         return [str(self.python), "-m", "pip", "install", "--upgrade", str(wheel)]
+
+
+def _uv_additional_requirement(entry: Any) -> str:
+    """Preserve a simple PEP 508 extra; never rewrite direct/path requirements by guesswork."""
+
+    if not isinstance(entry, dict):
+        raise ValueError("uv tool 附加依赖记录无效，未自动升级")
+    supported = {"name", "specifier", "extras", "marker"}
+    if set(entry) - supported:
+        raise ValueError("uv tool 含无法安全保留的附加依赖来源，请在原环境手工更新")
+    name = entry.get("name")
+    specifier = entry.get("specifier", "")
+    extras = entry.get("extras", [])
+    marker = entry.get("marker", "")
+    if (
+        not isinstance(name, str)
+        or not name.strip()
+        or not isinstance(specifier, str)
+        or not isinstance(extras, list)
+        or not all(isinstance(item, str) and item.strip() for item in extras)
+        or not isinstance(marker, str)
+    ):
+        raise ValueError("uv tool 附加依赖记录无效，未自动升级")
+    requirement = name.strip()
+    if extras:
+        requirement += f"[{','.join(item.strip() for item in extras)}]"
+    requirement += specifier
+    if marker.strip():
+        requirement += f"; {marker.strip()}"
+    try:
+        Requirement(requirement)
+    except InvalidRequirement as exc:
+        raise ValueError(f"uv tool 附加依赖无法安全解析：{requirement}") from exc
+    return requirement
 
 
 def detect_installation(preferred: str) -> Installation:
@@ -75,19 +116,35 @@ def detect_installation(preferred: str) -> Installation:
             import tomli as tomllib
         config = tomllib.loads(receipt.read_text(encoding="utf-8"))
         requirements = config.get("tool", {}).get("requirements", [])
-        if len(requirements) != 1 or requirements[0].get("name") != "super-dev":
-            raise ValueError("uv tool 含自定义依赖约束，请在原环境手工更新，避免丢失配置")
+        if not isinstance(requirements, list):
+            raise ValueError("uv tool 依赖记录无效，未自动升级")
+        primary = [
+            index
+            for index, entry in enumerate(requirements)
+            if isinstance(entry, dict)
+            and canonicalize_name(str(entry.get("name", ""))) == "super-dev"
+        ]
+        if len(primary) != 1:
+            raise ValueError("uv tool 的 super-dev 来源约束不唯一，未自动升级")
+        primary_index = primary[0]
+        with_requirements = tuple(
+            _uv_additional_requirement(entry)
+            for index, entry in enumerate(requirements)
+            if index != primary_index
+        )
         method = "uv"
+        extras = with_requirements
     else:
         installed_by = (distribution.read_text("INSTALLER") or "").strip()
         if installed_by not in {"pip", "uv"}:
             raise ValueError("安装器归属未知，未猜测 pip 或 uv")
         method = "uv-pip" if installed_by == "uv" and uv else "pip"
+        extras = ()
     if preferred != "auto" and preferred != ("uv" if method.startswith("uv") else "pip"):
         raise ValueError(
             f"指定方式 {preferred} 与现有安装 {method} 不一致；不会切换或新建另一套安装"
         )
-    return Installation(method, python, uv or "")
+    return Installation(method, python, uv or "", extras)
 
 
 def _wheel_hashes(wheel: Path) -> dict[str, str]:

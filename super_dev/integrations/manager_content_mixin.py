@@ -362,13 +362,15 @@ class IntegrationManagerContentMixin:
         ):
             return self._build_codebuddy_agent_content()
 
-        if target == "opencode" and relative.endswith(".opencode/agents/super-dev.md"):
+        if target == "opencode" and relative.endswith("opencode/agents/super-dev.md"):
             return self._build_opencode_agent_content()
 
         if target in {"qoder", "qoder-cli"} and relative.endswith(".qoder/agents/super-dev.md"):
             return self._build_qoder_agent_content()
 
-        if target == "copilot-cli" and relative.endswith(".github/agents/super-dev.md"):
+        if target == "copilot-cli" and relative.endswith(
+            (".github/agents/super-dev.md", ".copilot/agents/super-dev.md")
+        ):
             return self._build_copilot_agent_content()
 
         if target == "qwen-code" and relative.endswith(".qwen/agents/super-dev.md"):
@@ -666,7 +668,7 @@ class IntegrationManagerContentMixin:
         return (
             "---\n"
             "name: super-dev\n"
-            "description: Activate the Super Dev pipeline for research-first, commercial-grade project delivery. Use when user says /super-dev or super-dev: followed by a requirement.\n"
+            'description: "Activate the Super Dev pipeline for research-first, commercial-grade project delivery. Use when user says /super-dev or super-dev: followed by a requirement."\n'
             "model: inherit\n"
             "---\n"
             "# Super Dev Subagent\n\n"

@@ -1,6 +1,6 @@
 ---
 name: super-dev
-description: Activate the Super Dev pipeline for research-first, commercial-grade project delivery. Use when user says /super-dev or super-dev: followed by a requirement.
+description: "Activate the Super Dev pipeline for research-first, commercial-grade project delivery. Use when user says /super-dev or super-dev: followed by a requirement."
 model: inherit
 ---
 # Super Dev Subagent
