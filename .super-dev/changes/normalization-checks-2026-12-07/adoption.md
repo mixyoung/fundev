@@ -423,3 +423,53 @@ failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine
 该结果只绑定 `8965e99`，不与基线 `7775e05` 混用。基线只证明环境修正过程；候选结果也不替代合并后最终 main 提交上的 `release.sh` 预检。
 
 发布 PR 为 [mixyoung/super-dev#45](https://github.com/mixyoung/super-dev/pull/45)，base 为 main，版本说明仍标为“待发布”。PR 描述按类别列出 31 个文件、候选 HEAD、12 项结果和隔离环境。当前追加的是预检证据回执，不改变候选提交；PR 自身 CI 只按最新 HEAD 出结论。尚未获得本 PR 的合并授权，也未获得打标签或创建 Release 授权。
+
+### 2026-12-09 2.7.2 发布完成与状态同步
+
+发布动作已执行并核对，事实如下：
+
+- 标签：`v2.7.2`，绑定提交 `9bcb2dba54be411b06f6cf8a1264ecc1b3f63977`；本地与远端标签均指向该提交。
+- Release：[`Super Dev 2.7.2`](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)，非草稿、非预发布。
+- 附件：`super_dev-2.7.2-py3-none-any.whl`、`super_dev-2.7.2.tar.gz`、`SHA256SUMS.txt`、`release-artifacts.json`；下载后重算 SHA256 与 `dist/SHA256SUMS.txt` 一致。
+- 入口实测：制品下载地址返回 HTTP 200；用该 wheel 在临时虚拟环境安装后 `super-dev --version` 输出 `super-dev 2.7.2`。
+- 发布准备复用 `9bcb2db` 上已完成并通过的预检与构建结果（`output/release/preflight-20261208-230839`，退出码 0），未重复运行预检；标签创建前重新执行 `check_release_artifacts.py --verify`，退出码 0。
+
+本批为发布后状态同步，只改两个文档：
+
+- `docs/releases/2.7.2.md`：状态由“待发布”改为“已发布”，补标签提交、Release 链接与附件摘要。
+- `docs/PUBLISHING.md`：当前已发布版本由 2.7.1 改为 2.7.2。
+
+无语义变化；不改动标签所指提交，不改写任何历史发布说明。验证以 `python scripts/check_contribution_policy.py --base origin/main` 与 `python scripts/check_normalization.py` 的结果为准。
+
+### 2026-12-09 最终预检、发布核对与耗时说明
+
+三份预检严格分开，未以旧提交替代新提交：
+
+| 性质 | HEAD | 结论与用途 |
+| --- | --- | --- |
+| 基线预检 | `7775e05277f9970c153198e217df832a9a7e6be8` | 版本未修改时验证环境；原始整次运行有 3 项环境失败，修正后失败项单独复跑通过，不作为发布证据 |
+| 候选预检 | `8965e99664642cadb0e6a26591670f61f16cf65e` | 12 类全部通过；pytest `4523 passed, 12 skipped`，5547.41 秒 |
+| 最终预检与本地制品准备 | `9bcb2dba54be411b06f6cf8a1264ecc1b3f63977` | `release.sh --repository github` 完整通过；报告 `output/release/preflight-20261208-230839`，制品绑定该提交 |
+
+最终预检的 ruff、type-gates、mypy-full、pytest、knowledge-audit、knowledge-gates、delivery-smoke、host-compat-detect/gate、bandit、pip-audit、benchmark、build/twine-check 均通过。全量 pytest 为 `4523 passed, 12 skipped, 1 warning in 5855.80s (1:37:35)`。`release.sh` 内部在预检阶段使用 `--skip-package`，但紧接着实际执行 `uv build`、严格 Twine 和 `check_release_artifacts.py`，不是免除包检查；未使用 `--skip-preflight`、`--allow-dirty` 或 `--skip-benchmark`。
+
+第一次本地准备因 PowerShell 未把确认输入传给脚本而输出“已取消”，没有执行检查；随后改用 Git Bash 标准输入才真正完成上述最终预检。另一次隔离发布入口因空 HOME 中 gh 未认证，在已有 Release 核对阶段拒绝并没有外部写入；随后只读发现另一执行路径已创建 Release，因此没有重发、移动标签或覆盖附件。发布事实以远端只读核对为准，不把受阻命令写成成功。
+
+最终附件与本地 SHA-256 对照：
+
+| 附件 | SHA-256 |
+| --- | --- |
+| `super_dev-2.7.2-py3-none-any.whl` | `49b4a5a203e0cd41cd8f14c3405fe9d40e32e7d3847c91ab5722a29bf108c1e3` |
+| `super_dev-2.7.2.tar.gz` | `8227e34480deb87516516eb677ba87990352919077b2d28a5404b2e2aca86df0` |
+| `SHA256SUMS.txt` | `7730d3af247f8a2e1e4c3dcacc650c12e57260334c1720f781ea133f45c4ca9d` |
+| `release-artifacts.json` | `70813d87b73e5a472be234f5d94122162a04fa71ab2d79d13f1356fb4c48489a` |
+
+Release 的 `targetCommitish` 与 annotated tag 的 peeled commit 均为 `9bcb2dba54be411b06f6cf8a1264ecc1b3f63977`，Release 非草稿、非预发布。四个附件的 GitHub digest 与本地一致，下载后 `cmp` 也全部逐字节一致。wheel、sdist、SHA256SUMS、release-artifacts.json 的下载 URL，以及 Release 和标签页面均实测 HTTP 200。
+
+实际安装使用发布 wheel，在独立 `UV_TOOL_DIR`、`UV_TOOL_BIN_DIR`、`UV_CACHE_DIR` 和临时 HOME 中执行 `uv tool install --force --from <wheel URL> super-dev`；安装 37 个包成功，输出 `Installed 1 executable: super-dev`，随后 `super-dev --version` 真实输出 `super-dev 2.7.2`。没有修改真实用户工具目录。
+
+本机全量 pytest 约 90 分钟不是套件损坏：遍历型工具会经过 tests 之外约 26 万个生成文件（`output/` 约 15.6 万、`.super-dev/extensions` 约 7.7 万），另有少数重集成用例单项约 10–65 秒。#45 的 14 项 CI 从 2026-12-08 14:04:49Z 至 14:25:53Z，约 21–22 分钟全部完成，不能与本机耗时混为一谈。
+
+后续保持独立，不夹带进本发布或状态 PR：清理/归档 `output/` 与 `.super-dev/extensions`；先以 `pytest --durations=25` 建基线再评估 pytest-xdist、慢例 marker 和前 20 慢例优化；是否把 `.claude/settings.local.json` 加入仓库 `.gitignore` 另定。
+
+2.7.2 已发布，但不等于已部署或已全面验证；未执行的平台、真实模型和额外桌面交互仍不宣称通过。
