@@ -423,3 +423,20 @@ failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine
 该结果只绑定 `8965e99`，不与基线 `7775e05` 混用。基线只证明环境修正过程；候选结果也不替代合并后最终 main 提交上的 `release.sh` 预检。
 
 发布 PR 为 [mixyoung/super-dev#45](https://github.com/mixyoung/super-dev/pull/45)，base 为 main，版本说明仍标为“待发布”。PR 描述按类别列出 31 个文件、候选 HEAD、12 项结果和隔离环境。当前追加的是预检证据回执，不改变候选提交；PR 自身 CI 只按最新 HEAD 出结论。尚未获得本 PR 的合并授权，也未获得打标签或创建 Release 授权。
+
+### 2026-12-09 2.7.2 发布完成与状态同步
+
+发布动作已执行并核对，事实如下：
+
+- 标签：`v2.7.2`，绑定提交 `9bcb2dba54be411b06f6cf8a1264ecc1b3f63977`；本地与远端标签均指向该提交。
+- Release：[`Super Dev 2.7.2`](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)，非草稿、非预发布。
+- 附件：`super_dev-2.7.2-py3-none-any.whl`、`super_dev-2.7.2.tar.gz`、`SHA256SUMS.txt`、`release-artifacts.json`；下载后重算 SHA256 与 `dist/SHA256SUMS.txt` 一致。
+- 入口实测：制品下载地址返回 HTTP 200；用该 wheel 在临时虚拟环境安装后 `super-dev --version` 输出 `super-dev 2.7.2`。
+- 发布准备复用 `9bcb2db` 上已完成并通过的预检与构建结果（`output/release/preflight-20261208-230839`，退出码 0），未重复运行预检；标签创建前重新执行 `check_release_artifacts.py --verify`，退出码 0。
+
+本批为发布后状态同步，只改两个文档：
+
+- `docs/releases/2.7.2.md`：状态由“待发布”改为“已发布”，补标签提交、Release 链接与附件摘要。
+- `docs/PUBLISHING.md`：当前已发布版本由 2.7.1 改为 2.7.2。
+
+无语义变化；不改动标签所指提交，不改写任何历史发布说明。验证以 `python scripts/check_contribution_policy.py --base origin/main` 与 `python scripts/check_normalization.py` 的结果为准。
