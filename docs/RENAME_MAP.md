@@ -1,8 +1,8 @@
 # Fundev 3.0.0 重命名映射表
 
-> 状态：第 0 阶段审查稿，等待维护者确认。确认前不执行任何批量修改。
+> 状态：维护者已确认 D01–D03 并附加执行边界，同意开始第 1 阶段；第 1 阶段报告完成后，再进入第 2 阶段。
 >
-> 基线：`origin/main` = `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096`；统计日期：2026-12-09。
+> 基线：`origin/main` = `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096`；统计日期：2026-12-09；确认日期：2026-12-09。
 > 工作分支：`chore/rename-fundev-3.0`。本地 `main` 原有领先提交不纳入本分支。
 > 目标：一次性完成破坏性重命名，不提供旧命令、旧配置、旧环境变量、旧宿主名称的兼容层、双读或弃用提示。
 
@@ -109,7 +109,9 @@
 | P1-10 | 当前 wheel/sdist 导入与安装断言 | `fundev` 包、仅 `fundev` 可执行文件 | 测试 | 半自动 | 已发布版本制品名留在历史发布说明 |
 | P1-11 | `pyproject.toml:103-106` 第一方仓库 URL | 仓库 slug 保持；仅后续当前安装引用更新版本/制品部分 | 外部链接 | 否 | W07；不擅自改远端仓库 |
 
-本阶段不提前改配置、状态目录、环境变量、宿主文案或普通文档。最低验证：`python -c "import fundev"`、隔离入口 `fundev --version`（此阶段仍是基线版本号）、`pytest tests/unit -q`。完整 3.0.0 版本断言在第 4 阶段执行。
+本阶段不提前改配置、状态目录、环境变量、宿主文案或普通文档。最低验证：`python -c "import fundev"`、隔离入口 `fundev --version`（此阶段仍是基线版本号）、`pytest tests/unit -q`。因历史渲染器在本阶段移动，另须运行全量 `pytest`。完整 3.0.0 版本断言在第 4 阶段执行。
+
+第 1 阶段提交后、进入第 2 阶段前，必须交付：按文件分组的旧名剩余命中、每个白名单项的逐条理由、非白名单剩余项所属后续阶段，以及实际 pytest 结果。分组结果写入 `docs/RENAME_VERIFICATION.md`，聊天中给出摘要和文件链接。
 
 ## 4. 第 2 阶段：配置、状态、环境变量与宿主
 
@@ -148,6 +150,8 @@
 3. 当前渲染器只接受 Fundev 名称；历史字节长度和 SHA-256 基线不修改。
 4. 历史比较允许“版本 + 已登记文案 + 本次重命名”的明确归一化，再比较旧字节；该逻辑只在测试支持代码中，不进入产品运行时。
 5. 当前通用 fixture、当前路径断言、当前快照和当前 API 测试全部改用新名。
+6. 历史模板的相对导入需要旧包名；只允许在 `tests/fixtures/` 增加历史渲染专用的测试解析桥，不进入 `fundev/`、发行入口或产品运行时。
+7. 移动必须使用 `git mv`，移动前后文件 SHA-256 完全一致；历史夹具继续使用旧名，原字节长度和哈希断言不改。移动后全量 `pytest` 必须通过，不接受以夹具移动解释失败。
 
 ## 5. 第 3 阶段：脚本、CI、文档与官网
 
@@ -168,7 +172,7 @@
 | P3-13 | CI job 名、cache key、artifact 显示名 | 当前通用名称保持不变；仅含旧名的实际值才改 | CI 防过度修改 | 否 | 基线未见旧名 job/cache/artifact 显示名 |
 | P3-14 | Dockerfile、Compose、Jenkins、GitLab、Azure、Bitbucket、k8s 中资源/容器/用户/数据库名 | 对应 `fundev` 形式 | 部署配置 | 是，逐文件 | 示例外部域名按 W07 |
 | P3-15 | README、README_EN、当前 docs、knowledge、charts、示例、前后端源码中的旧品牌/命令；知识示例中的 `@superdev.com` | Fundev / `fundev`；`@fundev.com` | 文档与示例 | 是，非白名单文本；引用逐处复核 | 历史发布、第三方原文和 URL 除外 |
-| P3-16 | 官网标题、description、keywords、OG/Twitter、静态常量、终端演示、安装示例 | Fundev / `fundev` / 3.0.0 当前命令 | 官网与 SEO | 是，版本在第 4 阶段统一 | Pages 外部路径按 W07 |
+| P3-16 | 官网标题、description、keywords、OG/Twitter、静态常量、终端演示、安装示例 | Fundev / `fundev`；3.0.0 命令在发布前标“待发布”且不放置可点击安装/Release 链接 | 官网与 SEO | 是，版本在第 4 阶段统一 | Pages 外部路径按 W07 |
 | P3-17 | `super-dev-website` npm 包名及 lockfile 根记录 | `fundev-website` | 官网包元数据 | 半自动，用包管理器重建 lock | 第三方依赖名不变 |
 | P3-18 | 官网历史更新日志旧版本条目 | 原样保留；仅页面当前品牌和新增 3.0.0 条目使用 Fundev | 历史发布说明 | 否 | W03；不得整文件替换 |
 | P3-19 | `artifacts-local/core-verification/` 过期旧名快照与 XML | 用新代码重新生成当前证据；不能再生的过期本地副本删除并列明 | 本地生成证据 | 否 | 不机械篡改 before/after 历史观察；它不在原白名单 |
@@ -184,13 +188,13 @@
 | P4-01 | 主版本 `2.7.2`（`pyproject.toml:7`、`super_dev/__init__.py:9`、`super-dev.yaml:82`） | `3.0.0`，对应 Fundev 路径 | 主版本真源 | 是，仅当前版本字段 | 旧发布条目不变 |
 | P4-02 | 当前 Skill 生成副本版本 | 从主版本派生 `3.0.0` | 生成物 | 否，重新生成 | 历史渲染输入仍用其固定版本 |
 | P4-03 | 当前 Claude/Codex 插件 manifest 的 `2.3.8` / `2.3.0` | `3.0.0` | 第一方当前插件版本 | 是，清单与测试同步 | 官网历史条目里的 2.x 不变；DSH 的 0.1.0 不强行改 |
-| P4-04 | 当前安装示例、官网终端输出、发行检查中的 2.7.2 | 3.0.0 / Fundev 制品 | 当前发布文案 | 半自动 | 旧版本示例和历史发布条目不改 |
+| P4-04 | 当前安装示例、官网终端输出、发行检查中的 2.7.2 | 3.0.0 / Fundev 制品；发布前仅展示标“待发布”的非链接命令，不创建可点击的 3.0.0 安装或 Release 链接 | 当前发布文案 | 半自动 | 旧版本示例和历史发布条目不改；正式 Release 后才更新为真实链接 |
 | P4-05 | `CHANGELOG.md` 旧条目 | 顶部新增 `## [3.0.0] - 待发布`；旧条目原样保留 | 更新日志 | 否，只插入新段 | W02 |
 | P4-06 | 新增 `docs/releases/3.0.0.md` | 发布说明草稿，醒目标“待发布” | 发布说明 | 否 | 不打 tag、不建 Release |
 | P4-07 | 官网更新日志当前顶部 | 新增 3.0.0 待发布条目 | 官网发布说明 | 否 | 旧条目按 W03 |
 | P4-08 | 新增 `.fundev/changes/fundev-3-0-rename/adoption.md` | 来源、取舍、逐文件范围、验证、未验证、回退 | 吸纳记录 | 否 | 不写入历史 `.super-dev/changes/` |
 | P4-09 | 回退方式 | 按相反顺序 revert 第 4→1 阶段提交；本机状态由维护者手工恢复 | 回退 | 否 | 不用整库 reset 覆盖其他工作 |
-| P4-10 | 新增 `docs/RENAME_VERIFICATION.md` | 原始旧名扫描输出、逐条白名单分类、扣除白名单后的 0 命中及路径扫描 | 验证证据 | 否 | 必要旧名仅限 W10 审计用途 |
+| P4-10 | 建立并持续更新 `docs/RENAME_VERIFICATION.md` | 第 1 阶段分组报告，以及最终原始旧名扫描输出、逐条白名单分类、扣除白名单后的 0 命中及路径扫描 | 验证证据 | 否 | 必要旧名仅限 W10 审计用途 |
 
 ### 6.1 必跑验证
 
@@ -201,7 +205,7 @@
 5. 构建 wheel，在新的临时虚拟环境安装并运行一次 `init`、`status`；同时检查没有旧 distribution 和旧 entry point。宿主机器已有旧命令不作为新 venv 的失败或清理对象。
 6. `pytest` 全量；`ruff check fundev/ tests/`；`black fundev/ --check`；`git diff --check`。
 7. `python scripts/check_normalization.py` 0 命中；`python scripts/check_contribution_policy.py --base origin/main` 通过。
-8. 官网执行依赖锁定安装、build、lint、type-check；检查生成页面中的 metadata/OG 文案和实际静态资源。
+8. 官网执行依赖锁定安装、build、lint、type-check；检查生成页面中的 metadata/OG 文案和实际静态资源。发布前额外断言 3.0.0 安装/Release URL 不进入可点击链接，且相邻文案明确标“待发布”。
 9. 核对当前 CI 矩阵的 14 项：5 个 Core、2 个 Contribution、3 个 Quality、1 个 Security、3 个 Windows baseline（`.github/workflows/ci.yml:10-235`）。必须由同一最终提交的 PR 实际运行并全绿，本地不声称 CI 已通过。
 10. 不打标签、不发布、不改远端设置、不推 main、不自动合并。CI 需要在全部本地阶段完成后推送该功能分支并开 PR；合并另由维护者审查决定。
 
@@ -215,12 +219,12 @@
 | W02 | `CHANGELOG.md:5` 起所有既有版本条目 | 原样；仅在顶部插入 3.0.0 | 历史更新日志 | 否，保护既有区间 | 目标第 2.1 节 |
 | W03 | 官网 `ChangelogPageContent.tsx` 既有 1.0.0–2.6.0 中英文条目（基线 `super-dev-website/components/pages/ChangelogPageContent.tsx:8-534`） | 原样；目录可改名，历史条目不替换 | 历史发布说明 | 否，按条目区间跳过 | 属于第 2.1 节的历史发布说明；不能豁免文件其他部分 |
 | W04 | `.super-dev/changes/**` 全部 164 个 tracked 路径及内容 | 原样，目录名也不改；不新增本任务文件 | 历史 change 回执 | 否，整目录跳过 | 目标第 2.2 节 |
-| W05 | 移入 `tests/fixtures/` 的历史 renderer、历史旧名对照数据（同时供负向测试引用） | 保留旧值 | 历史渲染夹具与断言 | 否，仅这些明确文件跳过 | 目标第 2.3 节；当前通用 fixture 不在此列 |
+| W05 | 移入 `tests/fixtures/` 的历史 renderer、历史旧名对照数据和仅测试用的历史包解析桥（同时供负向测试引用） | 保留旧值 | 历史渲染夹具与断言 | 否，仅这些明确文件跳过 | 目标第 2.3 节；当前通用 fixture 不在此列 |
 | W06 | `https://github.com/shangyankeji/super-dev` 及其深链；第三方原文/库名 | 原样 | 上游仓库/第三方内容 | 否，保护精确名称或 URL 区间 | 目标第 2.4 节 |
 | W07 | 第一方外部位置：`mixyoung/super-dev` 仓库 slug、GitHub/API/SSH URL、`mixyoung.github.io/super-dev/`、`/super-dev` Pages base path，以及由其派生的 `repoName`/`SITE_BASE_PATH` 常量；`dev.super-dev.example.com`、`super-dev.example.com` | 保持外部位置；品牌文字改 Fundev | 外部链接/部署位置 | 否，保护精确 slug/URL/hostname/派生常量区间 | 目标第 2.4 节；本任务不改远端仓库或 Pages 设置 |
 | W08 | 固定到旧提交的 GitHub 深链、旧 Release 资产 URL、负向测试中的外部 URL | 原样 | 外部链接/历史复现 | 否，保护完整 URL 区间 | 目标第 2.1、2.3、2.4 节 |
 | W09 | 已发布 git tag、GitHub Release、远端仓库设置 | 原样 | 远端历史与权限 | 否，不调用写操作 | 目标第 2.1、10.5 节 |
-| W10 | `docs/RENAME_MAP.md`、`docs/MIGRATION_3.0.md`、本任务 `adoption.md`、`docs/RENAME_VERIFICATION.md` 中的必要旧名 | 仅为映射/迁移/审计保留 | 本任务审计材料 | 否，仅限明确文件 | **原第 2 节未列出，必须经 D01 确认，不能自行生效** |
+| W10 | `docs/RENAME_MAP.md`、`docs/MIGRATION_3.0.md`、`.fundev/changes/fundev-3-0-rename/adoption.md`、`docs/RENAME_VERIFICATION.md` 中的必要旧名 | 仅为映射/迁移/审计保留 | 本任务审计材料 | 否，仅这四个逐文件列明的路径；不接受通配符或整目录豁免 | **维护者已确认 D01；生产代码、配置键、环境变量、CLI 名和 Skill 名不得使用此豁免** |
 
 ## 8. 容易漏掉的专项检查结论
 
@@ -242,17 +246,17 @@
 
 映射表、迁移指南、逐文件 `adoption.md` 和最终 grep 证据都必须记录旧名，但它们不在原第 2 节白名单内。若不允许 W10，第 9.1/9.3/9.5/9.6 项交付物与第 10.2 项完成判据无法同时成立。
 
-**推荐确认 W10**：仅这四个审计用途保留必要旧名；产品代码、配置、模板、测试当前行为、官网当前文案不因此获得豁免。最终报告分别给出“原始 grep 输出”和“扣除明确白名单后的 0 命中”。
+**维护者已确认 W10，但仅限逐文件列明的四个路径**：映射表、迁移指南、本任务 adoption 和最终扫描证据。生产代码、配置键、环境变量、CLI 名、Skill 名不得使用此豁免；不接受通配符或整目录豁免。最终报告分别给出“原始 grep 输出”和“扣除明确白名单后的 0 命中”。
 
 ### D02 — 外部链接与可用安装命令
 
-**推荐处理**：上游和第三方 URL 完全不变；第一方 GitHub 仓库 slug 与 Pages 路径不变，因为本任务不改远端设置。当前安装/下载文档可把版本 ref 和制品文件名更新为 3.0.0/Fundev，但保留现有仓库 slug。历史版本 URL 完整保留。
+**维护者已确认**：上游和第三方 URL 完全不变；本轮不改第一方 GitHub 仓库 slug 与 Pages 路径。历史版本 URL 完整保留。
 
-若“所有外部链接逐字节不变”也包括当前第一方安装 URL，则当前文档无法同时正确引用尚未发布的 3.0.0 Fundev 制品；届时应把当前安装命令改为不含旧版本 URL 的 PyPI 形式，并把旧 Git URL 只留在历史发布说明中。
+正式发布前，文档和官网中的 3.0.0 安装命令必须明确标为“待发布”，不得提供会跳到 404 的可点击 3.0.0 安装/Release 链接；可使用非链接代码块说明发布后的命令。正式 Release 后再由单独授权的工作把真实制品链接激活。
 
 ### D03 — 历史渲染断言的位置
 
-基线真正的历史 renderer 在 `tests/support`，并非 `tests/fixtures`。本表推荐“内容不变地移入 fixture + 抽出旧名对照数据 + 当前测试全部用新名”，以避免扩大路径白名单或破坏历史字节验证。移动会改调用方 import，但不会改历史 renderer 内容、历史字节长度或哈希。
+基线真正的历史 renderer 在 `tests/support`，并非 `tests/fixtures`。**维护者已确认**“内容不变地移入 fixture + 抽出旧名对照数据 + 当前测试全部用新名”。移动必须使用 `git mv`，移动前后内容逐字节一致；历史夹具继续用旧名并保持原哈希断言。移动后全量 `pytest` 必须通过，不能用夹具移动解释失败。
 
 ## 10. 审查与提交顺序
 
