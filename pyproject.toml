@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fundev"
 version = "2.7.2"
-description = "Super Dev - Pipeline AI Coding Assistant"
+description = "Fundev - Pipeline AI Coding Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

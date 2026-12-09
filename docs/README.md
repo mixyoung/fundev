@@ -1,4 +1,4 @@
-# Super Dev Docs
+# Fundev Docs
 
 开源仓库默认只保留面向用户和维护者都需要的公开文档，但这些文档已经按使用角色分层。
 
@@ -13,6 +13,7 @@
 
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
+- [3.0.0 破坏性更名迁移指南（待发布）](./MIGRATION_3.0.md)
 - [统一接入宿主矩阵](./HOST_MATRIX.md)
 - [宿主使用指南](./HOST_USAGE_GUIDE.md)
 - [工作流指南（中文）](./WORKFLOW_GUIDE.md)

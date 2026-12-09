@@ -1,0 +1,97 @@
+'use client';
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { SiteLocale } from '@/lib/site-locale';
+
+const FAQ_ITEMS = {
+  zh: [
+    {
+      question: '宿主和 Fundev 的关系到底是什么？',
+      answer: '宿主负责模型、联网、调用工具、改代码和运行项目。Fundev 负责研究顺序、三文档、确认门、前端运行验证、质量门禁和交付标准。',
+    },
+    {
+      question: '和提示词模板有什么区别？',
+      answer: '提示词模板只影响当前对话。Fundev 会安装到宿主接入面，并持续维护确认门、运行验证、质量门禁、交付状态和 release readiness。',
+    },
+    {
+      question: '和 spec 工具有什么区别？',
+      answer: 'Spec 工具主要规范项目规格。Fundev 规范的是宿主里的 AI 开发过程，从 research、三文档、Spec、前后端、测试到交付都在同一条流水线上。',
+    },
+    {
+      question: '宿主不支持 slash 时怎么工作？',
+      answer: '这类宿主使用 fundev: 作为文本触发词，再通过 AGENTS、rules、steering 或 skills 等官方接入面理解并执行 Fundev 流程。用户记住触发方式即可，不需要自己处理底层协议。',
+    },
+  ],
+  en: [
+    {
+      question: 'Host and Fundev',
+      answer: 'The host handles the model, browsing, tool calls, file edits, and runtime execution. Fundev handles research order, the three core docs, approval gates, frontend runtime validation, quality gates, and delivery standards.',
+    },
+    {
+      question: 'Prompt template vs Fundev',
+      answer: 'A prompt template only affects one conversation. Fundev installs into host protocol surfaces and persists approval gates, runtime validation, quality gates, delivery state, and release readiness.',
+    },
+    {
+      question: 'Spec tool vs Fundev',
+      answer: 'Spec tools mainly govern project specs. Fundev governs the AI development process inside the host, covering research, the three core docs, spec, frontend, backend, testing, and delivery in one governed path.',
+    },
+    {
+      question: 'Non-slash hosts',
+      answer: 'Those hosts use fundev: as the text trigger, then rely on AGENTS, rules, steering, or skills to interpret and execute the Fundev flow. The user only needs to remember the trigger, not the underlying protocol details.',
+    },
+  ],
+} as const;
+
+const COPY = {
+  zh: { title: '常见问题', body: '这里说明产品定位、接入方式和工作流程。' },
+  en: { title: 'FAQ', body: 'These answers cover positioning, integration, and workflow.' },
+} as const;
+
+function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string; answer: string; isOpen: boolean; onToggle: () => void; id: string; }) {
+  return (
+    <div className="border-b border-border-muted last:border-0">
+      <h3>
+        <button
+          id={`faq-btn-${id}`}
+          aria-expanded={isOpen}
+          aria-controls={`faq-content-${id}`}
+          onClick={onToggle}
+          className={cn('flex w-full items-center justify-between py-5 text-left', 'text-base font-medium transition-colors duration-150', isOpen ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary')}
+        >
+          {question}
+          <ChevronDown size={18} aria-hidden="true" className={cn('ml-4 shrink-0 text-text-muted transition-transform duration-200', isOpen && 'rotate-180')} />
+        </button>
+      </h3>
+      <div id={`faq-content-${id}`} role="region" aria-labelledby={`faq-btn-${id}`} className={cn('overflow-hidden transition-all duration-200', isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0')}>
+        <p className="pb-5 text-sm leading-7 text-text-secondary">{answer}</p>
+      </div>
+    </div>
+  );
+}
+
+export function FaqSection({ locale = 'zh' }: { locale?: SiteLocale }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const copy = COPY[locale];
+  function handleToggle(index: number) {
+    setOpenIndex((prev) => (prev === index ? null : index));
+  }
+
+  return (
+    <section className="border-b border-border-muted bg-bg-secondary py-20 lg:py-24" aria-labelledby="faq-title">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <div className="mb-12 max-w-2xl">
+          <h2 id="faq-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+        </div>
+        <div role="list">
+          {FAQ_ITEMS[locale].map((item, index) => (
+            <div key={item.question} role="listitem">
+              <FaqItem id={String(index)} question={item.question} answer={item.answer} isOpen={openIndex === index} onToggle={() => handleToggle(index)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

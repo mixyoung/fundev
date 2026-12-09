@@ -482,5 +482,5 @@ if df.head(1):
 **类型**: playbooks  
 **难度**: intermediate  
 **质量分**: 90  
-**维护者**: data-team@superdev.com  
+**维护者**: data-team@fundev.com
 **最后更新**: 2026-03-28

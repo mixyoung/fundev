@@ -57,7 +57,7 @@ class HostHooksConfigurator:
         raise ValueError(f"Unsupported host: {host}")
 
     def generate_validation_script(self) -> Path:
-        """生成 scripts/validate-superdev.sh 验证脚本。
+        """生成 scripts/validate-fundev.sh 验证脚本。
 
         Delegates to ValidationScriptGenerator for the actual content.
 
@@ -99,7 +99,7 @@ class HostHooksConfigurator:
                     hooks = data.get("hooks", {})
                     status["hooks_installed"] = bool(hooks.get("PreToolUse"))
             status["validation_script_exists"] = (
-                self.project_dir / "scripts" / "validate-superdev.sh"
+                self.project_dir / "scripts" / "validate-fundev.sh"
             ).exists()
             status["pre_code_checklist_exists"] = (
                 self.project_dir / ".fundev" / "PRE_CODE_CHECKLIST.md"

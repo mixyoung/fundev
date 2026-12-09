@@ -142,7 +142,7 @@ tests/                           # Test suites (unit, integration, e2e, benchmar
 scripts/                         # Build/release/utility scripts
 output/                          # Generated pipeline artifacts (PRD, specs, research)
 .fundev/                      # Session state and workflow tracking
-super-dev-website/               # Project website source
+fundev-website/               # Project website source
 templates/                       # Project implementation/reference templates
 ```
 
@@ -242,7 +242,7 @@ Common scopes: `orchestrator`, `enforcement`, `website`, `hosts`, `design`. Keep
 | `scripts/preflight.sh` | Pre-release validation checks |
 | `scripts/release.sh` | Version bump and release |
 | `scripts/publish.sh` | Publish to PyPI |
-| `scripts/validate-superdev.sh` | Validate Fundev setup |
+| `scripts/validate-fundev.sh` | Validate Fundev setup |
 | `scripts/check_delivery_ready.py` | Verify delivery artifacts |
 | `scripts/knowledge_scorer.py` | Score knowledge base entries |
 

@@ -483,17 +483,17 @@ class UIReviewReviewer(UIReviewExecutionMixin):
         candidate_roots = [
             self.project_dir / "preview.html",
             self.project_dir / "index.html",
-            self.project_dir / "super-dev-website" / "out" / "index.html",
+            self.project_dir / "fundev-website" / "out" / "index.html",
             self.project_dir / "output" / "frontend",
             self.project_dir / "frontend",
             self.project_dir / "src",
             self.project_dir / "app",
             self.project_dir / "components",
             self.project_dir / "pages",
-            self.project_dir / "super-dev-website" / "app",
-            self.project_dir / "super-dev-website" / "components",
-            self.project_dir / "super-dev-website" / "styles",
-            self.project_dir / "super-dev-website" / "lib",
+            self.project_dir / "fundev-website" / "app",
+            self.project_dir / "fundev-website" / "components",
+            self.project_dir / "fundev-website" / "styles",
+            self.project_dir / "fundev-website" / "lib",
         ]
         files: list[Path] = []
         seen: set[Path] = set()
@@ -518,7 +518,7 @@ class UIReviewReviewer(UIReviewExecutionMixin):
             self.project_dir / "preview.html",
             self.project_dir / "output" / "frontend" / "index.html",
             self.project_dir / "frontend" / "index.html",
-            self.project_dir / "super-dev-website" / "out" / "index.html",
+            self.project_dir / "fundev-website" / "out" / "index.html",
             self.project_dir / "index.html",
         ]
         for candidate in candidates:

@@ -6,7 +6,7 @@ category: 01-standards
 difficulty: advanced
 tags: [microservices, architecture, distributed-systems, patterns]
 quality_score: 94
-maintainer: architecture-team@superdev.com
+maintainer: architecture-team@fundev.com
 last_updated: 2026-03-29
 version: 3.0
 related_knowledge:
@@ -964,5 +964,5 @@ async def monitor_requests(request, call_next):
 **类型**: standards  
 **难度**: advanced  
 **质量分**: 94  
-**维护者**: architecture-team@superdev.com  
+**维护者**: architecture-team@fundev.com
 **最后更新**: 2026-03-29

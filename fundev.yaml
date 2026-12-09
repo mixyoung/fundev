@@ -26,7 +26,7 @@ extensions:
     - tests/unit/test_release_readiness.py
     - tests/unit/test_release_readiness_enhanced.py
     - tests/unit/test_safe_baseline_runner.py
-    - tests/unit/test_super_dev_skill_contracts.py
+    - tests/unit/test_fundev_skill_contracts.py
     - tests/unit/test_quality_gate.py
     - tests/unit/test_proof_pack_enhanced.py
     - tests/unit/test_delivery_packager.py

@@ -63,7 +63,7 @@ def _infer_frontend_surfaces(project_dir: Path) -> list[str]:
         "src",
         "components",
         "frontend",
-        "super-dev-website",
+        "fundev-website",
         "fundev/web/frontend",
     ]
     return _existing_paths(project_dir, candidates)

@@ -296,6 +296,6 @@ def test_ci_uses_failing_checks_without_privileged_pr_context() -> None:
     assert checkout["persist-credentials"] == "false"
     commands = [step["run"] for step in steps if "run" in step]
     assert "python scripts/check_contribution_policy.py" in commands
-    assert "python scripts/sync_super_dev_skills.py" in commands
+    assert "python scripts/sync_fundev_skills.py" in commands
     assert all("continue-on-error" not in step for step in steps)
     assert all("|| true" not in command for command in commands)

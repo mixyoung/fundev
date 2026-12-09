@@ -6,7 +6,7 @@ category: 01-standards
 difficulty: intermediate
 tags: [rest, api, design]
 quality_score: 92
-maintainer: api-team@superdev.com
+maintainer: api-team@fundev.com
 last_updated: 2026-03-29
 ---
 

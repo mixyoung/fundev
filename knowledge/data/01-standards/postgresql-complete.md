@@ -1545,7 +1545,7 @@ END $$;
 
 ## Agent Checklist
 
-以下检查项用于 Super Dev 流水线的数据层质量门禁。
+以下检查项用于 Fundev 流水线的数据层质量门禁。
 
 ### 设计阶段
 
@@ -1600,4 +1600,4 @@ END $$;
 
 ---
 
-> 文档版本: v1.0 | 最后更新: 2026-03-28 | 维护者: Super Dev Knowledge Base
+> 文档版本: v1.0 | 最后更新: 2026-03-28 | 维护者: Fundev Knowledge Base

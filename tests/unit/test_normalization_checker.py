@@ -139,7 +139,7 @@ def test_version_rule_catches_synthetic_runtime_drift(tmp_path):
 def test_generated_rule_catches_synthetic_byte_drift(tmp_path):
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    sync_source = ROOT / "scripts" / "sync_super_dev_skills.py"
+    sync_source = ROOT / "scripts" / "sync_fundev_skills.py"
     sync_copy = scripts / sync_source.name
     sync_copy.write_bytes(sync_source.read_bytes())
     spec = importlib.util.spec_from_file_location("_probe_skill_sync", sync_copy)

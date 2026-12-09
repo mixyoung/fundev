@@ -1,4 +1,4 @@
-# Super Dev 产品审查
+# Fundev 产品审查
 
 > 维护者文档。它用于治理、审计和交付把关，不是普通用户的第一入口。
 
@@ -8,7 +8,7 @@
 
 同时默认遵守当前产品边界：
 
-- 终端公开命令只保留 `super-dev / super-dev update / super-dev uninstall`
+- 终端公开命令只保留 `fundev / fundev update / fundev uninstall`
 - 真正开发主路径在宿主里完成
 - 已有项目的 `evolve / variant / patch` 必须先 `baseline -> baseline confirmation`
 - `resume` 是默认场景，不是异常场景
@@ -20,7 +20,7 @@
 最直接的方式：
 
 ```bash
-super-dev product-audit
+fundev product-audit
 ```
 
 会生成：
@@ -41,7 +41,7 @@ super-dev product-audit
 5. review / quality / proof-pack / release readiness 是否形成闭环
 6. 是否存在会拖慢产品演进的超大核心模块
 
-如果当前仓库本身就是 `super-dev` 项目，还会额外检查：
+如果当前仓库本身就是 `fundev` 项目，还会额外检查：
 
 - 是否存在顶级 `PRODUCT` 专家
 - 是否已经具备产品审查入口
@@ -54,8 +54,8 @@ super-dev product-audit
 如果你要做一次完整的产品级审查，建议按这个顺序：
 
 ```bash
-super-dev product-audit
-super-dev quality --type all
+fundev product-audit
+fundev quality --type all
 ```
 
 含义：

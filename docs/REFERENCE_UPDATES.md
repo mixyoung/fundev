@@ -98,7 +98,7 @@
 
 ### 2026-11-22：REF-014 oil-tone 研究及 A1 局部吸收
 
-- **授权与工作项**：用户在登记后要求“现在研究并吸收”；本批单独记录在 [oil-tone 采用记录](<../.super-dev/changes/oil-tone-adoption-2026-11-22/adoption.md>)，不借用或推进历史 change。
+- **授权与工作项**：用户在登记后要求“现在研究并吸收”；本批单独记录在 [oil-tone 采用记录](<../.fundev/changes/oil-tone-adoption-2026-11-22/adoption.md>)，不借用或推进历史 change。
 - **官方基线**：由登记时未固定版本，推进到固定提交 [`39cbf92f76c90b7bb27a5b5d4ed88a1fc5fa31f6`](https://github.com/oil-oil/oil-tone/tree/39cbf92f76c90b7bb27a5b5d4ed88a1fc5fa31f6)。本次研究日期为 2026-11-22；上游提交日期为 2026-09-23，不能代替本地吸收日。
 - **实际阅读**：README、技能正文、检查脚本、界面元数据、MIT 许可及提交/仓库树。确认其为写作技能；脚本仅静态阅读，没有安装或执行。图稿视觉效果、全部历史版本和正式发布状态未验证。
 - **现有覆盖及增量**：本地已有事实/假设、计划/验证结果、需求主体与验收边界。增补的是读者前置信息与组织顺序、句意/状态关系、保留有语法作用的“的/了”、自然语速回读及写作告警局限，不冒称既有原则首次来自本来源。
@@ -113,7 +113,7 @@
 
 ### 2026-11-24：REF-003 (BMAD Method A4) 与 REF-005 (Matt Pocock Skills A2) 方法论局部吸收
 
-- **授权与工作项**：用户在完成参考源周期性巡检后明确下达“正式立项开始吸收”指令；本批单独记录在 [上游前沿工程方法论吸收立项记录](<../.super-dev/changes/upstream-method-absorption-2026-11-24/adoption.md>)。
+- **授权与工作项**：用户在完成参考源周期性巡检后明确下达“正式立项开始吸收”指令；本批单独记录在 [上游前沿工程方法论吸收立项记录](<../.fundev/changes/upstream-method-absorption-2026-11-24/adoption.md>)。
 - **关联来源与基线**：
   - REF-003 BMAD Method：巡检基线推进至 [`e435a22`](https://github.com/bmad-code-org/BMAD-METHOD/commit/e435a22)（PR #2861）；
   - REF-005 Matt Pocock Skills：巡检基线推进至 [`abeeaf9`](https://github.com/mattpocock/skills/commit/abeeaf9)。
@@ -128,7 +128,7 @@
   - 适用于系统架构设计（`docs/architecture`）、领域需求定义（`docs/prd`）与代码审查阶段（`quality/code_review`）；
   - 单行注释修正、纯拼写修正或常规配置微调时，严禁强行触发双方案比对或深度渗透审查，避免增加仪式化负担。
 - **取舍与成本**：
-  - 坚决不引入外部多 Agent 调度状态机，保持 Super Dev 原生单 Core 9 阶段流水线；
+  - 坚决不引入外部多 Agent 调度状态机，保持 Fundev 原生单 Core 9 阶段流水线；
   - 坚决不引入外部技能整包安装，不让外部私有格式占用宿主上下文；
   - 彻底摒弃“透镜”、“杠杆”、“严重异味”、“坏味道”等机翻腔与欧化隐喻，全流程坚持地道自然的中文工程表达。
 - **A4 / A2 落点与日期**：
@@ -146,10 +146,10 @@
 - 观察类型：本地实现回溯与口径对齐（对应提交 `57d0cd6` 与 `4289b66`）
 - 关联来源与说明：[REF-001 UmaDev](<references/reader_wiki/REF-001-umadev.md>) U6 未决决策显式停泊规范；[ADR-REF-001](<references/decisions/ADR-REF-001-umadev-soft-content-boundaries.md>)
 - 实际实现落点：
-  - `super_dev/parking_lot.py` 建立 `.super-dev/parking-lot.json` 未决事项第二账本；
+  - `fundev/parking_lot.py` 建立 `.fundev/parking-lot.json` 未决事项第二账本；
   - 已接入 `session/brief.py`、`host_workflow_context.py`、`cli_governance_mixin.py`、`quality_gate.py`、`release_readiness.py` 与 `web/api.py` + `web/frontend/dist/index.html`（共 `48` 项单元测试验证通过）；
 - 文档口径收口（2026-11-26）：
-  - 明确区分 **“平行于 9 阶段主流程的外部第二套主开发生命周期状态机”**（如 `.umadev/coach`、`umadev continue`，继续坚决拒绝）与 **“严格绑定在主门禁与单写入者状态下的附庸第二账本”**（如 `.super-dev/parking-lot.json`），消除文档表述与已落地实现的歧义。
+  - 明确区分 **“平行于 9 阶段主流程的外部第二套主开发生命周期状态机”**（如 `.umadev/coach`、`umadev continue`，继续坚决拒绝）与 **“严格绑定在主门禁与单写入者状态下的附庸第二账本”**（如 `.fundev/parking-lot.json`），消除文档表述与已落地实现的歧义。
 
 <a id="2026-11-26-ref-015-uma-studio"></a>
 ## 2026-11-26：REF-015 UMA Studio 与 REF-011 DeepSeek Harness 工程机制吸收
@@ -160,13 +160,13 @@
 - 吸收批次标识与内容（A1，实施日期 `2026-11-26`）：
   1. 机械清扫（`mechanical_sweep.py`）+ 变更影响范围路由；
   2. 编辑债务追踪（`edit_debt.py`）+ 多宿主钩子运行器（`hook_runner.py`、`host_hooks.py`、`policy/manager.py`）；
-  3. 压缩后紧凑重定位与不可变主目标锚点（`.super-dev/primary-task.json`、`super-dev session reorient`）；
+  3. 压缩后紧凑重定位与不可变主目标锚点（`.fundev/primary-task.json`、`fundev session reorient`）；
   4. 项目清单驱动的紧凑技术标准注入（`standards_context.py`）与 `[verification: not-run]`；
   5. `propose -> approve` 记忆审核门、`FAIL -> PASS` 修复胶囊（`repair_capsule.py`）与 `<historical-experience>` 不可信包裹；
   6. 零外部依赖增量 SQLite `fts5` + BM25 知识索引与 RepoMap `file_sha256` 过期检测；
   7. 正交 `surface_intent`（`operate | persuade | read | experience`）UI 评审维度与 Web 控制台画布截图标注（`/api/ui-feedback/annotations`）。
 - 总表同步：已追加 REF-015 并同步更新 REF-001 / REF-011 条目。
-- 实际落点与验证状态：详细记录于 [uma-harness-adoption-2026-11-26](<../.super-dev/changes/uma-harness-adoption-2026-11-26/adoption.md>)；2026-11-27 已获维护者确认 `CONTRIBUTION_POLICY.md` v1.1、`edit_check_policy="advise"` 与 `MECH-001 (critical)` / `MECH-002 (high)` 分档合并；已完成 `tests/unit/`、`tests/integration/` + `tests/e2e/`（`389 passed`）、本地 `super-dev web` 实机浏览器画布批注交互验收、`ruff`、`black`、`check_type_gates.py`、`bandit`、`check_contribution_policy.py` 与 `sync_super_dev_skills.py` 核验。
+- 实际落点与验证状态：详细记录于 [uma-harness-adoption-2026-11-26](<../.fundev/changes/uma-harness-adoption-2026-11-26/adoption.md>)；2026-11-27 已获维护者确认 `CONTRIBUTION_POLICY.md` v1.1、`edit_check_policy="advise"` 与 `MECH-001 (critical)` / `MECH-002 (high)` 分档合并；已完成 `tests/unit/`、`tests/integration/` + `tests/e2e/`（`389 passed`）、本地 `fundev web` 实机浏览器画布批注交互验收、`ruff`、`black`、`check_type_gates.py`、`bandit`、`check_contribution_policy.py` 与 `sync_fundev_skills.py` 核验。
 
 ## 6. 后续批次详情模板
 

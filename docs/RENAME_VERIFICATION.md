@@ -847,3 +847,58 @@
 - 归一性与测试完整性检查只豁免非当前本地状态和归档 change，不豁免普通未跟踪源码；对应合成测试已加入。
 - `npm ci` 按锁文件安装官网依赖后报告 25 个依赖漏洞（12 moderate、11 high、2 critical）。未运行 `npm audit fix`，避免在重命名任务中升级依赖。
 - 第 3 阶段文档/官网/脚本/CI、第 4 阶段 3.0.0、真正干净的新虚拟环境安装、全量 lint/format、14 项 CI 与最终零残留仍未完成。
+
+## 第 3 阶段：脚本、CI、文档与官网
+
+> 本节记录第 3 阶段当前工作树。第 1、2 节保留各阶段完成时的快照；本报告自身按 W10 排除，不重复计数。
+
+### 实施范围
+
+- 通过 8 组明确 `git mv` 操作消除 83 个非历史旧名 tracked 路径：维护脚本 2 个、文档计划 1 个、测试文件 1 个、文档图片 2 个、官网目录内 77 个文件；官网图标在目录移动后再单独改名。最终旧名 tracked 路径仅剩 164 个 W04 历史 change。
+- 映射执行器在 195 个当前文本文件中完成 1755 处替换，保护 87 个 URL/外部名称区间。没有使用全库 sed，没有改写历史发布、历史 change、历史渲染夹具或四个 W10 审计文档。
+- `scripts/sync_fundev_skills.py`、`scripts/validate-fundev.sh`、CI、容器和部署配置同步为 Fundev；GitHub 仓库 slug、Pages URL、`repoName`、`SITE_BASE_PATH` 和外部示例域名保持原值。复核中恢复了一处被误改的 Pages 注释，实际 `basePath=/super-dev` 不变。
+- README、当前 docs、knowledge、charts、示例与官网品牌、命令、SEO、OG/Twitter 和 npm 根包记录均切换到 Fundev。官网 lockfile 由 npm 更新，第三方依赖名称和版本未机械替换。
+- 新增 `docs/MIGRATION_3.0.md`，说明无兼容层、本机配置/状态手工迁移、本仓库历史 change 保留、环境变量/API 请求头/宿主集成迁移及验证方式；3.0.0 安装命令明确标“待发布”，无可点击 3.0.0 安装或 Release 链接。
+- 按 P3-19 删除 `artifacts-local/core-verification/` 下 11 个过期本地生成文件。原快照包含旧代码和一次失败结果，未通过文本替换伪造成当前通过证据。
+- 三张架构图从更新后的 Archify JSON 重新生成；源证据 revision 更新为已包含 Fundev 包路径的第 2 阶段提交。工作流图按诊断紧凑节点宽度，节点和关系语义不变。生成 HTML 的模板行尾通过精确 `.gitattributes` 路径规则保留，避免手改生成字节破坏 provenance。
+- `docs/assets/fundev-logo.png` 和 `docs/assets/fundev-community-qr.jpg` 已重制并实际看图。ZXing 本地解码验证原图/新图均为 2 个二维码且 payload 完全一致，未输出 payload 内容。
+- 旧演示视频经 6 个时间点抽帧确认含旧品牌和本机个人信息，已替换为无个人信息的 Fundev 终端式演示；新 H.264 视频为 1114×720、20 秒，编码后帧已实际查看。
+
+### 验证命令与结果
+
+- 定向 Python 回归：98 项通过（180.22 秒），覆盖 Skill 合同、归一性、贡献检查、发布脚本、宿主兼容、基线入口、浏览器交付和 JS 质量缓存。
+- 官网 `npm ci`：按锁文件安装 392 个包；`npm run build`、`npm run lint`、`npm run type-check` 全部通过，静态生成 12 个页面。
+- 官网实际浏览器验收：桌面和 375×812 移动端均无横向溢出；标题、description、OG 文案、Logo 和 Fundev 命令正确，非 URL 可见旧名为 0，可点击 3.0.0 链接为 0，`sessionStorage` 仅使用 `fundev:github-stars`；控制台无错误。预览服务已停止。
+- 三张架构图均由 Archify `validate`、`deliver`、严格 `check` 通过；自带 `browser-check` 因本机 Chrome DevTools read pipe 在检查前断开而未完成，不能记为 Archify 全门禁通过。另用宿主浏览器逐张实际打开并看图，标题为 Fundev，非 URL 旧名、横向溢出和控制台错误均为 0。临时静态服务已停止，机器相关 delivery receipt 移出仓库。
+- `python scripts/check_normalization.py`：术语、版本、生成物均 0 命中。
+- `python scripts/sync_fundev_skills.py`：`FUNDEV_SKILLS_IN_SYNC=yes`。
+- 变更 Python 文件的 Ruff 和 Black 检查通过；3 个变更文件由 Black 格式化。`git diff --check` 通过。
+- 当前隔离测试 wheel：`fundev-2.7.2-py3-none-any.whl`，SHA-256 `6eedb0c41746088b5b441895b76eeb0198601ca0d87faafd792c1e23ada39ead`；已重建并安装到临时验证环境。
+- 全量 pytest：4538 passed、3 skipped、46 warnings，4557.62 秒（1:15:57），退出码 0。警告均为 `asyncio.iscoroutinefunction` 的既有弃用警告；本阶段未借此扩大修复范围。
+
+### 当前旧名扫描
+
+五种指定写法如下；不同写法可能在同一行重叠，不能直接相加。统计不包含本报告自身。
+
+| 旧值 | 出现次数 | 命中行 | 文件数 |
+|---|---:|---:|---:|
+| `super-dev` | 1259 | 954 | 151 |
+| `super_dev` | 751 | 681 | 66 |
+| `SUPER_DEV` | 44 | 42 | 22 |
+| `Super Dev` | 97 | 97 | 61 |
+| `superdev` | 13 | 12 | 5 |
+
+大小写补漏扫描为 173 个文件、1747 条命中行。按精确区间分类：
+
+- 当前非白名单文本残留：0；意外旧名 tracked 路径：0。
+- 白名单：2192 个出现次数。W01=186、W02=67、W03=75、W04=1482、W05=45、W06=12、W07/W08=186、W10=139。
+- 旧名 tracked 路径共 164 个，全部为 W04 `.super-dev/changes/**`；其他 83 个旧名路径均已迁移。
+- 新建迁移指南已显式纳入索引后再次扫描，未因 `git grep` 默认不含未跟踪文件而漏计。
+
+### 未验证与后续边界
+
+- 当前版本仍为 2.7.2；第 4 阶段统一升级 3.0.0，更新当前安装示例、CHANGELOG、3.0.0 待发布说明和对应 adoption。
+- Archify 自带浏览器门禁仍受本机 Chrome DevTools 管道问题阻断；宿主浏览器渲染和实际看图已完成，但二者不混记为同一项通过。
+- `npm ci` 仍报告 25 个依赖漏洞（12 moderate、11 high、2 critical）。未运行 `npm audit fix`，避免在重命名任务中升级依赖。
+- 第 4 阶段真正干净的新虚拟环境安装、全量 Ruff/Black、贡献策略检查、14 项远端 CI 与最终发布前验收仍未完成。
+- 未 push、未打标签、未建 Release、未合并或修改远端设置。

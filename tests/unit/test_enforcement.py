@@ -227,7 +227,7 @@ class TestValidationScriptGenerator:
         path = gen.generate(project_dir)
 
         assert path.exists()
-        assert path.name == "validate-superdev.sh"
+        assert path.name == "validate-fundev.sh"
         content = path.read_text(encoding="utf-8")
         assert content.startswith("#!/bin/bash")
         assert "ERRORS=0" in content

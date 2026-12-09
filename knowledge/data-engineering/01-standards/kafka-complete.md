@@ -1507,5 +1507,5 @@ session.timeout.ms=60000           # 可以设更长(静态成员离开不立即
 **类型**: standards
 **难度**: intermediate
 **质量分**: 95
-**维护者**: data-team@superdev.com
+**维护者**: data-team@fundev.com
 **最后更新**: 2026-03-28

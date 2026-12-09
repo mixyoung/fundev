@@ -37,7 +37,7 @@ EXEMPT_PREFIXES = {
 EXEMPT_FILES = {
     "CHANGELOG.md": "历史发布说明保留当时事实",
     "docs/PRODUCT_BLUEPRINT_2.4.0.md": "历史产品蓝图，只登记漂移不改写历史",
-    "super-dev-website/components/pages/ChangelogPageContent.tsx": "历史更新日志",
+    "fundev-website/components/pages/ChangelogPageContent.tsx": "历史更新日志",
 }
 EXEMPT_NAMES = {
     "uv.lock",
@@ -305,12 +305,12 @@ def check_version(root: Path) -> list[Finding]:
 
 
 def check_generated(root: Path) -> list[Finding]:
-    sync_path = root / "scripts" / "sync_super_dev_skills.py"
+    sync_path = root / "scripts" / "sync_fundev_skills.py"
     if not sync_path.is_file():
-        return [Finding("generated", "scripts/sync_super_dev_skills.py", 1, "缺少既有同步检查")]
+        return [Finding("generated", "scripts/sync_fundev_skills.py", 1, "缺少既有同步检查")]
     spec = importlib.util.spec_from_file_location("_normalization_skill_sync", sync_path)
     if spec is None or spec.loader is None:
-        return [Finding("generated", "scripts/sync_super_dev_skills.py", 1, "无法加载既有同步检查")]
+        return [Finding("generated", "scripts/sync_fundev_skills.py", 1, "无法加载既有同步检查")]
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return [

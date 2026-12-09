@@ -18,14 +18,14 @@ class ValidationScriptGenerator:
         frontend: str = "",
         icon_library: str = "lucide",
     ) -> Path:
-        """生成 scripts/validate-superdev.sh。
+        """生成 scripts/validate-fundev.sh。
 
         Returns:
             Path to the generated script.
         """
         scripts_dir = project_dir / "scripts"
         scripts_dir.mkdir(parents=True, exist_ok=True)
-        script_path = scripts_dir / "validate-superdev.sh"
+        script_path = scripts_dir / "validate-fundev.sh"
 
         content = self._build_script(frontend=frontend, icon_library=icon_library)
         script_path.write_text(content, encoding="utf-8")

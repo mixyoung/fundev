@@ -124,7 +124,7 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     )
     assert format_host_final_trigger(changed).startswith("CLI: $changed-entry |")
 
-    source = (ROOT / "super-dev-website/lib/constants.ts").read_text(encoding="utf-8")
+    source = (ROOT / "fundev-website/lib/constants.ts").read_text(encoding="utf-8")
     entries = {}
     integrations = {}
     for line in source.splitlines():
@@ -154,7 +154,7 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
         integrations["Copilot CLI"]
         == manager.get_adapter_profile("copilot-cli").certification_level
     )
-    docs = (ROOT / "super-dev-website/components/pages/DocsPageContent.tsx").read_text(
+    docs = (ROOT / "fundev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )
     assert docs.count("trigger: hostTrigger('Codex')") == 2

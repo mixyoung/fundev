@@ -51,10 +51,10 @@ CONTROLLED_FILES = {
     "CLAUDE.md",
     ".claude/CLAUDE.md",
     "CONTRIBUTING.md",
-    "docs/SUPER_DEV_EXTENSION_PLATFORM_PLAN.md",
+    "docs/FUNDEV_EXTENSION_PLATFORM_PLAN.md",
     "fundev/stage_policy.py",
     "scripts/check_contribution_policy.py",
-    "scripts/sync_super_dev_skills.py",
+    "scripts/sync_fundev_skills.py",
     "tests/unit/test_contribution_policy.py",
 }
 
@@ -163,10 +163,7 @@ def check(root: Path, changed: set[str]) -> list[str]:
     covered: set[str] = set()
     owners: dict[str, str] = {}
     for path in sorted(changed):
-        if (
-            re.fullmatch(r"\.fundev/changes/[^/]+/adoption\.md", path)
-            and (root / path).is_file()
-        ):
+        if re.fullmatch(r"\.fundev/changes/[^/]+/adoption\.md", path) and (root / path).is_file():
             try:
                 scope = record_scope(read_local(root, path))
                 for target in scope:

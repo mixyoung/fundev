@@ -98,7 +98,7 @@ class CliGovernanceMixin:
     def _cmd_enforce_validate(self, _args: Any) -> int:
         """Run the validation script."""
         project_dir = Path.cwd()
-        script_path = project_dir / "scripts" / "validate-superdev.sh"
+        script_path = project_dir / "scripts" / "validate-fundev.sh"
         if not script_path.exists():
             self.console.print(
                 "[yellow]未找到验证脚本。" "请先运行 'fundev enforce install'。[/yellow]"

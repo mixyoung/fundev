@@ -24,25 +24,25 @@
 ### 规则二：一个事实一个来源（版本、数量、阈值、宿主列表只定义一次）
 
 - **判定问题**：这个数字/版本号/名单，是否只在一处定义、其余地方引用？
-- **合规例子**：版本号以 `pyproject.toml` / `super_dev/__init__.py` 为真源，文档引用而不是手抄；宿主数量由 `super_dev/catalogs.py:245` 的 `PRIMARY_HOST_TOOL_IDS` 推导，不写死。
-- **违规例子**：`AGENTS.md:11` 曾写 `v2.6.0`，而 `pyproject.toml:7`、`super_dev/__init__.py:9`、`super-dev.yaml:82` 均为 `2.7.1`；`docs/PRODUCT_BLUEPRINT_2.4.0.md`、README 与官网曾分别写死宿主数量并产生漂移，当前数量应统一引用 `super_dev/catalogs.py` 的 `PRIMARY_HOST_TOOL_IDS`。
-- **发现方式**：版本一致性断言（跨 `pyproject.toml`、`__init__.py`、`super-dev.yaml`、技能模板）+ 数字漂移扫描。
+- **合规例子**：版本号以 `pyproject.toml` / `fundev/__init__.py` 为真源，文档引用而不是手抄；宿主数量由 `fundev/catalogs.py:245` 的 `PRIMARY_HOST_TOOL_IDS` 推导，不写死。
+- **违规例子**：`AGENTS.md:11` 曾写 `v2.6.0`，而 `pyproject.toml:7`、`fundev/__init__.py:9`、`fundev.yaml:82` 均为 `2.7.1`；`docs/PRODUCT_BLUEPRINT_2.4.0.md`、README 与官网曾分别写死宿主数量并产生漂移，当前数量应统一引用 `fundev/catalogs.py` 的 `PRIMARY_HOST_TOOL_IDS`。
+- **发现方式**：版本一致性断言（跨 `pyproject.toml`、`__init__.py`、`fundev.yaml`、技能模板）+ 数字漂移扫描。
 
-> 注意：质量阈值 80 与 90 **不是**违规。`80` 是产品默认值、`90` 是本仓库覆盖值、`80/82/85` 是策略最低下限，三者语义不同，已在 `CLAUDE.md:125` 与 `super-dev.yaml:78` 明确区分。语义不同的同名数字不合并——这正是“例外必须可解释”的应用场景。
+> 注意：质量阈值 80 与 90 **不是**违规。`80` 是产品默认值、`90` 是本仓库覆盖值、`80/82/85` 是策略最低下限，三者语义不同，已在 `CLAUDE.md:125` 与 `fundev.yaml:78` 明确区分。语义不同的同名数字不合并——这正是“例外必须可解释”的应用场景。
 
 ### 规则三：一个行为一处实现（同类逻辑不重复写两份）
 
 - **判定问题**：同一行为是否有两份独立实现，改一处而另一处不动就会不一致？
-- **合规例子**：Skill 内容统一由 `super_dev/skills/skill_template.py` 产出，各宿主副本通过 `scripts/sync_super_dev_skills.py` 同步，不手改副本。
-- **违规例子（登记待整改，不要求一次改完）**：`super_dev/host_adapters.py` 与 `super_dev/integrations/manager.py` 构成两套宿主机制，后者通过 `super_dev/_enforcement_bridge.py` 反向依赖前者；两处都在提供宿主相关能力。
+- **合规例子**：Skill 内容统一由 `fundev/skills/skill_template.py` 产出，各宿主副本通过 `scripts/sync_fundev_skills.py` 同步，不手改副本。
+- **违规例子（登记待整改，不要求一次改完）**：`fundev/host_adapters.py` 与 `fundev/integrations/manager.py` 构成两套宿主机制，后者通过 `fundev/_enforcement_bridge.py` 反向依赖前者；两处都在提供宿主相关能力。
 - **发现方式**：评审清单 + 依赖图。**不设“检测重复实现”类机械规则**——误报过高，留给评审人工判断。
 
 ### 规则四：一份模板生成所有副本
 
 - **判定问题**：这份内容是否是手抄进多个位置的？如果是，是否存在生成它的唯一模板？
-- **合规例子**：`.claude/`、`.agents/`、`plugins/`、`~/.codex` 各宿主 Skill 副本由唯一模板渲染，运行 `python scripts/sync_super_dev_skills.py` 校验一致性。
+- **合规例子**：`.claude/`、`.agents/`、`plugins/`、`~/.codex` 各宿主 Skill 副本由唯一模板渲染，运行 `python scripts/sync_fundev_skills.py` 校验一致性。
 - **违规例子（登记待整改）**：`docs/QUICKSTART.md:26` 与 `:34` 两条安装命令字面完全相同，分处“方式 A：uv 安装（推荐）”和“方式 B：安装指定版本（复现/回滚）”两节——同一内容被复制两份，且 B 节未体现“指定版本/回滚”的语义差异。
-- **发现方式**：副本同步检查（复用 `sync_super_dev_skills.py` 的“渲染结果与磁盘内容逐字节比对”模式）+ 文档重复段落扫描。
+- **发现方式**：副本同步检查（复用 `sync_fundev_skills.py` 的“渲染结果与磁盘内容逐字节比对”模式）+ 文档重复段落扫描。
 
 ## 3. 例外与豁免
 
@@ -58,7 +58,7 @@
 | 回滚/复现示例 | 明确标注为历史版本的固定版本示例 | `docs/INSTALL_OPTIONS.md:33-36` 保留 2.6.0 回滚示例 |
 | 历史蓝图与更新日志 | 历史内容只登记漂移，不随当前版本改写 | `docs/PRODUCT_BLUEPRINT_2.4.0.md`、`ChangelogPageContent.tsx` |
 | 经评审的知识参考 | 外部知识内容不是当前产品文案真源 | `knowledge/` |
-| 本地生成证据 | 本地运行和历史验证输出不属于发布文案 | `output/`、`artifacts-local/`、`.super-dev/extensions/`、`.super-dev/baselines/`、`.super-dev/changes/` |
+| 本地生成证据 | 本地运行和历史验证输出不属于发布文案 | `output/`、`artifacts-local/`、`.fundev/extensions/`、`.fundev/baselines/`、`.fundev/changes/` |
 | 构建与依赖目录 | 构建输出和安装依赖不是源文案 | `build/`、`dist/`、`.next/`、`node_modules/`、`.venv/` |
 | API/JSON 字段与代码标识符 | 机器合同保留精确英文名，不按用户文案翻译 | `candidate_digest`、`EvidenceStatus.PASS` |
 
@@ -100,10 +100,10 @@
 
 | 编号 | 领域 | 问题 | 证据 | 状态 |
 | --- | --- | --- | --- | --- |
-| NRM-001 | 版本 | `AGENTS.md` 项目概述曾写 v2.6.0，与三处真源 2.7.1 不一致 | `AGENTS.md:11` vs `pyproject.toml:7`/`super_dev/__init__.py:9`/`super-dev.yaml:82` | 本试点已收敛为引用 `project.version` |
+| NRM-001 | 版本 | `AGENTS.md` 项目概述曾写 v2.6.0，与三处真源 2.7.1 不一致 | `AGENTS.md:11` vs `pyproject.toml:7`/`fundev/__init__.py:9`/`fundev.yaml:82` | 本试点已收敛为引用 `project.version` |
 | NRM-002 | 宿主数量 | 内部蓝图与 README/官网曾分别写死宿主数量并产生漂移 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165`、`README.md:42,231`；当前真源为 `PRIMARY_HOST_TOOL_IDS` | 原则文档已改为引用真源；源文档待就近整改（历史蓝图留痕） |
 | NRM-003 | 文档副本 | 快速开始两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md:26` 与 `:34` | 待整改 |
-| NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `super_dev/host_adapters.py`、`super_dev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
+| NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `fundev/host_adapters.py`、`fundev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
 | NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 已合入 main；未接入 CI |
 
 ## 7. 机械检查
@@ -111,8 +111,8 @@
 最小可执行检查位于 `scripts/check_normalization.py`。三条规则已在独立分支实现并完成全库试跑，默认严格返回非零违规，可用 `--warn` 仅提示；本分支未把它们接入 CI 阻断。规则仅包括：
 
 1. **术语**：禁止别名（如用户可见文案里 `candidate` 不得译作“候选”、不得裸用 `PASS`/`FAIL`）——只扫用户可见文案，排除代码标识符、API 字段与测试断言。
-2. **版本**：断言 `pyproject.toml`、`super_dev/__init__.py`、`super-dev.yaml`、技能模板版本一致（复用既有检查，不重复造）。
-3. **生成物**：Skill 副本由唯一模板渲染后逐字节比对（复用 `sync_super_dev_skills.py` 的检查模式）。
+2. **版本**：断言 `pyproject.toml`、`fundev/__init__.py`、`fundev.yaml`、技能模板版本一致（复用既有检查，不重复造）。
+3. **生成物**：Skill 副本由唯一模板渲染后逐字节比对（复用 `sync_fundev_skills.py` 的检查模式）。
 
 不加入“检测重复实现”类高误报规则；NRM-004 继续留在评审清单。
 

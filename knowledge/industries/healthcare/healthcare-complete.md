@@ -438,5 +438,5 @@ logger.info(f"Patient {patient_id} accessed")
 **类型**: standards  
 **难度**: advanced  
 **质量分**: 91  
-**维护者**: healthcare-team@superdev.com  
+**维护者**: healthcare-team@fundev.com
 **最后更新**: 2026-03-28

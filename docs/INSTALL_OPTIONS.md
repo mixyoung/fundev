@@ -1,12 +1,12 @@
-# Super Dev 安装方式（2.7.2）
+# Fundev 安装方式（2.7.2）
 
 本分支只在 GitHub 发布。安装/升级到 [2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2) 使用本文的标签命令；发布状态见 [2.7.2 发布说明](releases/2.7.2.md)。从 2.5.0 或更早版本首次过渡时直接安装 2.7.2，2.5.1 / 2.6.0 用户可使用内置更新命令升级。默认只刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
 
 先说结论：
 
-- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev` 为主
+- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev` 为主
 - `uv` 是默认安装方式
-- `super-dev` 是跨平台入口：Windows、macOS、Linux 都先装包再直接运行 `super-dev`
+- `fundev` 是跨平台入口：Windows、macOS、Linux 都先装包再直接运行 `fundev`
 - 仓库内的 `install.sh` 只是 macOS/Linux 便捷入口，不是 Windows 的唯一安装方式
 - 安装真正完成的判断，不是“终端提示写入成功”，而是 `host-onboard-smoke` 里的首句、自检项、框架焦点和官方工作流检查都对上了
 
@@ -17,7 +17,7 @@
 ## 方式 1：uv 安装（推荐）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
 ```
 
 适用：本机命令行工具安装、独立环境、默认官网安装路径。
@@ -25,7 +25,7 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 升级：
 
 ```bash
-super-dev update
+fundev update
 ```
 
 ## 方式 2：安装指定版本（复现/回滚）
@@ -33,7 +33,7 @@ super-dev update
 下面保留历史版本 2.6.0 作为固定版本示例，不是最新版安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" fundev
 ```
 
 适用：需要稳定复现、灰度回滚。
@@ -41,12 +41,12 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 安装完成后，直接执行：
 
 ```bash
-super-dev
+fundev
 ```
 
 默认会进入交互式宿主安装引导。当前矩阵统一按 `CLI / IDE / 桌面助手` 分组：
 
-1. 顶部显示 `Super Dev` 安装入口
+1. 顶部显示 `Fundev` 安装入口
 2. `↑ / ↓` 选择宿主
 3. `Space` 勾选宿主
 4. `Enter` 开始安装
@@ -57,11 +57,11 @@ super-dev
 
 安装完成后，终端会直接输出该宿主的最终触发方式。安装器默认采用项目优先注入：先写项目级接入面，再按需补齐用户/全局接入面。
 
-1. 原生 slash 宿主：`/super-dev 你的需求`
-2. Codex App/Desktop：从 `/` 列表选择 `super-dev`
-3. Codex CLI：`$super-dev`
-4. Droid CLI：优先 `/super-dev 你的需求`；比赛模式 `/super-dev-seeai 比赛需求`；回退 `super-dev: 你的需求`
-5. 非 slash 宿主：`super-dev: 你的需求` 或 `super-dev：你的需求`
+1. 原生 slash 宿主：`/fundev 你的需求`
+2. Codex App/Desktop：从 `/` 列表选择 `fundev`
+3. Codex CLI：`$fundev`
+4. Droid CLI：优先 `/fundev 你的需求`；比赛模式 `/fundev-seeai 比赛需求`；回退 `fundev: 你的需求`
+5. 非 slash 宿主：`fundev: 你的需求` 或 `fundev：你的需求`
 
 并且会直接显示：
 
@@ -97,15 +97,15 @@ super-dev
 
 一句话记忆：
 
-- 安装：`super-dev`
-- 升级：`super-dev update`
-- 清理前先预演：`super-dev uninstall --dry-run`
+- 安装：`fundev`
+- 升级：`fundev update`
+- 清理前先预演：`fundev uninstall --dry-run`
 - 真正开发：回宿主复制第一句，不要继续停留在终端
 
 ## 安装后 5 分钟应该完成什么
 
-1. `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev`
-2. 在项目目录运行 `super-dev`
+1. `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev`
+2. 在项目目录运行 `fundev`
 3. 让安装器写入项目级接入面
 4. 打开 `output/maintenance/host-onboard-smoke-*.md`
 5. 先看 `标准流第一句` / `比赛流第一句`
@@ -117,7 +117,7 @@ super-dev
 ## 方式 3：GitHub 直装（Tag）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
 ```
 
 适用：希望直接基于 GitHub Tag 安装。
@@ -126,9 +126,9 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 
 ```bash
 git clone https://github.com/mixyoung/super-dev.git
-cd super-dev
+cd fundev
 uv sync
-uv run super-dev --help
+uv run fundev --help
 ```
 
 适用：二次开发、调试、提交代码。
@@ -136,22 +136,22 @@ uv run super-dev --help
 ## 验证
 
 ```bash
-super-dev --help
-super-dev
+fundev --help
+fundev
 ```
 
 如果已接入宿主，推荐在宿主内验证：
 
-1. 支持原生映射的宿主：`/super-dev 你的需求`
-2. Codex App/Desktop：从 `/` 列表选择 `super-dev`
-3. Codex CLI：在会话内输入 `$super-dev`
-4. 自然语言回退宿主：输入 `super-dev: 你的需求`
+1. 支持原生映射的宿主：`/fundev 你的需求`
+2. Codex App/Desktop：从 `/` 列表选择 `fundev`
+3. Codex CLI：在会话内输入 `$fundev`
+4. 自然语言回退宿主：输入 `fundev: 你的需求`
 5. 对需要用户级增强面的宿主，只有显式启用 `--with-user-surfaces` 时才补齐用户/全局接入面；默认仍以项目级接入面为主
 
 如果要清理接入面，先预演：
 
 ```bash
-super-dev uninstall --dry-run
+fundev uninstall --dry-run
 ```
 
 卸载也会落盘 cleanup report：
@@ -182,20 +182,20 @@ super-dev uninstall --dry-run
 2.5.1 / 2.6.0 用户先检查再升级：
 
 ```powershell
-super-dev update --check
+fundev update --check
 ```
 
 ```powershell
-super-dev update
+fundev update
 ```
 
 2.5.0 或更早版本首次过渡，或需要手动安装已发布标签时：
 
 ```powershell
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
 ```
 
 升级后建议立刻做两件事：
 
-1. 重开终端，执行 `super-dev --version`
-2. 如果宿主后续没有进入 `research -> 三文档 -> 等待确认`，再回终端执行 `super-dev doctor --host <host> --repair --force`
+1. 重开终端，执行 `fundev --version`
+2. 如果宿主后续没有进入 `research -> 三文档 -> 等待确认`，再回终端执行 `fundev doctor --host <host> --repair --force`

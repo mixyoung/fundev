@@ -250,13 +250,7 @@ def test_active_change_specs_replace_prd_as_compliance_contract(
         "# PRD\n\n## Historical wording\n\n1. Missing legacy_handler must exist.\n",
     )
     spec_path = (
-        temp_project_dir
-        / ".fundev"
-        / "changes"
-        / "current-change"
-        / "specs"
-        / "core"
-        / "spec.md"
+        temp_project_dir / ".fundev" / "changes" / "current-change" / "specs" / "core" / "spec.md"
     )
     _write(
         spec_path,
@@ -332,7 +326,7 @@ def test_frontend_none_uiux_report_is_current_not_applicable_and_does_not_scan(
     _write(output_dir / "historical-uiux.md", "# UIUX\n\nicon_library: material\n")
     for relative in (
         "frontend/src/page.tsx",
-        "super-dev-website/src/page.tsx",
+        "fundev-website/src/page.tsx",
         "examples/demo/page.tsx",
     ):
         _write(temp_project_dir / relative, "export const color = '#ffffff';\n")
