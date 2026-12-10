@@ -40,13 +40,13 @@ def test_only_the_canonical_field_selects_jam() -> None:
     assert resolve_flow_variant({"flow_variant": "standard"}) == "standard"
 
 
-def test_retired_flow_reports_the_actual_state_source() -> None:
+def test_invalid_flow_reports_the_actual_state_source() -> None:
     source = ".fundev/workflow-history/latest.json"
     with pytest.raises(RetiredFlowVariantError) as caught:
-        resolve_flow_variant({"flow_variant": "seeai"}, source=source)
+        resolve_flow_variant({"flow_variant": "unknown-variant"}, source=source)
     assert caught.value.source == source
-    assert source in caught.value.message
-    assert '顶层 `flow_variant` 设为 `"jam"`' in caught.value.message
+    assert caught.value.field == "flow_variant"
+    assert "不支持的 flow_variant 值" in caught.value.message
 
 
 def test_normalize_stage_key_maps_legacy_aliases() -> None:

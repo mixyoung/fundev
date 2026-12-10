@@ -913,7 +913,13 @@ def main() -> int:
     except UnownedSessionError:
         result = {"ok": False, "protocol": PROTOCOL, "binding": "unowned"}
     except RetiredFlowVariantError as error:
-        result = {"ok": False, "protocol": PROTOCOL, "code": error.code, "reason": error.message}
+        result = {
+            "ok": False,
+            "protocol": PROTOCOL,
+            "code": error.code,
+            "reason": error.message,
+            "invalid_flow": error.value,
+        }
     except (OSError, ValueError, RuntimeError) as error:
         safe = (
             str(error)

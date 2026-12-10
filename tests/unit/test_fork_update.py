@@ -442,7 +442,7 @@ def test_working_directory_does_not_reclassify_user_skills_as_project(location):
         ),
         ("uv tool install fundev", True),
         (
-            'uv tool install --force --from "git+https://github.com/another/super-dev.git@v2.5.0" fundev',
+            'uv tool install --force --from "git+https://github.com/another/unrelated-tool.git@v2.5.0" fundev',
             False,
         ),
         (

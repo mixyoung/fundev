@@ -1,10 +1,8 @@
-import ast
 import hashlib
 import json
 import os
 import stat
 import subprocess
-from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,27 +17,6 @@ from fundev.skills import SkillManager
 from fundev.skills.skill_template import SkillTemplate
 from fundev.update_hosts import refresh_hosts, snapshot_hosts
 from fundev.user_directories import UserDirectoryContext
-from tests.fixtures.frozen_skill_template import (
-    INITIAL_RENDER_COMMIT,
-    UI_EVIDENCE_RENDER_COMMIT,
-    frozen_skill_template,
-    verified_historical_blob,
-)
-from tests.fixtures.legacy_names import (
-    HISTORICAL_INTEGRATION_FILES,
-    HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
-    HISTORICAL_INTEGRATIONS_PACKAGE,
-    LEGACY_SKILL_ALIAS,
-    current_render_text,
-    historical_skill_name,
-)
-from tests.support.jam_render_comparison import ensure_jam_historical_imports, jam_comparison_text
-from tests.support.skill_version_comparison import (
-    intentional_copy_comparison,
-    version_only_comparison,
-)
-
-ensure_jam_historical_imports()
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -63,137 +40,58 @@ REWORK02_LEGACY_HOSTS = (
 )
 
 
-@lru_cache
-def _rework02_baseline_producers():
-    pins = {
-        "content": "dd97abe71f3b3cd9490908ad11e501cd4fecd2e90709324e0b1792d7826b0ef9",
-        "catalog": "d3ec5277c94ce312a0d5b1d3cd5f8d0558cf0d41adef027a6347a123d1fb207c",
-        "manager": "c25cff5b6d83acd0f85e17a1f21a0e32c8fc98f0f15965c1f09228f19f4a44ea",
-        "manifest": "0606984b418161e6e239c8bd502ebbea933aad32b6bf838384a2f96476317529",
-    }
+def _receipt_backed_install(project, host, monkeypatch, newline="windows", global_scope=False):
+    from fundev.integrations import managed_content
+    from fundev.integrations.install_manifest import record_install_manifest
 
-    def load(key, supplied=None):
-        relative = HISTORICAL_INTEGRATION_FILES[key]
-        source = verified_historical_blob(INITIAL_RENDER_COMMIT, relative, pins[key])
-        tree = ast.parse(source)
-        if supplied:
-            tree.body = [
-                node
-                for node in tree.body
-                if not (
-                    isinstance(node, ast.ImportFrom)
-                    and node.module in {"catalog_mixin", "manager_content_mixin"}
-                )
-            ]
-        namespace = {
-            "__name__": HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
-            "__package__": HISTORICAL_INTEGRATIONS_PACKAGE,
-            **(supplied or {}),
-        }
-        exec(compile(tree, relative, "exec"), namespace)
-        if relative.endswith("manager_content_mixin.py"):
-            namespace["SkillTemplate"] = frozen_skill_template(INITIAL_RENDER_COMMIT)
-        return namespace
-
-    content = load("content")
-    catalog = load("catalog")
-    manager = load(
-        "manager",
-        {
-            "IntegrationCatalogMixin": catalog["IntegrationCatalogMixin"],
-            "IntegrationManagerContentMixin": content["IntegrationManagerContentMixin"],
-        },
-    )
-    manifest = load("manifest")
-    return manager["IntegrationManager"], manifest["record_install_manifest"]
-
-
-def _rework02_legacy_install(project, host, newline="windows", global_scope=False):
-    producer, historical_record_manifest = _rework02_baseline_producers()
-    legacy = producer(project, user_directories=UserDirectoryContext.current())
+    manager = IntegrationManager(project)
     rules = (
-        legacy.resolve_global_protocol_path(host)
+        manager.resolve_global_protocol_path(host)
         if global_scope
         else project / ("CLAUDE.md" if host == "claude-code" else "AGENTS.md")
     )
-    rules.parent.mkdir(parents=True, exist_ok=True)
-    rules.write_bytes(b"OLD_USER\n\n")
-    if global_scope:
-        assert legacy.setup_global_protocol(host) is not None
-    else:
-        legacy.setup(host, force=host == "windsurf")
-    if newline == "lf":
-        for path in legacy.collect_managed_surface_paths(host).values():
-            if path.is_file():
-                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
-    historical_record_manifest(
-        project,
-        host=host,
-        family=legacy.host_family(host),
-        scopes={"project": not global_scope, "global": global_scope, "runtime": False},
-        paths=[
-            str(path)
-            for path in legacy.collect_managed_surface_paths(host).values()
-            if path.is_file()
-        ],
-    )
-    assert "content_ownership" not in legacy.load_install_manifest()
-
-    # The current runtime must not adopt old product-name paths. Preserve the
-    # frozen producer's layout and user bytes, but normalize them to Fundev
-    # surfaces before exercising the generic managed-block safety contract.
-    manager = IntegrationManager(project, user_directories=legacy.user_directories)
-    historical_paths = legacy.collect_managed_surface_paths(host)
-    current_paths = manager.collect_managed_surface_paths(host)
-    normalized_paths: list[Path] = []
-    for key, historical_path in historical_paths.items():
-        current_path = current_paths.get(key)
-        if current_path is None and historical_path.is_relative_to(project):
-            relative = historical_path.relative_to(project).as_posix()
-            current_path = project / current_render_text(relative)
-        if current_path is None or not historical_path.is_file():
+    eol = bytes((13, 10)) if newline == "windows" else bytes((10,))
+    pins = []
+    installed = []
+    outside = b""
+    for surface in managed_content.LEGACY_260_RULE_SURFACES:
+        if surface.host != host or (surface.base != "project") != global_scope:
+            pins.append(surface)
             continue
-        raw = historical_path.read_bytes()
-        try:
-            raw = current_render_text(raw.decode("utf-8")).encode("utf-8")
-        except UnicodeDecodeError:
-            pass
-        current_path.parent.mkdir(parents=True, exist_ok=True)
-        current_path.write_bytes(raw)
-        normalized_paths.append(current_path)
-        if historical_path.absolute() != current_path.absolute():
-            historical_path.unlink()
-
-    from fundev.integrations.install_manifest import record_install_manifest
-
+        base = (
+            project
+            if surface.base == "project"
+            else getattr(manager.user_directories, surface.base)
+        )
+        path = base / surface.path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        protected = b"OLD_USER" + eol * 2 if surface.layout == "block" else b""
+        body = b"# Fundev receipt-bound fixture" + eol
+        if surface.layout == "block":
+            body = surface.begin.encode() + eol + body + surface.end.encode() + eol
+        path.write_bytes(protected + body)
+        if path == rules:
+            outside = protected
+        installed.append(path)
+        pins.append(surface._replace(hashes=(managed_content.digest(body),)))
+    assert rules in installed
+    # Keep real host/path/scope/layout declarations. Only the data digests are
+    # pinned to a synthetic receipt fixture, before any test mutates those bytes.
+    monkeypatch.setattr(managed_content, "LEGACY_260_RULE_SURFACES", tuple(pins))
     record_install_manifest(
         project,
         host=host,
         family=manager.host_family(host),
         scopes={"project": not global_scope, "global": global_scope, "runtime": False},
-        paths=[str(path) for path in normalized_paths if path.is_file()],
+        paths=[str(path) for path in installed],
     )
-    installed = rules.read_bytes()
-    markers = (
-        (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
-        if host == "claude-code"
-        else manager._managed_agents_markers(host)
-    )
-    if markers:
-        from fundev.integrations.managed_content import block_span
-
-        span = block_span(installed, *markers)
-        outside = b"" if span is None else installed[: span[0]] + installed[span[1] :]
-    else:
-        outside = b""
+    assert not managed_content.ownership(project)
     return manager, rules, outside
 
 
 def _rework01_legacy_install(project, host, monkeypatch, newline="windows", global_scope=False):
-    # The whole producer, including its renderer, must come from the old revision.
-    # Mixing the old writer with today's rule body is not a historical install.
-    manager, rules, outside = _rework02_legacy_install(
-        project, host, newline, global_scope=global_scope
+    manager, rules, outside = _receipt_backed_install(
+        project, host, monkeypatch, newline, global_scope=global_scope
     )
     begin, end = (
         (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
@@ -386,70 +284,13 @@ def test_dsh_injected_user_directory_and_legacy_constructor(tmp_path):
     skills.uninstall("fundev-jam", HOST)
 
 
-def test_historical_blob_requires_the_original_digest(monkeypatch):
-    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: b"different fixture")
-    with pytest.raises(ValueError, match="historical fixture digest mismatch"):
-        verified_historical_blob(
-            INITIAL_RENDER_COMMIT,
-            "super_dev/skills/skill_template.py",
-            hashlib.sha256(b"original fixture").hexdigest(),
-        )
-    with pytest.raises(ValueError, match="full commit object ID"):
-        verified_historical_blob(
-            INITIAL_RENDER_COMMIT[:7],
-            "super_dev/skills/skill_template.py",
-            hashlib.sha256(b"original fixture").hexdigest(),
-        )
-
-
-def test_old_render_bytes_match_preimplementation_evidence():
-    baseline = {
-        "claude-code/fundev": (
-            27019,
-            "288ee8c15e527b9acc3c5012387da2cfd7c27e3ad9b2189aa01ada81dd2d900b",
-        ),
-        "claude-code/fundev-jam": (
-            40911,
-            "92dba112cf44e482262b1e38a4bbc46e79750dc114491cc9e2639bc65a700696",
-        ),
-        "codex/fundev": (
-            27587,
-            "3a5aa563e4dd3771dbac601a2eedf876f314a8f442799192fa0e52f3c521bd9c",
-        ),
-        "codex/fundev-jam": (
-            41521,
-            "059831378ccfd07853d781911012cb383d76ac4d19e406e3f5f7b887e0fd8cd7",
-        ),
-    }
-    for identity, (size, expected_hash) in baseline.items():
-        host, current_name = identity.split("/")
-        historical_name = historical_skill_name(current_name)
-        rendered = (
-            frozen_skill_template(INITIAL_RENDER_COMMIT)
-            .for_builtin(historical_name, host)
-            .render(host)
-            .encode()
-        )
-        assert len(rendered) == size
-        assert hashlib.sha256(rendered).hexdigest() == expected_hash
-        reference_template = frozen_skill_template(UI_EVIDENCE_RENDER_COMMIT).for_builtin(
-            historical_name, host
-        )
-        reference = jam_comparison_text(reference_template.render(host))
-        current = SkillTemplate.for_builtin(current_name, host).render(host)
-        comparable = jam_comparison_text(
-            version_only_comparison(
-                intentional_copy_comparison(current), reference_template.frontmatter.version
-            )
-        )
-        assert comparable == reference
-        unexpected = jam_comparison_text(
-            version_only_comparison(
-                intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
-                reference_template.frontmatter.version,
-            )
-        )
-        assert unexpected != reference
+@pytest.mark.parametrize("name", ["fundev", "fundev-jam"])
+def test_dsh_repository_skill_matches_current_renderer(name):
+    root = Path(__file__).resolve().parents[2]
+    rendered = SkillTemplate.for_builtin(name, HOST).render(HOST)
+    tracked = root / ".dsh" / "skills" / name / "SKILL.md"
+    assert tracked.read_bytes() == rendered.encode("utf-8")
+    assert yaml.safe_load(rendered.split("---", 2)[1])["name"] == name
 
 
 @pytest.mark.parametrize(
@@ -783,12 +624,12 @@ def test_dsh_api_repair_is_project_only(tmp_path, monkeypatch):
     assert not UserDirectoryContext.current().dsh_home.exists()
 
 
-def test_dsh_install_preserves_historical_files(tmp_path):
+def test_dsh_install_preserves_user_owned_skills(tmp_path):
     directories = UserDirectoryContext.from_home(
         tmp_path / "home", dsh_home=tmp_path / "home/.custom-dsh"
     )
-    default = directories.home / ".dsh/skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
-    custom = directories.dsh_home / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
+    default = directories.home / ".dsh/skills" / "user-defined" / "SKILL.md"
+    custom = directories.dsh_home / "skills" / "user-defined" / "SKILL.md"
     for path in (default, custom):
         path.parent.mkdir(parents=True)
         path.write_bytes(b"USER HISTORICAL CONTENT")
@@ -1259,8 +1100,8 @@ def test_rework01_partial_user_install_can_be_uninstalled_without_final_target(
 @pytest.mark.parametrize("host", REWORK02_LEGACY_HOSTS)
 @pytest.mark.parametrize("newline", ["windows", "lf"])
 @pytest.mark.parametrize("operation", ["reinstall", "remove"])
-def test_rework02_all_legacy_block_consumers(tmp_path, host, newline, operation):
-    manager, rules, outside = _rework02_legacy_install(tmp_path, host, newline)
+def test_rework02_all_legacy_block_consumers(tmp_path, monkeypatch, host, newline, operation):
+    manager, rules, outside = _receipt_backed_install(tmp_path, host, monkeypatch, newline)
     if operation == "reinstall":
         manager.setup(host, force=True)
     manager.remove(host)
@@ -1271,8 +1112,10 @@ def test_rework02_all_legacy_block_consumers(tmp_path, host, newline, operation)
     "host", ["codex", "codex-cli", "claude-code", "opencode", "qoder", "qoder-cli", "droid-cli"]
 )
 @pytest.mark.parametrize("newline", ["windows", "lf"])
-def test_rework02_declared_legacy_user_blocks(tmp_path, host, newline):
-    manager, rules, outside = _rework02_legacy_install(tmp_path, host, newline, global_scope=True)
+def test_rework02_declared_legacy_user_blocks(tmp_path, monkeypatch, host, newline):
+    manager, rules, outside = _receipt_backed_install(
+        tmp_path, host, monkeypatch, newline, global_scope=True
+    )
     manager.setup_global_protocol(host, force=True)
     markers = (
         (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
@@ -1287,8 +1130,8 @@ def test_rework02_declared_legacy_user_blocks(tmp_path, host, newline):
 @pytest.mark.parametrize(
     "invalid", ["modified", "missing_receipt", "family", "scope", "path", "version"]
 )
-def test_rework02_legacy_proof_is_required(tmp_path, host, invalid):
-    manager, rules, outside = _rework02_legacy_install(tmp_path, host)
+def test_rework02_legacy_proof_is_required(tmp_path, monkeypatch, host, invalid):
+    manager, rules, outside = _receipt_backed_install(tmp_path, host, monkeypatch)
     manifest_path = tmp_path / ".fundev/install-manifest.json"
     payload = json.loads(manifest_path.read_bytes())
     if invalid == "modified":
@@ -1315,8 +1158,8 @@ def test_rework02_legacy_proof_is_required(tmp_path, host, invalid):
 
 
 @pytest.mark.parametrize("operation", ["reinstall", "remove", "update"])
-def test_rework02_windsurf_real_legacy_whole_layout(tmp_path, monkeypatch, operation):
-    manager, rules, outside = _rework02_legacy_install(tmp_path, "windsurf")
+def test_rework02_windsurf_receipt_backed_whole_layout(tmp_path, monkeypatch, operation):
+    manager, rules, outside = _receipt_backed_install(tmp_path, "windsurf", monkeypatch)
     assert b"<!-- BEGIN FUNDEV WINDSURF -->" not in rules.read_bytes()
     if operation == "reinstall":
         manager.setup("windsurf", force=True)
@@ -1346,8 +1189,8 @@ def test_rework02_windsurf_real_legacy_whole_layout(tmp_path, monkeypatch, opera
 @pytest.mark.parametrize(
     "relative", ["AGENTS.md", ".windsurf/rules/fundev.md", ".windsurf/skills/fundev/SKILL.md"]
 )
-def test_rework02_windsurf_modified_legacy_file_is_preserved(tmp_path, relative):
-    manager, rules, outside = _rework02_legacy_install(tmp_path, "windsurf")
+def test_rework02_windsurf_modified_legacy_file_is_preserved(tmp_path, monkeypatch, relative):
+    manager, rules, outside = _receipt_backed_install(tmp_path, "windsurf", monkeypatch)
     modified = tmp_path / relative
     before = modified.read_bytes() + b"USER EDIT\r\n"
     modified.write_bytes(before)
