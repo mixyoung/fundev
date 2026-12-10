@@ -334,7 +334,7 @@ Fundev 内置 11 位专家 Agent，每位专家有独立的角色定义、专业
                 frontend=frontend,
                 project_dir=self.project_dir,
                 knowledge_dir=self.project_dir / "knowledge",
-                scoped=self._workflow_context().get("flow_variant") not in {"jam", "seeai"},
+                scoped=self._workflow_context().get("flow_variant") != "jam",
             )
         # Fallback: 基础版（无知识库时）
         return (
@@ -392,7 +392,7 @@ Fundev 内置 11 位专家 Agent，每位专家有独立的角色定义、专业
         name = ctx["name"]
         workflow = self._workflow_context()
         ui_required = bool(ctx.get("frontend_required", workflow["frontend_required"]))
-        if workflow.get("flow_variant") in {"jam", "seeai"}:
+        if workflow.get("flow_variant") == "jam":
             frontend_steps = "### 前后端一体化开发\n\n沿用冲刺模式合同，不新增独立预览确认。"
         elif ui_required:
             frontend_steps = (
@@ -856,7 +856,7 @@ import {{ Save, Search, Settings }} from 'lucide-react';
         elif (
             summary.get("frontend_required")
             and docs.get("confirmed")
-            and summary.get("flow_variant") not in {"jam", "seeai"}
+            and summary.get("flow_variant") != "jam"
             and preview.get("has_context")
             and not preview.get("confirmed")
         ):

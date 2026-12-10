@@ -18,6 +18,7 @@ from fundev.review_state import (
 )
 from fundev.state_store import StateStore, StateStoreError
 from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
@@ -871,22 +872,32 @@ def test_missing_primary_with_history_requires_explicit_recovery(
 
 
 @pytest.mark.parametrize(
-    "variant_key", ["entry_variant", "pipeline_variant", "mode_variant", "current_step_label"]
+    "variant_key",
+    ["flow_variant", "entry_variant", "pipeline_variant", "mode_variant", "current_step_label"],
 )
-def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
+def test_retired_flow_cannot_select_a_preview_contract_until_manually_migrated(
     tmp_path: Path, variant_key: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend="react")
-    legacy = dict(load_workflow_state(tmp_path))
+    _publish_synthetic_frontend(tmp_path)
+    store = StateStore(tmp_path)
+    legacy = dict(store.load_workflow())
     for key in ("work_item_id", "flow_variant", "binding_status", "document_binding_digest"):
         legacy.pop(key, None)
     legacy[variant_key] = (
         "SEEAI full-stack sprint" if variant_key == "current_step_label" else "seeai"
     )
-    save_workflow_state(tmp_path, legacy)
-    _publish_synthetic_frontend(tmp_path)
+    old_bytes = json.dumps(legacy).encode()
+    store.workflow_path.write_bytes(old_bytes)
 
-    assert detect_flow_variant(tmp_path) == "seeai"
+    with pytest.raises(RetiredFlowVariantError) as caught:
+        require_preview_confirmation(tmp_path, action="regression", requested_phases=["backend"])
+    assert caught.value.field == variant_key
+    assert caught.value.source == ".fundev/workflow-state.json"
+    assert store.workflow_path.read_bytes() == old_bytes
+
+    store.workflow_path.write_text(json.dumps({**legacy, "flow_variant": "jam"}), encoding="utf-8")
+    assert detect_flow_variant(tmp_path) == "jam"
     assert preview_gate_status(tmp_path)["required"] is False
     require_preview_confirmation(tmp_path, action="regression", requested_phases=["backend"])
     summary = detect_pipeline_summary(tmp_path)
@@ -897,7 +908,7 @@ def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
     assert summary["workflow_status"] == "missing_backend"
 
 
-def test_explicit_standard_mode_is_not_overridden_by_legacy_seeai_labels(tmp_path: Path) -> None:
+def test_explicit_standard_cannot_be_overridden_by_retired_flow_labels(tmp_path: Path) -> None:
     output = _prepare_work_item(tmp_path, frontend="react")
     (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
     save_workflow_state(

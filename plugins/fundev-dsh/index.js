@@ -6,6 +6,8 @@ import { promisify } from 'node:util';
 export const inject = ['tools', 'workingDirectory'];
 const run = promisify(execFile);
 const MODULE = 'fundev.integrations.dsh_plugin_snapshot';
+const MIGRATE_FLOW = 'migrate_flow_variant';
+const MIGRATION_HINT = '`seeai` 模式已在 Fundev 3.0 退役。请备份后手动将 `.fundev/workflow-state.json` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。';
 const NAMES = ['standard', 'jam', 'rules'];
 const CHECKS = {
   valid: '通过（PASS）', missing: '缺失（FAIL）', modified: '内容不符（FAIL）',
@@ -89,14 +91,22 @@ export function decodeSnapshot(text) {
   if (!object(value) || value.schema !== 1 || !object(value.checks) || !object(value.workflow)) {
     throw new Error('unsupported snapshot');
   }
-  const { checks, workflow } = value;
+  const { checks } = value;
+  let { workflow } = value;
+  // Refuse an old producer's mode without forwarding its task data.
+  if (value.outcome === 'observed' && typeof workflow.flow === 'string'
+      && workflow.flow.trim().toLowerCase() === 'seeai') {
+    workflow = { state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: MIGRATE_FLOW };
+  }
+  const migrationRequired = value.outcome === 'observed' && workflow.state === 'invalid'
+    && workflow.next === MIGRATE_FLOW;
   if (!['observed', 'blocked'].includes(value.outcome)
       || (value.outcome === 'observed' ? value.reason !== '' : !['workspace', 'not_setup'].includes(value.reason))
       || NAMES.some(name => !namedOption(CHECKS, checks[name]))
       || !['recorded', 'not_started', 'invalid', 'unchecked'].includes(workflow.state)
-      || !['', 'standard', 'jam', 'seeai'].includes(workflow.flow)
+      || !['', 'standard', 'jam'].includes(workflow.flow)
       || !(workflow.stage === '' || namedOption(STAGES, workflow.stage))
-      || !(workflow.next === '' || namedOption(HINTS, workflow.next))
+      || !(workflow.next === '' || namedOption(HINTS, workflow.next) || migrationRequired)
       || typeof workflow.work_item !== 'string'
       || !/^(?:[\p{L}\p{N}](?:[\p{L}\p{N}_.-]{0,126}[\p{L}\p{N}])?)?$/u.test(workflow.work_item)
       || !Number.isSafeInteger(workflow.revision) || workflow.revision < 0) {
@@ -104,7 +114,7 @@ export function decodeSnapshot(text) {
   }
   const recorded = workflow.state === 'recorded';
   if (recorded ? (!workflow.flow || !workflow.stage || !workflow.work_item || !workflow.revision)
-    : (workflow.flow || workflow.stage || workflow.work_item || workflow.revision || workflow.next)) {
+    : (workflow.flow || workflow.stage || workflow.work_item || workflow.revision || (workflow.next && !migrationRequired))) {
     throw new Error('inconsistent workflow snapshot');
   }
   // Never expose arbitrary data from a subprocess, even if the Core changes.
@@ -128,12 +138,14 @@ function render(value) {
   }
   const task = value.workflow;
   if (task.state === 'recorded') {
-    lines.push(`工作项：${task.work_item}｜${['jam', 'seeai'].includes(task.flow) ? '冲刺模式' : '标准'}｜${STAGES[task.stage]}`);
+    lines.push(`工作项：${task.work_item}｜${task.flow === 'jam' ? '冲刺模式' : '标准'}｜${STAGES[task.stage]}`);
     if (task.next) lines.push(HINTS[task.next]);
   } else if (task.state === 'not_started') {
     lines.push('当前项目没有已记录的工作项。');
   } else if (task.state === 'invalid') {
-    lines.push('当前任务状态不可核验（BLOCKED）。没有使用历史快照或替你继续。');
+    lines.push(task.next === MIGRATE_FLOW
+      ? `受阻（BLOCKED）：${MIGRATION_HINT}`
+      : '当前任务状态不可核验（BLOCKED）。没有使用历史快照或替你继续。');
   }
   lines.push('只检查项目文件和已落盘任务；不代表规则已进入会话、技能来源已受保护或桌面流程已验收。');
   return [{ type: 'text', text: lines.join('\n') }];

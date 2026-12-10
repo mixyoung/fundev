@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from hashlib import sha256
 from pathlib import Path
 
@@ -10,14 +11,19 @@ from fundev.review_state import (
     load_docs_confirmation,
     load_workflow_state,
     save_baseline_confirmation,
-    save_workflow_state,
 )
 from fundev.skills.skill_template import SkillTemplate
+from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import WorkflowGateError
-from tests.fixtures.frozen_skill_template import frozen_skill_template
+from tests.fixtures.frozen_skill_template import (
+    DSH_RENDER_COMMIT,
+    UI_EVIDENCE_RENDER_COMMIT,
+    frozen_skill_template,
+)
+from tests.fixtures.legacy_names import historical_skill_name
 from tests.support.jam_render_comparison import (
+    dsh_skill_before_jam,
     ensure_jam_historical_imports,
-    historical_jam_skill_name,
     jam_comparison_text,
 )
 from tests.support.skill_version_comparison import (
@@ -108,18 +114,22 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     assert call(project, "inspect", mode=mode, item=item)["policy"] == "wait"
 
 
-def test_historical_seeai_state_can_resume_through_the_jam_entry(project):
+def test_native_jam_entry_rejects_retired_state_until_manual_migration(project):
     started = call(project, "start", mode="jam")
     item = started["item"]
     state = load_workflow_state(project)
-    save_workflow_state(project, {**state, "flow_variant": "seeai"})
+    source = project / ".fundev/workflow-state.json"
+    source.write_text(json.dumps({**state, "flow_variant": "seeai"}), encoding="utf-8")
     before = snapshots(project)
 
-    observed = call(project, "inspect", mode="jam", item=item)
-
-    assert observed["item"] == item
-    assert load_workflow_state(project)["flow_variant"] == "seeai"
+    for op in ("start", "inspect", "review"):
+        with pytest.raises(RetiredFlowVariantError, match=r"workflow-state\.json.*flow_variant"):
+            call(project, op, mode="jam", item=item)
     assert snapshots(project) == before
+
+    source.write_text(json.dumps({**state, "flow_variant": "jam"}), encoding="utf-8")
+    observed = call(project, "inspect", mode="jam", item=item)
+    assert observed["item"] == item and observed["mode"] == "jam"
 
 
 def test_conflicting_project_owner_and_mode_do_not_replace_work(project):
@@ -295,33 +305,27 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
     ],
 )
 def test_existing_skill_templates_are_byte_stable(host, standard, jam):
-    combined_standard = {
-        "claude-code": "62cac3a026de37a36fc2c3d64fb108d786babaeb4ebc5e55b8dd0ffb5a7bd36d",
-        "codex": "247e31e1be3148aa5abc7fc2186ea48915b64a523c69f16a9631983a61a800c1",
-        "codex-cli": "247e31e1be3148aa5abc7fc2186ea48915b64a523c69f16a9631983a61a800c1",
-        "deepseek-harness": "c43f97a997a660d3cdd4a5302a048f1616406c5128a6bbee29dfb922b750250c",
-    }
-    combined_jam = {
-        "claude-code": "9f1c406ab731f96ca9e3b2a4a05203bbf9c0a1a09a65f68e8f2660423c9e5d99",
-        "codex": "37f5aeba011683f8c895b038f5629d678434414725398b359e02c4ab0cf1da67",
-        "codex-cli": "37f5aeba011683f8c895b038f5629d678434414725398b359e02c4ab0cf1da67",
-        "deepseek-harness": "9926fe5ff460479ef8f95b535b48c62531db35d6185f1adac336b6f0653dfeb1",
-    }
     for current_name, expected in (("fundev", standard), ("fundev-jam", jam)):
-        historical_name = historical_jam_skill_name(current_name)
-        historical_template = frozen_skill_template("3565e92").for_builtin(historical_name, host)
+        historical_name = historical_skill_name(current_name)
+        historical_template = frozen_skill_template(DSH_RENDER_COMMIT).for_builtin(
+            historical_name, host
+        )
         historical = historical_template.render(host)
         assert sha256(historical.encode("utf-8")).hexdigest() == expected
+
+        if host == "deepseek-harness":
+            # Keep the original historical hash above; compare current prose with
+            # the last tracked DSH copy before JAM, which already includes UI evidence.
+            reference = dsh_skill_before_jam(current_name)
+            reference_version = "3.0.0"
+        else:
+            reference_template = frozen_skill_template(UI_EVIDENCE_RENDER_COMMIT).for_builtin(
+                historical_name, host
+            )
+            reference = reference_template.render(host)
+            reference_version = reference_template.frontmatter.version
         text = SkillTemplate.for_builtin(current_name, host).render(host)
         comparable = jam_comparison_text(
-            version_only_comparison(
-                intentional_copy_comparison(text), historical_template.frontmatter.version
-            )
+            version_only_comparison(intentional_copy_comparison(text), reference_version)
         )
-        combined = combined_standard[host] if current_name == "fundev" else combined_jam[host]
-        assert sha256(comparable.encode("utf-8")).hexdigest() == combined
-        if host != "deepseek-harness":
-            reference = (
-                frozen_skill_template("56c9e46").for_builtin(historical_name, host).render(host)
-            )
-            assert comparable == jam_comparison_text(reference)
+        assert comparable == jam_comparison_text(intentional_copy_comparison(reference))

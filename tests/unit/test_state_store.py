@@ -11,6 +11,44 @@ from fundev.state_store import (
     StateStore,
     StateStoreError,
 )
+from fundev.workflow_contract import RetiredFlowVariantError
+
+
+def test_retired_flow_cannot_be_written_even_as_a_new_state(tmp_path: Path) -> None:
+    store = StateStore(tmp_path)
+    with pytest.raises(RetiredFlowVariantError, match="手动"):
+        store.commit_workflow({"flow_variant": "seeai"})
+    assert not store.state_dir.exists()
+
+
+def test_retired_primary_state_cannot_be_replaced_by_standard_commit(tmp_path: Path) -> None:
+    store = StateStore(tmp_path)
+    store.state_dir.mkdir()
+    old = b'{"flow_variant":"seeai","revision":1}'
+    store.workflow_path.write_bytes(old)
+
+    with pytest.raises(RetiredFlowVariantError, match="flow_variant"):
+        store.commit_workflow({"flow_variant": "standard"}, expected_revision=1)
+
+    assert store.workflow_path.read_bytes() == old
+    assert not store.history_dir.exists()
+    assert not store.event_path.exists()
+
+
+def test_retired_flow_in_a_recovery_snapshot_is_rejected_at_its_source(tmp_path: Path) -> None:
+    store = StateStore(tmp_path)
+    store.history_dir.mkdir(parents=True)
+    old = b'{"flow_variant":"seeai","revision":1}'
+    store.latest_path.write_bytes(old)
+    for recover in (
+        store.load_workflow,
+        lambda: store.apply_recovery({"path": str(store.latest_path)}),
+    ):
+        with pytest.raises(RetiredFlowVariantError) as caught:
+            recover()
+        assert caught.value.source == ".fundev/workflow-history/latest.json"
+    assert not store.workflow_path.exists()
+    assert store.latest_path.read_bytes() == old
 
 
 def test_state_store_commits_revision_history_and_event(tmp_path: Path) -> None:

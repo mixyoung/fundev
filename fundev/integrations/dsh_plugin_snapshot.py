@@ -15,10 +15,12 @@ from ..artifact_utils import normalize_work_item_id, work_item_identity_from_sna
 from ..skills.skill_template import SkillTemplate
 from ..state_store import STATE_STORE_SCHEMA_VERSION, StateStore
 from ..user_directories import ensure_plain_path
+from ..workflow_contract import RetiredFlowVariantError
 from ..workflow_stage_truth import (
     CANONICAL_WORKFLOW_STAGE_CHAIN,
     JAM_WORKFLOW_STAGE_CHAIN,
     canonical_stage_for_engine_phase,
+    resolve_flow_variant,
 )
 from .manager import IntegrationManager
 
@@ -117,7 +119,10 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
             ensure_plain_path(store.history_dir)
             return _workflow("invalid" if store.history_dir.exists() else "not_started")
         payload = json.loads(raw)
-        version = payload.get("state_store_schema_version") if isinstance(payload, dict) else None
+        if not isinstance(payload, dict):
+            return _workflow("invalid")
+        resolve_flow_variant(payload)  # Reject retired state even before schema validation.
+        version = payload.get("state_store_schema_version")
         if type(version) is not int or version != STATE_STORE_SCHEMA_VERSION:
             return _workflow("invalid")
         revision = payload.get("revision")
@@ -125,12 +130,10 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
         stage = payload.get("current_stage")
         if type(revision) is not int or not 0 < revision < 2**53:
             return _workflow("invalid")
-        if flow not in ("standard", "jam", "seeai") or not isinstance(stage, str):
+        if flow not in ("standard", "jam") or not isinstance(stage, str):
             return _workflow("invalid")
         stage = canonical_stage_for_engine_phase(stage)
-        stages = (
-            JAM_WORKFLOW_STAGE_CHAIN if flow in {"jam", "seeai"} else CANONICAL_WORKFLOW_STAGE_CHAIN
-        )
+        stages = JAM_WORKFLOW_STAGE_CHAIN if flow == "jam" else CANONICAL_WORKFLOW_STAGE_CHAIN
         if stage not in stages:
             return _workflow("invalid")
         raw_active = payload.get("active_change_id", payload.get("change_id", ""))
@@ -147,7 +150,7 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
             return _workflow("invalid")
         # JAM deliberately uses the Core legacy change binding; it can also
         # have a recorded item during document drafting before a change exists.
-        item = identity.work_item_id or (recorded if flow in {"jam", "seeai"} else "")
+        item = identity.work_item_id or (recorded if flow == "jam" else "")
         if not item:
             return _workflow("invalid")
     except (OSError, ValueError, RuntimeError):
@@ -173,7 +176,10 @@ def collect_snapshot(project: Path) -> dict[str, Any]:
     result = _result()
     result["checks"]["standard"] = _checks(project, "fundev")
     result["checks"]["jam"] = _checks(project, "fundev-jam")
-    result["workflow"] = _committed_workflow(project)
+    try:
+        result["workflow"] = _committed_workflow(project)
+    except RetiredFlowVariantError:
+        result["workflow"] = _workflow("invalid", next="migrate_flow_variant")
     if (
         result["checks"]["standard"] == result["checks"]["jam"] == "missing"
         and result["workflow"]["state"] == "not_started"

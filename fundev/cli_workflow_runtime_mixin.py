@@ -748,6 +748,7 @@ class CliWorkflowRuntimeMixin:
     def _cmd_run_status(self, args) -> int:
         project_dir = Path.cwd()
         payload: dict[str, Any]
+        current_snapshot = load_workflow_state(project_dir)
         run_state = self._read_pipeline_run_state(project_dir) or {}
         if not run_state and not self._project_has_fundev_context(project_dir):
             if getattr(args, "json", False):
@@ -765,10 +766,8 @@ class CliWorkflowRuntimeMixin:
             try:
                 cfg = get_config_manager(project_dir).config
                 recent_snapshots = load_recent_workflow_snapshots(project_dir, limit=3)
-                if not recent_snapshots:
-                    current_snapshot = load_workflow_state(project_dir)
-                    if isinstance(current_snapshot, dict) and current_snapshot:
-                        recent_snapshots = [current_snapshot]
+                if not recent_snapshots and current_snapshot:
+                    recent_snapshots = [current_snapshot]
                 if not recent_snapshots:
                     pipeline_summary = detect_pipeline_summary(
                         project_dir, include_shadow_ledger=True
@@ -1501,18 +1500,18 @@ class CliWorkflowRuntimeMixin:
         work_item_id = str(payload.get("work_item_id", "")).strip() or (
             identity.work_item_id if not identity.legacy else ""
         )
-        if work_item_id:
-            from .workflow_contract import get_workflow_contract
+        if work_item_id or "flow_variant" in payload or "flow_variant" in current_state:
+            from .workflow_contract import normalize_flow_variant
 
-            selected_flow_variant = get_workflow_contract(
-                str(payload.get("flow_variant", current_state.get("flow_variant", "standard")))
-            ).flow_variant
+            workflow_payload["flow_variant"] = normalize_flow_variant(
+                payload.get("flow_variant", current_state.get("flow_variant", "standard"))
+            )
+        if work_item_id:
             workflow_payload.update(
                 {
                     "workflow_state_schema_version": int(
                         current_state.get("workflow_state_schema_version", 2) or 2
                     ),
-                    "flow_variant": selected_flow_variant,
                     "work_item_id": work_item_id,
                     "artifact_prefix": identity.artifact_prefix,
                     "binding_status": str(
@@ -1533,10 +1532,7 @@ class CliWorkflowRuntimeMixin:
             identity.valid
             and not identity.legacy
             and workflow_payload.get("work_item_id") == current_state.get("work_item_id")
-            and workflow_payload.get("flow_variant")
-            == get_workflow_contract(
-                str(current_state.get("flow_variant", "standard"))
-            ).flow_variant
+            and workflow_payload.get("flow_variant") == current_state.get("flow_variant")
         ):
             # A presentation refresh must not discard the same native owner's execution binding.
             # Never transfer these fields when a different work item or mode is selected.

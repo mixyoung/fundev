@@ -38,6 +38,7 @@ from .shadow_ledger_store import build_shadow_ledger_summary
 from .state_store import StateStore
 from .work_mode import detect_work_mode
 from .work_mode import work_mode_label as describe_work_mode
+from .workflow_contract import normalize_flow_variant
 from .workflow_guard import docs_gate_status, preview_gate_status
 from .workflow_stage_truth import (
     active_experts_for_stage,
@@ -120,7 +121,7 @@ def build_host_entry_prompts(
     supports_slash: bool = False,
     flow_variant: str = "standard",
 ) -> dict[str, Any]:
-    normalized_variant = str(flow_variant).strip().lower()
+    normalized_variant = normalize_flow_variant(flow_variant)
     slash_command = "/fundev-jam" if normalized_variant == "jam" else "/fundev"
     cli_skill = "$fundev-jam" if normalized_variant == "jam" else "$fundev"
     fallback_prefix = "fundev-jam:" if normalized_variant == "jam" else "fundev:"
@@ -1523,7 +1524,7 @@ def detect_pipeline_summary(
     elif not frontend_done:
         blocker = "当前尚未完成前端实现与运行验证。"
         checkpoint_status = "missing_frontend"
-        if flow_variant in {"jam", "seeai"}:
+        if flow_variant == "jam":
             recommended_command = "在宿主里说“继续当前冲刺模式流程，开始一体化快速开发”"
         else:
             recommended_command = "在宿主里说“继续当前流程，进入前端实现与运行验证”"
@@ -1531,7 +1532,7 @@ def detect_pipeline_summary(
     elif not backend_done:
         blocker = "当前尚未完成后端实现与联调。"
         checkpoint_status = "missing_backend"
-        if flow_variant in {"jam", "seeai"}:
+        if flow_variant == "jam":
             recommended_command = "在宿主里说“继续当前冲刺模式流程，补齐必要后端并统一 polish”"
         else:
             recommended_command = "在宿主里说“前端预览已确认，继续后端实现与联调”"
@@ -1539,7 +1540,7 @@ def detect_pipeline_summary(
     elif not quality_done:
         blocker = "当前尚未完成红队 / UI / 质量门禁。"
         checkpoint_status = "missing_quality"
-        if flow_variant in {"jam", "seeai"}:
+        if flow_variant == "jam":
             recommended_command = "在宿主里说“继续当前冲刺模式流程，做最终 polish 和演示检查”"
         else:
             recommended_command = "在宿主里说“继续当前流程，进入质量门禁与发布前检查”"

@@ -4,7 +4,14 @@ from collections import OrderedDict
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 
-from .workflow_contract import CANONICAL_NINE_STAGE_IDS
+from .workflow_contract import (
+    CANONICAL_NINE_STAGE_IDS,
+    RETIRED_FLOW_VARIANT,
+    WORKFLOW_VARIANT_SOURCE,
+    FlowVariant,
+    RetiredFlowVariantError,
+    normalize_flow_variant,
+)
 
 CANONICAL_WORKFLOW_STAGE_CHAIN: tuple[str, ...] = (
     "baseline",
@@ -100,21 +107,21 @@ _WORKFLOW_STAGE_EXPERTS: dict[str, tuple[str, ...]] = {
 WORKFLOW_STAGE_EXPERTS: Mapping[str, tuple[str, ...]] = MappingProxyType(_WORKFLOW_STAGE_EXPERTS)
 
 
-def resolve_flow_variant(payload: Mapping[str, object]) -> str:
-    """Resolve JAM and the historical flow_variant=seeai read compatibility."""
+def resolve_flow_variant(
+    payload: Mapping[str, object], *, source: str = WORKFLOW_VARIANT_SOURCE
+) -> FlowVariant:
+    """Select a mode only from flow_variant; report retired signals without using them."""
     explicit = payload.get("flow_variant")
     if explicit is not None and str(explicit).strip():
-        variant = str(explicit).strip().lower()
-        return variant if variant in {"jam", "seeai"} else "standard"
-    for key in ("entry_variant", "pipeline_variant", "mode_variant"):
-        variant = str(payload.get(key, "")).strip().lower()
-        if variant in {"jam", "seeai"}:
-            return variant
-    label = str(payload.get("current_step_label", "")).strip().lower()
-    if "jam" in label:
-        return "jam"
-    if "seeai" in label:
-        return "seeai"
+        return normalize_flow_variant(explicit, source=source)
+
+    # Older work items could omit flow_variant. Block them rather than silently
+    # treating them as standard work. A canonical field takes precedence here.
+    for field in ("entry_variant", "pipeline_variant", "mode_variant"):
+        if str(payload.get(field, "")).strip().lower() == RETIRED_FLOW_VARIANT:
+            raise RetiredFlowVariantError(source, field)
+    if RETIRED_FLOW_VARIANT in str(payload.get("current_step_label", "")).lower():
+        raise RetiredFlowVariantError(source, "current_step_label")
     return "standard"
 
 

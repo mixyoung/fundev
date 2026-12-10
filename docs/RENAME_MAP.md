@@ -121,10 +121,10 @@
 | P2-02 | `.super-dev/` 当前状态目录 | `.fundev/` | 状态目录常量与生成路径 | 是，当前代码和当前测试 | 仅 `.super-dev/changes/**` 保留，见 W04 |
 | P2-03 | 本仓库 `.super-dev/` 下非 changes 的 9 个 tracked 路径 | 对应 `.fundev/` 路径 | 仓库状态/说明文件 | 明确 `git mv` 清单 | changes 不移动 |
 | P2-04 | 所有当前 `SUPER_DEV_*` 环境变量 | 同后缀 `FUNDEV_*` | 环境变量 | 是，仅当前代码、当前测试和配置模板 | 历史发布/change 条目不变 |
-| P2-05 | `SUPER_DEV_FLOW_CONTRACT_V1`、`SUPER_DEV_SEEAI_FLOW_CONTRACT_V1` | `FUNDEV_FLOW_CONTRACT_V1`、`FUNDEV_SEEAI_FLOW_CONTRACT_V1` | 流程常量 | 是 | 历史渲染对照除外 |
-| P2-06 | `super-dev` Skill；`super-dev-seeai` 补充 Skill | `fundev`；`fundev-seeai` | Skill 注册名与入口 | 是，当前宿主面 | 历史 renderer 输入名通过 fixture 映射 |
+| P2-05 | `SUPER_DEV_FLOW_CONTRACT_V1`、旧冲刺流程标记 | `FUNDEV_FLOW_CONTRACT_V1`、`FUNDEV_JAM_FLOW_CONTRACT_V1` | 流程常量 | 是 | 历史渲染对照除外 |
+| P2-06 | `super-dev` Skill 与 2.x 冲刺 Skill | `fundev`、`fundev-jam` | Skill 注册名与入口 | 是，当前宿主面 | 历史渲染对照除外 |
 | P2-07 | `/super-dev`、`$super-dev`、`super-dev:`、`super-dev：` | `/fundev`、`$fundev`、`fundev:`、`fundev：` | 宿主触发词 | 是，当前模板和生成副本 | 历史发布原文除外 |
-| P2-08 | 各宿主中的 `super-dev(.md)`、`super-dev-seeai(.md)`、同名 Skill 目录 | 对应 `fundev` 名称 | 宿主路径 | 明确 `git mv` 清单 | 无 |
+| P2-08 | 各宿主中的 `super-dev(.md)`、旧冲刺命令文件及对应 Skill 目录 | 对应 `fundev`、`fundev-jam` 名称 | 宿主路径 | 明确 `git mv` 清单 | 无 |
 | P2-09 | `plugins/super-dev-claude`、`plugins/super-dev-codex`、`plugins/super-dev-dsh` | `plugins/fundev-claude`、`plugins/fundev-codex`、`plugins/fundev-dsh` | 插件目录 | `git mv` | 无 |
 | P2-10 | 插件注册名 `super-dev-claude/codex/dsh`、`super-dev-local` | `fundev-claude/codex/dsh`、`fundev-local` | 插件清单 | 是 | 上游 URL 保留 |
 | P2-11 | `@local/super-dev-dsh`、`@local/super-dev-dsh-primary` | `@local/fundev-dsh`、`@local/fundev-dsh-primary` | DSH 包名 | 是，manifest 与 lock 同步 | 无 |

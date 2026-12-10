@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .atomic_io import atomic_write_text
+from .workflow_stage_truth import resolve_flow_variant
 
 STATE_STORE_SCHEMA_VERSION = 1
 
@@ -137,12 +138,19 @@ class StateStore:
         self.legacy_pipeline_path = self.state_dir / "pipeline-state.json"
         self.lock_timeout_seconds = lock_timeout_seconds
 
+    def _validate_workflow_variant(self, payload: dict[str, Any], path: Path) -> None:
+        source = (
+            path.relative_to(self.project_dir) if path.is_relative_to(self.project_dir) else path
+        )
+        resolve_flow_variant(payload, source=source.as_posix())
+
     def load_workflow(self) -> dict[str, Any]:
-        current = _read_json(self.workflow_path)
-        if current is not None:
-            return current
-        latest = _read_json(self.latest_path)
-        return latest if latest is not None else {}
+        for path in (self.workflow_path, self.latest_path):
+            payload = _read_json(path)
+            if payload is not None:
+                self._validate_workflow_variant(payload, path)
+                return payload
+        return {}
 
     @contextmanager
     def exclusive_commit(self) -> Iterator[StateStore]:
@@ -182,6 +190,7 @@ class StateStore:
         if self.workflow_path.exists():
             payload = _read_json(self.workflow_path)
             if payload is not None:
+                self._validate_workflow_variant(payload, self.workflow_path)
                 return {
                     "status": "ok",
                     "current_revision": int(payload.get("revision", 0) or 0),
@@ -224,6 +233,7 @@ class StateStore:
             payload = _read_json(snapshot_path)
             if payload is None:
                 raise StateStoreError(f"recovery candidate unreadable: {snapshot_path}")
+            self._validate_workflow_variant(payload, snapshot_path)
             serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
             atomic_write_text(self.workflow_path, serialized)
             atomic_write_text(self.latest_path, serialized)
@@ -288,6 +298,7 @@ class StateStore:
         event: str = "workflow_state_saved",
         allow_unconditional: bool = False,
     ) -> CommitResult:
+        self._validate_workflow_variant(payload, self.workflow_path)
         self.state_dir.mkdir(parents=True, exist_ok=True)
         with _ProjectStateLock(self.lock_path, timeout_seconds=self.lock_timeout_seconds):
             current = _read_json(self.workflow_path)
@@ -307,6 +318,7 @@ class StateStore:
                         "请先核对恢复候选，经授权 apply_recovery() 后再提交。"
                     )
                 current = {}
+            self._validate_workflow_variant(current, self.workflow_path)
             current_revision = int(current.get("revision", 0) or 0)
             supplied_revision = payload.get("revision")
             expected = expected_revision

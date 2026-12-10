@@ -175,7 +175,7 @@ def test_build_host_official_workflow_checks_exposes_workbuddy_mcp_contract():
     assert any("manual-task-workbench-mcp" in item for item in lines)
     assert any("WorkBuddy" in item for item in lines)
     assert any("MCP" in item for item in lines)
-    assert any("JAM 用户级补充面" in item for item in lines)
+    assert any("冲刺模式用户级补充面" in item for item in lines)
 
 
 def test_build_host_official_workflow_checks_exposes_qoder_agents_as_enhancement_surface():
@@ -225,7 +225,7 @@ def test_build_host_official_pass_criteria_exposes_droid_factory_contract():
         },
     )
 
-    assert any("JAM 项目补充面" in item for item in lines)
+    assert any("冲刺模式项目补充面" in item for item in lines)
     assert any("official-rules-skills" in item for item in lines)
     assert any("fundev-jam" in item for item in lines)
 
@@ -246,7 +246,7 @@ def test_build_host_post_onboard_self_check_exposes_kimi_entry_and_resume_chain(
 
     assert any("接入后先确认入口可用" in item and "/skill:fundev" in item for item in lines)
     assert any("official-agents-entry" in item for item in lines)
-    assert any("JAM 用户级补充面已写入" in item and "fundev-jam" in item for item in lines)
+    assert any("冲刺模式用户级补充面已写入" in item and "fundev-jam" in item for item in lines)
 
 
 def test_all_supported_hosts_have_explicit_experience_profiles():

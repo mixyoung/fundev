@@ -57,7 +57,6 @@
 | 测试夹具与断言 | 测试故意保留的历史值或反例 | `test_find_available_port.py` 的端口回退断言 |
 | 回滚/复现示例 | 明确标注为历史版本的固定版本示例 | `docs/INSTALL_OPTIONS.md:33-36` 保留 2.6.0 回滚示例 |
 | 历史蓝图与更新日志 | 历史内容只登记漂移，不随当前版本改写 | `docs/PRODUCT_BLUEPRINT_2.4.0.md`、`ChangelogPageContent.tsx` |
-| 历史 `flow_variant` 只读兼容 | 历史工作项的 `flow_variant=seeai` 仅允许读取并归一为 `jam`，新写入统一为 `jam`，不保留入口别名 | 3.1 正式发布后满一个版本周期退役；提前移除须维护者单独决定 |
 | 经评审的知识参考 | 外部知识内容不是当前产品文案真源 | `knowledge/` |
 | 本地生成证据 | 本地运行和历史验证输出不属于发布文案 | `output/`、`artifacts-local/`、`.fundev/extensions/`、`.fundev/baselines/`、`.fundev/changes/` |
 | 构建与依赖目录 | 构建输出和安装依赖不是源文案 | `build/`、`dist/`、`.next/`、`node_modules/`、`.venv/` |

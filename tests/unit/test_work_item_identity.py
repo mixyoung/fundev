@@ -249,24 +249,21 @@ def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> N
     assert (tmp_path / ".fundev" / "changes" / "ABC-change").is_dir()
 
 
-def test_seeai_identity_and_binding_path_remains_legacy_compatible(tmp_path: Path) -> None:
-    change = tmp_path / ".fundev" / "changes" / "seeai-change"
+def test_jam_uses_existing_change_when_not_bound_to_native_dsh(tmp_path: Path) -> None:
+    change = tmp_path / ".fundev" / "changes" / "jam-change"
     change.mkdir(parents=True)
-    state_file = tmp_path / ".fundev" / "workflow-state.json"
-    state_file.write_text(
-        json.dumps(
-            {
-                "flow_variant": "seeai",
-                "work_item_id": "ignored-by-standard-binding",
-                "active_change_id": "seeai-change",
-            }
-        ),
-        encoding="utf-8",
+    save_workflow_state(
+        tmp_path,
+        {
+            "flow_variant": "jam",
+            "work_item_id": "ignored-by-standard-binding",
+            "active_change_id": "jam-change",
+        },
     )
 
     identity = resolve_work_item_identity(tmp_path)
     assert identity.legacy is True
-    assert resolve_active_change_id(tmp_path) == "seeai-change"
+    assert resolve_active_change_id(tmp_path) == "jam-change"
 
 
 def test_start_does_not_downgrade_the_same_bound_work_item(tmp_path: Path) -> None:
@@ -301,17 +298,21 @@ def test_start_does_not_reset_the_same_pre_spec_work_item(tmp_path: Path) -> Non
     assert resumed["updated_at"] == before["updated_at"]
 
 
-def test_standard_start_refuses_to_overwrite_active_seeai_state(tmp_path: Path) -> None:
-    change = tmp_path / ".fundev" / "changes" / "seeai-active"
-    change.mkdir(parents=True)
-    save_workflow_state(
-        tmp_path,
-        {
-            "flow_variant": "seeai",
-            "active_change_id": "seeai-active",
-            "status": "build_fullstack",
-        },
-    )
+@pytest.mark.parametrize("flow_variant", ["jam", "seeai"])
+def test_standard_start_cannot_overwrite_active_sprint_or_retired_state(
+    tmp_path: Path, flow_variant: str
+) -> None:
+    from fundev.workflow_contract import RetiredFlowVariantError
 
-    with pytest.raises(ValueError, match="JAM"):
+    change = tmp_path / ".fundev" / "changes" / "sprint-active"
+    change.mkdir(parents=True)
+    state_file = tmp_path / ".fundev" / "workflow-state.json"
+    payload = json.dumps(
+        {"flow_variant": flow_variant, "active_change_id": change.name, "status": "build_fullstack"}
+    ).encode()
+    state_file.write_bytes(payload)
+
+    expected = ValueError if flow_variant == "jam" else RetiredFlowVariantError
+    with pytest.raises(expected, match="JAM"):
         start_standard_work_item(tmp_path, "standard-change")
+    assert state_file.read_bytes() == payload

@@ -15,7 +15,7 @@ Fundev 3.0.0 将原 `super-dev` / `Super Dev` 产品面一次性更名为 `funde
 | 当前状态目录 `.super-dev/` | `.fundev/` | 由用户手工迁移；本仓库历史回执例外见下文 |
 | 环境变量 `SUPER_DEV_*` | `FUNDEV_*` | 只读取新前缀 |
 | Skill `super-dev` | `fundev` | 宿主注册名和安装目录同步改变 |
-| Skill `super-dev-seeai` | `fundev-jam` | 冲刺模式入口同步改变 |
+| 2.x 冲刺 Skill | `fundev-jam` | 使用新入口；既有工作项需[手工迁移](#迁移冲刺工作项) |
 | 请求头 `X-Super-Dev-Key` | `X-Fundev-Key` | Web API 客户端必须更新 |
 | 请求头 `X-Super-Dev-Signature` | `X-Fundev-Signature` | 签名负载和密钥本身不因改名改变 |
 | 宿主触发 `/super-dev`、`$super-dev`、`super-dev:`、`super-dev：` | `/fundev`、`$fundev`、`fundev:`、`fundev：` | 在宿主中使用新入口 |
@@ -75,6 +75,10 @@ Rename-Item -LiteralPath ".super-dev" -NewName ".fundev"
 
 如果目标文件或目录已经存在，不要直接覆盖。先比较两份内容并确认哪一份是当前项目状态，再由用户决定如何合并；Fundev 3.0.0 不会自动合并双份状态。
 
+### 迁移冲刺工作项
+
+如果程序提示冲刺模式已退役，先备份，再打开它指出的当前状态文件（通常是 `.fundev/workflow-state.json`），只把顶层 `flow_variant` 设为 `"jam"`。如果该字段还不存在，添加这一项即可。保留其他字段和原确认记录，然后用 `fundev-jam` 恢复原工作项；不需要修改历史记录。如果报错指向恢复快照，保留快照原件，先从备份恢复主状态，再修改主状态的字段。不想继续旧工作项，也可以在新的项目目录创建 JAM 工作项。程序不会自动改写状态或切到标准模式。
+
 ### 本仓库及保留历史回执的 checkout
 
 本仓库 tracked `.super-dev/changes/**` 是不可改写的历史 change 回执，目录名也保持不变。此类 checkout 不应把整个旧目录直接改名：
@@ -115,7 +119,6 @@ from fundev.config import ConfigManager
 
 ```text
 .claude/skills/super-dev/          ->  .claude/skills/fundev/
-.claude/skills/super-dev-seeai/    ->  .claude/skills/fundev-jam/
 .claude/commands/super-dev.md      ->  .claude/commands/fundev.md
 .agents/skills/super-dev/          ->  .agents/skills/fundev/
 .codex/skills/super-dev/           ->  .codex/skills/fundev/

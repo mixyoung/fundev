@@ -29,7 +29,7 @@ def historical_skill_name(current_name: str) -> str:
     """Map current built-in names to the frozen renderer's historical inputs."""
     return {
         "fundev": LEGACY_SKILL_NAME,
-        "fundev-seeai": LEGACY_SEEAI_SKILL_NAME,
+        "fundev-jam": LEGACY_SEEAI_SKILL_NAME,
     }[current_name]
 
 

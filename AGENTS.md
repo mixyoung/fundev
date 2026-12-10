@@ -262,7 +262,7 @@ Treat Codex App/Desktop selecting `fundev` or `fundev-jam` from the `/` list, Co
 - Codex CLI: prefer explicit `$fundev`.
 - Natural-language fallback for both surfaces: `fundev: <需求描述>` or `fundev：<需求描述>` through AGENTS.md.
 
-## 冲刺模式Competition Mode
+## JAM Competition Mode
 - If the user triggers `fundev-jam`, enter the JAM competition-fast contract instead of the standard long chain.
 - JAM keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.
 - JAM still requires real files in `output/`, but the documents must stay compact and competition-oriented.

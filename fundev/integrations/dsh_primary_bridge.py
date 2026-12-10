@@ -25,7 +25,7 @@ from ..specs.models import Change, ChangeStatus, TaskStatus
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from ..work_item_identity import bind_dsh_primary_work_item, start_dsh_primary_work_item
-from ..workflow_contract import get_workflow_contract
+from ..workflow_contract import RetiredFlowVariantError
 from ..workflow_guard import (
     WorkflowGateError,
     collect_baseline_artifact_binding,
@@ -36,6 +36,7 @@ from ..workflow_guard import (
     save_bound_dsh_baseline_confirmation,
     save_bound_preview_confirmation,
 )
+from ..workflow_stage_truth import resolve_flow_variant
 from ..workflow_state import detect_pipeline_summary
 from .dsh_plugin_snapshot import MAX_FILE_BYTES, _committed_workflow, _local_project, _read_file
 from .managed_content import atomic_write
@@ -71,10 +72,6 @@ class UnownedSessionError(ValueError):
     """The current task is definitively bound to a different origin."""
 
 
-def _flow_mode(value: object) -> str:
-    return get_workflow_contract(str(value or "standard")).flow_variant
-
-
 def _state(project: Path) -> dict[str, Any] | None:
     store = StateStore(project)
     raw = _read_file(store.workflow_path)
@@ -84,11 +81,10 @@ def _state(project: Path) -> dict[str, Any] | None:
             raise ValueError("主状态缺失；请在 Core 中核对恢复，不使用历史任务代替。")
         return None
     payload = json.loads(raw)
-    if (
-        not isinstance(payload, dict)
-        or type(payload.get("revision")) is not int
-        or payload["revision"] <= 0
-    ):
+    if not isinstance(payload, dict):
+        raise ValueError("主状态无效；不会创建替代任务。")
+    resolve_flow_variant(payload)
+    if type(payload.get("revision")) is not int or payload["revision"] <= 0:
         raise ValueError("主状态无效；不会创建替代任务。")
     return payload
 
@@ -106,7 +102,7 @@ def _bound(
         raise UnownedSessionError("当前项目的任务不属于这个 DSH 会话；没有替换原任务。")
     if (
         owner.get("work_item_id") != item
-        or _flow_mode(state.get("flow_variant")) != _flow_mode(mode)
+        or state.get("flow_variant") != mode
         or not isinstance(item, str)
         or not re.fullmatch(r"dsh-[0-9a-f]{20}", item)
         or (expected_item and item != expected_item)
@@ -137,9 +133,7 @@ def _summary(project: Path, item: str, mode: str) -> dict[str, Any]:
     ):
         ensure_plain_path(project / ".fundev" / "review-state" / name)
     summary = detect_pipeline_summary(project)
-    if summary.get("artifact_prefix") != item or _flow_mode(
-        summary.get("flow_variant")
-    ) != _flow_mode(mode):
+    if summary.get("artifact_prefix") != item or summary.get("flow_variant") != mode:
         raise ValueError("Core 解析出的工作项或模式不匹配。")
     health = summary.get("workflow_health")
     if not isinstance(health, dict) or health.get("status") != "ok":
@@ -833,7 +827,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
 
     result = _result(project, item, mode, summary)
     if op in {"start", "instructions", "spec"}:
-        name = "fundev-jam" if _flow_mode(mode) == "jam" else "fundev"
+        name = "fundev-jam" if mode == "jam" else "fundev"
         result["instructions"] = SkillTemplate.for_builtin(
             name, "deepseek-harness"
         ).content.render_dsh_plugin_body()
@@ -918,6 +912,8 @@ def main() -> int:
             result = apply_request(payload)
     except UnownedSessionError:
         result = {"ok": False, "protocol": PROTOCOL, "binding": "unowned"}
+    except RetiredFlowVariantError as error:
+        result = {"ok": False, "protocol": PROTOCOL, "code": error.code, "reason": error.message}
     except (OSError, ValueError, RuntimeError) as error:
         safe = (
             str(error)

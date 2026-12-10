@@ -31,7 +31,7 @@ def start_standard_work_item(project_dir: Path, work_item_id: str) -> dict[str, 
     previous_flow = str(previous.get("flow_variant", "standard")).strip().lower()
     previous_identity = resolve_work_item_identity(project_path)
     terminal_statuses = {"delivery_ready", "completed", "archived", "closed"}
-    if previous_flow in {"jam", "seeai"} and previous_status not in terminal_statuses:
+    if previous_flow == "jam" and previous_status not in terminal_statuses:
         raise ValueError(
             "active JAM workflow must be resumed or explicitly closed before standard work"
         )
@@ -124,7 +124,7 @@ def bind_dsh_primary_work_item(
         or binding.get("protocol") != "dsh-primary-v1"
         or binding.get("session_id") != session_id
         or binding.get("work_item_id") != change_id
-        or variant not in ("standard", "jam", "seeai")
+        or variant not in ("standard", "jam")
     ):
         raise ValueError("not the bound DSH work item")
     return _bind_work_item(project_dir, change_id, variant)
@@ -151,7 +151,7 @@ def _bind_work_item(project_dir: Path, change_id: str, flow_variant: str) -> dic
     payload = {
         **(load_workflow_state(project_path) or {}),
         "workflow_state_schema_version": WORK_ITEM_IDENTITY_SCHEMA_VERSION,
-        "flow_variant": "jam" if flow_variant in {"jam", "seeai"} else "standard",
+        "flow_variant": flow_variant,
         "work_item_id": identity.work_item_id,
         "artifact_prefix": identity.artifact_prefix,
         "active_change_id": normalized_change,

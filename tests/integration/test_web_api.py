@@ -79,6 +79,32 @@ def clear_run_store():
     web_api._RUN_STORE.clear()
 
 
+@pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
+def test_retired_flow_returns_migration_conflict_without_writes(tmp_path, prefix):
+    config = tmp_path / "fundev.yaml"
+    config.write_text("name: migration-fixture\nquality_gate: 90\n", encoding="utf-8")
+    state = tmp_path / ".fundev/workflow-state.json"
+    state.parent.mkdir()
+    state.write_text('{"flow_variant":"seeai","revision":1}', encoding="utf-8")
+    before = {path: path.read_bytes() for path in (config, state)}
+    client = _make_client()
+
+    read = client.get(f"{prefix}/workflow/docs-confirmation", params={"project_dir": str(tmp_path)})
+    run = client.post(
+        f"{prefix}/workflow/run",
+        params={"project_dir": str(tmp_path)},
+        json={"description": "Do not start a run", "quality_gate": 95},
+    )
+
+    for response in (read, run):
+        assert response.status_code == 409, response.text
+        detail = response.json()["detail"]
+        assert detail["error"] == "retired_flow_variant"
+        for text in (".fundev/workflow-state.json", "flow_variant", '"jam"', "手动"):
+            assert text in detail["message"]
+    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+
+
 def _prepare_workflow_context(project_dir: Path) -> None:
     prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)

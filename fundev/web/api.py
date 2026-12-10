@@ -22,7 +22,7 @@ from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
 import uvicorn
-from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException, Security
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import APIKeyHeader
@@ -65,6 +65,7 @@ from fundev.review_state import (
     load_preview_confirmation,
     load_quality_revision,
     load_ui_revision,
+    load_workflow_state,
     preview_confirmation_file,
     quality_revision_file,
     save_architecture_revision,
@@ -85,6 +86,7 @@ from fundev.reviewers.ui_review_evidence import (
 )
 from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.web.rate_limit import RateLimitMiddleware
+from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import (
     WorkflowGateError,
     preview_gate_status,
@@ -314,6 +316,12 @@ class ParkingLotResolveRequest(BaseModel):
 # ==================== FastAPI 应用 ====================
 
 app = FastAPI(title="Fundev API", description=f"{__description__} - Web API", version=__version__)
+
+
+@app.exception_handler(RetiredFlowVariantError)
+async def _retired_flow_variant(_request: Request, error: RetiredFlowVariantError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": error.to_dict()})
+
 
 # CORS 配置
 _CORS_ORIGINS = os.getenv(
@@ -976,6 +984,7 @@ async def run_workflow(
         manager = ConfigManager(project_dir_path)
         if not manager.exists():
             raise HTTPException(status_code=404, detail="项目未初始化")
+        load_workflow_state(project_dir_path)  # Reject retired state before config or run writes.
 
         # 更新门禁配置
         workflow_updates: dict[str, Any] = {}
@@ -1213,7 +1222,7 @@ async def run_workflow(
             status="started", message=f"工作流已启动 (ID: {run_id})", run_id=run_id
         )
 
-    except HTTPException:
+    except (HTTPException, RetiredFlowVariantError):
         raise
     except WorkflowGateError as e:
         raise HTTPException(status_code=409, detail=e.to_dict())

@@ -1,7 +1,7 @@
 import pytest
 
 from fundev.experts.toolkit import PHASE_EXPERT_MAP
-from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS, RetiredFlowVariantError
 from fundev.workflow_stage_truth import (
     CANONICAL_WORKFLOW_STAGE_CHAIN,
     JAM_WORKFLOW_STAGE_CHAIN,
@@ -33,14 +33,20 @@ def test_jam_stage_chain_preserves_the_existing_compact_contract() -> None:
     )
 
 
-def test_flow_variant_resolves_jam_and_historical_seeai_read_compatibility() -> None:
+def test_only_the_canonical_field_selects_jam() -> None:
     assert resolve_flow_variant({"flow_variant": "jam"}) == "jam"
-    assert resolve_flow_variant({"flow_variant": "seeai"}) == "seeai"
-    assert resolve_flow_variant({"entry_variant": "jam"}) == "jam"
-    assert resolve_flow_variant({"pipeline_variant": "seeai"}) == "seeai"
-    assert resolve_flow_variant({"current_step_label": "JAM docs"}) == "jam"
-    assert resolve_flow_variant({"current_step_label": "SEEAI docs"}) == "seeai"
+    assert resolve_flow_variant({"entry_variant": "jam"}) == "standard"
+    assert resolve_flow_variant({"current_step_label": "JAM docs"}) == "standard"
     assert resolve_flow_variant({"flow_variant": "standard"}) == "standard"
+
+
+def test_retired_flow_reports_the_actual_state_source() -> None:
+    source = ".fundev/workflow-history/latest.json"
+    with pytest.raises(RetiredFlowVariantError) as caught:
+        resolve_flow_variant({"flow_variant": "seeai"}, source=source)
+    assert caught.value.source == source
+    assert source in caught.value.message
+    assert '顶层 `flow_variant` 设为 `"jam"`' in caught.value.message
 
 
 def test_normalize_stage_key_maps_legacy_aliases() -> None:

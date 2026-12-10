@@ -30,6 +30,31 @@ def _write_passed_frontend_runtime(project_dir: Path) -> None:
     )
 
 
+def test_cli_resume_rejects_retired_state_then_preserves_manually_migrated_jam(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "fundev.yaml").write_text("name: migration-fixture\n", encoding="utf-8")
+    cli = FundevCLI()
+    state_file = tmp_path / ".fundev/workflow-state.json"
+    state_file.parent.mkdir()
+    old = b'{"flow_variant":"seeai","status":"research"}'
+    state_file.write_bytes(old)
+
+    for command in ("status", "resume"):
+        assert cli.run([command]) == 1
+        output = capsys.readouterr().out
+        assert "退役" in output and ".fundev/workflow-state.json" in output
+        assert "flow_variant" in output and '"jam"' in output
+    assert state_file.read_bytes() == old
+    assert not (state_file.parent / "workflow-history").exists()
+
+    state_file.write_text('{"flow_variant":"jam","status":"research"}', encoding="utf-8")
+    assert cli.run(["resume"]) == 0
+    migrated = json.loads(state_file.read_bytes())
+    assert migrated["flow_variant"] == "jam"
+
+
 def test_resume_stage_resolution_matrix() -> None:
     cli = FundevCLI()
 

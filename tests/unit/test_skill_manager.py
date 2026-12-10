@@ -157,9 +157,9 @@ class TestSkillManager:
         assert "题型识别提示" in jam_content
         assert "品牌、官网、落地页、活动宣传、首屏" in jam_content
         assert "时间不够时优先删功能，不要删完成度、动效记忆点和演示闭环" in jam_content
-        assert "JAM 比赛设计系统（强制）" in jam_content
+        assert "冲刺模式比赛设计系统（强制）" in jam_content
         assert "Arena Neon" in jam_content
-        assert "JAM 执行守卫（强制）" in jam_content
+        assert "冲刺模式执行守卫（强制）" in jam_content
         assert "12 分钟内必须跑出第一个可见" in jam_content
         assert "模块真实生效规则" in jam_content
         assert "每个保留下来的模块都必须真实启动" in jam_content
@@ -199,11 +199,12 @@ class TestSkillManager:
 
         assert legacy_file.read_text(encoding="utf-8") == "# user-owned historical file"
 
-    def test_builtin_install_rejects_historical_skill_name(self, temp_project_dir: Path):
+    @pytest.mark.parametrize("retired_entry", [LEGACY_SKILL_NAME, "fundev-seeai"])
+    def test_builtin_install_rejects_retired_entries(self, temp_project_dir: Path, retired_entry):
         manager = SkillManager(temp_project_dir)
 
         with pytest.raises(ValueError, match="Unsupported Fundev builtin skill"):
-            manager.install(source="fundev", target="codex-cli", name=LEGACY_SKILL_NAME)
+            manager.install(source="fundev", target="codex-cli", name=retired_entry)
 
-        legacy_path = Path.home() / ".agents" / "skills" / LEGACY_SKILL_NAME
+        legacy_path = Path.home() / ".agents" / "skills" / retired_entry
         assert not legacy_path.exists()

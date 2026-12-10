@@ -1073,6 +1073,7 @@ class TestIntegrationManager:
         assert "continue Fundev" in claude_agent
         assert "workspace files" in codebuddy_agent
         assert "chat-only explanations" in codebuddy_agent
+        assert codebuddy_agent.splitlines().count("## JAM Competition Mode") == 1
         assert "只在聊天里总结不算完成" in workflow
         assert "必须暂停等待用户确认" in workflow
 

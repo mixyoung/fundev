@@ -11,10 +11,28 @@ from dataclasses import dataclass
 from enum import Enum, IntEnum
 from typing import Any, Literal
 
+from .exceptions import WorkflowError
 from .jam_design_system import JAM_JUDGE_CHECKLIST, JAM_QUALITY_FLOOR
 
 FlowVariant = Literal["standard", "jam"]
 StageKind = Literal["work", "gate", "work_gate"]
+WORKFLOW_VARIANT_SOURCE = ".fundev/workflow-state.json"
+RETIRED_FLOW_VARIANT = "seeai"  # Diagnose only; never select a workflow for this value.
+
+
+class RetiredFlowVariantError(WorkflowError):
+    """A retired workflow value that requires a manual migration before use."""
+
+    def __init__(self, source: str, field: str = "flow_variant") -> None:
+        message = (
+            f"`{RETIRED_FLOW_VARIANT}` 模式已在 Fundev 3.0 退役。请备份后手动将 "
+            f'`{source}` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。'
+        )
+        if field != "flow_variant":
+            message += f"检测字段：`{field}`。"
+        super().__init__(message, "retired_flow_variant")
+        self.source = source
+        self.field = field
 
 
 class AuthorityLayer(IntEnum):
@@ -592,15 +610,15 @@ JAM_WORKFLOW_CONTRACT = WorkflowContractSpec(
 )
 
 
-def _normalize_flow_variant(flow_variant: str) -> FlowVariant:
-    normalized = str(flow_variant).strip().lower()
-    if normalized in {"jam", "seeai"}:
-        return "jam"
-    return "standard"
+def normalize_flow_variant(value: object, *, source: str = WORKFLOW_VARIANT_SOURCE) -> FlowVariant:
+    normalized = str(value).strip().lower()
+    if normalized == RETIRED_FLOW_VARIANT:
+        raise RetiredFlowVariantError(source)
+    return "jam" if normalized == "jam" else "standard"
 
 
 def get_workflow_contract(flow_variant: str = "standard") -> WorkflowContractSpec:
-    normalized = _normalize_flow_variant(flow_variant)
+    normalized = normalize_flow_variant(flow_variant)
     if normalized == "jam":
         return JAM_WORKFLOW_CONTRACT
     return STANDARD_WORKFLOW_CONTRACT
@@ -694,6 +712,7 @@ __all__ = [
     "CONTENT_FORBIDDEN_EFFECTS",
     "KNOWLEDGE_ALLOWED_EFFECTS",
     "FlowVariant",
+    "RetiredFlowVariantError",
     "StageKind",
     "WorkflowAgent",
     "WorkflowContractSpec",
@@ -708,6 +727,7 @@ __all__ = [
     "get_phase_chain",
     "get_phase_kinds",
     "get_workflow_contract",
+    "normalize_flow_variant",
     "build_knowledge_envelope",
     "classify_knowledge_authority",
     "ensure_control_effect_allowed",

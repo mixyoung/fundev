@@ -4650,7 +4650,7 @@ class TestCLIPipeline:
             assert "先做：" in output
             assert "Kimi Code" in output
             assert "接入后先确认入口可用" in output
-            assert "JAM 项目补充面已写入" in output
+            assert "冲刺模式项目补充面已写入" in output
             assert "fundev-jam" in output
             assert "/skill:fundev" in output
             assert "再按冒烟验证指南检查" in output

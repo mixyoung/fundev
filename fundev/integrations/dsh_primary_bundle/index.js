@@ -168,6 +168,11 @@ export function apply(ctx, config = {}) {
       failure.bindingUnowned = true;
       throw failure;
     }
+    if (reply.protocol === PROTOCOL && reply.ok === false && reply.code === 'retired_flow_variant') {
+      const failure = new Error('旧冲刺模式已在 Fundev 3.0 退役。请备份后手动将 `.fundev/workflow-state.json` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。');
+      failure.migrationRequired = true;
+      throw failure;
+    }
     if (reply.protocol !== PROTOCOL || reply.host_contract !== HOST_CONTRACT || reply.ok !== true) throw new Error('Core 能力、会话或产物版本不匹配，不能退回旧合同。');
     const readOnly = reply.policy === 'read_only';
     if (reply.mode !== mode || (readOnly ? reply.item !== '' : !ITEM.test(reply.item)) || (!readOnly && item && reply.item !== item)
@@ -372,6 +377,7 @@ export function apply(ctx, config = {}) {
           agent.followup(message(text));
           return success(`${OWNER}${reply.item}。需求已交给当前 DSH 智能体；实际启动以会话回合为准。`);
         } catch (cause) {
+          if (cause?.migrationRequired) return error(cause.message);
           if (startDispatched && !cause?.bindingUnowned) return error(START_UNCERTAIN);
           return error('无法完整核对当前项目、会话或门禁；未私自继续。');
         } finally {

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .state_store import StateStore
+from .workflow_stage_truth import resolve_flow_variant
 
 ARTIFACT_SUFFIX_WEIGHTS: dict[str, int] = {
     "-prd.md": 5,
@@ -161,11 +162,11 @@ def resolve_work_item_identity(project_dir: Path) -> WorkItemIdentity:
 
 
 def has_explicit_work_item_identity(payload: dict[str, Any]) -> bool:
-    """Keep JAM and historical flow_variant=seeai separate from native DSH identity."""
+    """Require a native DSH binding for an explicit JAM work-item identity."""
+    variant = resolve_flow_variant(payload)
     if "work_item_id" not in payload:
         return False
-    variant = str(payload.get("flow_variant", "standard")).strip().lower()
-    if variant not in {"jam", "seeai"}:
+    if variant != "jam":
         return True
     binding = payload.get("dsh_primary_binding")
     return isinstance(binding, dict) and binding.get("protocol") == "dsh-primary-v1"

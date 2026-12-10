@@ -1324,6 +1324,16 @@
 - tools/__init__.py
 - tools/shadow_comparison.py
 - uv.lock
+- .agents/skills/fundev-jam/SKILL.md
+- .claude/commands/fundev-jam.md
+- .cursor/commands/fundev-jam.md
+- .dsh/skills/fundev-jam/SKILL.md
+- .openclaw/commands/fundev-jam.md
+- fundev/jam_design_system.py
+- fundev/jam_smoke_scenarios.py
+- plugins/fundev-codex/skills/fundev-jam/SKILL.md
+- tests/support/jam_render_comparison.py
+- tests/unit/test_jam_design_system.py
 
 ## 验证与未验证
 
@@ -1361,3 +1371,34 @@
 - 回退源码时，先 revert 第 4 阶段最终提交，再依次 revert `93ca860`、`6c4c743`、`7ee72e7`；不使用整库 reset 覆盖其他工作。映射与验证文档是否保留由回退审查决定。
 - 本机配置、状态、环境变量和宿主文件从迁移前备份手工恢复；3.0.0 没有运行时兼容开关，也不能用同一份当前状态同时运行新旧版本。
 - 未打标签、未建 Release、未上传 PyPI、未部署、未推 main、未强推、未自动合并、未修改分支保护或远端仓库设置。
+
+## JAM 改名与旧模式退役（2026-12-10）
+
+- **破坏性更名：** 按本轮维护者要求，SEEAI 入口及 `flow_variant="seeai"` 在 3.0.0 直接退役，不提供退役缓冲期、别名或双读。不改标准与 JAM 的阶段链、确认门、质量阈值、权限或验收标准，也不把历史回执改写成当前事实。
+- **本轮基线：** 目录改名已由 `de3fd2c4` 提交。启动时 100 项已修改、1 项未跟踪；审阅后分别提交模板与宿主副本 `c71d181c`、运行时 `6f84a8f5`、文档 `f4a07b0e`、测试 `9b8a2eae`，确认 `git status --porcelain` 无输出才开始移除兼容。七个宿主文件中与改名无关的权限顺序、UI 取证、语言契约与命令刷新差异保留在本地独立 stash `034876e448fdbe34c469926c775a50b4cc1b5dca`，未纳入分支。
+
+### 删除的运行时兼容
+
+1. `workflow_contract.py` 只把 `jam` 选为冲刺合同；旧值抛出 `RetiredFlowVariantError`，不是 `standard`，也不是可恢复为 JAM 的别名。`workflow_stage_truth.py` 只从 `flow_variant` 选择模式；缺少它时，曾用于推断的字段与阶段标签只用于拒绝旧状态，不再从它们选取冲刺模式。`state_store.py` 在读取、提交或恢复时校验所用状态，拒绝前不写回状态。
+2. `artifact_utils.py` 与 `work_item_identity.py` 将冲刺身份、正式变更和 DSH 绑定仅按 `jam` 判断，不自动改写旧值。CLI `status`/`resume` 读到退役状态时失败；正常恢复保留当前的 JAM 值，包括没有新式工作项 ID 的状态。
+3. `prompt_generator.py` 和 `workflow_state.py` 只为 JAM 提供一体化、预览适用性及冲刺分支的提示。`host_experience_profile.py` 的竞赛入口筛选在基线提交中已切换为 `jam`。
+4. `dsh_plugin_snapshot.py` 拒绝旧值，包括没有新版版本标记的主状态，返回不含任务身份、阶段或续跑信息的 `invalid` 快照。`plugins/fundev-dsh/index.js` 只允许空值、`standard`、`jam`；旧流值只产生 `invalid` 和固定迁移提示。DSH 原生桥只接受标准/JAM 的正式绑定，并将迁移指引返回宿主，不接管旧任务。
+5. Web API 返回 HTTP 409 和 `retired_flow_variant`，且运行入口在变更配置、排队或写入状态前就拒绝。没有添加自动迁移或历史快照改写程序。
+6. 两处宿主模板标题统一为 `## JAM Competition Mode`；用生成器重建 Codex 托管区块，区块外字节不变。Claude 两份托管区块的 JAM 文案与渲染结果一致，OpenCode、Qoder 区块中的同范围文案也一致；其非更名差异未被整块写回。技能副本未手改。
+
+### 手工迁移与回退
+
+- 备份后只把报错所指当前状态文件顶层 `flow_variant` 设为 `"jam"`，或在新项目目录建立 JAM 工作项；详见[迁移说明](../../../docs/MIGRATION_3.0.md#迁移冲刺工作项)。遇到恢复快照，不改历史原件，从备份恢复主状态后再改该字段。
+- 回退只处理本轮相对 `9b8a2eae` 的退役补丁，已提交时逐提交 revert；不要 reset 整棵工作树，不混入已另存的七个宿主文件。需要回退本地工作项时使用迁移前备份。此记录不授予推送、合并或发布权限。
+
+### 本批实际验证
+
+- Windows 10，Python 3.14.3、Node.js 25.8.1。首次直接运行 pytest 时，真实用户目录的 DSH 连接点触发安全保护（46 项在测试准备阶段报错，未执行用例）；改用仓库隔离 pytest 运行器，不改真实目录或测试保护条件。隔离后的首轮核心回归为 `43 passed, 261 deselected in 47.94s`。
+- 扩大定向单元回归的首轮结果为 `9 failed, 1091 passed, 2 skipped, 29 warnings in 446.72s`。4 项只纠正测试中的旧文案断言；5 项修复冻结渲染器错误借用当前 JAM 依赖的问题，从原提交加载依赖，保留旧版长度、原 SHA-256 断言和严格全文对照。当前 DSH 字节与改名前已跟踪副本对照，不用当前产物更新历史哈希。原 9 项定向复跑 `9 passed, 340 deselected in 4.20s`。
+- `node --test plugins/fundev-dsh/test/status.test.js`：`tests 7 / pass 7 / fail 0`，退出码 0。`python scripts/sync_fundev_skills.py`：`FUNDEV_SKILLS_IN_SYNC=yes`，退出码 0。`python scripts/check_normalization.py`：`TOTAL hits=0 mode=strict`，退出码 0。
+- Ruff 输出 `All checks passed!`；修正初检列出的 3 个格式差异后，Black 检查 476 个文件无须重排，退出码 0。`git diff --check` 与从 `de3fd2c4^` 起算的贡献范围检查通过。
+- 宿主浏览器用隔离合成项目访问 `/api/v1/workflow/docs-confirmation`，旧值返回 HTTP 409 和 `retired_flow_variant`；人工只改一个值后同一 URL 返回 HTTP 200，原修订号和其他文件不变。临时服务器与合成目录已关闭和清理。
+- 四个修正后的 Skill、宿主与 DSH 测试模块：`349 passed in 185.18s`，退出码 0。随后将历史测试的 Git 输入固定为完整提交对象 ID，禁用 replace objects，在执行测试源码前校验原始文件 SHA-256，并新增哈希不符和拒绝短 ID 的反向测试；历史对照复跑为 `178 passed, 110 deselected in 16.64s`，退出码 0。原渲染哈希和历史文件不变。
+- CLI/Web 集成选择首轮 `1 failed, 222 passed, 118 deselected in 1489.53s`，唯一失败是 Kimi 补充面的旧文案断言。修正后连同两个 Web API 前缀的退役检查复跑：`3 passed in 6.66s`，退出码 0。各次运行有重叠，不相加为一次全绿运行；两组扩大选择未在纠正测试断言后整体重跑。
+- 按文件和行分类旧值文字：260 行、64 个文件、未归类 0；3 行当前运行时命中只用于拒绝/迁移提醒，其余为历史、负向验证及本轮要求的公告/回执。逐行清单见本地 `output/jam-rename-audit.txt`。旧名文件路径 0，旧更新日志条目、历史 change、历史基线和发布说明均未改写；本次活动吸纳记录只追加范围和回执。
+- 未运行真实 DSH 桌面、全量 pytest 或远端 CI；没有推送、合并、发布、部署或更改分支保护。

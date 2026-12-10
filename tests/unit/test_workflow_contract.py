@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import pytest
+
 from fundev.workflow_contract import (
     JAM_WORKFLOW_CONTRACT,
     STANDARD_WORKFLOW_CONTRACT,
+    RetiredFlowVariantError,
     get_agent_team,
     get_gate_config,
     get_phase_chain,
@@ -84,12 +87,15 @@ def test_jam_workflow_contract_exposes_competition_fast_path():
     assert "30 秒主演示路径" in contract.judge_checklist[1]
 
 
-def test_historical_seeai_flow_variant_reads_as_jam_contract():
-    contract = get_workflow_contract("seeai")
-
-    assert contract is JAM_WORKFLOW_CONTRACT
-    assert contract.flow_variant == "jam"
-    assert get_gate_config("seeai")["preview_confirm"] is False
+@pytest.mark.parametrize("retired", ["seeai", " SEEAI "])
+def test_retired_flow_is_rejected_instead_of_selecting_a_contract(retired):
+    for resolve in (get_workflow_contract, get_gate_config):
+        with pytest.raises(RetiredFlowVariantError) as caught:
+            resolve(retired)
+        assert caught.value.code == "retired_flow_variant"
+        assert caught.value.source == ".fundev/workflow-state.json"
+        assert caught.value.field == "flow_variant"
+        assert '设为 `"jam"`' in caught.value.message
 
 
 def test_unknown_variant_falls_back_to_standard_contract():

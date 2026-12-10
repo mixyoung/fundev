@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import importlib
 import sys
 from types import ModuleType
 
+from tests.fixtures.frozen_skill_template import INITIAL_RENDER_COMMIT, verified_historical_blob
 from tests.fixtures.historical_imports import ensure_historical_imports
-from tests.fixtures.legacy_names import (
-    LEGACY_SEEAI_SKILL_NAME,
-    current_render_text,
-    historical_skill_name,
-)
+from tests.fixtures.legacy_names import current_render_text
 
 _REPLACEMENTS = (
     ("SEEAI", "JAM"),
@@ -37,32 +33,41 @@ _REPLACEMENTS = (
 )
 
 
-def historical_jam_skill_name(current_name: str) -> str:
-    if current_name == "fundev-jam":
-        return LEGACY_SEEAI_SKILL_NAME
-    return historical_skill_name(current_name)
+_MODULE_PINS = {
+    "seeai_design_system": "07625e575173a2e8b59a479e273912807fb0ae0828f1d406028fe827b2dc6618",
+    "seeai_smoke_scenarios": "908657320e4f630696895ae6d046399a1b7e87e5d1532941042b5142d15ba959",
+}
+_PRE_JAM_COMMIT = "ff896709eea96def061f0ea59a3eb41e5b33222c"
+_DSH_COPY_PINS = {
+    "fundev": (
+        "fundev",
+        "0473c8e59f513b90979fc8963b3001703fb915616b0f0ae84417e4571e33758e",
+    ),
+    "fundev-jam": (
+        "fundev-seeai",
+        "060dd521adc41312700182169d8c5fbe50c59da0188425341dc70cc43b9e707e",
+    ),
+}
 
 
 def ensure_jam_historical_imports() -> None:
-    """Expose renamed modules only inside the frozen-renderer test process."""
+    """Load the original dependencies shared by the frozen renderers, never current JAM code."""
     ensure_historical_imports()
-    for historical_name, current_name in (
-        ("super_dev.seeai_design_system", "fundev.jam_design_system"),
-        ("super_dev.seeai_smoke_scenarios", "fundev.jam_smoke_scenarios"),
-    ):
-        current = importlib.import_module(current_name)
-        historical = ModuleType(historical_name)
-        historical.__package__ = historical_name.rpartition(".")[0]
-        for attribute in dir(current):
-            renamed = attribute
-            if attribute.startswith("JAM_"):
-                renamed = f"SEEAI_{attribute[4:]}"
-            elif attribute.startswith("Jam"):
-                renamed = f"SeeAI{attribute[3:]}"
-            elif attribute.startswith(("get_jam", "build_jam")):
-                renamed = attribute.replace("jam", "seeai", 1)
-            setattr(historical, renamed, getattr(current, attribute))
-        sys.modules[historical_name] = historical
+    for part, digest in _MODULE_PINS.items():
+        name = f"super_dev.{part}"
+        source = verified_historical_blob(INITIAL_RENDER_COMMIT, f"super_dev/{part}.py", digest)
+        module = ModuleType(name)
+        module.__package__ = "super_dev"
+        sys.modules[name] = module
+        exec(compile(source, name, "exec"), module.__dict__)
+
+
+def dsh_skill_before_jam(current_name: str) -> str:
+    """Read the tracked DSH copy immediately before the path rename."""
+    directory, digest = _DSH_COPY_PINS[current_name]
+    return verified_historical_blob(
+        _PRE_JAM_COMMIT, f".dsh/skills/{directory}/SKILL.md", digest
+    ).decode("utf-8")
 
 
 def jam_comparison_text(text: str) -> str:

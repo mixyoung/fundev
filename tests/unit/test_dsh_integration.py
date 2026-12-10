@@ -19,19 +19,21 @@ from fundev.skills import SkillManager
 from fundev.skills.skill_template import SkillTemplate
 from fundev.update_hosts import refresh_hosts, snapshot_hosts
 from fundev.user_directories import UserDirectoryContext
-from tests.fixtures.frozen_skill_template import frozen_skill_template
+from tests.fixtures.frozen_skill_template import (
+    INITIAL_RENDER_COMMIT,
+    UI_EVIDENCE_RENDER_COMMIT,
+    frozen_skill_template,
+    verified_historical_blob,
+)
 from tests.fixtures.legacy_names import (
     HISTORICAL_INTEGRATION_FILES,
     HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
     HISTORICAL_INTEGRATIONS_PACKAGE,
     LEGACY_SKILL_ALIAS,
     current_render_text,
+    historical_skill_name,
 )
-from tests.support.jam_render_comparison import (
-    ensure_jam_historical_imports,
-    historical_jam_skill_name,
-    jam_comparison_text,
-)
+from tests.support.jam_render_comparison import ensure_jam_historical_imports, jam_comparison_text
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
@@ -63,13 +65,16 @@ REWORK02_LEGACY_HOSTS = (
 
 @lru_cache
 def _rework02_baseline_producers():
-    root = Path(__file__).resolve().parents[2]
-    commit = "26b0cb6c98e723b8c12c4d721785a9cb91d6f761"
+    pins = {
+        "content": "dd97abe71f3b3cd9490908ad11e501cd4fecd2e90709324e0b1792d7826b0ef9",
+        "catalog": "d3ec5277c94ce312a0d5b1d3cd5f8d0558cf0d41adef027a6347a123d1fb207c",
+        "manager": "c25cff5b6d83acd0f85e17a1f21a0e32c8fc98f0f15965c1f09228f19f4a44ea",
+        "manifest": "0606984b418161e6e239c8bd502ebbea933aad32b6bf838384a2f96476317529",
+    }
 
-    def load(relative, supplied=None):
-        source = subprocess.check_output(["git", "show", f"{commit}:{relative}"], cwd=root).decode(
-            "utf-8"
-        )
+    def load(key, supplied=None):
+        relative = HISTORICAL_INTEGRATION_FILES[key]
+        source = verified_historical_blob(INITIAL_RENDER_COMMIT, relative, pins[key])
         tree = ast.parse(source)
         if supplied:
             tree.body = [
@@ -87,19 +92,19 @@ def _rework02_baseline_producers():
         }
         exec(compile(tree, relative, "exec"), namespace)
         if relative.endswith("manager_content_mixin.py"):
-            namespace["SkillTemplate"] = frozen_skill_template(commit)
+            namespace["SkillTemplate"] = frozen_skill_template(INITIAL_RENDER_COMMIT)
         return namespace
 
-    content = load(HISTORICAL_INTEGRATION_FILES["content"])
-    catalog = load(HISTORICAL_INTEGRATION_FILES["catalog"])
+    content = load("content")
+    catalog = load("catalog")
     manager = load(
-        HISTORICAL_INTEGRATION_FILES["manager"],
+        "manager",
         {
             "IntegrationCatalogMixin": catalog["IntegrationCatalogMixin"],
             "IntegrationManagerContentMixin": content["IntegrationManagerContentMixin"],
         },
     )
-    manifest = load(HISTORICAL_INTEGRATION_FILES["manifest"])
+    manifest = load("manifest")
     return manager["IntegrationManager"], manifest["record_install_manifest"]
 
 
@@ -381,6 +386,22 @@ def test_dsh_injected_user_directory_and_legacy_constructor(tmp_path):
     skills.uninstall("fundev-jam", HOST)
 
 
+def test_historical_blob_requires_the_original_digest(monkeypatch):
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: b"different fixture")
+    with pytest.raises(ValueError, match="historical fixture digest mismatch"):
+        verified_historical_blob(
+            INITIAL_RENDER_COMMIT,
+            "super_dev/skills/skill_template.py",
+            hashlib.sha256(b"original fixture").hexdigest(),
+        )
+    with pytest.raises(ValueError, match="full commit object ID"):
+        verified_historical_blob(
+            INITIAL_RENDER_COMMIT[:7],
+            "super_dev/skills/skill_template.py",
+            hashlib.sha256(b"original fixture").hexdigest(),
+        )
+
+
 def test_old_render_bytes_match_preimplementation_evidence():
     baseline = {
         "claude-code/fundev": (
@@ -402,16 +423,18 @@ def test_old_render_bytes_match_preimplementation_evidence():
     }
     for identity, (size, expected_hash) in baseline.items():
         host, current_name = identity.split("/")
-        historical_name = historical_jam_skill_name(current_name)
+        historical_name = historical_skill_name(current_name)
         rendered = (
-            frozen_skill_template("26b0cb6")
+            frozen_skill_template(INITIAL_RENDER_COMMIT)
             .for_builtin(historical_name, host)
             .render(host)
             .encode()
         )
         assert len(rendered) == size
         assert hashlib.sha256(rendered).hexdigest() == expected_hash
-        reference_template = frozen_skill_template("56c9e46").for_builtin(historical_name, host)
+        reference_template = frozen_skill_template(UI_EVIDENCE_RENDER_COMMIT).for_builtin(
+            historical_name, host
+        )
         reference = jam_comparison_text(reference_template.render(host))
         current = SkillTemplate.for_builtin(current_name, host).render(host)
         comparable = jam_comparison_text(

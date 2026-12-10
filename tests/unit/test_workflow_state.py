@@ -152,10 +152,7 @@ def test_build_host_flow_probe_generates_generic_probe_for_official_hosts():
     assert any("fundev: <需求描述>" in step for step in workbuddy_probe["steps"])
 
 
-@pytest.mark.parametrize(("variant", "expected"), [("jam", "jam"), ("seeai", "seeai")])
-def test_detect_pipeline_summary_jam_and_historical_seeai_skip_preview_gate(
-    temp_project_dir: Path, variant: str, expected: str
-):
+def test_detect_pipeline_summary_jam_skips_separate_preview_gate(temp_project_dir: Path):
     from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     evidence = create_ui_project(temp_project_dir)
@@ -167,14 +164,14 @@ def test_detect_pipeline_summary_jam_and_historical_seeai_skip_preview_gate(
         encoding="utf-8",
     )
     save_workflow_state(
-        temp_project_dir, {"flow_variant": variant, "active_change_id": evidence.prefix}
+        temp_project_dir, {"flow_variant": "jam", "active_change_id": evidence.prefix}
     )
     save_bound_docs_confirmation(temp_project_dir, {"status": "confirmed", "actor": "pytest"})
     publish_browser(UIReviewEvidence(temp_project_dir, evidence.prefix))
 
     summary = detect_pipeline_summary(temp_project_dir)
 
-    assert summary["flow_variant"] == expected
+    assert summary["flow_variant"] == "jam"
     assert summary["workflow_status"] == "missing_backend"
     assert "冲刺模式" in summary["recommended_command"]
     preview = next(stage for stage in summary["stages"] if stage["id"] == "preview_gate")

@@ -51,16 +51,26 @@ test('only approved fields are visible in canonical value and rendered text', ()
   assert.doesNotMatch(output, /OWNED_NOT_FOR_OUTPUT/);
 });
 
-test('historical seeai flow remains readable without rendering the old mode name', () => {
+test('retired flow is rejected and renders manual migration instead of a work item', () => {
   const input = valid();
   input.workflow.flow = 'seeai';
   input.workflow.stage = 'build_fullstack';
   input.workflow.next = 'continue_existing';
+  const invalid = { state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: 'migrate_flow_variant' };
   const clean = decodeSnapshot(JSON.stringify(input));
-  assert.equal(clean.workflow.flow, 'seeai');
+  assert.deepEqual(clean.workflow, invalid);
+  const coreRejection = decodeSnapshot(JSON.stringify({ ...input, workflow: invalid }));
+  assert.deepEqual(clean, coreRejection);
   const output = definition().output.render({}, clean).map(x => x.text).join('\n');
-  assert.match(output, /冲刺模式/);
-  assert.doesNotMatch(output, /SEEAI/);
+  assert.match(output, /seeai.*3\.0.*手动.*\.fundev\/workflow-state\.json.*flow_variant.*"jam"/);
+  assert.doesNotMatch(output, /工作项：|全栈实现|继续当前流程/);
+});
+
+test('JAM flow renders its full-stack stage', () => {
+  const input = valid();
+  Object.assign(input.workflow, { flow: 'jam', stage: 'build_fullstack', next: 'continue_existing' });
+  const output = definition().output.render({}, decodeSnapshot(JSON.stringify(input))).map(x => x.text).join('\n');
+  assert.match(output, /工作项：测试-work｜冲刺模式｜全栈实现/);
 });
 
 test('unknown, invalid or inconsistent Core data is refused', () => {
@@ -69,6 +79,7 @@ test('unknown, invalid or inconsistent Core data is refused', () => {
     x => x.workflow.work_item = '../../not-a-work-item',
     x => x.workflow.stage = 'start_shell',
     x => x.workflow.next = ['/approve'],
+    x => x.workflow.next = 'migrate_flow_variant',
     x => x.workflow.state = 'invalid',
     x => x.checks.jam = ['valid'],
   ]) {
