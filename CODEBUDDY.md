@@ -8,17 +8,17 @@
 ## Runtime Contract
 - Treat Fundev as the local Python workflow tool plus this host rule file, not as a separate coding engine.
 - When the user says `/fundev ...`, `fundev: ...`, or `fundev：...`, immediately enter the Fundev pipeline.
-- When the user says `/fundev-seeai ...`, `fundev-seeai: ...`, or `fundev-seeai：...`, enter the SEEAI competition-fast contract.
+- When the user says `/fundev-jam ...`, `fundev-jam: ...`, or `fundev-jam：...`, enter the JAM competition-fast contract.
 - Use host-native browse/search/web for research and host-native editing/terminal for implementation.
 - Use local `fundev` commands when you need to generate or refresh documents, spec artifacts, quality reports, or delivery manifests.
 
 ## First-Response Contract
-- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-jam ...`, `$fundev-jam`, `fundev-jam: ...`, or `fundev-jam：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
 - If the repository already contains `fundev.yaml`, `.fundev/WORKFLOW.md`, `output/*`, `.fundev/review-state/*`, or an unfinished run state, the first natural-language requirement in a new host session must also default to continuing Fundev rather than plain chat.
 - Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
 - The first reply must explicitly state that the current phase is `research`, and that you will read `knowledge/` plus `output/knowledge-cache/*-knowledge-bundle.json` first when available before similar-product research.
 - In standard mode, the next sequence is research -> three core documents -> wait for user confirmation -> Spec / tasks -> frontend first with runtime verification -> backend / tests / delivery.
-- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
+- In JAM mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
 - Both modes must explicitly promise that they will stop after the three core documents and wait for approval before creating Spec or writing code.
 
 ## Local Knowledge Contract
@@ -36,7 +36,7 @@
 ## Working Agreement
 - If the host supports browse/search/web, research similar products first and write the findings into output/*-research.md.
 - Generate PRD, architecture and UIUX documents before coding, write them into output/* files, then pause and ask the user to confirm the three documents.
-- In SEEAI mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.
+- In JAM mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.
 - If the user requests revisions, update the documents first and ask again; do not create Spec or code before confirmation.
 - If the user requests a UI redesign or says the UI is unsatisfactory, first update `output/*-uiux.md`, then redo the frontend, and rerun frontend runtime + UI review before continuing.
 - If the user requests architecture changes, first update `output/*-architecture.md`, then realign tasks and implementation before continuing.

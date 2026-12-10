@@ -48,7 +48,7 @@ Codex CLI: $fundev
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```

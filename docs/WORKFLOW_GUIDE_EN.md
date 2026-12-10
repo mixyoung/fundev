@@ -41,7 +41,7 @@ Regular users should primarily remember these host-side prompts:
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 continue the current flow
 what is the next step
 ```

@@ -9,8 +9,8 @@
 不同宿主的安装方式和触发词不同，但公开合同应收敛成：
 
 - 终端：`fundev` / `fundev update` / `fundev uninstall`
-- 支持 slash 的宿主：`/fundev` / `/fundev-work` / `/fundev-run` / `/fundev-review` / `/fundev-seeai`
-- 不支持 slash 的宿主：`fundev:` / `fundev-work:` / `fundev-run:` / `fundev-review:` / `fundev-seeai:`
+- 支持 slash 的宿主：`/fundev` / `/fundev-work` / `/fundev-run` / `/fundev-review` / `/fundev-jam`
+- 不支持 slash 的宿主：`fundev:` / `fundev-work:` / `fundev-run:` / `fundev-review:` / `fundev-jam:`
 
 ## Common Hosts
 

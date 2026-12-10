@@ -18,7 +18,7 @@
 | Claude Code | `/fundev 需求` | `fundev` |
 | Codex CLI | `$fundev`；回退 `fundev: 需求` | `fundev` |
 | OpenCode | `/fundev 需求` | `fundev` |
-| Droid CLI | `/fundev 需求`；比赛模式 `/fundev-seeai`；回退 `fundev: 需求` | `fundev` |
+| Droid CLI | `/fundev 需求`；冲刺模式 `/fundev-jam`；回退 `fundev: 需求` | `fundev` |
 | Gemini CLI | `/fundev 需求` | `fundev` |
 | Kiro CLI | `/fundev 需求` | `fundev` |
 | Grok Build TUI | `fundev: 需求` | `fundev` |
@@ -46,7 +46,7 @@
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
-| DeepSeek Harness（桌面版） | 在当前项目选择 `/fundev` 或 `/fundev-seeai`；自然语言 `fundev:` 为回退入口 | `fundev` |
+| DeepSeek Harness（桌面版） | 在当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | `fundev` |
 | Claude | `fundev: 需求` | `fundev` |
 | Codex | App/Desktop: 在 `/` 列表里选择 `fundev` | `fundev` |
 | WorkBuddy | `fundev: 需求` | `fundev` |
@@ -71,9 +71,9 @@ fundev
 ```text
 /fundev 你的需求
 ```
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 ```
 
 自然语言回退：
@@ -271,7 +271,7 @@ fundev
 1. 在当前 CLI 会话中直接输入即可。
 2. 官方主面是 `CODEBUDDY.md` + `.codebuddy/rules/` + `.codebuddy/commands/` + `.codebuddy/skills/` + `.codebuddy/agents/`，并补充 `~/.codebuddy/CODEBUDDY.md`。
 3. 如果会话已提前打开，建议重新加载项目规则后再试。
-4. 黑客松/比赛场景优先使用 `/fundev-seeai`，让宿主按半小时节奏压缩 research、三文档、Spec 和一体化开发。
+4. 黑客松/比赛场景优先使用 `/fundev-jam`，让宿主按半小时节奏压缩 research、三文档、Spec 和一体化开发。
 
 #### 10. Antigravity
 
@@ -310,9 +310,9 @@ fundev
 ```text
 /fundev 你的需求
 ```
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 ```
 
 接入后是否需要重启：否
@@ -529,8 +529,8 @@ Droid CLI 走 Factory 官方宿主模型，无需额外插件包。核心接入�
 - 项目根 `AGENTS.md`
 - `.factory/rules/fundev.md`
 - `.factory/skills/fundev/SKILL.md`
-- `.factory/skills/fundev-seeai/SKILL.md`
-- 兼容增强面：`.factory/commands/fundev.md`、`.factory/commands/fundev-seeai.md`
+- `.factory/skills/fundev-jam/SKILL.md`
+- 兼容增强面：`.factory/commands/fundev.md`、`.factory/commands/fundev-jam.md`
 - 用户级 `~/.factory/AGENTS.md` / `~/.factory/commands/` / `~/.factory/skills/`（默认不写；仅在显式 `--with-user-surfaces` 时补齐）
 
 安装：
@@ -548,9 +548,9 @@ fundev
 ```text
 fundev: 你的需求
 ```
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 ```
 需要 headless 续跑时：
 ```bash
@@ -560,6 +560,6 @@ droid exec --session-id <id> "continue with next steps"
 补充说明：
 1. Droid CLI 需要在目标项目目录里启动，让当前 session 先读取项目根 `AGENTS.md`。
 2. `.factory/rules/` 与 `.factory/skills/` 是主协议面；`.factory/commands/` 继续作为兼容增强面承担 slash 触发补充，不再需要额外插件。
-3. 比赛场景优先使用 `/fundev-seeai`；如果 slash 面板刷新慢，再回退到 `fundev-seeai:`。
+3. 比赛场景优先使用 `/fundev-jam`；如果 slash 面板刷新慢，再回退到 `fundev-jam:`。
 4. 恢复已有流程时优先保持同一 Droid session，不要重新开题。
 

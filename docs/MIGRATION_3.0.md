@@ -15,7 +15,7 @@ Fundev 3.0.0 将原 `super-dev` / `Super Dev` 产品面一次性更名为 `funde
 | 当前状态目录 `.super-dev/` | `.fundev/` | 由用户手工迁移；本仓库历史回执例外见下文 |
 | 环境变量 `SUPER_DEV_*` | `FUNDEV_*` | 只读取新前缀 |
 | Skill `super-dev` | `fundev` | 宿主注册名和安装目录同步改变 |
-| Skill `super-dev-seeai` | `fundev-seeai` | SEEAI 入口同步改变 |
+| Skill `super-dev-seeai` | `fundev-jam` | 冲刺模式入口同步改变 |
 | 请求头 `X-Super-Dev-Key` | `X-Fundev-Key` | Web API 客户端必须更新 |
 | 请求头 `X-Super-Dev-Signature` | `X-Fundev-Signature` | 签名负载和密钥本身不因改名改变 |
 | 宿主触发 `/super-dev`、`$super-dev`、`super-dev:`、`super-dev：` | `/fundev`、`$fundev`、`fundev:`、`fundev：` | 在宿主中使用新入口 |
@@ -109,13 +109,13 @@ from fundev.config import ConfigManager
 
 ## 6. 迁移宿主集成
 
-安装 Fundev 后，在目标项目根目录运行 `fundev`，按安装器提示重新接入需要的宿主。宿主内使用 `/fundev`、`$fundev`、`fundev:` 或 `fundev：`；SEEAI 使用 `fundev-seeai` 对应入口。
+安装 Fundev 后，在目标项目根目录运行 `fundev`，按安装器提示重新接入需要的宿主。宿主内使用 `/fundev`、`$fundev`、`fundev:` 或 `fundev：`；冲刺模式使用 `fundev-jam` 对应入口。
 
 旧宿主文件由用户备份并手工处理。常见位置包括：
 
 ```text
 .claude/skills/super-dev/          ->  .claude/skills/fundev/
-.claude/skills/super-dev-seeai/    ->  .claude/skills/fundev-seeai/
+.claude/skills/super-dev-seeai/    ->  .claude/skills/fundev-jam/
 .claude/commands/super-dev.md      ->  .claude/commands/fundev.md
 .agents/skills/super-dev/          ->  .agents/skills/fundev/
 .codex/skills/super-dev/           ->  .codex/skills/fundev/

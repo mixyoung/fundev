@@ -24,7 +24,7 @@ fundev uninstall
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
@@ -64,7 +64,7 @@ fundev
 - 是否需要重启宿主
 - 是否缺少 Skill / rule / command surface
 - 当前宿主是否已经 `标准流可直接开工`
-- 当前宿主是否已经 `SEEAI 比赛模式可直接开工`
+- 当前宿主是否已经 `冲刺模式可直接开工`
 - 当前恢复点在哪里
 - 是否需要先做 baseline / docs confirm / preview confirm
 
@@ -81,7 +81,7 @@ fundev
 - 默认是**项目优先接入**
 - 用户级 / 系统级 surface 只有显式 `--with-user-surfaces` 才补
 - “文件写入完成”不等于“宿主已经可直接开工”
-- 要以 `标准流准备度 / SEEAI 准备度 / 官方工作流检查 / 接入后自检` 这 4 类信号判断是否真正闭环
+- 要以 `标准流准备度 / 冲刺模式准备度 / 官方工作流检查 / 接入后自检` 这 4 类信号判断是否真正闭环
 
 ## 规则文件落点
 
@@ -94,7 +94,7 @@ fundev
 | claude-code | `CLAUDE.md` + `.claude/CLAUDE.md` + 可选 `.claude/settings*.json` + `.claude/skills/fundev/SKILL.md` + `.claude/agents/fundev.md`；`.claude/commands/fundev.md` 仅作为兼容增强面 |
 | codex-cli | `AGENTS.md` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json`；`CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）仅在显式 `--with-user-surfaces` 时写入 |
 | opencode | `AGENTS.md` + `.opencode/commands/fundev.md` + `.opencode/skills/fundev/SKILL.md` + `~/.config/opencode/AGENTS.md` + `~/.config/opencode/commands/` + `~/.config/opencode/skills/`；`.opencode/agents/` 继续只作为增强面 |
-| droid-cli | `AGENTS.md` + `.factory/rules/fundev.md` + `.factory/skills/fundev/SKILL.md` + `.factory/skills/fundev-seeai/SKILL.md`；`.factory/commands/fundev*.md` 作为兼容增强面补齐；`~/.factory/*` 仅在显式 `--with-user-surfaces` 时补齐 |
+| droid-cli | `AGENTS.md` + `.factory/rules/fundev.md` + `.factory/skills/fundev/SKILL.md` + `.factory/skills/fundev-jam/SKILL.md`；`.factory/commands/fundev*.md` 作为兼容增强面补齐；`~/.factory/*` 仅在显式 `--with-user-surfaces` 时补齐 |
 | gemini-cli | `GEMINI.md` + 可选 `.gemini/settings.json` + `.gemini/commands/fundev.toml`；`~/.gemini/skills/` 仅作为兼容增强面 |
 | kiro-cli | `AGENTS.md` + `.kiro/steering/fundev.md` + `.kiro/skills/fundev/SKILL.md`；`~/.kiro/steering/fundev.md` 与 `~/.kiro/steering/AGENTS.md` 仅在显式 `--with-user-surfaces` 时补齐 |
 | cursor-cli | `AGENTS.md` + `.cursor/rules/fundev.mdc`；`CLAUDE.md` 只继续作为兼容上下文 |
@@ -124,13 +124,13 @@ fundev
 |:---|:---|
 | claude | Project Instructions + Project Knowledge + desktop extensions / local MCP；不依赖项目级自动 dotfile 注入 |
 | codex | `AGENTS.md` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` |
-| workbuddy | 当前推荐任务工作台模型：技能市场/技能导入 + MCP + 项目目录授权；若启用文件导入型 Skills，则会管理 `~/.workbuddy/skills/fundev/SKILL.md` 与 `~/.workbuddy/skills/fundev-seeai/SKILL.md` 作为补充面，而不是官方主合同 |
+| workbuddy | 当前推荐任务工作台模型：技能市场/技能导入 + MCP + 项目目录授权；若启用文件导入型 Skills，则会管理 `~/.workbuddy/skills/fundev/SKILL.md` 与 `~/.workbuddy/skills/fundev-jam/SKILL.md` 作为补充面，而不是官方主合同 |
 | trae-solo | 当前推荐工作区接入模型：`AGENTS.md` + `.trae/rules/fundev.md` + `.trae/commands/fundev.md` + `.trae/skills/fundev/SKILL.md` |
 | trae-solocn | 当前推荐中文工作区模型：`.trae/rules/fundev.md` + `.trae/skills/fundev/SKILL.md` + `~/.trae-cn/skills/`，并和内建 `/plan` `/spec`、MTC / Code 协同 |
 
 补充约定：
-- 对默认依赖用户级 Skills 的宿主，标准版 Skill 和 SEEAI 比赛版 Skill 会分开管理。
-- `标准流 ready` 只要求标准版接入面闭环；`SEEAI ready` 会额外检查比赛版 Skill 或比赛补充面是否就绪。
+- 对默认依赖用户级 Skills 的宿主，标准版 Skill 和冲刺模式 Skill 会分开管理。
+- `标准流 ready` 只要求标准版接入面闭环；`冲刺模式 ready` 会额外检查冲刺模式 Skill 或比赛补充面是否就绪。
 - 这类宿主最典型的是 `Kimi Code`、`WorkBuddy`、`Trae SOLOCN` 以及带用户级 Skill 面的 CLI/IDE 宿主。
 
 ## 维护者验收重点

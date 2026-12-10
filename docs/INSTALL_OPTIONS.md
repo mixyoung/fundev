@@ -63,7 +63,7 @@ fundev
 1. 原生 slash 宿主：`/fundev 你的需求`
 2. Codex App/Desktop：从 `/` 列表选择 `fundev`
 3. Codex CLI：`$fundev`
-4. Droid CLI：优先 `/fundev 你的需求`；比赛模式 `/fundev-seeai 比赛需求`；回退 `fundev: 你的需求`
+4. Droid CLI：优先 `/fundev 你的需求`；冲刺模式 `/fundev-jam 比赛需求`；回退 `fundev: 你的需求`
 5. 非 slash 宿主：`fundev: 你的需求` 或 `fundev：你的需求`
 
 并且会直接显示：
@@ -78,8 +78,8 @@ fundev
 这样安装完就能直接判断：
 
 - 这个宿主现在能不能直接开标准项目
-- 这个宿主现在能不能直接开 SEEAI 比赛模式
-- 对依赖用户级 Skills 的宿主，标准版 Skill 和 SEEAI 比赛版 Skill 是否分别就绪
+- 这个宿主现在能不能直接开冲刺模式
+- 对依赖用户级 Skills 的宿主，标准版 Skill 和冲刺模式 Skill 是否分别就绪
 - 如果还没 ready，第一步该怎么补
 
 并且会在仓库里落盘安装后烟测指南：

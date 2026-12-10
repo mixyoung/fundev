@@ -50,7 +50,7 @@ Fundev 不是另一套命令集合或脚手架壳，也不是独立的模型服�
 - 已有项目：先完成 `baseline -> baseline_confirm`，再进入差量研究、三文档与后续阶段。
 - 三文档和前端预览都有明确确认门；文档、预览、UI 改版、架构返工和质量整改留在同一状态机中。
 - `new / evolve / variant / patch / resume` 覆盖新建、迭代、派生、修复与恢复；`.fundev/SESSION_BRIEF.md` 和工作流状态保存恢复依据。
-- SEEAI 比赛模式保留研究、三文档、文档确认和 Spec，随后进入前后端一体化冲刺，不另设预览确认门。
+- JAM 冲刺模式保留研究、三文档、文档确认和 Spec，随后进入前后端一体化冲刺，不另设预览确认门。
 
 ### 2. 三文档、Spec 与专家协作
 
@@ -128,7 +128,7 @@ fundev
 ```text
 /fundev your requirement
 fundev: your requirement
-/fundev-seeai your competition brief
+/fundev-jam your competition brief
 ```
 
 4. 确认首次回复进入 `research -> 三文档 -> 等待确认`。已有项目应先完成基线确认，恢复工作时直接在宿主里说“继续当前流程”。

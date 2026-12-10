@@ -187,7 +187,7 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: '看这张表时只关心三件事：你会先输入什么、Fundev 会先读什么、以及这个宿主现在是不是已经准备好进入标准项目或 SEEAI。',
+  matrixBody: '看这张表时只关心三件事：你会先输入什么、Fundev 会先读什么、以及这个宿主现在是不是已经准备好进入标准项目或冲刺模式。',
   matrixGroups: [
     {
       category: 'CLI',
@@ -380,7 +380,7 @@ const enContent: Content = {
     {
       title: 'Copy the first prompt exactly',
       body: 'Do not paraphrase. Do not preload your own background. Start with the standard-flow or competition-flow first prompt from the smoke guide so the host enters Fundev precisely.',
-      bullets: ['Use the standard-flow first prompt for normal projects', 'Use the competition-flow first prompt for SEEAI work', 'The first host reply must explicitly promise research and the three-core-doc gate'],
+      bullets: ['Use the standard-flow first prompt for normal projects', 'Use the competition-flow first prompt for JAM work', 'The first host reply must explicitly promise research and the three-core-doc gate'],
     },
     {
       title: 'Follow the smoke guide and the first prompt first',
@@ -432,7 +432,7 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: 'Read this table for three things only: what you will type first, what Fundev loads first, and whether that host is genuinely ready to enter the standard product path or SEEAI.',
+  matrixBody: 'Read this table for three things only: what you will type first, what Fundev loads first, and whether that host is genuinely ready to enter the standard product path or JAM.',
   matrixGroups: [
     {
       category: 'CLI',

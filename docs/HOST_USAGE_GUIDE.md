@@ -46,13 +46,13 @@
 普通用户优先只记住 3 类表达：
 
 - `/fundev <goal>`
-- `/fundev-seeai <goal>`
+- `/fundev-jam <goal>`
 - `继续当前流程` / `现在下一步是什么`
 
 不支持 `/` 的宿主统一回退为：
 
 - `fundev: <goal>`
-- `fundev-seeai: <goal>`
+- `fundev-jam: <goal>`
 - `继续当前流程` / `现在下一步是什么`
 
 `/fundev-work`、`/fundev-run`、`/fundev-review` 这类高级流程口令仍保留给维护/治理场景，但不应当成普通用户的第一层入口。
@@ -98,7 +98,7 @@
   - `比赛流第一句`
   - `框架焦点（Framework Coaching Focus）`
   - `官方工作流检查`
-  - `标准流可直接开工 / SEEAI 可直接开工`
+  - `标准流可直接开工 / 冲刺模式可直接开工`
 
 ---
 
@@ -117,7 +117,7 @@
 | Claude Code | Certified | 支持 | 在 Claude Code 会话中输入 `/fundev 你的需求` | 否 |
 | Codex CLI | Certified | 不支持项目级 slash | 在项目目录完成接入后，在新的 Codex CLI 会话里优先输入 `$fundev`，回退入口是 `fundev: 你的需求` | 是 |
 | OpenCode | Experimental | 支持 | 在 OpenCode 会话中输入 `/fundev 你的需求` | 否 |
-| Droid CLI | Compatible | 支持 | 在 Droid 当前项目会话中优先输入 `/fundev 你的需求`；比赛模式 `/fundev-seeai`；继续当前流程时可回退 `fundev: 你的需求` | 否 |
+| Droid CLI | Compatible | 支持 | 在 Droid 当前项目会话中优先输入 `/fundev 你的需求`；冲刺模式 `/fundev-jam`；继续当前流程时可回退 `fundev: 你的需求` | 否 |
 | Gemini CLI | Compatible | 支持 | 在 Gemini CLI 会话中输入 `/fundev 你的需求` | 否 |
 | Kiro CLI | Compatible | 支持 | 重开 Kiro CLI 后优先输入 `/fundev 你的需求`；自然语言 `fundev:` 为回退入口 | 是 |
 | Grok Build TUI | Compatible | 不支持项目级 `/fundev` | 在 Grok Build TUI 会话中输入 `fundev: 你的需求`；若规则未刷新，再重开同一项目会话继续流程 | 否 |
@@ -145,7 +145,7 @@
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
-| DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-seeai`；自然语言 `fundev:` 为回退入口 | 否 |
+| DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | 否 |
 | Claude | Compatible | 不支持 | 在 Claude Desktop 的 Project / Instructions / Knowledge / extensions 场景里输入 `fundev: 你的需求` | 是 |
 | Codex | Certified | App/Desktop 支持技能入口 | 在 Codex App/Desktop 的 `/` 列表里选择 `fundev`；CLI 入口另见 `Codex CLI` | 是 |
 | WorkBuddy | Experimental | 不支持 | 在 WorkBuddy 当前任务会话中输入 `fundev: 你的需求` | 是 |
@@ -163,14 +163,14 @@
 ### 安装后先看这两句
 
 - 标准项目先看宿主给出的 `标准流第一句`，直接复制进入当前项目流程。
-- 比赛模式先看宿主给出的 `比赛流第一句`，不要自己猜 `/fundev-seeai`、`fundev-seeai:` 还是宿主内建 Skill 入口。
+- 冲刺模式先看宿主给出的 `比赛流第一句`，不要自己猜 `/fundev-jam`、`fundev-jam:` 还是宿主内建 Skill 入口。
 - 安装完成后先打开 `output/maintenance/host-onboard-smoke-*.md`，按 smoke guide 做首轮验收，不要只看终端里一闪而过的提示。
 - 终端在安装完成后就该退场。真正开发回到宿主里，不要继续停留在终端维护命令里铺背景。
 - 如果当前项目已经冻结了 `framework playbook`，smoke guide 会直接告诉你 `框架焦点（Framework Coaching Focus）`、必验场景和交付证据，不需要自己从 UI 合同里翻。
 - UI 不是最后再补美化。截图级视觉门会正式卡掉过平、过空、模板味太重的页面，所以第一轮 UI 方案就要追求更强的视觉方向。
 - `doctor / detect / validate` 现在还会直接告诉你：
   - 这个宿主是否已经 `标准流可直接开工`
-  - 这个宿主是否已经 `SEEAI 比赛模式可直接开工`
+  - 这个宿主是否已经 `冲刺模式可直接开工`
   - 如果还没 ready，宿主自己的第一步动作是什么
 
 下面的单宿主说明保留为补充参考；如果某个宿主不在上面的 canonical matrix 里，不把它当作新的公开主入口。
@@ -316,9 +316,9 @@ fundev: 你的需求
 fundev: 你的需求
 ```
 
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 ```
 
 恢复已有流程时：
@@ -330,7 +330,7 @@ droid exec --session-id <id> "continue with next steps"
 
 补充说明：
 1. Droid CLI 的核心接入面是 Factory 官方 `AGENTS.md + .factory/rules + .factory/skills`；`.factory/commands/` 仅作为兼容增强面补齐。
-2. `/fundev-seeai` 是比赛模式首选入口；slash 刷新慢时，再回退到 `fundev-seeai:`。
+2. `/fundev-jam` 是冲刺模式首选入口；slash 刷新慢时，再回退到 `fundev-jam:`。
 3. 已有项目优先保持同一 Droid session，不要重新开题，这样 baseline / resume gate 才能连续。
 
 #### 2. CodeBuddy CLI
@@ -692,9 +692,9 @@ fundev
 ```text
 /fundev 你的需求
 ```
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 你的比赛需求
+/fundev-jam 你的比赛需求
 ```
 
 接入后是否需要重启：是
@@ -762,9 +762,9 @@ fundev
 ```text
 /fundev 你的需求
 ```
-比赛模式：
+冲刺模式：
 ```text
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 ```
 自然语言回退：
 ```text
@@ -775,7 +775,7 @@ fundev: 你的需求
 
 补充说明：
 1. Droid CLI 当前按 Factory 官方 `AGENTS.md + .factory/rules + .factory/skills` 工作；`.factory/commands/` 继续作为兼容增强面保留。
-2. 安装器会写入项目级 `AGENTS.md`、`.factory/rules/fundev.md`、`.factory/skills/fundev/`、`.factory/skills/fundev-seeai/`，并补齐兼容 `.factory/commands/fundev*.md`。
+2. 安装器会写入项目级 `AGENTS.md`、`.factory/rules/fundev.md`、`.factory/skills/fundev/`、`.factory/skills/fundev-jam/`，并补齐兼容 `.factory/commands/fundev*.md`。
 3. 默认只写项目级 `.factory/*`；用户级 `~/.factory/AGENTS.md`、`~/.factory/commands/` 与 `~/.factory/skills/` 仅在显式 `--with-user-surfaces` 时补齐，用于跨项目复用同一套宿主协议面。
 4. 恢复已有流程时优先保留同一个 Droid session；只有需要 headless 续跑时，再用 `droid exec --session-id <id> "continue with next steps"`。
-5. SEEAI 模式下仍保留 compact 文档确认门，随后直接进入一体化比赛冲刺与最终 polish。
+5. 冲刺模式下仍保留 compact 文档确认门，随后直接进入一体化比赛冲刺与最终 polish。

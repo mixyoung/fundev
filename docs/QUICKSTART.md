@@ -63,12 +63,12 @@ fundev uninstall
 /fundev 构建一个电商后台，包含登录、订单、支付
 /fundev 继续当前流程
 /fundev 现在下一步是什么
-/fundev-seeai 比赛需求
+/fundev-jam 比赛需求
 
 fundev: 构建一个电商后台，包含登录、订单、支付
 fundev: 继续当前流程
 fundev: 现在下一步是什么
-fundev-seeai: 比赛需求
+fundev-jam: 比赛需求
 ```
 
 成功标志：
@@ -76,7 +76,7 @@ fundev-seeai: 比赛需求
 - 第一轮回复明确说当前阶段是 `research`
 - 三份核心文档完成后会停下来等你确认
 - 已有项目没有跳过 `baseline -> baseline confirmation -> 差量 research -> 三文档 -> 确认门 -> Spec -> frontend -> backend -> quality`
-- 安装后烟测指南已经告诉你这个宿主当前是否 `标准流可直接开工`、`SEEAI 比赛模式可直接开工`
+- 安装后烟测指南已经告诉你这个宿主当前是否 `标准流可直接开工`、`冲刺模式可直接开工`
 
 工作模式：
 

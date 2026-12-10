@@ -50,7 +50,7 @@ It addresses the gap between writing code and delivering reliably:
 - Existing projects: complete `baseline -> baseline_confirm` before delta research, the three core documents, and later stages.
 - Document and frontend-preview approvals are explicit gates. Document changes, preview changes, UI redesign, architecture rework, and quality remediation stay in one state machine.
 - `new / evolve / variant / patch / resume` cover greenfield work, iteration, derivatives, fixes, and recovery. `.fundev/SESSION_BRIEF.md` and the workflow state provide the recovery context.
-- SEEAI competition mode retains research, the three core documents, document approval, and Spec, then moves into an integrated full-stack sprint without a separate preview gate.
+- JAM competition mode retains research, the three core documents, document approval, and Spec, then moves into an integrated full-stack sprint without a separate preview gate.
 
 ### 2. Core Documents, Spec, and Expert Collaboration
 
@@ -128,7 +128,7 @@ fundev
 ```text
 /fundev your requirement
 fundev: your requirement
-/fundev-seeai your competition brief
+/fundev-jam your competition brief
 ```
 
 4. Confirm that the first response enters `research -> three core documents -> wait for approval`. Existing projects must complete baseline approval first. To resume, ask the host to continue the current flow.
