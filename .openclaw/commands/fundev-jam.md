@@ -1,16 +1,16 @@
-# /fundev-seeai (openclaw)
+# /fundev-jam (openclaw)
 
-在当前项目触发 Fundev SEEAI 赛事极速版。
+在当前项目触发 Fundev JAM 冲刺模式。
 
 ## 输入
 - 需求描述: `$ARGUMENTS`
 - 如果未提供参数，先要求用户补全需求后再执行。
 
-## SEEAI 定位
+## JAM 定位
 - 面向比赛或超短时间盒交付，例如精美官网、小游戏、展示型工具或单功能 demo。
 - 保留 research / 三文档 / docs confirm / spec，但全部压缩成比赛快版。
 - Spec 确认后直接进入前后端一体化快速开发，不再拆 preview confirm。
-- 若宿主会更新 `.fundev/workflow-state.json`，必须显式写入 `flow_variant = seeai`，确保恢复和继续提示仍然回到 SEEAI 模式。
+- 若宿主会更新 `.fundev/workflow-state.json`，必须显式写入 `flow_variant = jam`，确保恢复和继续提示仍然回到 JAM 模式。
 
 ## 半小时时间盒
 - 0-4 分钟：fast research，锁定评审场景、竞品风格和作品 wow 点。
@@ -71,8 +71,8 @@
 - 如果时间吃紧，砍掉次要页面和长尾功能，保住视觉完成度、主流程和讲解效果。
 
 ## OpenClaw 比赛专项适配
-- 插件安装后优先新开一个绑定当前项目的 Agent 会话，再触发 SEEAI，避免 Gateway 还没刷新规则。
-- 如果 `/fundev-seeai` 尚未出现在命令面板，直接使用 `fundev-seeai: <需求>` 文本入口，不要等待命令索引刷新。
+- 插件安装后优先新开一个绑定当前项目的 Agent 会话，再触发 JAM，避免 Gateway 还没刷新规则。
+- 如果 `/fundev-jam` 尚未出现在命令面板，直接使用 `fundev-jam: <需求>` 文本入口，不要等待命令索引刷新。
 - OpenClaw 比赛态只在 sprint 末段再调用质量/状态 Tool 做收口，中段优先把主作品做出来，减少工具切换打断。
 
 ## 必须执行的顺序
@@ -92,11 +92,11 @@
 
 ## 禁止事项
 - 不要跳过 research / 三文档 / docs confirm / spec。
-- 不要把 SEEAI 模式扩回标准 Fundev 的 preview gate / 长质量闭环。
+- 不要把 JAM 模式扩回标准 Fundev 的 preview gate / 长质量闭环。
 - 不要在文档确认前直接开工。
 
-## Fundev SEEAI Flow Contract
-- FUNDEV_SEEAI_FLOW_CONTRACT_V1
+## Fundev JAM Flow Contract
+- FUNDEV_JAM_FLOW_CONTRACT_V1
 - PHASE_CHAIN: research>docs>docs_confirm>spec>build_fullstack>polish>handoff
 - DOC_CONFIRM_GATE: required
 - PREVIEW_CONFIRM_GATE: omitted

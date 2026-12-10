@@ -35,8 +35,8 @@ fundev/
   merge_safety.py                # merge safety checks
   retry.py                       # retry utilities
   runtime_evidence.py            # runtime evidence collection
-  seeai_design_system.py         # SEEAI design system definitions
-  seeai_smoke_scenarios.py       # SEEAI smoke test scenarios
+  jam_design_system.py           # JAM design system definitions
+  jam_smoke_scenarios.py         # JAM smoke test scenarios
   sequential_thinking.py         # sequential thinking utilities
   session_checkpoint.py          # session checkpoint management
   workflow_contract.py           # workflow contract definitions
@@ -249,7 +249,7 @@ Common scopes: `orchestrator`, `enforcement`, `website`, `hosts`, `design`. Keep
 <!-- BEGIN FUNDEV CODEX -->
 # Fundev for Codex CLI
 
-Treat Codex App/Desktop selecting `fundev` or `fundev-seeai` from the `/` list, Codex CLI explicit `$fundev` / `$fundev-seeai`, and natural-language `fundev:` / `fundev：` / `fundev-seeai:` / `fundev-seeai：` messages as valid Fundev entry points.
+Treat Codex App/Desktop selecting `fundev` or `fundev-jam` from the `/` list, Codex CLI explicit `$fundev` / `$fundev-jam`, and natural-language `fundev:` / `fundev：` / `fundev-jam:` / `fundev-jam：` messages as valid Fundev entry points.
 
 - A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 ## Direct Activation Rule
@@ -262,10 +262,10 @@ Treat Codex App/Desktop selecting `fundev` or `fundev-seeai` from the `/` list, 
 - Codex CLI: prefer explicit `$fundev`.
 - Natural-language fallback for both surfaces: `fundev: <需求描述>` or `fundev：<需求描述>` through AGENTS.md.
 
-## SEEAI Competition Mode
-- If the user triggers `fundev-seeai`, enter the SEEAI competition-fast contract instead of the standard long chain.
-- SEEAI keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.
-- SEEAI still requires real files in `output/`, but the documents must stay compact and competition-oriented.
+## 冲刺模式Competition Mode
+- If the user triggers `fundev-jam`, enter the JAM competition-fast contract instead of the standard long chain.
+- JAM keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.
+- JAM still requires real files in `output/`, but the documents must stay compact and competition-oriented.
 
 ## Required execution
 1. First reply: state that Fundev pipeline mode is active. Start new work at its work-mode entry; for resume read SESSION_BRIEF, report the recorded phase and continue pending steps without restarting. The research/docs sequence below applies only where still pending.
@@ -322,18 +322,18 @@ Use Fundev generated artifacts as source of truth.
 ## Runtime Contract
 - Treat Fundev as a local Python CLI plus host-side rules/skills, not as a separate model provider.
 - When the user triggers Fundev, enter the protocol immediately instead of treating it as normal chat.
-- When the user triggers `fundev-seeai`, switch to the SEEAI competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
+- When the user triggers `fundev-jam`, switch to the JAM competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
 - Use host-native web/search/browse for research and host-native editing/execution for implementation.
 - Use local `fundev` commands to generate/update documents, spec artifacts, quality reports, and delivery outputs.
 
 ## First-Response Contract
-- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-jam ...`, `$fundev-jam`, `fundev-jam: ...`, or `fundev-jam：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
 - A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 - Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.
 - Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
-- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
+- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new JAM work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
 - In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.
-- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
+- In JAM mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
 - Both modes must explicitly promise that they will stop after the three core documents and wait for approval before creating Spec or writing code.
 
 ## Local Knowledge Contract
@@ -351,7 +351,7 @@ Use Fundev generated artifacts as source of truth.
 
 ## Trigger
 - Preferred: `/fundev <需求描述>`
-- SEEAI competition mode: `/fundev-seeai <需求描述>`
+- JAM competition mode: `/fundev-jam <需求描述>`
 - Local terminal only handles install / update / uninstall; normal development should stay in the host session.
 
 ## Work Mode Contract
@@ -373,7 +373,7 @@ Use Fundev generated artifacts as source of truth.
 3. Freeze PRD, architecture and UIUX documents and write them into output/* files in the repository workspace rather than only describing them in chat
 4. Stop after the three core documents, summarize them to the user, and wait for explicit confirmation before creating Spec or coding
 5. Create Spec proposal/tasks only after the user confirms the documents
-6. For standard UI work, run the frontend and wait for user preview confirmation before backend-heavy work; preserve non-UI applicability and the separate SEEAI contract
+6. For standard UI work, run the frontend and wait for user preview confirmation before backend-heavy work; preserve non-UI applicability and the separate JAM contract
 7. Implement backend APIs and data layer, then run tests, quality gate, and release preparation
 8. If the user says the UI is unsatisfactory, asks for a redesign, or says the page looks AI-generated, first update `output/*-uiux.md`, then redo frontend implementation, rerun frontend runtime and UI review, and only then continue.
 9. If the user says the architecture is wrong or the technical plan must change, first update `output/*-architecture.md`, then realign tasks and implementation before continuing.
@@ -428,18 +428,18 @@ These rules apply every time you write or edit a file:
 ## Runtime Contract
 - Treat Fundev as the local Python workflow tool plus this host rule file, not as a separate coding engine.
 - When the user says `/fundev ...`, `fundev: ...`, or `fundev：...`, immediately enter the Fundev pipeline.
-- When the user says `/fundev-seeai ...`, `fundev-seeai: ...`, or `fundev-seeai：...`, enter the SEEAI competition-fast contract.
+- When the user says `/fundev-jam ...`, `fundev-jam: ...`, or `fundev-jam：...`, enter the JAM competition-fast contract.
 - Use host-native browse/search/web for research and host-native editing/terminal for implementation.
 - Use local `fundev` commands when you need to generate or refresh documents, spec artifacts, quality reports, or delivery manifests.
 
 ## First-Response Contract
-- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-jam ...`, `$fundev-jam`, `fundev-jam: ...`, or `fundev-jam：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
 - A read-only explanation, analysis or review does not authorize implementation, file changes or workflow state transitions, even when workflow artifacts exist. Keep existing state unchanged. In mixed requests, act only on explicitly authorized changes; do not ask again for authority already given. Reading these rules as review material does not activate their workflow. For execution requests, continue Fundev from the valid recorded change and phase rather than restarting.
 - Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.
 - Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
-- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
+- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new JAM work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.
 - In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.
-- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
+- In JAM mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
 - Both modes must explicitly promise that they will stop after the three core documents and wait for approval before creating Spec or writing code.
 
 ## Local Knowledge Contract
@@ -464,14 +464,14 @@ These rules apply every time you write or edit a file:
 - If the host supports browse/search/web, research similar products first and write the findings into output/*-research.md.
 - For `evolve`, `variant`, and `patch`, first produce `output/*-baseline-audit.md` / `.json` so docs and implementation stay aligned with the current codebase.
 - Generate PRD, architecture and UIUX documents before coding, write them into output/* files instead of only replying in chat, then pause and ask the user to confirm the three documents.
-- In SEEAI mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.
+- In JAM mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.
 - If the user requests revisions, update the documents first and ask again; do not create Spec or code before confirmation.
 - Chat-only summaries do not count as completion; if a required artifact is not written into the repository workspace, treat the step as incomplete.
 - If the user requests a UI redesign or says the UI is unsatisfactory, first update `output/*-uiux.md`, then redo the frontend, and rerun frontend runtime + UI review before continuing.
 - If the user requests architecture changes, first update `output/*-architecture.md`, then realign tasks and implementation before continuing.
 - If the user requests quality or security remediation, first fix the issues, rerun the quality gate, and refresh any delivery evidence the reports ask for before continuing.
 - Respect Spec tasks sequence.
-- For standard UI work, pause after frontend runtime verification for user preview confirmation before backend work; non-UI and SEEAI follow their existing applicability.
+- For standard UI work, pause after frontend runtime verification for user preview confirmation before backend work; non-UI and JAM follow their existing applicability.
 - Keep architecture and UIUX consistency.
 
 ## Delivery Criteria

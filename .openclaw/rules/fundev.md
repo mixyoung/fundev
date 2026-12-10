@@ -9,17 +9,17 @@ Use Fundev generated artifacts as source of truth.
 ## Runtime Contract
 - Treat Fundev as a local Python CLI plus host-side rules/skills, not as a separate model provider.
 - When the user triggers Fundev, enter the protocol immediately instead of treating it as normal chat.
-- When the user triggers `fundev-seeai`, switch to the SEEAI competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
+- When the user triggers `fundev-jam`, switch to the JAM competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.
 - Use host-native web/search/browse for research and host-native editing/execution for implementation.
 - Use local `fundev` commands to generate/update documents, spec artifacts, quality reports, and delivery outputs.
 
 ## First-Response Contract
-- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
+- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-jam ...`, `$fundev-jam`, `fundev-jam: ...`, or `fundev-jam：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.
 - If the repository already contains `fundev.yaml`, `.fundev/WORKFLOW.md`, `output/*`, `.fundev/review-state/*`, or an unfinished run state, the first natural-language requirement in a new host session must also default to continuing Fundev rather than plain chat.
 - Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.
 - The first reply must explicitly state that the current phase is `research`, and that you will read `knowledge/` plus `output/knowledge-cache/*-knowledge-bundle.json` first when available before similar-product research.
 - In standard mode, the next sequence is research -> three core documents -> wait for user confirmation -> Spec / tasks -> frontend first with runtime verification -> backend / tests / delivery.
-- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
+- In JAM mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.
 - Both modes must explicitly promise that they will stop after the three core documents and wait for approval before creating Spec or writing code.
 
 ## Local Knowledge Contract
@@ -37,7 +37,7 @@ Use Fundev generated artifacts as source of truth.
 
 ## Trigger
 - Preferred: `/fundev "<需求描述>"`
-- SEEAI competition mode: `/fundev-seeai "<需求描述>"`
+- JAM competition mode: `/fundev-jam "<需求描述>"`
 - Terminal entry (local orchestration only): `fundev "<需求描述>"`
 - Terminal entry does not directly talk to the host model session.
 

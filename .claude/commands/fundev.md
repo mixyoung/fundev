@@ -19,12 +19,12 @@
 - 本地知识命中的规范、检查清单、反模式、场景包默认是当前项目的硬约束，后续三文档、Spec 与实现都要继承。
 
 ## 首轮响应契约（首次触发必须执行）
-- 当用户通过宿主支持的 Fundev 入口触发（例如 `/fundev ...`、`$fundev`、`fundev: ...`、`fundev：...`、`/fundev-seeai ...`、`$fundev-seeai`、`fundev-seeai: ...` 或 `fundev-seeai：...`）后，第一轮回复必须明确：已进入对应的 Fundev 流水线，而不是普通聊天。
+- 当用户通过宿主支持的 Fundev 入口触发（例如 `/fundev ...`、`$fundev`、`fundev: ...`、`fundev：...`、`/fundev-jam ...`、`$fundev-jam`、`fundev-jam: ...` 或 `fundev-jam：...`）后，第一轮回复必须明确：已进入对应的 Fundev 流水线，而不是普通聊天。
 - 如果仓库里已经存在 `fundev.yaml`、`.fundev/WORKFLOW.md`、`output/*`、`.fundev/review-state/*` 或未完成的 run state，新会话里的第一次自然语言需求也必须默认继续 Fundev 流程，而不是退回普通聊天。
 - 第一轮回复前，优先读取 `.fundev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。
 - 第一轮回复必须明确当前阶段是 `research`，会先读取 `knowledge/` 与 `output/knowledge-cache/*-knowledge-bundle.json`（若存在），再用宿主原生联网研究同类产品。
 - 标准模式的后续顺序是：research -> 三份核心文档 -> 等待用户确认 -> Spec / tasks -> 前端优先并运行验证 -> 后端 / 测试 / 交付。
-- SEEAI 模式的后续顺序是：research -> 比赛短版三文档 -> 等待用户确认 -> compact Spec -> full-stack sprint -> polish / handoff。
+- 冲刺模式的后续顺序是：research -> 比赛短版三文档 -> 等待用户确认 -> compact Spec -> full-stack sprint -> polish / handoff。
 - 两种模式都必须明确承诺：三份核心文档完成后会暂停并等待用户确认；未经确认不会创建 Spec，也不会开始编码。
 
 ## 强制执行顺序（不可跳步）

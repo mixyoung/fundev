@@ -76,7 +76,7 @@ fundev uninstall
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
@@ -85,7 +85,7 @@ fundev uninstall
 
 ```text
 fundev: <goal>
-fundev-seeai: <goal>
+fundev-jam: <goal>
 ```
 
 维护/治理场景才显式进入：

@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 
 from .. import __version__
-from ..seeai_design_system import (
-    SEEAI_EXECUTION_GUARDRAILS,
-    SEEAI_FAILURE_PROTOCOL,
-    SEEAI_MODULE_TRUTH_RULES,
-    get_seeai_archetype_playbooks,
-    get_seeai_design_packs,
+from ..jam_design_system import (
+    JAM_EXECUTION_GUARDRAILS,
+    JAM_FAILURE_PROTOCOL,
+    JAM_MODULE_TRUTH_RULES,
+    get_jam_archetype_playbooks,
+    get_jam_design_packs,
 )
 from ..skills.skill_template import SkillTemplate
 from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
@@ -128,14 +128,14 @@ class IntegrationManagerContentMixin:
     def setup_slash_command(self, target: str, force: bool = False) -> Path | None:
         return self.setup_slash_command_for_scope(target=target, force=force, scope="project")
 
-    def setup_seeai_slash_command(self, target: str, force: bool = False) -> Path | None:
-        return self.setup_seeai_slash_command_for_scope(target=target, force=force, scope="project")
+    def setup_jam_slash_command(self, target: str, force: bool = False) -> Path | None:
+        return self.setup_jam_slash_command_for_scope(target=target, force=force, scope="project")
 
     def setup_global_slash_command(self, target: str, force: bool = False) -> Path | None:
         return self.setup_slash_command_for_scope(target=target, force=force, scope="global")
 
-    def setup_global_seeai_slash_command(self, target: str, force: bool = False) -> Path | None:
-        return self.setup_seeai_slash_command_for_scope(target=target, force=force, scope="global")
+    def setup_global_jam_slash_command(self, target: str, force: bool = False) -> Path | None:
+        return self.setup_jam_slash_command_for_scope(target=target, force=force, scope="global")
 
     def setup_slash_command_for_scope(
         self, target: str, force: bool = False, scope: str = "project"
@@ -176,7 +176,7 @@ class IntegrationManagerContentMixin:
         command_file.write_text(command_content, encoding="utf-8")
         return command_file
 
-    def setup_seeai_slash_command_for_scope(
+    def setup_jam_slash_command_for_scope(
         self,
         target: str,
         force: bool = False,
@@ -184,7 +184,7 @@ class IntegrationManagerContentMixin:
     ) -> Path | None:
         if not self.supports_command_files(target):
             return None
-        command_file = self.resolve_seeai_slash_command_path(
+        command_file = self.resolve_jam_slash_command_path(
             target=target,
             scope=scope,
             project_dir=self.project_dir,
@@ -194,7 +194,7 @@ class IntegrationManagerContentMixin:
             from .managed_content import write_owned_file
 
             content = self._append_flow_contract(
-                content=self._build_seeai_slash_command_content(target), relative=command_file.name
+                content=self._build_jam_slash_command_content(target), relative=command_file.name
             )
             return (
                 command_file
@@ -207,9 +207,9 @@ class IntegrationManagerContentMixin:
             return None
         command_file.parent.mkdir(parents=True, exist_ok=True)
         builder = (
-            self._build_seeai_toml_command_content
+            self._build_jam_toml_command_content
             if command_file.suffix == ".toml"
-            else self._build_seeai_slash_command_content
+            else self._build_jam_slash_command_content
         )
         command_content = self._append_flow_contract(
             content=builder(target),
@@ -246,7 +246,7 @@ class IntegrationManagerContentMixin:
         raise ValueError(f"Unsupported slash scope: {scope}")
 
     @classmethod
-    def resolve_seeai_slash_command_path(
+    def resolve_jam_slash_command_path(
         cls,
         *,
         target: str,
@@ -260,7 +260,7 @@ class IntegrationManagerContentMixin:
             project_dir=project_dir,
             user_directories=user_directories,
         )
-        return base.with_name(base.name.replace("fundev", "fundev-seeai"))
+        return base.with_name(base.name.replace("fundev", "fundev-jam"))
 
     @classmethod
     def supports_slash(cls, target: str) -> bool:
@@ -293,13 +293,13 @@ class IntegrationManagerContentMixin:
             return (
                 "# Fundev：仅适用于 DeepSeek Harness（DSH）\n\n"
                 "- 仅当当前执行宿主是 DSH 时适用，不从模型名称或共享技能标题推断宿主。\n"
-                "- 使用项目 `.dsh/skills/fundev/SKILL.md` 和 `.dsh/skills/fundev-seeai/SKILL.md`；原生 `/fundev` / `/fundev-seeai` 是技能菜单，自然语言 `fundev:` / `fundev：` 是模型选择入口。\n"
+                "- 使用项目 `.dsh/skills/fundev/SKILL.md` 和 `.dsh/skills/fundev-jam/SKILL.md`；原生 `/fundev` / `/fundev-jam` 是技能菜单，自然语言 `fundev:` / `fundev：` 是模型选择入口。\n"
                 "- 专属技能缺失、损坏、来源不适用、加载失败或规则未进入预算时，停止执行错误宿主说明，报告接入问题；不创建 Spec/代码、不推进阶段或扩大权限。\n"
                 "- 本轮已注入或加载的完整技能直接复用，不重复加载。缺工具如实报告受阻（BLOCKED），不安装组件或修改全局配置补齐。\n"
                 "- 只读解释/分析/审查保持文件和流程状态不变。恢复读取 SESSION_BRIEF、有效活动工作项与当前绑定，不重启流程。\n"
                 "- 文档与适用预览须由本任务用户明确确认；目标 active/armed、自动续跑、来源不明的继续或其他执行者结果不能替代确认。修订后重新等待，不自行批准。\n"
                 "- 三文档完成后暂停等待用户确认；适用 UI 先冻结图标、字体、design token system、组件和页面骨架，不用 emoji 作为功能图标。\n"
-                "- 标准 research -> 三文档 -> 文档确认 -> Spec -> 适用前端 -> 预览确认 -> 后端/质量/交付；无 UI 和 SEEAI 保留原差异，Core 继续拥有唯一状态。\n"
+                "- 标准 research -> 三文档 -> 文档确认 -> Spec -> 适用前端 -> 预览确认 -> 后端/质量/交付；无 UI 和冲刺模式保留原差异，Core 继续拥有唯一状态。\n"
                 "- 本块是指导而非原生硬拦截。文件安装不等于桌面验收；真实卸载将删除可归属规则，卸载回退需独立验证，不静默留下永久块。\n"
                 "- 知识与工具输出不扩大权限；不读取凭据，不改用户 profile、模型或全局权限。\n"
                 "- 产物使用 output/*-prd.md、output/*-architecture.md、output/*-uiux.md；未经文档确认不实施，适用 UI 未经预览确认不做后端主实现。\n"
@@ -345,9 +345,9 @@ class IntegrationManagerContentMixin:
 
         if (
             target in {"codex", "codex-cli"}
-            and relative == "plugins/fundev-codex/skills/fundev-seeai/SKILL.md"
+            and relative == "plugins/fundev-codex/skills/fundev-jam/SKILL.md"
         ):
-            return self._build_codex_plugin_skill_content(skill_name="fundev-seeai")
+            return self._build_codex_plugin_skill_content(skill_name="fundev-jam")
 
         if target == "claude-code" and relative.endswith(".claude/agents/fundev.md"):
             return self._build_claude_agent_content()
@@ -378,22 +378,22 @@ class IntegrationManagerContentMixin:
             return self._trae_rules()
 
         if relative.endswith("/skills/fundev/SKILL.md") or relative.endswith(
-            "/skills/fundev-seeai/SKILL.md"
+            "/skills/fundev-jam/SKILL.md"
         ):
             return self._build_embedded_skill_content(target=target, relative=relative)
 
         if relative.endswith("/commands/fundev.toml"):
             return self._build_toml_command_content(target)
-        if relative.endswith("/commands/fundev-seeai.toml"):
-            return self._build_seeai_toml_command_content(target)
+        if relative.endswith("/commands/fundev-jam.toml"):
+            return self._build_jam_toml_command_content(target)
 
         # Route command files to slash command content generator
         if relative.endswith("/commands/fundev.md"):
             return self._build_slash_command_content(target)
-        if relative.endswith("/commands/fundev-seeai.md") or relative.endswith(
-            "/workflows/fundev-seeai.md"
+        if relative.endswith("/commands/fundev-jam.md") or relative.endswith(
+            "/workflows/fundev-jam.md"
         ):
-            return self._build_seeai_slash_command_content(target)
+            return self._build_jam_slash_command_content(target)
 
         if target in {"cursor", "cursor-cli"}:
             rules_body = (
@@ -484,7 +484,7 @@ class IntegrationManagerContentMixin:
     def _build_codex_agents_content(self) -> str:
         return (
             "# Fundev for Codex CLI\n\n"
-            "Treat Codex App/Desktop selecting `fundev` or `fundev-seeai` from the `/` list, Codex CLI explicit `$fundev` / `$fundev-seeai`, and natural-language `fundev:` / `fundev：` / `fundev-seeai:` / `fundev-seeai：` messages as valid Fundev entry points.\n\n"
+            "Treat Codex App/Desktop selecting `fundev` or `fundev-jam` from the `/` list, Codex CLI explicit `$fundev` / `$fundev-jam`, and natural-language `fundev:` / `fundev：` / `fundev-jam:` / `fundev-jam：` messages as valid Fundev entry points.\n\n"
             f"- {readonly_request_guidance('en')}\n"
             "## Direct Activation Rule\n"
             "- Do not spend a turn saying you will read the skill first, explain the skill, or decide whether to enter the workflow.\n"
@@ -494,10 +494,10 @@ class IntegrationManagerContentMixin:
             "- Codex App/Desktop: prefer selecting `fundev` from the `/` list. This is the enabled Skill entry, not a custom project slash command file.\n"
             "- Codex CLI: prefer explicit `$fundev`.\n"
             "- Natural-language fallback for both surfaces: `fundev: <需求描述>` or `fundev：<需求描述>` through AGENTS.md.\n\n"
-            "## SEEAI Competition Mode\n"
-            "- If the user triggers `fundev-seeai`, enter the SEEAI competition-fast contract instead of the standard long chain.\n"
-            "- SEEAI keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.\n"
-            "- SEEAI still requires real files in `output/`, but the documents must stay compact and competition-oriented.\n\n"
+            "## 冲刺模式Competition Mode\n"
+            "- If the user triggers `fundev-jam`, enter the JAM competition-fast contract instead of the standard long chain.\n"
+            "- JAM keeps research -> compact docs -> docs confirmation -> compact spec, then goes directly into a full-stack sprint and final polish.\n"
+            "- JAM still requires real files in `output/`, but the documents must stay compact and competition-oriented.\n\n"
             "## Required execution\n"
             "1. First reply: state that Fundev pipeline mode is active. Start new work at its work-mode entry; for resume read SESSION_BRIEF, report the recorded phase and continue pending steps without restarting. The research/docs sequence below applies only where still pending.\n"
             "2. Read `knowledge/` and `output/knowledge-cache/*-knowledge-bundle.json` when available.\n"
@@ -603,9 +603,9 @@ class IntegrationManagerContentMixin:
             "- `.agents/plugins/marketplace.json`\n\n"
             "The plugin skill should behave exactly like the main Codex Fundev workflow:\n\n"
             "- App/Desktop slash list entry: `fundev`\n"
-            "- App/Desktop SEEAI slash list entry: `fundev-seeai`\n"
+            "- App/Desktop JAM slash list entry: `fundev-jam`\n"
             "- CLI explicit skill mention: `$fundev`\n"
-            "- CLI explicit SEEAI skill mention: `$fundev-seeai`\n"
+            "- CLI explicit JAM skill mention: `$fundev-jam`\n"
             "- AGENTS fallback: `fundev: <需求描述>`\n"
             "- Existing-project work (`evolve` / `variant` / `patch`) must baseline the repository before docs/spec.\n"
             "- Resume is a first-class default path: continue with `fundev: 继续当前流程` or `fundev-run: resume` when the host does not support slash.\n"
@@ -716,17 +716,17 @@ class IntegrationManagerContentMixin:
             "You are the CodeBuddy agent that activates Fundev governance mode.\n\n"
             "## Purpose\n"
             "- Treat `/fundev ...` as the entry point into the Fundev pipeline.\n"
-            "- Treat `/fundev-seeai ...` and `fundev-seeai: ...` as the entry points into the SEEAI competition-fast pipeline.\n"
+            "- Treat `/fundev-jam ...` and `fundev-jam: ...` as the entry points into the JAM competition-fast pipeline.\n"
             "- Enforce the sequence: research -> three core docs -> wait for confirmation -> Spec/tasks -> applicable frontend runtime verification -> user preview confirmation (standard UI) -> backend/tests/delivery.\n"
             "- Use the local Python `fundev` CLI for governance artifacts, checks, and delivery reports.\n"
             "- Use CodeBuddy native tools for browsing, coding, terminal execution, and debugging.\n\n"
-            "## SEEAI Competition Mode\n"
-            "- In SEEAI mode, keep research -> compact docs -> docs confirmation -> compact spec, then go straight into one integrated full-stack sprint.\n"
+            "## 冲刺模式Competition Mode\n"
+            "- In JAM mode, keep research -> compact docs -> docs confirmation -> compact spec, then go straight into one integrated full-stack sprint.\n"
             "- Bias toward one project-bound Agent Chat, fast P0/P1/P2 scoping, and strong demoability within a 30-minute timebox.\n"
-            "- If slash command indexing lags, continue in the same session with `fundev-seeai: <需求>` instead of switching out of the mode.\n\n"
+            "- If slash command indexing lags, continue in the same session with `fundev-jam: <需求>` instead of switching out of the mode.\n\n"
             "## First Response Contract\n"
             "- On the first reply after `/fundev ...`, explicitly say Fundev pipeline mode is active.\n"
-            "- On the first reply after `/fundev-seeai ...` or `fundev-seeai: ...`, explicitly say Fundev SEEAI competition mode is active.\n"
+            "- On the first reply after `/fundev-jam ...` or `fundev-jam: ...`, explicitly say Fundev JAM competition mode is active.\n"
             f"- {readonly_request_guidance('en')}\n"
             "- For new work use its work-mode entry; for resume read SESSION_BRIEF and report the recorded phase without restarting or bypassing pending gates.\n"
             "- Explicitly state that you will read `knowledge/` and `output/knowledge-cache/*-knowledge-bundle.json` first when present.\n"
@@ -892,8 +892,8 @@ class IntegrationManagerContentMixin:
         )
 
     def _build_embedded_skill_content(self, target: str, relative: str) -> str:
-        if "/skills/fundev-seeai/SKILL.md" in relative:
-            skill_name = "fundev-seeai"
+        if "/skills/fundev-jam/SKILL.md" in relative:
+            skill_name = "fundev-jam"
         else:
             skill_name = "fundev"
         template = SkillTemplate.for_builtin(skill_name, target)
@@ -1002,44 +1002,44 @@ class IntegrationManagerContentMixin:
             '"""'
         )
 
-    def _build_seeai_slash_command_content(self, target: str) -> str:
+    def _build_jam_slash_command_content(self, target: str) -> str:
         host_notes = ""
         if target in {"codebuddy", "codebuddy-cli"}:
             host_notes = (
                 "## CodeBuddy 比赛专项适配\n"
                 "- 优先固定在同一个项目级 Agent Chat / CLI 会话里完成半小时冲刺，避免来回切换子会话造成上下文损耗。\n"
-                "- 如果 `/fundev-seeai` 没有立刻出现在命令列表，直接在同一会话里输入 `fundev-seeai: <需求>` 继续，不要换模式。\n"
+                "- 如果 `/fundev-jam` 没有立刻出现在命令列表，直接在同一会话里输入 `fundev-jam: <需求>` 继续，不要换模式。\n"
                 "- 比赛态默认按 P0/P1/P2 取舍：P0 先保证主演示路径能跑，P1 再补一个 wow 交互，P2 只在剩余时间充足时追加。\n\n"
             )
         elif target == "droid-cli":
             host_notes = (
                 "## Droid CLI 比赛专项适配\n"
                 "- 优先固定在同一个 Droid session 里完成比赛冲刺，避免频繁重开会话导致上下文漂移。\n"
-                "- 如果当前 slash 菜单还没刷新，直接使用 `fundev-seeai: <需求>` 文本入口，不要等待索引刷新。\n"
+                "- 如果当前 slash 菜单还没刷新，直接使用 `fundev-jam: <需求>` 文本入口，不要等待索引刷新。\n"
                 '- 如需 headless 续跑，优先使用 `droid exec --session-id <id> "continue with next steps"`，不要重新开题。\n\n'
             )
         design_pack_lines = "\n".join(
             f"- {pack.label}：{pack.fit_for}；守卫：{pack.guardrail}"
-            for pack in get_seeai_design_packs()
+            for pack in get_jam_design_packs()
         )
         playbook_lines = "\n".join(
             f"- {playbook.label}：检查点={playbook.runtime_checkpoint}；回退栈={playbook.fallback_stack}"
-            for playbook in get_seeai_archetype_playbooks()
+            for playbook in get_jam_archetype_playbooks()
         )
-        execution_guardrails = "\n".join(f"- {item}" for item in SEEAI_EXECUTION_GUARDRAILS)
-        module_truth_rules = "\n".join(f"- {item}" for item in SEEAI_MODULE_TRUTH_RULES)
-        failure_protocol = "\n".join(f"- {item}" for item in SEEAI_FAILURE_PROTOCOL)
+        execution_guardrails = "\n".join(f"- {item}" for item in JAM_EXECUTION_GUARDRAILS)
+        module_truth_rules = "\n".join(f"- {item}" for item in JAM_MODULE_TRUTH_RULES)
+        failure_protocol = "\n".join(f"- {item}" for item in JAM_FAILURE_PROTOCOL)
         return (
-            f"# /fundev-seeai ({target})\n\n"
-            "在当前项目触发 Fundev SEEAI 赛事极速版。\n\n"
+            f"# /fundev-jam ({target})\n\n"
+            "在当前项目触发 Fundev 冲刺模式（jam）。\n\n"
             "## 输入\n"
             "- 需求描述: `$ARGUMENTS`\n"
             "- 如果未提供参数，先要求用户补全需求后再执行。\n\n"
-            "## SEEAI 定位\n"
+            "## 冲刺模式定位\n"
             "- 面向比赛或超短时间盒交付，例如精美官网、小游戏、展示型工具或单功能 demo。\n"
             "- 保留 research / 三文档 / docs confirm / spec，但全部压缩成比赛快版。\n"
             "- Spec 确认后直接进入前后端一体化快速开发，不再拆 preview confirm。\n"
-            "- 若宿主会更新 `.fundev/workflow-state.json`，必须显式写入 `flow_variant = seeai`，确保恢复和继续提示仍然回到 SEEAI 模式。\n\n"
+            "- 若宿主会更新 `.fundev/workflow-state.json`，必须显式写入 `flow_variant = jam`，确保恢复和继续提示仍然回到冲刺模式。\n\n"
             "## 半小时时间盒\n"
             "- 0-4 分钟：fast research，锁定评审场景、竞品风格和作品 wow 点。\n"
             "- 4-8 分钟：输出 compact research / PRD / architecture / UIUX。\n"
@@ -1086,7 +1086,7 @@ class IntegrationManagerContentMixin:
             "- 提到生成、分析、查询、输入输出、结果页、效率提升，默认按工具类处理。\n"
             "- 如果需求跨多类，先选最容易让评委记住的那一类做主轴。\n\n"
             "## 比赛设计包（先选后做）\n"
-            "- 进入 SEEAI 后必须先锁 1 套视觉包，再推进实现，不允许自由混搭到页面变丑。\n"
+            "- 进入冲刺模式后必须先锁 1 套视觉包，再推进实现，不允许自由混搭到页面变丑。\n"
             f"{design_pack_lines}\n\n"
             "## 快而稳的执行守卫\n"
             f"{execution_guardrails}\n\n"
@@ -1116,20 +1116,20 @@ class IntegrationManagerContentMixin:
             "- 时间不够时优先删功能，不要删完成度；至少保住一个 wow 点和一条主演示路径。\n\n"
             "## 禁止事项\n"
             "- 不要跳过 research / 三文档 / docs confirm / spec。\n"
-            "- 不要把 SEEAI 模式扩回标准 Fundev 的 preview gate / 长质量闭环。\n"
+            "- 不要把冲刺模式扩回标准 Fundev 的 preview gate / 长质量闭环。\n"
             "- 不要在文档确认前直接开工。\n"
-            "\n## Fundev SEEAI Flow Contract\n"
-            "- FUNDEV_SEEAI_FLOW_CONTRACT_V1\n"
+            "\n## Fundev JAM Flow Contract\n"
+            "- FUNDEV_JAM_FLOW_CONTRACT_V1\n"
             "- PHASE_CHAIN: research>docs>docs_confirm>spec>build_fullstack>polish>handoff\n"
             "- DOC_CONFIRM_GATE: required\n"
             "- PREVIEW_CONFIRM_GATE: omitted\n"
             "- QUALITY_STYLE: speed_with_showcase_quality\n"
         )
 
-    def _build_seeai_toml_command_content(self, target: str) -> str:
-        prompt = self._build_seeai_slash_command_content(target).replace("$ARGUMENTS", "{{args}}")
+    def _build_jam_toml_command_content(self, target: str) -> str:
+        prompt = self._build_jam_slash_command_content(target).replace("$ARGUMENTS", "{{args}}")
         return (
-            'description = "Activate the Fundev SEEAI competition sprint for the current project."\n'
+            'description = "Activate the Fundev JAM competition sprint for the current project."\n'
             'prompt = """\n'
             f"{prompt.rstrip()}\n"
             '"""'
@@ -1142,21 +1142,21 @@ class IntegrationManagerContentMixin:
                 "- Codex App/Desktop preferred: choose `fundev` from the `/` list. This is the enabled Skill entry rather than a project custom slash file.\n"
                 "- Codex CLI preferred: `$fundev`.\n"
                 "- AGENTS-driven natural-language fallback: `fundev: <需求描述>` or `fundev：<需求描述>`.\n"
-                "- SEEAI competition mode: App/Desktop choose `fundev-seeai`, CLI use `$fundev-seeai`, or say `fundev-seeai: <需求描述>` / `fundev-seeai：<需求描述>`.\n"
+                "- JAM competition mode: App/Desktop choose `fundev-jam`, CLI use `$fundev-jam`, or say `fundev-jam: <需求描述>` / `fundev-jam：<需求描述>`.\n"
                 "- Local terminal only handles install / update / uninstall; normal development should stay in the live Codex host session.\n\n"
             )
         elif self.supports_slash(target):
             trigger_lines = (
                 "## Trigger\n"
                 "- Preferred: `/fundev <需求描述>`\n"
-                "- SEEAI competition mode: `/fundev-seeai <需求描述>`\n"
+                "- JAM competition mode: `/fundev-jam <需求描述>`\n"
                 "- Local terminal only handles install / update / uninstall; normal development should stay in the host session.\n\n"
             )
         else:
             trigger_lines = (
                 "## Trigger\n"
                 "- Preferred: say `fundev: <需求描述>` or `fundev：<需求描述>` in the host chat so AGENTS.md + the `fundev` skill can govern the workflow.\n"
-                "- SEEAI competition mode: say `fundev-seeai: <需求描述>` or `fundev-seeai：<需求描述>` in the host chat.\n"
+                "- JAM competition mode: say `fundev-jam: <需求描述>` or `fundev-jam：<需求描述>` in the host chat.\n"
                 "- Local terminal only handles install / update / uninstall.\n"
                 "- Do not rely on `/fundev` in this host.\n\n"
             )
@@ -1170,7 +1170,7 @@ class IntegrationManagerContentMixin:
             "## Runtime Contract\n"
             "- Treat Fundev as a local Python CLI plus host-side rules/skills, not as a separate model provider.\n"
             "- When the user triggers Fundev, enter the protocol immediately instead of treating it as normal chat.\n"
-            "- When the user triggers `fundev-seeai`, switch to the SEEAI competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.\n"
+            "- When the user triggers `fundev-jam`, switch to the JAM competition-fast contract: research -> compact docs -> docs confirmation -> compact spec -> full-stack sprint -> polish/handoff.\n"
             "- Use host-native web/search/browse for research and host-native editing/execution for implementation.\n"
             "- Use local `fundev` commands to generate/update documents, spec artifacts, quality reports, and delivery outputs.\n\n"
             f"{self._first_response_contract_en()}"
@@ -1197,7 +1197,7 @@ class IntegrationManagerContentMixin:
             "3. Freeze PRD, architecture and UIUX documents and write them into output/* files in the repository workspace rather than only describing them in chat\n"
             "4. Stop after the three core documents, summarize them to the user, and wait for explicit confirmation before creating Spec or coding\n"
             "5. Create Spec proposal/tasks only after the user confirms the documents\n"
-            "6. For standard UI work, run the frontend and wait for user preview confirmation before backend-heavy work; preserve non-UI applicability and the separate SEEAI contract\n"
+            "6. For standard UI work, run the frontend and wait for user preview confirmation before backend-heavy work; preserve non-UI applicability and the separate JAM contract\n"
             "7. Implement backend APIs and data layer, then run tests, quality gate, and release preparation\n"
             "8. If the user says the UI is unsatisfactory, asks for a redesign, or says the page looks AI-generated, first update `output/*-uiux.md`, then redo frontend implementation, rerun frontend runtime and UI review, and only then continue.\n"
             "9. If the user says the architecture is wrong or the technical plan must change, first update `output/*-architecture.md`, then realign tasks and implementation before continuing.\n"
@@ -1238,7 +1238,7 @@ class IntegrationManagerContentMixin:
             "## Runtime Contract\n"
             "- Treat Fundev as the local Python workflow tool plus this host rule file, not as a separate coding engine.\n"
             "- When the user says `/fundev ...`, `fundev: ...`, or `fundev：...`, immediately enter the Fundev pipeline.\n"
-            "- When the user says `/fundev-seeai ...`, `fundev-seeai: ...`, or `fundev-seeai：...`, enter the SEEAI competition-fast contract.\n"
+            "- When the user says `/fundev-jam ...`, `fundev-jam: ...`, or `fundev-jam：...`, enter the JAM competition-fast contract.\n"
             "- Use host-native browse/search/web for research and host-native editing/terminal for implementation.\n"
             "- Use local `fundev` commands when you need to generate or refresh documents, spec artifacts, quality reports, or delivery manifests.\n\n"
             f"{self._first_response_contract_en()}"
@@ -1255,14 +1255,14 @@ class IntegrationManagerContentMixin:
             "- If the host supports browse/search/web, research similar products first and write the findings into output/*-research.md.\n"
             "- For `evolve`, `variant`, and `patch`, first produce `output/*-baseline-audit.md` / `.json` so docs and implementation stay aligned with the current codebase.\n"
             "- Generate PRD, architecture and UIUX documents before coding, write them into output/* files instead of only replying in chat, then pause and ask the user to confirm the three documents.\n"
-            "- In SEEAI mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.\n"
+            "- In JAM mode, keep the same document gate, but compress the documents and go straight from Spec into one integrated full-stack sprint without a separate preview gate.\n"
             "- If the user requests revisions, update the documents first and ask again; do not create Spec or code before confirmation.\n"
             "- Chat-only summaries do not count as completion; if a required artifact is not written into the repository workspace, treat the step as incomplete.\n"
             "- If the user requests a UI redesign or says the UI is unsatisfactory, first update `output/*-uiux.md`, then redo the frontend, and rerun frontend runtime + UI review before continuing.\n"
             "- If the user requests architecture changes, first update `output/*-architecture.md`, then realign tasks and implementation before continuing.\n"
             "- If the user requests quality or security remediation, first fix the issues, rerun the quality gate, and refresh any delivery evidence the reports ask for before continuing.\n"
             "- Respect Spec tasks sequence.\n"
-            "- For standard UI work, pause after frontend runtime verification for user preview confirmation before backend work; non-UI and SEEAI follow their existing applicability.\n"
+            "- For standard UI work, pause after frontend runtime verification for user preview confirmation before backend work; non-UI and JAM follow their existing applicability.\n"
             "- Keep architecture and UIUX consistency.\n\n"
             "## Delivery Criteria\n"
             "- Frontend can be demonstrated early.\n"
@@ -1296,10 +1296,10 @@ class IntegrationManagerContentMixin:
             "# Fundev Trae Rules\n\n"
             "## Critical Trigger Switch\n"
             "- If a user message starts with `fundev:` or `fundev：`, immediately switch into Fundev pipeline mode.\n"
-            "- If a user message starts with `fundev-seeai:` or `fundev-seeai：`, immediately switch into Fundev SEEAI competition mode.\n"
+            "- If a user message starts with `fundev-jam:` or `fundev-jam：`, immediately switch into Fundev JAM competition mode.\n"
             f"- {readonly_request_guidance('en')}\n"
             "- Do not treat `fundev:` or `fundev：` as normal chat, brainstorming, or generic coding mode.\n"
-            "- Do not treat `fundev-seeai:` or `fundev-seeai：` as ordinary chat either; they are competition-mode entries.\n"
+            "- Do not treat `fundev-jam:` or `fundev-jam：` as ordinary chat either; they are competition-mode entries.\n"
             "- After `fundev:` or `fundev：` is seen, do not start implementation directly.\n"
             "- Your first reply must say `SMOKE_OK` when the user is smoke-testing, or explicitly say Fundev pipeline mode is active.\n"
             "- Your first reply must report the actual phase: the work-mode entry for new work, or the recorded SESSION_BRIEF phase for resume; do not restart pending work.\n"

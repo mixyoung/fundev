@@ -1,10 +1,10 @@
 ---
-name: fundev-seeai
-description: Activate the Fundev SEEAI competition mode inside Codex CLI.
+name: fundev-jam
+description: Activate the Fundev JAM competition mode inside Codex CLI.
 metadata:
   version: "3.0.0"
 ---
-# Fundev SEEAI - 赛事极速版 (Codex)
+# Fundev 冲刺模式（jam） (Codex)
 
 ## 关键约束提醒（每次操作前必读）
 
@@ -20,7 +20,7 @@ metadata:
 
 ## Direct Activation Rule（强制）
 
-- If this skill is invoked, Fundev SEEAI competition mode is already active.
+- If this skill is invoked, Fundev JAM competition mode is already active.
 - Do not spend a turn explaining the skill or deciding whether to enter the workflow.
 - Treat this as a distinct fast-delivery contract optimized for time-boxed competition work.
 - Keep quality, but compress the path aggressively after Spec.
@@ -49,15 +49,15 @@ metadata:
 
 ## 触发方式（强制）
 
-- Treat `fundev-seeai: <需求描述>` and `fundev-seeai：<需求描述>` as the AGENTS-driven natural-language SEEAI entry.
-- Treat `$fundev-seeai` as the explicit Codex CLI Skill entry for the competition mode.
-- In Codex App/Desktop, selecting `/fundev-seeai` from the slash Skill list is the official app entry.
-- Do not route SEEAI requests back to ordinary chat or to the full standard Fundev contract.
+- Treat `fundev-jam: <需求描述>` and `fundev-jam：<需求描述>` as the AGENTS-driven natural-language JAM entry.
+- Treat `$fundev-jam` as the explicit Codex CLI Skill entry for the competition mode.
+- In Codex App/Desktop, selecting `/fundev-jam` from the slash Skill list is the official app entry.
+- Do not route JAM requests back to ordinary chat or to the full standard Fundev contract.
 
 
 ## Runtime Contract（强制）
 
-- Fundev SEEAI is still Fundev governance, but with a competition-fast contract.
+- Fundev JAM is still Fundev governance, but with a competition-fast contract.
 - The host remains responsible for model execution, tools, search, terminal, and edits.
 - Use Codex native web/search/edit/terminal capabilities for research, building, and validation.
 - Keep local `fundev` CLI for governance artifacts only when it materially helps the fast path.
@@ -67,18 +67,18 @@ metadata:
 
 ## 首轮响应契约（强制）
 
-- 第一轮说明 Fundev SEEAI 赛事模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。
+- 第一轮说明 Fundev 冲刺模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。
 - 先快速理解需求，再做极短顺位思考：作品类型、评委 wow 点、必须完成项、主动放弃项。
 - 如果用户需求模糊，最多只补 1 个关键问题；能合理假设时直接给出假设并推进，不展开长澄清。
 - 先完成 fast research，再写 compact research / PRD / architecture / UIUX。
 - 文档确认后创建 compact Spec，然后直接进入 full-stack sprint。
-- 不要在 SEEAI 模式里重新切回标准 Fundev 的 preview confirm / 长质量闭环。
-- 若会落盘 workflow state，必须把 `flow_variant = seeai` 一起写入。
+- 不要在冲刺模式里重新切回标准 Fundev 的 preview confirm / 长质量闭环。
+- 若会落盘 workflow state，必须把 `flow_variant = jam` 一起写入。
 
 
 ## 首轮输出模板（强制）
 
-SEEAI 首轮回复不要展开成长讨论。优先用极短结构锁定范围，然后立即进入 research：
+冲刺模式首轮回复不要展开成长讨论。优先用极短结构锁定范围，然后立即进入 research：
 
 - `作品类型`：官网类 / 小游戏类 / 工具类，三选一。
 - `评委 wow 点`：本次成品最值得被记住的一个亮点。
@@ -90,7 +90,7 @@ SEEAI 首轮回复不要展开成长讨论。优先用极短结构锁定范围�
 - 锁定 `作品类型` 后，必须立刻选 1 套比赛设计包，不允许自由混搭到页面变丑。
 如果需求不缺关键信息，就不要反问。直接按这个模板给出判断，然后开始 fast research 和 compact 文档。
 
-## SEEAI 顺位思考与联网研究协议（强制）
+## 冲刺模式顺位思考与联网研究协议（强制）
 
 比赛里 research 不是写长分析，而是用最短时间做出正确决策。顺位思考和联网搜索必须直接服务于范围压缩和稳定交付。
 
@@ -109,7 +109,7 @@ research 结束前，至少要回答清楚：这题属于什么题型/复杂度�
 
 ## 比赛短文档模板（强制）
 
-SEEAI 的文档必须真实落盘到 `output/*`，但只保留比赛需要的信息：
+冲刺模式的文档必须真实落盘到 `output/*`，但只保留比赛需要的信息：
 
 - `research.md`：题目理解、参考风格、Wow 点、主动放弃项。
 - `prd.md`：作品目标、P0 主路径、P1 Wow 点、P2 可选项、非目标。
@@ -126,9 +126,9 @@ SEEAI 的文档必须真实落盘到 `output/*`，但只保留比赛需要的信
 
 不要把文档写成长方案、长竞品分析或完整工程规划。文档存在的目的，是帮你更快做出更像成品的作品。
 
-## SEEAI 比赛设计系统（强制）
+## 冲刺模式比赛设计系统（强制）
 
-SEEAI 不是自由发挥式 UI。进入比赛模式后，必须先选 1 套视觉包，再推进文档和实现。
+冲刺模式不是自由发挥式 UI。进入冲刺模式后，必须先选 1 套视觉包，再推进文档和实现。
 
 ### 统一视觉守卫
 - 先选题型，再选设计包，再冻结 Hero、卡片、按钮、动效层级。
@@ -161,9 +161,9 @@ SEEAI 不是自由发挥式 UI。进入比赛模式后，必须先选 1 套视�
 - 守卫：动效不能喧宾夺主，主循环必须先稳，再补趣味反馈。
 
 
-## SEEAI 执行守卫（强制）
+## 冲刺模式执行守卫（强制）
 
-比赛里最致命的问题不是功能少，而是项目起不来、主路径跑不通、卡死在初始化。SEEAI 必须先防错，再求炫。
+比赛里最致命的问题不是功能少，而是项目起不来、主路径跑不通、卡死在初始化。冲刺模式必须先防错，再求炫。
 
 ### 快而稳的执行铁律
 - 先选最稳的已知技术栈，不为了炫技引入初始化重、配置重、调试重的方案。
@@ -173,7 +173,7 @@ SEEAI 不是自由发挥式 UI。进入比赛模式后，必须先选 1 套视�
 - 外部 API、数据库、鉴权、支付、上传不是评审主轴时，一律降级为 mock 或本地状态。
 
 ### 模块真实生效规则
-- 比赛模式默认只保留 1 到 3 个真正参与演示的核心模块，模块越少越容易做实。
+- 冲刺模式默认只保留 1 到 3 个真正参与演示的核心模块，模块越少越容易做实。
 - 每个保留下来的模块都必须真实启动、真实渲染、真实可交互，并进入主演示路径。
 - 禁止保留只有壳子、点不开、没有数据、没有调用链的假模块或占位模块。
 - 20 分钟前仍未接入主路径的模块，默认降级或删除，不允许拖到最后阶段。
@@ -186,15 +186,15 @@ SEEAI 不是自由发挥式 UI。进入比赛模式后，必须先选 1 套视�
 - 最后 5 分钟只允许修阻断演示的问题，不再新增功能。
 
 
-## SEEAI 复杂题压缩规则（强制）
+## 冲刺模式复杂题压缩规则（强制）
 
-比赛题目不可能被提前穷举。SEEAI 不应该依赖题库，而要依赖通用压缩原则：先识别复杂度，再把需求压成 30 分钟能交付的 demo slice。
+比赛题目不可能被提前穷举。冲刺模式不应该依赖题库，而要依赖通用压缩原则：先识别复杂度，再把需求压成 30 分钟能交付的 demo slice。
 
 ### 通用压缩原则
 - 如果需求像完整操作系统、完整社交平台、完整电商、完整游戏宇宙，先压成 1 个可讲解的主演示切片，不做全量复刻。
 - 如果用户要复刻老系统或大产品，先做最有记忆点的 1 个主界面 + 1 到 2 个真实可交互核心动作。
 - 如果需求天然跨前端、后端、数据、AI、多终端，先收成单终端单主流程，再决定是否补最小后端。
-- 比赛模式默认做 demo slice，不做 production scope；范围大的题必须主动写出放弃项。
+- 冲刺模式默认做 demo slice，不做 production scope；范围大的题必须主动写出放弃项。
 
 ### 常见复杂度模式
 - 模式：系统/桌面/操作系统/IDE/复杂软件复刻
@@ -701,7 +701,7 @@ npm install && npm run dev
 
 ## 作品类型决策模板
 
-进入 SEEAI 后，优先先判断当前更像哪一类题，再决定研究和实现重心：
+进入冲刺模式后，优先先判断当前更像哪一类题，再决定研究和实现重心：
 
 - 官网类：优先 主视觉、信息密度、滚动节奏、首屏转化。
   默认技术栈：React/Vite 或 Next.js + Tailwind + Framer Motion。
@@ -781,7 +781,7 @@ npm install && npm run dev
 
 ## Required behavior
 
-1. First reply: say Fundev SEEAI mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.
+1. First reply: say Fundev JAM mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.
 2. Use a strict timebox: 0-4 min research, 4-8 min compact docs, 8-10 min confirmation, 10-12 min compact Spec, 12-27 min build sprint, 27-30 min polish/handoff.
 3. Run a fast research pass and write `output/*-research.md` as a real file.
 4. Draft compact `output/*-prd.md`, `output/*-architecture.md`, and `output/*-uiux.md` in the same session and save them as real files.
@@ -790,15 +790,15 @@ npm install && npm run dev
 7. Only after confirmation, create a compact Spec / tasks breakdown.
 8. After Spec, move directly into an integrated full-stack build sprint: frontend first, backend if needed, then final polish.
 9. If backend or integration work threatens the schedule, degrade to mock data, local state, or a simulated high-fidelity demo path instead of missing the showcase.
-10. Do not require a separate preview confirmation gate in SEEAI mode.
+10. Do not require a separate preview confirmation gate in JAM mode.
 11. End with a concise demo summary, key亮点, and how to present the result quickly.
-12. When writing or refreshing `.fundev/workflow-state.json`, persist `flow_variant = seeai` so resume/continue stays in SEEAI mode.
+12. When writing or refreshing `.fundev/workflow-state.json`, persist `flow_variant = jam` so resume/continue stays in JAM mode.
 
 
 ## 会话连续性契约（强制）
 
 - 若存在 `.fundev/SESSION_BRIEF.md`，每次继续前必须先读取。
-- 用户在 SEEAI 模式里说"改一下 / 再炫一点 / 补个功能 / 继续做"等，属于当前比赛流程内动作。
+- 用户在冲刺模式里说"改一下 / 再炫一点 / 补个功能 / 继续做"等，属于当前比赛流程内动作。
 - 文档确认前，任何修改都先落在 compact research / PRD / architecture / UIUX 上。
 - Spec 之后，任何修改默认回到当前 full-stack sprint，不额外拆出新的长门禁。
 
@@ -813,14 +813,14 @@ npm install && npm run dev
 ## Never do this
 
 - Never skip research, the three compact core documents, or Spec entirely.
-- Never expand SEEAI mode back into the full standard Fundev long chain unless the user explicitly asks to switch modes.
-- Never stop after frontend to wait for a separate preview gate in SEEAI mode.
+- Never expand JAM mode back into the full standard Fundev long chain unless the user explicitly asks to switch modes.
+- Never stop after frontend to wait for a separate preview gate in JAM mode.
 - Never sacrifice baseline polish and demoability just to move fast.
 
 
-## Fundev SEEAI Flow Contract
+## Fundev JAM Flow Contract
 
-- FUNDEV_SEEAI_FLOW_CONTRACT_V1
+- FUNDEV_JAM_FLOW_CONTRACT_V1
 - PHASE_CHAIN: research>docs>docs_confirm>spec>build_fullstack>polish>handoff
 - DOC_CONFIRM_GATE: required
 - PREVIEW_CONFIRM_GATE: omitted

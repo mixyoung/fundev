@@ -23,13 +23,13 @@ TRACKED_SURFACES = {
 }
 
 
-SEEAI_SURFACES = (
-    REPO_ROOT / ".agents" / "skills" / "fundev-seeai" / "SKILL.md",
-    REPO_ROOT / "plugins" / "fundev-codex" / "skills" / "fundev-seeai" / "SKILL.md",
+JAM_SURFACES = (
+    REPO_ROOT / ".agents" / "skills" / "fundev-jam" / "SKILL.md",
+    REPO_ROOT / "plugins" / "fundev-codex" / "skills" / "fundev-jam" / "SKILL.md",
 )
 
 DSH_SURFACES = {
-    name: REPO_ROOT / ".dsh" / "skills" / name / "SKILL.md" for name in ("fundev", "fundev-seeai")
+    name: REPO_ROOT / ".dsh" / "skills" / name / "SKILL.md" for name in ("fundev", "fundev-jam")
 }
 
 
@@ -48,11 +48,11 @@ def collect_mismatches(user_codex_path: Path | None = None) -> list[Path]:
             for path in paths
             if not path.exists() or path.read_text(encoding="utf-8") != expected
         )
-    expected_seeai = rendered_skill("codex", "fundev-seeai")
+    expected_jam = rendered_skill("codex", "fundev-jam")
     mismatches.extend(
         path
-        for path in SEEAI_SURFACES
-        if not path.exists() or path.read_text(encoding="utf-8") != expected_seeai
+        for path in JAM_SURFACES
+        if not path.exists() or path.read_text(encoding="utf-8") != expected_jam
     )
     if user_codex_path is not None:
         expected = rendered_skill("codex")
@@ -73,13 +73,13 @@ def write_surfaces(user_codex_path: Path | None = None) -> None:
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(expected, encoding="utf-8")
-    for path in SEEAI_SURFACES:
+    for path in JAM_SURFACES:
         if path.exists() and path.read_text(encoding="utf-8") == rendered_skill(
-            "codex", "fundev-seeai"
+            "codex", "fundev-jam"
         ):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(rendered_skill("codex", "fundev-seeai"), encoding="utf-8")
+        path.write_text(rendered_skill("codex", "fundev-jam"), encoding="utf-8")
     if user_codex_path is not None:
         user_codex_path.parent.mkdir(parents=True, exist_ok=True)
         user_codex_path.write_text(rendered_skill("codex"), encoding="utf-8")

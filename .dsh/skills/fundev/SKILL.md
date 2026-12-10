@@ -12,14 +12,14 @@ disable-model-invocation: false
 ## DSH 当前宿主与入口
 
 - 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。
-- 原生技能菜单支持 `/fundev` 和 `/fundev-seeai`；自然语言入口为对应的 `fundev:` / `fundev：` 前缀。原生技能斜杠不代表支持自定义命令文件。
+- 原生技能菜单支持 `/fundev` 和 `/fundev-jam`；自然语言入口为对应的 `fundev:` / `fundev：` 前缀。原生技能斜杠不代表支持自定义命令文件。
 - 本宿主使用项目 `.dsh/skills` 双技能与 `AGENTS.local.md` 的 DSH 限定块；用户级技能只在明确授权时使用 DSH_HOME（默认用户 .dsh 目录）。
 - 本轮完整技能已注入或已成功加载时直接复用，不要重复加载；缺少检索、文件或终端工具时明确报告受阻（BLOCKED），不以重载技能代替执行，不新增全局一次性守卫。
 - 使用 DSH 当前可用的检索、文件编辑和终端能力，不猜工具函数名，不安装模型桥、插件或修改全局权限。
 - 专属技能缺失、损坏、来源不适用或规则未加载时停止错误宿主指令，报告接入问题，不创建受限产物或推进阶段；文件存在不证明规则进入预算或行为安全。
 - 只读解释、分析和审查不授权实施或阶段推进。恢复先读取有效活动工作项、SESSION_BRIEF 与当前确认绑定，不按时间戳选任务。
 - 目标 active、续跑 armed 或自动续跑都不是用户对当前文档/预览的明确确认。等待、拒绝或修订时留在原门，不自行记录批准、不创建 Spec/代码或反复推进阶段。
-- 标准模式保持九阶段和适用预览确认；无 UI 与 SEEAI 沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。
+- 标准模式保持九阶段和适用预览确认；无 UI 与冲刺模式沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。
 - Fundev Core 是唯一持久流程状态来源。安装、测试守卫与其他执行者结果不授予确认权；缺失、损坏和真实卸载的桌面回退必须分别验证。每个可变工作区保持单一生产写入者，分层编排不得扩大权限。
 
 # fundev - Fundev AI Coding Skill
@@ -78,12 +78,12 @@ disable-model-invocation: false
 
 ```
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
 
-非 slash 宿主优先回退为：`fundev:`、`fundev-seeai:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。
+非 slash 宿主优先回退为：`fundev:`、`fundev-jam:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。
 
 维护/治理场景才显式进入：`/fundev-work`、`/fundev-run`、`/fundev-review`。
 
@@ -132,7 +132,7 @@ fundev uninstall
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
@@ -141,7 +141,7 @@ fundev uninstall
 
 ```text
 fundev: <goal>
-fundev-seeai: <goal>
+fundev-jam: <goal>
 ```
 
 维护/治理场景才显式进入：

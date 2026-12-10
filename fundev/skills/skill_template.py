@@ -7,27 +7,27 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .. import __version__
-from ..seeai_design_system import (
-    SEEAI_ARCHETYPE_DETECTION_HINTS,
-    SEEAI_COMPACT_DOC_SECTIONS,
-    SEEAI_COMPLEXITY_PATTERNS,
-    SEEAI_COMPLEXITY_REDUCTION_RULES,
-    SEEAI_EXECUTION_GUARDRAILS,
-    SEEAI_FAILURE_PROTOCOL,
-    SEEAI_FIRST_RESPONSE_TEMPLATE,
-    SEEAI_JUDGE_CHECKLIST,
-    SEEAI_MODULE_TRUTH_RULES,
-    SEEAI_QUALITY_FLOOR,
-    SEEAI_RESEARCH_PRIORITIES,
-    SEEAI_SEARCH_QUERIES,
-    get_seeai_archetype_playbooks,
-    get_seeai_design_packs,
+from ..jam_design_system import (
+    JAM_ARCHETYPE_DETECTION_HINTS,
+    JAM_COMPACT_DOC_SECTIONS,
+    JAM_COMPLEXITY_PATTERNS,
+    JAM_COMPLEXITY_REDUCTION_RULES,
+    JAM_EXECUTION_GUARDRAILS,
+    JAM_FAILURE_PROTOCOL,
+    JAM_FIRST_RESPONSE_TEMPLATE,
+    JAM_JUDGE_CHECKLIST,
+    JAM_MODULE_TRUTH_RULES,
+    JAM_QUALITY_FLOOR,
+    JAM_RESEARCH_PRIORITIES,
+    JAM_SEARCH_QUERIES,
+    get_jam_archetype_playbooks,
+    get_jam_design_packs,
 )
 from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
 
 FUNDEV_VERSION = __version__
-SEEAI_SKILL_NAME = "fundev-seeai"
+JAM_SKILL_NAME = "fundev-jam"
 
 
 @dataclass
@@ -87,7 +87,7 @@ class SkillFrontmatter:
                 lines.append("disable-model-invocation: true")
             # Character presence cannot distinguish functional icons from user text.
             # Preserve the competition-only blocker; standard mode uses scoped guidance.
-            if self.name == SEEAI_SKILL_NAME:
+            if self.name == JAM_SKILL_NAME:
                 lines.append("hooks:")
                 lines.append("  PreToolUse:")
                 lines.append('    - matcher: "Write|Edit"')
@@ -159,20 +159,20 @@ class FundevSkillContent:
         """Return the full Markdown body (everything below the frontmatter)."""
         if self.host == "deepseek-harness":
             body = (
-                self._render_seeai_generic_body()
-                if self.skill_name == SEEAI_SKILL_NAME
+                self._render_jam_generic_body()
+                if self.skill_name == JAM_SKILL_NAME
                 else self._render_generic_body()
             )
             knowledge = (
                 self._section_knowledge_contract() + "\n\n"
-                if self.skill_name == SEEAI_SKILL_NAME
+                if self.skill_name == JAM_SKILL_NAME
                 else ""
             )
             return self._section_dsh_runtime() + "\n\n" + knowledge + body
-        if self.skill_name == SEEAI_SKILL_NAME:
+        if self.skill_name == JAM_SKILL_NAME:
             if self.host in {"codex", "codex-cli"}:
-                return self._render_seeai_codex_body()
-            return self._render_seeai_generic_body()
+                return self._render_jam_codex_body()
+            return self._render_jam_generic_body()
         if self.host in {"codex", "codex-cli"}:
             return self._render_codex_body()
         return self._render_generic_body()
@@ -181,8 +181,8 @@ class FundevSkillContent:
         """Render the same workflow for a DSH native command, without a Skill loader."""
         if self.host != "deepseek-harness":
             raise ValueError("The native DSH contract requires the deepseek-harness host.")
-        seeai = self.skill_name == SEEAI_SKILL_NAME
-        command = "/fundev-seeai" if seeai else "/fundev"
+        jam = self.skill_name == JAM_SKILL_NAME
+        command = "/fundev-jam" if jam else "/fundev"
         runtime = (
             "## DSH 主开发插件契约\n\n"
             f"- 当前会话已由 DSH 原生命令 `{command}` 接入 Fundev，"
@@ -199,13 +199,13 @@ class FundevSkillContent:
             "- 使用 DSH 实际提供且已获准的工具完成调研、编写规定产物、实现和验证；"
             "如缺少权限或必要工具，明确说明受阻（BLOCKED），不自行扩权。"
         )
-        if seeai:
+        if jam:
             return (
                 runtime
                 + "\n\n"
                 + self._section_knowledge_contract()
                 + "\n\n"
-                + self._render_seeai_generic_body(dsh_plugin=True)
+                + self._render_jam_generic_body(dsh_plugin=True)
             )
         return runtime + "\n\n" + self._render_generic_body(dsh_plugin=True)
 
@@ -241,35 +241,35 @@ class FundevSkillContent:
         ]
         return "\n\n".join(sections) + "\n"
 
-    def _render_seeai_codex_body(self) -> str:
+    def _render_jam_codex_body(self) -> str:
         sections = [
-            "# Fundev SEEAI - 赛事极速版 (Codex)",
-            self._section_seeai_critical_reminders(),
-            self._section_seeai_activation_rules_codex(),
+            "# Fundev 冲刺模式（jam） (Codex)",
+            self._section_jam_critical_reminders(),
+            self._section_jam_activation_rules_codex(),
             self._section_language_and_environment(),
             self._section_nested_coordination(),
-            self._section_seeai_trigger_codex(),
-            self._section_seeai_runtime_contract_codex(),
-            self._section_seeai_first_response_contract(),
-            self._section_seeai_first_response_template(),
-            self._section_seeai_research_protocol(),
-            self._section_seeai_compact_doc_template(),
-            self._section_seeai_design_system(),
-            self._section_seeai_execution_guardrails(),
-            self._section_seeai_complexity_reduction(),
-            self._section_seeai_tech_stack_matrix(),
-            self._section_seeai_game_templates(),
-            self._section_seeai_page_templates(),
-            self._section_seeai_competition_doc_templates(),
-            self._section_seeai_project_archetypes(),
-            self._section_seeai_archetype_detection_hints(),
-            self._section_seeai_quality_floor(),
-            self._section_seeai_competition_tools(),
-            self._section_seeai_required_behavior_codex(),
-            self._section_seeai_session_continuity(),
-            self._section_seeai_implementation_closure(),
-            self._section_seeai_never_do(),
-            self._section_seeai_flow_contract(),
+            self._section_jam_trigger_codex(),
+            self._section_jam_runtime_contract_codex(),
+            self._section_jam_first_response_contract(),
+            self._section_jam_first_response_template(),
+            self._section_jam_research_protocol(),
+            self._section_jam_compact_doc_template(),
+            self._section_jam_design_system(),
+            self._section_jam_execution_guardrails(),
+            self._section_jam_complexity_reduction(),
+            self._section_jam_tech_stack_matrix(),
+            self._section_jam_game_templates(),
+            self._section_jam_page_templates(),
+            self._section_jam_competition_doc_templates(),
+            self._section_jam_project_archetypes(),
+            self._section_jam_archetype_detection_hints(),
+            self._section_jam_quality_floor(),
+            self._section_jam_competition_tools(),
+            self._section_jam_required_behavior_codex(),
+            self._section_jam_session_continuity(),
+            self._section_jam_implementation_closure(),
+            self._section_jam_never_do(),
+            self._section_jam_flow_contract(),
         ]
         return "\n\n".join(sections) + "\n"
 
@@ -278,14 +278,14 @@ class FundevSkillContent:
             f"# {self.skill_name} for DeepSeek Harness 桌面版\n\n"
             "## DSH 当前宿主与入口\n\n"
             "- 当前执行宿主为 DeepSeek Harness；模型厂商由当前连接决定，不能从宿主名称推断。\n"
-            "- 原生技能菜单支持 `/fundev` 和 `/fundev-seeai`；自然语言入口为对应的 `fundev:` / `fundev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
+            "- 原生技能菜单支持 `/fundev` 和 `/fundev-jam`；自然语言入口为对应的 `fundev:` / `fundev：` 前缀。原生技能斜杠不代表支持自定义命令文件。\n"
             "- 本宿主使用项目 `.dsh/skills` 双技能与 `AGENTS.local.md` 的 DSH 限定块；用户级技能只在明确授权时使用 DSH_HOME（默认用户 .dsh 目录）。\n"
             "- 本轮完整技能已注入或已成功加载时直接复用，不要重复加载；缺少检索、文件或终端工具时明确报告受阻（BLOCKED），不以重载技能代替执行，不新增全局一次性守卫。\n"
             "- 使用 DSH 当前可用的检索、文件编辑和终端能力，不猜工具函数名，不安装模型桥、插件或修改全局权限。\n"
             "- 专属技能缺失、损坏、来源不适用或规则未加载时停止错误宿主指令，报告接入问题，不创建受限产物或推进阶段；文件存在不证明规则进入预算或行为安全。\n"
             "- 只读解释、分析和审查不授权实施或阶段推进。恢复先读取有效活动工作项、SESSION_BRIEF 与当前确认绑定，不按时间戳选任务。\n"
             "- 目标 active、续跑 armed 或自动续跑都不是用户对当前文档/预览的明确确认。等待、拒绝或修订时留在原门，不自行记录批准、不创建 Spec/代码或反复推进阶段。\n"
-            "- 标准模式保持九阶段和适用预览确认；无 UI 与 SEEAI 沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。\n"
+            "- 标准模式保持九阶段和适用预览确认；无 UI 与冲刺模式沿用原适用规则。真实用户确认仍绑定当前产物，修订后重新等待。\n"
             "- Fundev Core 是唯一持久流程状态来源。安装、测试守卫与其他执行者结果不授予确认权；缺失、损坏和真实卸载的桌面回退必须分别验证。"
             "每个可变工作区保持单一生产写入者，分层编排不得扩大权限。"
         )
@@ -318,31 +318,31 @@ class FundevSkillContent:
             "- Fundev 不是大模型平台，也不提供自己的代码生成 API。"
         )
 
-    def _section_seeai_activation_rules_codex(self) -> str:
+    def _section_jam_activation_rules_codex(self) -> str:
         return (
             "## Direct Activation Rule（强制）\n"
             "\n"
-            "- If this skill is invoked, Fundev SEEAI competition mode is already active.\n"
+            "- If this skill is invoked, Fundev JAM competition mode is already active.\n"
             "- Do not spend a turn explaining the skill or deciding whether to enter the workflow.\n"
             "- Treat this as a distinct fast-delivery contract optimized for time-boxed competition work.\n"
             "- Keep quality, but compress the path aggressively after Spec.\n"
         )
 
-    def _section_seeai_trigger_codex(self) -> str:
+    def _section_jam_trigger_codex(self) -> str:
         return (
             "## 触发方式（强制）\n"
             "\n"
-            "- Treat `fundev-seeai: <需求描述>` and `fundev-seeai：<需求描述>` as the AGENTS-driven natural-language SEEAI entry.\n"
-            "- Treat `$fundev-seeai` as the explicit Codex CLI Skill entry for the competition mode.\n"
-            "- In Codex App/Desktop, selecting `/fundev-seeai` from the slash Skill list is the official app entry.\n"
-            "- Do not route SEEAI requests back to ordinary chat or to the full standard Fundev contract.\n"
+            "- Treat `fundev-jam: <需求描述>` and `fundev-jam：<需求描述>` as the AGENTS-driven natural-language JAM entry.\n"
+            "- Treat `$fundev-jam` as the explicit Codex CLI Skill entry for the competition mode.\n"
+            "- In Codex App/Desktop, selecting `/fundev-jam` from the slash Skill list is the official app entry.\n"
+            "- Do not route JAM requests back to ordinary chat or to the full standard Fundev contract.\n"
         )
 
-    def _section_seeai_runtime_contract_codex(self) -> str:
+    def _section_jam_runtime_contract_codex(self) -> str:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Fundev SEEAI is still Fundev governance, but with a competition-fast contract.\n"
+            "- Fundev JAM is still Fundev governance, but with a competition-fast contract.\n"
             "- The host remains responsible for model execution, tools, search, terminal, and edits.\n"
             "- Use Codex native web/search/edit/terminal capabilities for research, building, and validation.\n"
             "- Keep local `fundev` CLI for governance artifacts only when it materially helps the fast path.\n"
@@ -404,11 +404,11 @@ class FundevSkillContent:
             " and only then continue."
         )
 
-    def _section_seeai_required_behavior_codex(self) -> str:
+    def _section_jam_required_behavior_codex(self) -> str:
         return (
             "## Required behavior\n"
             "\n"
-            "1. First reply: say Fundev SEEAI mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.\n"
+            "1. First reply: say Fundev JAM mode is active. A new competition starts at research; resume uses the recorded phase and pending gates, not a restart.\n"
             "2. Use a strict timebox: 0-4 min research, 4-8 min compact docs, 8-10 min confirmation, 10-12 min compact Spec, 12-27 min build sprint, 27-30 min polish/handoff.\n"
             "3. Run a fast research pass and write `output/*-research.md` as a real file.\n"
             "4. Draft compact `output/*-prd.md`, `output/*-architecture.md`, and `output/*-uiux.md` in the same session and save them as real files.\n"
@@ -417,9 +417,9 @@ class FundevSkillContent:
             "7. Only after confirmation, create a compact Spec / tasks breakdown.\n"
             "8. After Spec, move directly into an integrated full-stack build sprint: frontend first, backend if needed, then final polish.\n"
             "9. If backend or integration work threatens the schedule, degrade to mock data, local state, or a simulated high-fidelity demo path instead of missing the showcase.\n"
-            "10. Do not require a separate preview confirmation gate in SEEAI mode.\n"
+            "10. Do not require a separate preview confirmation gate in JAM mode.\n"
             "11. End with a concise demo summary, key亮点, and how to present the result quickly.\n"
-            "12. When writing or refreshing `.fundev/workflow-state.json`, persist `flow_variant = seeai` so resume/continue stays in SEEAI mode.\n"
+            "12. When writing or refreshing `.fundev/workflow-state.json`, persist `flow_variant = jam` so resume/continue stays in JAM mode.\n"
         )
 
     # ------------------------------------------------------------------
@@ -465,33 +465,33 @@ class FundevSkillContent:
         ]
         return "\n\n".join(sections) + "\n"
 
-    def _render_seeai_generic_body(self, *, dsh_plugin: bool = False) -> str:
+    def _render_jam_generic_body(self, *, dsh_plugin: bool = False) -> str:
         sections = [
-            "# Fundev SEEAI - 赛事极速版",
-            self._section_seeai_critical_reminders(),
+            "# Fundev 冲刺模式（jam）",
+            self._section_jam_critical_reminders(),
             self._section_language_and_environment(),
             self._section_nested_coordination(),
-            self._section_seeai_trigger_generic(dsh_plugin=dsh_plugin),
-            self._section_seeai_runtime_contract_generic(),
-            self._section_seeai_first_response_contract(),
-            self._section_seeai_first_response_template(),
-            self._section_seeai_research_protocol(),
-            self._section_seeai_compact_doc_template(),
-            self._section_seeai_design_system(),
-            self._section_seeai_execution_guardrails(),
-            self._section_seeai_complexity_reduction(),
-            self._section_seeai_tech_stack_matrix(),
-            self._section_seeai_game_templates(),
-            self._section_seeai_page_templates(),
-            self._section_seeai_competition_doc_templates(),
-            self._section_seeai_project_archetypes(),
-            self._section_seeai_archetype_detection_hints(),
-            self._section_seeai_quality_floor(),
-            self._section_seeai_competition_tools(),
-            self._section_seeai_session_continuity(),
-            self._section_seeai_implementation_closure(),
-            self._section_seeai_never_do(),
-            self._section_seeai_flow_contract(),
+            self._section_jam_trigger_generic(dsh_plugin=dsh_plugin),
+            self._section_jam_runtime_contract_generic(),
+            self._section_jam_first_response_contract(),
+            self._section_jam_first_response_template(),
+            self._section_jam_research_protocol(),
+            self._section_jam_compact_doc_template(),
+            self._section_jam_design_system(),
+            self._section_jam_execution_guardrails(),
+            self._section_jam_complexity_reduction(),
+            self._section_jam_tech_stack_matrix(),
+            self._section_jam_game_templates(),
+            self._section_jam_page_templates(),
+            self._section_jam_competition_doc_templates(),
+            self._section_jam_project_archetypes(),
+            self._section_jam_archetype_detection_hints(),
+            self._section_jam_quality_floor(),
+            self._section_jam_competition_tools(),
+            self._section_jam_session_continuity(),
+            self._section_jam_implementation_closure(),
+            self._section_jam_never_do(),
+            self._section_jam_flow_contract(),
         ]
         return "\n\n".join(sections) + "\n"
 
@@ -533,12 +533,12 @@ class FundevSkillContent:
             "\n"
             "```\n"
             "/fundev <goal>\n"
-            "/fundev-seeai <goal>\n"
+            "/fundev-jam <goal>\n"
             "继续当前流程\n"
             "现在下一步是什么\n"
             "```\n"
             "\n"
-            "非 slash 宿主优先回退为：`fundev:`、`fundev-seeai:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。\n"
+            "非 slash 宿主优先回退为：`fundev:`、`fundev-jam:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。\n"
             "\n"
             "维护/治理场景才显式进入：`/fundev-work`、`/fundev-run`、`/fundev-review`。\n"
             "\n"
@@ -563,19 +563,19 @@ class FundevSkillContent:
             "**规则 5 — 无参数**：如果用户只输入 `/fundev` 或 `fundev:`，默认返回当前恢复卡片与推荐下一句。"
         )
 
-    def _section_seeai_trigger_generic(self, *, dsh_plugin: bool = False) -> str:
+    def _section_jam_trigger_generic(self, *, dsh_plugin: bool = False) -> str:
         trigger = (
-            "当前 DSH 会话已通过原生 `/fundev-seeai <需求>` 命令启动。\n"
+            "当前 DSH 会话已通过原生 `/fundev-jam <需求>` 命令启动。\n"
             if dsh_plugin
-            else "用户在宿主内使用比赛专用入口：`/fundev-seeai <需求>` 或 `fundev-seeai: <需求>` / `fundev-seeai：<需求>`。\n"
+            else "用户在宿主内使用比赛专用入口：`/fundev-jam <需求>` 或 `fundev-jam: <需求>` / `fundev-jam：<需求>`。\n"
         )
         return (
             "## 触发方式与命令路由（强制）\n"
             "\n"
             f"{trigger}"
-            "该入口进入 Fundev SEEAI 赛事极速版，而不是标准 Fundev 长流程。\n"
+            "该入口进入 Fundev 冲刺模式，而不是标准 Fundev 长流程。\n"
             "\n"
-            "### SEEAI 模式行为\n"
+            "### 冲刺模式行为\n"
             "- 保留 research / 三文档 / docs confirm / spec。\n"
             "- 文档必须压缩成比赛短版，不走标准重治理模板。\n"
             "- Spec 确认后直接进入前后端一体化快速开发，不再拆 preview confirm。\n"
@@ -601,11 +601,11 @@ class FundevSkillContent:
             "你要把它理解为当前项目已经安装好的开发治理协议。"
         )
 
-    def _section_seeai_runtime_contract_generic(self) -> str:
+    def _section_jam_runtime_contract_generic(self) -> str:
         return (
             "## Runtime Contract（强制）\n"
             "\n"
-            "- Fundev SEEAI 是比赛专用的快速工作版，目标是在极短时间内交付高完成度展示作品。\n"
+            "- Fundev 冲刺模式是比赛专用的快速工作版，目标是在极短时间内交付高完成度展示作品。\n"
             "- 当前宿主负责调用模型、联网、终端、编辑器与实际代码修改。\n"
             "- 需要研究、设计、编码、运行、调试时，优先使用宿主自身能力。\n"
             "- 文档与 Spec 仍然保留，但必须压缩，避免标准模式的重流程拖慢节奏。\n"
@@ -629,7 +629,7 @@ class FundevSkillContent:
             "\n"
             "```text\n"
             "/fundev <goal>\n"
-            "/fundev-seeai <goal>\n"
+            "/fundev-jam <goal>\n"
             "继续当前流程\n"
             "现在下一步是什么\n"
             "```\n"
@@ -638,7 +638,7 @@ class FundevSkillContent:
             "\n"
             "```text\n"
             "fundev: <goal>\n"
-            "fundev-seeai: <goal>\n"
+            "fundev-jam: <goal>\n"
             "```\n"
             "\n"
             "维护/治理场景才显式进入：\n"
@@ -678,8 +678,8 @@ class FundevSkillContent:
     # Shared sections (used by both codex and generic)
     # ------------------------------------------------------------------
 
-    # SEEAI keeps its competition-specific text; standard guidance evolves separately.
-    def _section_seeai_critical_reminders(self) -> str:
+    # JAM keeps its competition-specific text; standard guidance evolves separately.
+    def _section_jam_critical_reminders(self) -> str:
         return (
             "## 关键约束提醒（每次操作前必读）\n"
             "\n"
@@ -701,7 +701,7 @@ class FundevSkillContent:
             "发现后先替换为正式图标库再继续。"
         )
 
-    def _section_seeai_implementation_closure(self) -> str:
+    def _section_jam_implementation_closure(self) -> str:
         return (
             "## 实现闭环契约（强制）\n"
             "\n"
@@ -949,20 +949,20 @@ class FundevSkillContent:
             "- 启用 policy 时不得默认建议降低治理强度。"
         )
 
-    def _section_seeai_first_response_contract(self) -> str:
+    def _section_jam_first_response_contract(self) -> str:
         return (
             "## 首轮响应契约（强制）\n"
             "\n"
-            "- 第一轮说明 Fundev SEEAI 赛事模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。\n"
+            "- 第一轮说明 Fundev 冲刺模式已激活；新赛事从 research 开始。恢复已有流程时读取 SESSION_BRIEF，接续实际阶段和未完成确认门，不得重置为 research。\n"
             "- 先快速理解需求，再做极短顺位思考：作品类型、评委 wow 点、必须完成项、主动放弃项。\n"
             "- 如果用户需求模糊，最多只补 1 个关键问题；能合理假设时直接给出假设并推进，不展开长澄清。\n"
             "- 先完成 fast research，再写 compact research / PRD / architecture / UIUX。\n"
             "- 文档确认后创建 compact Spec，然后直接进入 full-stack sprint。\n"
-            "- 不要在 SEEAI 模式里重新切回标准 Fundev 的 preview confirm / 长质量闭环。\n"
-            "- 若会落盘 workflow state，必须把 `flow_variant = seeai` 一起写入。\n"
+            "- 不要在冲刺模式里重新切回标准 Fundev 的 preview confirm / 长质量闭环。\n"
+            "- 若会落盘 workflow state，必须把 `flow_variant = jam` 一起写入。\n"
         )
 
-    def _section_seeai_first_response_template(self) -> str:
+    def _section_jam_first_response_template(self) -> str:
         descriptions = {
             "作品类型": "官网类 / 小游戏类 / 工具类，三选一。",
             "评委 wow 点": "本次成品最值得被记住的一个亮点。",
@@ -971,12 +971,12 @@ class FundevSkillContent:
             "关键假设": "只有在用户没说清时才写，最多 1 到 2 条。",
         }
         bullets = "\n".join(
-            f"- `{item}`：{descriptions[item]}" for item in SEEAI_FIRST_RESPONSE_TEMPLATE
+            f"- `{item}`：{descriptions[item]}" for item in JAM_FIRST_RESPONSE_TEMPLATE
         )
         return (
             "## 首轮输出模板（强制）\n"
             "\n"
-            "SEEAI 首轮回复不要展开成长讨论。优先用极短结构锁定范围，然后立即进入 research：\n"
+            "冲刺模式首轮回复不要展开成长讨论。优先用极短结构锁定范围，然后立即进入 research：\n"
             "\n"
             f"{bullets}\n"
             "\n"
@@ -985,11 +985,11 @@ class FundevSkillContent:
             "如果需求不缺关键信息，就不要反问。直接按这个模板给出判断，然后开始 fast research 和 compact 文档。"
         )
 
-    def _section_seeai_research_protocol(self) -> str:
-        priority_lines = "\n".join(f"- {item}" for item in SEEAI_RESEARCH_PRIORITIES)
-        query_lines = "\n".join(f"- {item}" for item in SEEAI_SEARCH_QUERIES)
+    def _section_jam_research_protocol(self) -> str:
+        priority_lines = "\n".join(f"- {item}" for item in JAM_RESEARCH_PRIORITIES)
+        query_lines = "\n".join(f"- {item}" for item in JAM_SEARCH_QUERIES)
         return (
-            "## SEEAI 顺位思考与联网研究协议（强制）\n"
+            "## 冲刺模式顺位思考与联网研究协议（强制）\n"
             "\n"
             "比赛里 research 不是写长分析，而是用最短时间做出正确决策。顺位思考和联网搜索必须直接服务于范围压缩和稳定交付。\n"
             "\n"
@@ -1002,20 +1002,20 @@ class FundevSkillContent:
             "research 结束前，至少要回答清楚：这题属于什么题型/复杂度、wow 点是什么、P0 主路径是什么、主动放弃什么、回退栈是什么。"
         )
 
-    def _section_seeai_compact_doc_template(self) -> str:
+    def _section_jam_compact_doc_template(self) -> str:
         compact_sections = "\n".join(
             f"- `{name}.md`：{'、'.join(sections)}。"
             for name, sections in (
-                ("research", SEEAI_COMPACT_DOC_SECTIONS["research"]),
-                ("prd", SEEAI_COMPACT_DOC_SECTIONS["prd"]),
-                ("architecture", SEEAI_COMPACT_DOC_SECTIONS["architecture"]),
-                ("uiux", SEEAI_COMPACT_DOC_SECTIONS["uiux"]),
+                ("research", JAM_COMPACT_DOC_SECTIONS["research"]),
+                ("prd", JAM_COMPACT_DOC_SECTIONS["prd"]),
+                ("architecture", JAM_COMPACT_DOC_SECTIONS["architecture"]),
+                ("uiux", JAM_COMPACT_DOC_SECTIONS["uiux"]),
             )
         )
         return (
             "## 比赛短文档模板（强制）\n"
             "\n"
-            "SEEAI 的文档必须真实落盘到 `output/*`，但只保留比赛需要的信息：\n"
+            "冲刺模式的文档必须真实落盘到 `output/*`，但只保留比赛需要的信息：\n"
             "\n"
             f"{compact_sections}\n"
             "- `spec`：只保留一个 sprint 清单，按 `P0 -> P1 -> polish` 排序。\n"
@@ -1030,9 +1030,9 @@ class FundevSkillContent:
             "不要把文档写成长方案、长竞品分析或完整工程规划。文档存在的目的，是帮你更快做出更像成品的作品。"
         )
 
-    def _section_seeai_design_system(self) -> str:
+    def _section_jam_design_system(self) -> str:
         pack_lines = []
-        for pack in get_seeai_design_packs():
+        for pack in get_jam_design_packs():
             pack_lines.append(
                 f"### {pack.label}\n"
                 f"- 适用：{pack.fit_for}\n"
@@ -1045,9 +1045,9 @@ class FundevSkillContent:
         pack_block = "\n".join(pack_lines)
 
         return (
-            "## SEEAI 比赛设计系统（强制）\n"
+            "## 冲刺模式比赛设计系统（强制）\n"
             "\n"
-            "SEEAI 不是自由发挥式 UI。进入比赛模式后，必须先选 1 套视觉包，再推进文档和实现。\n"
+            "冲刺模式不是自由发挥式 UI。进入冲刺模式后，必须先选 1 套视觉包，再推进文档和实现。\n"
             "\n"
             "### 统一视觉守卫\n"
             "- 先选题型，再选设计包，再冻结 Hero、卡片、按钮、动效层级。\n"
@@ -1058,14 +1058,14 @@ class FundevSkillContent:
             f"{pack_block}"
         )
 
-    def _section_seeai_execution_guardrails(self) -> str:
-        guardrail_lines = "\n".join(f"- {item}" for item in SEEAI_EXECUTION_GUARDRAILS)
-        failure_lines = "\n".join(f"- {item}" for item in SEEAI_FAILURE_PROTOCOL)
-        module_truth_lines = "\n".join(f"- {item}" for item in SEEAI_MODULE_TRUTH_RULES)
+    def _section_jam_execution_guardrails(self) -> str:
+        guardrail_lines = "\n".join(f"- {item}" for item in JAM_EXECUTION_GUARDRAILS)
+        failure_lines = "\n".join(f"- {item}" for item in JAM_FAILURE_PROTOCOL)
+        module_truth_lines = "\n".join(f"- {item}" for item in JAM_MODULE_TRUTH_RULES)
         return (
-            "## SEEAI 执行守卫（强制）\n"
+            "## 冲刺模式执行守卫（强制）\n"
             "\n"
-            "比赛里最致命的问题不是功能少，而是项目起不来、主路径跑不通、卡死在初始化。SEEAI 必须先防错，再求炫。\n"
+            "比赛里最致命的问题不是功能少，而是项目起不来、主路径跑不通、卡死在初始化。冲刺模式必须先防错，再求炫。\n"
             "\n"
             "### 快而稳的执行铁律\n"
             f"{guardrail_lines}\n"
@@ -1077,18 +1077,18 @@ class FundevSkillContent:
             f"{failure_lines}\n"
         )
 
-    def _section_seeai_complexity_reduction(self) -> str:
-        reduction_lines = "\n".join(f"- {item}" for item in SEEAI_COMPLEXITY_REDUCTION_RULES)
+    def _section_jam_complexity_reduction(self) -> str:
+        reduction_lines = "\n".join(f"- {item}" for item in JAM_COMPLEXITY_REDUCTION_RULES)
         pattern_lines = "\n".join(
             f"- 模式：{item['pattern']}\n"
             f"  压缩方式：{item['rewrite_strategy']}\n"
             f"  原因：{item['reason']}"
-            for item in SEEAI_COMPLEXITY_PATTERNS
+            for item in JAM_COMPLEXITY_PATTERNS
         )
         return (
-            "## SEEAI 复杂题压缩规则（强制）\n"
+            "## 冲刺模式复杂题压缩规则（强制）\n"
             "\n"
-            "比赛题目不可能被提前穷举。SEEAI 不应该依赖题库，而要依赖通用压缩原则：先识别复杂度，再把需求压成 30 分钟能交付的 demo slice。\n"
+            "比赛题目不可能被提前穷举。冲刺模式不应该依赖题库，而要依赖通用压缩原则：先识别复杂度，再把需求压成 30 分钟能交付的 demo slice。\n"
             "\n"
             "### 通用压缩原则\n"
             f"{reduction_lines}\n"
@@ -1099,7 +1099,7 @@ class FundevSkillContent:
             "如果遇到未见过的新题，仍按这个顺序处理：识别题型 -> 识别复杂度 -> 砍成主演示切片 -> 锁回退栈 -> 立即开做。"
         )
 
-    def _section_seeai_tech_stack_matrix(self) -> str:
+    def _section_jam_tech_stack_matrix(self) -> str:
         return (
             "## 技术栈快速决策矩阵（核心）\n"
             "\n"
@@ -1143,7 +1143,7 @@ class FundevSkillContent:
             "**赛事铁律**: 能用 CDN 零构建的优先用 CDN，省掉构建和配置时间。\n"
         )
 
-    def _section_seeai_game_templates(self) -> str:
+    def _section_jam_game_templates(self) -> str:
         return (
             "## 小游戏开发模板库（核心）\n"
             "\n"
@@ -1329,7 +1329,7 @@ class FundevSkillContent:
             "- 分数/进度必须实时可见\n"
         )
 
-    def _section_seeai_page_templates(self) -> str:
+    def _section_jam_page_templates(self) -> str:
         return (
             "## 精美页面模板库（核心）\n"
             "\n"
@@ -1541,7 +1541,7 @@ class FundevSkillContent:
             "- 移动端至少可用，桌面端完美\n"
         )
 
-    def _section_seeai_competition_doc_templates(self) -> str:
+    def _section_jam_competition_doc_templates(self) -> str:
         return (
             "## 赛事文档模板库（核心）\n"
             "\n"
@@ -1640,9 +1640,9 @@ class FundevSkillContent:
             '- 答辩回答不要说"时间不够"或"AI写的"\n'
         )
 
-    def _section_seeai_project_archetypes(self) -> str:
+    def _section_jam_project_archetypes(self) -> str:
         playbook_lines = []
-        for playbook in get_seeai_archetype_playbooks():
+        for playbook in get_jam_archetype_playbooks():
             preferred_packs = " / ".join(playbook.preferred_design_packs)
             playbook_lines.append(
                 f"- {playbook.label}：优先 {playbook.focus}。\n"
@@ -1658,16 +1658,16 @@ class FundevSkillContent:
         return (
             "## 作品类型决策模板\n"
             "\n"
-            "进入 SEEAI 后，优先先判断当前更像哪一类题，再决定研究和实现重心：\n"
+            "进入冲刺模式后，优先先判断当前更像哪一类题，再决定研究和实现重心：\n"
             "\n"
             f"{playbook_block}\n"
             "\n"
             "如果需求跨多类，默认选最容易形成强演示效果的那一类做主轴，其余只做辅助。"
         )
 
-    def _section_seeai_archetype_detection_hints(self) -> str:
+    def _section_jam_archetype_detection_hints(self) -> str:
         detection_lines = "\n".join(
-            f"- 如果需求强调{hint}" for hint in SEEAI_ARCHETYPE_DETECTION_HINTS
+            f"- 如果需求强调{hint}" for hint in JAM_ARCHETYPE_DETECTION_HINTS
         )
         return (
             "## 题型识别提示\n"
@@ -1678,9 +1678,9 @@ class FundevSkillContent:
             "- 如果用户同时提到官网 + 交互玩法，先判断评审更容易记住哪一面，把那一面作为主轴。\n"
         )
 
-    def _section_seeai_quality_floor(self) -> str:
-        floor_lines = "\n".join(f"- {item}" for item in SEEAI_QUALITY_FLOOR)
-        judge_lines = "\n".join(f"- {item}" for item in SEEAI_JUDGE_CHECKLIST)
+    def _section_jam_quality_floor(self) -> str:
+        floor_lines = "\n".join(f"- {item}" for item in JAM_QUALITY_FLOOR)
+        judge_lines = "\n".join(f"- {item}" for item in JAM_JUDGE_CHECKLIST)
         return (
             "## 比赛质量底线\n"
             "\n"
@@ -1692,7 +1692,7 @@ class FundevSkillContent:
             f"{judge_lines}\n"
         )
 
-    def _section_seeai_competition_tools(self) -> str:
+    def _section_jam_competition_tools(self) -> str:
         return (
             "## 赛事专用能力\n"
             "\n"
@@ -1715,12 +1715,12 @@ class FundevSkillContent:
             "- 确保首屏截图就能当宣传图用\n"
         )
 
-    def _section_seeai_session_continuity(self) -> str:
+    def _section_jam_session_continuity(self) -> str:
         return (
             "## 会话连续性契约（强制）\n"
             "\n"
             "- 若存在 `.fundev/SESSION_BRIEF.md`，每次继续前必须先读取。\n"
-            '- 用户在 SEEAI 模式里说"改一下 / 再炫一点 / 补个功能 / 继续做"等，属于当前比赛流程内动作。\n'
+            '- 用户在冲刺模式里说"改一下 / 再炫一点 / 补个功能 / 继续做"等，属于当前比赛流程内动作。\n'
             "- 文档确认前，任何修改都先落在 compact research / PRD / architecture / UIUX 上。\n"
             "- Spec 之后，任何修改默认回到当前 full-stack sprint，不额外拆出新的长门禁。\n"
         )
@@ -1860,13 +1860,13 @@ class FundevSkillContent:
             f" {self._host_display_name()}."
         )
 
-    def _section_seeai_never_do(self) -> str:
+    def _section_jam_never_do(self) -> str:
         return (
             "## Never do this\n"
             "\n"
             "- Never skip research, the three compact core documents, or Spec entirely.\n"
-            "- Never expand SEEAI mode back into the full standard Fundev long chain unless the user explicitly asks to switch modes.\n"
-            "- Never stop after frontend to wait for a separate preview gate in SEEAI mode.\n"
+            "- Never expand JAM mode back into the full standard Fundev long chain unless the user explicitly asks to switch modes.\n"
+            "- Never stop after frontend to wait for a separate preview gate in JAM mode.\n"
             "- Never sacrifice baseline polish and demoability just to move fast.\n"
         )
 
@@ -1918,11 +1918,11 @@ class FundevSkillContent:
             "- HOST_PARITY: required"
         )
 
-    def _section_seeai_flow_contract(self) -> str:
+    def _section_jam_flow_contract(self) -> str:
         return (
-            "## Fundev SEEAI Flow Contract\n"
+            "## Fundev JAM Flow Contract\n"
             "\n"
-            "- FUNDEV_SEEAI_FLOW_CONTRACT_V1\n"
+            "- FUNDEV_JAM_FLOW_CONTRACT_V1\n"
             "- PHASE_CHAIN: research>docs>docs_confirm>spec>build_fullstack>polish>handoff\n"
             "- DOC_CONFIRM_GATE: required\n"
             "- PREVIEW_CONFIRM_GATE: omitted\n"
@@ -1963,14 +1963,14 @@ class SkillTemplate:
     @classmethod
     def for_builtin(cls, skill_name: str, host: str) -> SkillTemplate:
         """Factory: create a template pre-configured for the built-in skill."""
-        if skill_name == SEEAI_SKILL_NAME:
+        if skill_name == JAM_SKILL_NAME:
             if host in {"codex", "codex-cli"}:
                 fm = SkillFrontmatter(
                     name=skill_name,
-                    description="Activate the Fundev SEEAI competition mode inside Codex CLI.",
+                    description="Activate the Fundev JAM competition mode inside Codex CLI.",
                     when_to_use=(
-                        "Use when the user says /fundev-seeai, fundev-seeai:,"
-                        " or fundev-seeai： followed by a requirement."
+                        "Use when the user says /fundev-jam, fundev-jam:,"
+                        " or fundev-jam： followed by a requirement."
                         " Activate the fast competition delivery mode."
                     ),
                 )
@@ -1978,12 +1978,12 @@ class SkillTemplate:
                 fm = SkillFrontmatter(
                     name=skill_name,
                     description=(
-                        "Fundev SEEAI competition mode for fast, high-quality"
+                        "Fundev JAM competition mode for fast, high-quality"
                         " showcase delivery under tight time limits"
                     ),
                     when_to_use=(
-                        "Use when the user says /fundev-seeai, fundev-seeai:,"
-                        " or fundev-seeai： followed by a requirement."
+                        "Use when the user says /fundev-jam, fundev-jam:,"
+                        " or fundev-jam： followed by a requirement."
                         " Activate the competition fast mode."
                     ),
                 )

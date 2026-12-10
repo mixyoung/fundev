@@ -63,12 +63,12 @@ argument-hint: requirement description
 
 ```
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
 
-非 slash 宿主优先回退为：`fundev:`、`fundev-seeai:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。
+非 slash 宿主优先回退为：`fundev:`、`fundev-jam:`，恢复与查询优先直接说“继续当前流程”“现在下一步是什么”。
 
 维护/治理场景才显式进入：`/fundev-work`、`/fundev-run`、`/fundev-review`。
 
@@ -117,7 +117,7 @@ fundev uninstall
 
 ```text
 /fundev <goal>
-/fundev-seeai <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
@@ -126,7 +126,7 @@ fundev uninstall
 
 ```text
 fundev: <goal>
-fundev-seeai: <goal>
+fundev-jam: <goal>
 ```
 
 维护/治理场景才显式进入：
