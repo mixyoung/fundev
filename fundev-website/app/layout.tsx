@@ -8,7 +8,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import '@/styles/globals.css';
-import { SITE_URL } from '@/lib/site-locale';
+import { assetPath, SITE_URL } from '@/lib/site-locale';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,6 +21,14 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains',
   display: 'swap',
 });
+
+const shareImage = {
+  url: `${SITE_URL}logo.png`,
+  width: 1200,
+  height: 630,
+  type: 'image/png',
+  alt: 'Fundev — AI 编码工具的流程治理层',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -42,13 +50,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'mixyoung' }],
   icons: {
-    icon: [
-      { url: `${SITE_URL}favicon.svg`, type: 'image/svg+xml' },
-      { url: `${SITE_URL}icon.svg`, type: 'image/svg+xml' },
-      { url: `${SITE_URL}logo.png`, type: 'image/svg+xml' },
-    ],
-    shortcut: `${SITE_URL}favicon.svg`,
-    apple: `${SITE_URL}apple-icon.svg`,
+    icon: { url: assetPath('/favicon.png'), type: 'image/png', sizes: '32x32' },
+    apple: { url: assetPath('/apple-touch-icon.png'), type: 'image/png', sizes: '180x180' },
   },
   openGraph: {
     type: 'website',
@@ -57,20 +60,13 @@ export const metadata: Metadata = {
     siteName: 'Fundev',
     title: 'Fundev — AI 编码工具的流程治理层',
     description: '宿主继续负责编码与执行，Fundev 负责完整开发流程和交付门禁。',
-    images: [
-      {
-        url: `${SITE_URL}logo.png`,
-        width: 1200,
-        height: 1200,
-        alt: 'Fundev — AI 编码工具的流程治理层',
-      },
-    ],
+    images: [shareImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Fundev — AI 编码工具的流程治理层',
     description: '宿主继续负责编码与执行，Fundev 负责完整开发流程和交付门禁。',
-    images: [`${SITE_URL}logo.png`],
+    images: [shareImage],
   },
   robots: {
     index: true,

@@ -79,9 +79,9 @@ export function Nav({ locale = 'zh' }: NavProps) {
   }, [locale]);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    document.body.classList.toggle('max-lg:overflow-hidden', mobileOpen);
     return () => {
-      document.body.style.overflow = '';
+      document.body.classList.remove('max-lg:overflow-hidden');
     };
   }, [mobileOpen]);
 
@@ -107,26 +107,20 @@ export function Nav({ locale = 'zh' }: NavProps) {
         >
           <Link
             href={localizedPath(locale, '/')}
-            className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue rounded-md"
+            className="flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
             aria-label={copy.ariaHome}
           >
-            <span className="relative h-10 w-10 overflow-hidden rounded-xl border border-border-default/80 bg-bg-secondary/70 ring-1 ring-white/5 transition-all duration-150 group-hover:border-accent-blue/60">
-              <Image
-                src={assetPath('/logo.png')}
-                alt=""
-                fill
-                sizes="40px"
-                className="object-cover"
-                aria-hidden="true"
-                unoptimized
-              />
-            </span>
-            <span className="font-mono font-bold text-text-primary text-base tracking-tight">
-              Fundev
-            </span>
+            <Image
+              src={assetPath('/fundev-lockup.png')}
+              alt=""
+              width={652}
+              height={150}
+              className="h-8 w-auto brightness-125 lg:h-9"
+              priority
+            />
           </Link>
 
-          <ul className="hidden md:flex items-center gap-1" role="list">
+          <ul className="hidden lg:flex items-center gap-1" role="list">
             {navLinks.map((link) => (
               <li key={link.label}>
                 <Link
@@ -139,7 +133,7 @@ export function Nav({ locale = 'zh' }: NavProps) {
             ))}
           </ul>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex shrink-0 items-center gap-3">
             <LocaleSwitch />
             <a
               href={GITHUB_REPO_URL}
@@ -164,7 +158,7 @@ export function Nav({ locale = 'zh' }: NavProps) {
           </div>
 
           <button
-            className="md:hidden p-2 text-text-secondary hover:text-text-primary transition-colors rounded-md"
+            className="lg:hidden p-2 text-text-secondary hover:text-text-primary transition-colors rounded-md"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
@@ -177,7 +171,7 @@ export function Nav({ locale = 'zh' }: NavProps) {
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-bg-primary/95 backdrop-blur-sm pt-14"
+          className="fixed inset-0 z-40 bg-bg-primary/95 backdrop-blur-sm pt-14 lg:hidden"
           id="mobile-menu"
           role="dialog"
           aria-label={copy.ariaNav}

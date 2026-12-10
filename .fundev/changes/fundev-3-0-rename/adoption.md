@@ -170,14 +170,20 @@
 - docs/WORKFLOW_GUIDE.md
 - docs/WORKFLOW_GUIDE_EN.md
 - docs/assets/architecture/en/module-topology.mmd
+- docs/assets/architecture/en/module-topology.png
 - docs/assets/architecture/en/pipeline-12-phase.mmd
+- docs/assets/architecture/en/pipeline-12-phase.png
 - docs/assets/architecture/en/system-overview.mmd
+- docs/assets/architecture/en/system-overview.png
 - docs/assets/architecture/module-topology.archify.json
 - docs/assets/architecture/module-topology.html
+- docs/assets/architecture/module-topology.png
 - docs/assets/architecture/pipeline-12-phase.archify.json
 - docs/assets/architecture/pipeline-12-phase.html
+- docs/assets/architecture/pipeline-12-phase.png
 - docs/assets/architecture/system-overview.archify.json
 - docs/assets/architecture/system-overview.html
+- docs/assets/architecture/system-overview.png
 - docs/assets/fundev-community-qr.jpg
 - docs/assets/fundev-logo.png
 - docs/assets/super-dev-logo.png
@@ -257,9 +263,12 @@
 - fundev-website/postcss.config.js
 - fundev-website/public/.nojekyll
 - fundev-website/public/apple-icon.svg
+- fundev-website/public/apple-touch-icon.png
 - fundev-website/public/demo.mp4
+- fundev-website/public/favicon.png
 - fundev-website/public/favicon.svg
 - fundev-website/public/fundev-icon.svg
+- fundev-website/public/fundev-lockup.png
 - fundev-website/public/hosts/antigravity.png
 - fundev-website/public/hosts/claude-code.ico
 - fundev-website/public/hosts/claude-code.png
@@ -582,6 +591,7 @@
 - fundev/version_check.py
 - fundev/web/api.py
 - fundev/web/api_host_support.py
+- fundev/web/frontend/dist/fundev-icon.svg
 - fundev/web/frontend/dist/index.html
 - fundev/web/rate_limit.py
 - fundev/webhooks.py
@@ -1333,6 +1343,17 @@
 - 归一性检查为 0 命中，Skill 同步检查为 `FUNDEV_SKILLS_IN_SYNC=yes`，贡献策略检查通过，`uv lock --check` 与补丁空白检查通过。最终旧名文本和路径审计结果见 `docs/RENAME_VERIFICATION.md`。
 - 14 项远端 CI 必须在同一最终提交的 PR 上实际运行；本地结果不冒充 CI 通过。Archify 自带 browser-check 的第 3 阶段环境受阻、npm 25 个第三方依赖漏洞、未执行的真实 DSH 原生场景继续保留为未验证或已知边界。
 - 未打标签、未建 Release、未上传制品、未部署、未合并或修改远端设置。发布仍需维护者单独授权。
+
+### Fundev 视觉收尾补充
+
+- 视觉收尾批次包含 22 个文件：README 图片替代文本、官网分享图与图标、导航和页脚品牌图、控制台静态资源，以及 6 张架构图 PNG。新增 4 个图片文件均被当前源码引用。
+- 官网 `npm run build`、`npm run lint`、`npm run type-check` 全部通过，静态生成 12 个页面。
+- 宿主浏览器实际检查 1024×768 桌面视口与 375×812 移动视口：导航和页脚品牌图均成功加载，未发现破图或控制台错误；移动端横向溢出为 0。移动菜单打开时 `body` 滚动为 `hidden`，关闭后恢复 `visible`，菜单状态和 `aria-expanded` 同步。
+- 页面图标元数据指向实际存在的 32×32 favicon 与 180×180 Apple 图标；Open Graph 和 Twitter 分享图均指向 1200×630 的 `logo.png`。
+- 6 张架构图 PNG 和品牌图片均已实际传给视觉模型查看，未见破图或旧产品名。英文图的 `.mmd` 源文件未修改，其中既有数量指标不属于本次视觉收敛的重新审计范围，不伪称已校正。
+- `tests/unit/test_release_version.py` 与 `tests/unit/test_reference_integration_regressions.py` 共 38 项通过（8.15 秒）。
+- 重新构建的 wheel 与 sdist 均包含控制台 `index.html` 和新增 `fundev-icon.svg`，wheel 内两个文件与当前源码逐字节一致。wheel SHA-256 为 `e9af0e0f39aea72a744a99996e742762afab0fa2bb79c53e8da0431d31163c57`；sdist SHA-256 为 `9ddf0415cd3a0f0b73229049addb9c319298cd1448634f91c0cfd663c0960c81`。
+- 此前 4539 项全量 pytest 结果绑定更名第 4 阶段源码；本批不改 Python 业务逻辑，不把它冒充新 HEAD 的全量结果。视觉收尾提交后的同一新 HEAD 仍须重新通过 14 项远端 CI。
 
 ## 决定与回退
 

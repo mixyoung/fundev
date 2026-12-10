@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/assets/fundev-logo.png" alt="Fundev - AI PIPELINE ORCHESTRATOR" width="100%">
+<img src="docs/assets/fundev-logo.png" alt="Fundev features, supported hosts, and nine-stage delivery workflow" width="100%">
 
 ### Host Coaching System for Commercial-Grade Delivery
 

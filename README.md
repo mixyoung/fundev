@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/assets/fundev-logo.png" alt="Fundev - AI PIPELINE ORCHESTRATOR" width="100%">
+<img src="docs/assets/fundev-logo.png" alt="Fundev 的功能、宿主适配与九阶段交付流程" width="100%">
 
 ### 面向商业级交付的宿主教练系统 · 知识驱动治理
 

@@ -16,6 +16,7 @@ interface FooterProps {
 
 const COPY = {
   zh: {
+    home: 'Fundev 首页',
     brand: 'AI 编码工具的流程治理层',
     source: '在 GitHub 查看源代码',
     builtWith: 'Built with',
@@ -55,6 +56,7 @@ const COPY = {
     ],
   },
   en: {
+    home: 'Fundev home',
     brand: 'The governance layer for AI coding tools',
     source: 'View source on GitHub',
     builtWith: 'Built with',
@@ -106,21 +108,16 @@ export function Footer({ locale = 'zh' }: FooterProps) {
           <div className="col-span-2 md:col-span-1">
             <Link
               href={localizedPath(locale, '/')}
-              className="flex items-center gap-2 mb-3 group w-fit"
-              aria-label="Fundev 首页"
+              className="mb-3 flex w-fit max-w-full items-center"
+              aria-label={copy.home}
             >
-              <span className="relative h-7 w-7 overflow-hidden rounded-lg border border-border-default/80 bg-bg-secondary/70 ring-1 ring-white/5 transition-all duration-150 group-hover:border-accent-blue/60">
-                <Image
-                  src={assetPath('/logo.png')}
-                  alt=""
-                  fill
-                  sizes="28px"
-                  className="object-cover"
-                  aria-hidden="true"
-                  unoptimized
-                />
-              </span>
-              <span className="font-mono font-bold text-text-primary text-base">Fundev</span>
+              <Image
+                src={assetPath('/fundev-lockup.png')}
+                alt=""
+                width={652}
+                height={150}
+                className="h-auto w-28 brightness-125 lg:w-32"
+              />
             </Link>
             <p className="text-sm text-text-muted leading-relaxed max-w-[220px]">{copy.brand}</p>
             <a
