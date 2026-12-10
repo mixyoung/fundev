@@ -523,7 +523,7 @@ fi
 - **search**: 商品搜索新增 Redis 缓存，P95 延迟降低 60% (#255)
 
 ### BREAKING CHANGES
-- **api**: 分页接口从 offset 切换为 cursor，详见迁移指南 (#248)
+- **api**: 分页接口从 offset 切换为 cursor，详见版本切换指引 (#248)
 
 ### Dependencies
 - 升级 fastapi 0.109 -> 0.110

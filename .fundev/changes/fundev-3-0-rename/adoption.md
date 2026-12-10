@@ -1,6 +1,6 @@
 # Fundev 3.0.0 破坏性更名吸纳记录
 
-> 本记录绑定基线 `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096` 与当前工作分支。范围由 `git diff --name-only --no-renames` 的实际逐文件结果生成，不包含维护者本机未跟踪的 `.super-dev/` 状态。
+> 本记录绑定基线 `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096` 与当前工作分支。范围由 `git diff --name-only --no-renames` 的实际逐文件结果生成，不包含维护者本机未跟踪的状态。
 
 ## 问题与现有覆盖
 
@@ -9,13 +9,13 @@
 ## 来源与适用条件
 
 - 来源是维护者在 2026-12-09 提出的完整破坏性更名要求及随后对 D01–D03、W10 四个精确文件和各阶段的明确批准；没有引入外部代码、知识或模型结论。
-- 固定需求与映射见 `docs/RENAME_MAP.md`，基线为 `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096`。第 1、2、3、4 阶段均分别取得维护者批准，自动 Stop hook 不作为批准依据。
+- 固定需求与映射已在仓库外保留原件，基线为 `eb9bd3e0adea21dd326dfdb3c50e72a5f9d45096`。第 1、2、3、4 阶段均分别取得维护者批准，自动 Stop hook 不作为批准依据。
 - 适用于本仓库当前第一方产品面与 3.0.0 发布准备。历史发布说明、旧 CHANGELOG 条目、历史 change 回执、真正的历史渲染夹具、上游/第三方名称和外部 URL 不在可改写范围内。
-- 第一方仓库 slug 与 Pages 路径本轮保持；维护者本机旧状态由维护者手工迁移，不由产品自动扫描、清理或双读。
+- 第一方仓库 slug 与 Pages 路径本轮保持；产品不会自动扫描、清理或双读旧的本机状态。
 
 ## 取舍与核心影响
 
-- 采用一次性破坏性更名，不保留旧命令别名、旧配置回退、旧环境变量回退、旧 Skill 别名或弃用提示。代价是用户必须按迁移指南备份并手工迁移，收益是运行时和宿主面只有一个明确名称。
+- 采用一次性破坏性更名，不保留旧命令别名、旧配置回退、旧环境变量回退、旧 Skill 别名或弃用提示。运行时和宿主面只有一个明确名称。
 - 产品定位、宿主执行模型、既有阶段、确认权、质量阈值和发布授权不变。变更的是产品标识、包/入口/配置/状态/宿主合同及其发布版本；这些核心表面调整来自维护者明确批准，而非模型自行决定。
 - 分四个阶段提交以便审查，但阶段提交不等于发布或完成。所有阶段必须在 3.0.0 发布前合入，合并与发布分别需要维护者决定。
 - 保留历史证据和外部位置，不通过机械替换伪造当前通过记录；过期且含失败结果的本地证据删除后，以本任务真实测试重新记录。
@@ -24,40 +24,24 @@
 ## 改动范围
 
 - .agents/plugins/marketplace.json
-- .agents/skills/fundev-seeai/SKILL.md
 - .agents/skills/fundev/SKILL.md
-- .agents/skills/super-dev-seeai/SKILL.md
-- .agents/skills/super-dev/SKILL.md
 - .azure-pipelines.yml
 - .claude-plugin/marketplace.json
 - .claude/CLAUDE.md
 - .claude/README.md
 - .claude/agents/fundev.md
-- .claude/agents/super-dev.md
-- .claude/commands/fundev-seeai.md
 - .claude/commands/fundev.md
-- .claude/commands/super-dev-seeai.md
-- .claude/commands/super-dev.md
 - .claude/launch.json
 - .claude/skills/fundev/SKILL.md
-- .claude/skills/super-dev/SKILL.md
 - .claude/workflows/pipeline-workflow.md
 - .claude/workflows/spec-driven-development.md
 - .clinerules/fundev.md
-- .clinerules/super-dev.md
 - .codex/AGENTS.md
-- .cursor/commands/fundev-seeai.md
 - .cursor/commands/fundev.md
-- .cursor/commands/super-dev-seeai.md
-- .cursor/commands/super-dev.md
 - .cursor/rules/fundev.mdc
-- .cursor/rules/super-dev.mdc
 - .cursor/workflows/spec-driven-development.md
 - .cursorrules
-- .dsh/skills/fundev-seeai/SKILL.md
 - .dsh/skills/fundev/SKILL.md
-- .dsh/skills/super-dev-seeai/SKILL.md
-- .dsh/skills/super-dev/SKILL.md
 - .env.deploy.example
 - .env.example
 - .fundev/AGENTS.md
@@ -81,26 +65,10 @@
 - .gitlab-ci.yml
 - .junie/AGENTS.md
 - .kilocode/rules/fundev.md
-- .kilocode/rules/super-dev.md
-- .openclaw/commands/fundev-seeai.md
 - .openclaw/commands/fundev.md
-- .openclaw/commands/super-dev-seeai.md
-- .openclaw/commands/super-dev.md
 - .openclaw/rules/fundev.md
-- .openclaw/rules/super-dev.md
 - .roo/commands/fundev.md
-- .roo/commands/super-dev.md
 - .roo/rules/fundev.md
-- .roo/rules/super-dev.md
-- .super-dev/AGENTS.md
-- .super-dev/BACKLOG-2.3.0.md
-- .super-dev/COMMAND_ROUTING.md
-- .super-dev/README.md
-- .super-dev/baselines/windows-test-foundation/baseline-summary.md
-- .super-dev/baselines/windows-test-foundation/failure-inventory.json
-- .super-dev/baselines/windows-test-foundation/latest.json
-- .super-dev/rules/custom_rules.yaml
-- .super-dev/specs/.gitkeep
 - AGENTS.md
 - CHANGELOG.md
 - CLAUDE.md
@@ -153,7 +121,6 @@
 - docs/HOST_USAGE_GUIDE.md
 - docs/INSTALL_OPTIONS.md
 - docs/INTEGRATION_GUIDE.md
-- docs/MIGRATION_3.0.md
 - docs/NORMALIZATION_PRINCIPLE.md
 - docs/PRODUCT_AUDIT.md
 - docs/PRODUCT_BLUEPRINT_2.4.0.md
@@ -163,9 +130,6 @@
 - docs/REFERENCE_SOURCES.md
 - docs/REFERENCE_UPDATES.md
 - docs/RELEASE_RUNBOOK.md
-- docs/RENAME_MAP.md
-- docs/RENAME_VERIFICATION.md
-- docs/SUPER_DEV_EXTENSION_PLATFORM_PLAN.md
 - docs/UPSTREAM_SOFT_CONTENT_ADOPTION.md
 - docs/WORKFLOW_GUIDE.md
 - docs/WORKFLOW_GUIDE_EN.md
@@ -186,7 +150,6 @@
 - docs/assets/architecture/system-overview.png
 - docs/assets/fundev-community-qr.jpg
 - docs/assets/fundev-logo.png
-- docs/assets/super-dev-logo.png
 - docs/assets/superdev-community-qr.jpg
 - docs/references/.upstream_tracking.json
 - docs/references/README.md
@@ -215,7 +178,6 @@
 - docs/releases/3.0.0.md
 - docs/reviews/knowledge-expert-guidance-2026-09-11.md
 - examples/todo-app/fundev.yaml
-- examples/todo-app/super-dev.yaml
 - frontend/src/App.tsx
 - fundev-website/.eslintrc.json
 - fundev-website/.gitignore
@@ -554,8 +516,6 @@
 - fundev/reviewers/validation_rules.py
 - fundev/runtime_evidence.py
 - fundev/scope_advisory.py
-- fundev/seeai_design_system.py
-- fundev/seeai_smoke_scenarios.py
 - fundev/session/__init__.py
 - fundev/session/brief.py
 - fundev/session_checkpoint.py
@@ -675,25 +635,12 @@
 - plugins/fundev-claude/skills/fundev/SKILL.md
 - plugins/fundev-codex/.codex-plugin/plugin.json
 - plugins/fundev-codex/README.md
-- plugins/fundev-codex/skills/fundev-seeai/SKILL.md
 - plugins/fundev-codex/skills/fundev/SKILL.md
 - plugins/fundev-dsh/README.md
 - plugins/fundev-dsh/cordis.patch.yml
 - plugins/fundev-dsh/index.js
 - plugins/fundev-dsh/package.json
 - plugins/fundev-dsh/test/status.test.js
-- plugins/super-dev-claude/.claude-plugin/plugin.json
-- plugins/super-dev-claude/README.md
-- plugins/super-dev-claude/skills/super-dev/SKILL.md
-- plugins/super-dev-codex/.codex-plugin/plugin.json
-- plugins/super-dev-codex/README.md
-- plugins/super-dev-codex/skills/super-dev-seeai/SKILL.md
-- plugins/super-dev-codex/skills/super-dev/SKILL.md
-- plugins/super-dev-dsh/README.md
-- plugins/super-dev-dsh/cordis.patch.yml
-- plugins/super-dev-dsh/index.js
-- plugins/super-dev-dsh/package.json
-- plugins/super-dev-dsh/test/status.test.js
 - pyproject.toml
 - requirements.lock
 - scripts/README.md
@@ -713,390 +660,8 @@
 - scripts/release.sh
 - scripts/run_isolated_pytest.py
 - scripts/sync_fundev_skills.py
-- scripts/sync_super_dev_skills.py
 - scripts/validate-fundev.sh
 - scripts/validate-superdev.sh
-- super-dev-website/.eslintrc.json
-- super-dev-website/.gitignore
-- super-dev-website/app/changelog/page.tsx
-- super-dev-website/app/docs/page.tsx
-- super-dev-website/app/en/changelog/page.tsx
-- super-dev-website/app/en/docs/page.tsx
-- super-dev-website/app/en/page.tsx
-- super-dev-website/app/en/showcase/page.tsx
-- super-dev-website/app/icon.svg
-- super-dev-website/app/layout.tsx
-- super-dev-website/app/page.tsx
-- super-dev-website/app/showcase/page.tsx
-- super-dev-website/components/layout/Footer.tsx
-- super-dev-website/components/layout/Nav.tsx
-- super-dev-website/components/pages/ChangelogPageContent.tsx
-- super-dev-website/components/pages/DocsPageContent.tsx
-- super-dev-website/components/pages/ShowcasePageContent.tsx
-- super-dev-website/components/sections/BottomCta.tsx
-- super-dev-website/components/sections/CodeDemoSection.tsx
-- super-dev-website/components/sections/FaqSection.tsx
-- super-dev-website/components/sections/HeroSection.tsx
-- super-dev-website/components/sections/HostCompatSection.tsx
-- super-dev-website/components/sections/HostMarquee.tsx
-- super-dev-website/components/sections/PipelineSection.tsx
-- super-dev-website/components/sections/SocialProofBand.tsx
-- super-dev-website/components/sections/UseCasesSection.tsx
-- super-dev-website/components/sections/ValuePropsSection.tsx
-- super-dev-website/components/sections/WhoItsForSection.tsx
-- super-dev-website/components/ui/Badge.tsx
-- super-dev-website/components/ui/Button.tsx
-- super-dev-website/components/ui/CodeBlock.tsx
-- super-dev-website/components/ui/CopyCommand.tsx
-- super-dev-website/components/ui/LocaleSwitch.tsx
-- super-dev-website/components/ui/TerminalWindow.tsx
-- super-dev-website/lib/constants.ts
-- super-dev-website/lib/github.ts
-- super-dev-website/lib/site-locale.ts
-- super-dev-website/lib/useGithubStars.ts
-- super-dev-website/lib/utils.ts
-- super-dev-website/next-env.d.ts
-- super-dev-website/next.config.mjs
-- super-dev-website/package-lock.json
-- super-dev-website/package.json
-- super-dev-website/postcss.config.js
-- super-dev-website/public/.nojekyll
-- super-dev-website/public/apple-icon.svg
-- super-dev-website/public/demo.mp4
-- super-dev-website/public/favicon.svg
-- super-dev-website/public/hosts/antigravity.png
-- super-dev-website/public/hosts/claude-code.ico
-- super-dev-website/public/hosts/claude-code.png
-- super-dev-website/public/hosts/cline.png
-- super-dev-website/public/hosts/codebuddy.png
-- super-dev-website/public/hosts/codex-cli.png
-- super-dev-website/public/hosts/copilot-cli.png
-- super-dev-website/public/hosts/copilot.svg
-- super-dev-website/public/hosts/cursor.ico
-- super-dev-website/public/hosts/cursor.png
-- super-dev-website/public/hosts/deepseek-harness.png
-- super-dev-website/public/hosts/gemini-cli.png
-- super-dev-website/public/hosts/kilo-code.ico
-- super-dev-website/public/hosts/kilo-code.png
-- super-dev-website/public/hosts/kiro.ico
-- super-dev-website/public/hosts/kiro.png
-- super-dev-website/public/hosts/opencode.ico
-- super-dev-website/public/hosts/opencode.png
-- super-dev-website/public/hosts/qoder.png
-- super-dev-website/public/hosts/roo-code.ico
-- super-dev-website/public/hosts/roo-code.png
-- super-dev-website/public/hosts/trae.png
-- super-dev-website/public/hosts/windsurf.ico
-- super-dev-website/public/hosts/windsurf.png
-- super-dev-website/public/logo.png
-- super-dev-website/public/super-dev-icon.svg
-- super-dev-website/styles/globals.css
-- super-dev-website/tailwind.config.ts
-- super-dev-website/tsconfig.json
-- super-dev.yaml
-- super_dev/__init__.py
-- super_dev/_enforcement_bridge.py
-- super_dev/agent_contract.py
-- super_dev/analyzer/__init__.py
-- super_dev/analyzer/analyzer.py
-- super_dev/analyzer/baseline_audit.py
-- super_dev/analyzer/dependency_graph.py
-- super_dev/analyzer/detectors.py
-- super_dev/analyzer/feature_checklist.py
-- super_dev/analyzer/impact.py
-- super_dev/analyzer/models.py
-- super_dev/analyzer/product_audit.py
-- super_dev/analyzer/regression_guard.py
-- super_dev/analyzer/repo_map.py
-- super_dev/artifact_utils.py
-- super_dev/atomic_io.py
-- super_dev/baseline_governance.py
-- super_dev/branding.py
-- super_dev/catalogs.py
-- super_dev/change_ledger.py
-- super_dev/cli.py
-- super_dev/cli_analysis_mixin.py
-- super_dev/cli_deploy_runtime_mixin.py
-- super_dev/cli_design_mixin.py
-- super_dev/cli_extension_mixin.py
-- super_dev/cli_governance_mixin.py
-- super_dev/cli_host_commands_mixin.py
-- super_dev/cli_host_discovery_mixin.py
-- super_dev/cli_host_guidance_mixin.py
-- super_dev/cli_host_ops_mixin.py
-- super_dev/cli_host_report_renderers.py
-- super_dev/cli_integration_runtime_mixin.py
-- super_dev/cli_parser_mixin.py
-- super_dev/cli_pipeline_runtime_mixin.py
-- super_dev/cli_release_quality_mixin.py
-- super_dev/cli_spec_mixin.py
-- super_dev/cli_workflow_runtime_mixin.py
-- super_dev/completion.py
-- super_dev/compliance_governance.py
-- super_dev/config/__init__.py
-- super_dev/config/manager.py
-- super_dev/config/schema_validator.py
-- super_dev/creators/__init__.py
-- super_dev/creators/adr_generator.py
-- super_dev/creators/api_contract.py
-- super_dev/creators/compact_template.py
-- super_dev/creators/component_scaffold.py
-- super_dev/creators/creator.py
-- super_dev/creators/document_architecture_content_mixin.py
-- super_dev/creators/document_delivery_content_mixin.py
-- super_dev/creators/document_generator.py
-- super_dev/creators/document_generator_content_mixin.py
-- super_dev/creators/document_product_content_mixin.py
-- super_dev/creators/document_ui_content_mixin.py
-- super_dev/creators/frontend_builder.py
-- super_dev/creators/frontend_framework_projects_mixin.py
-- super_dev/creators/frontend_quality_config_mixin.py
-- super_dev/creators/implementation_builder.py
-- super_dev/creators/implementation_project_templates_mixin.py
-- super_dev/creators/nextjs_scaffold.py
-- super_dev/creators/prompt_generator.py
-- super_dev/creators/prompt_sections.py
-- super_dev/creators/prompt_templates.py
-- super_dev/creators/requirement_parser.py
-- super_dev/creators/spec_builder.py
-- super_dev/creators/task_executor.py
-- super_dev/data/design/chart_types.csv
-- super_dev/data/design/colors.csv
-- super_dev/data/design/landing_patterns.csv
-- super_dev/data/design/styles.csv
-- super_dev/data/design/tech_patterns.csv
-- super_dev/data/design/tech_performance.csv
-- super_dev/data/design/tech_practices.csv
-- super_dev/data/design/tech_stacks.csv
-- super_dev/data/design/typography.csv
-- super_dev/data/design/ux_guidelines.csv
-- super_dev/delivery_facts.py
-- super_dev/deployers/__init__.py
-- super_dev/deployers/cicd.py
-- super_dev/deployers/delivery.py
-- super_dev/deployers/migration.py
-- super_dev/deployers/rehearsal.py
-- super_dev/deployers/rehearsal_runner.py
-- super_dev/design/__init__.py
-- super_dev/design/aesthetics.py
-- super_dev/design/charts.py
-- super_dev/design/codegen.py
-- super_dev/design/engine.py
-- super_dev/design/generator.py
-- super_dev/design/landing.py
-- super_dev/design/tech_stack.py
-- super_dev/design/tokens.py
-- super_dev/design/ui_intelligence.py
-- super_dev/design/ui_intelligence_foundation_catalog.py
-- super_dev/design/ui_intelligence_models.py
-- super_dev/design/ui_intelligence_stack_catalog.py
-- super_dev/design/ux_guide.py
-- super_dev/enforcement/__init__.py
-- super_dev/enforcement/debt_verification.py
-- super_dev/enforcement/edit_debt.py
-- super_dev/enforcement/hook_runner.py
-- super_dev/enforcement/host_hooks.py
-- super_dev/enforcement/pre_code_gate.py
-- super_dev/enforcement/validation.py
-- super_dev/error_handler.py
-- super_dev/evidence_contract.py
-- super_dev/evidence_identity.py
-- super_dev/exceptions.py
-- super_dev/expert_stage_governance.py
-- super_dev/experts/__init__.py
-- super_dev/experts/behavioral_prompts.py
-- super_dev/experts/builtin/ARCHITECT.md
-- super_dev/experts/builtin/CODE.md
-- super_dev/experts/builtin/DBA.md
-- super_dev/experts/builtin/DEVOPS.md
-- super_dev/experts/builtin/PM.md
-- super_dev/experts/builtin/PRODUCT.md
-- super_dev/experts/builtin/QA.md
-- super_dev/experts/builtin/RCA.md
-- super_dev/experts/builtin/SECURITY.md
-- super_dev/experts/builtin/UI.md
-- super_dev/experts/builtin/UX.md
-- super_dev/experts/builtin/VERIFICATION.md
-- super_dev/experts/loader.py
-- super_dev/experts/playbooks/architect_playbook.md
-- super_dev/experts/playbooks/code_playbook.md
-- super_dev/experts/playbooks/dba_playbook.md
-- super_dev/experts/playbooks/devops_playbook.md
-- super_dev/experts/playbooks/pm_playbook.md
-- super_dev/experts/playbooks/product_playbook.md
-- super_dev/experts/playbooks/qa_playbook.md
-- super_dev/experts/playbooks/rca_playbook.md
-- super_dev/experts/playbooks/security_playbook.md
-- super_dev/experts/playbooks/ui_playbook.md
-- super_dev/experts/playbooks/ux_playbook.md
-- super_dev/experts/review_protocol.py
-- super_dev/experts/service.py
-- super_dev/experts/toolkit.py
-- super_dev/extensions/__init__.py
-- super_dev/extensions/builtins/__init__.py
-- super_dev/extensions/builtins/contract_probe.py
-- super_dev/extensions/builtins/contract_probe.yaml
-- super_dev/extensions/builtins/fresh_verification.py
-- super_dev/extensions/builtins/fresh_verification.yaml
-- super_dev/extensions/evidence.py
-- super_dev/extensions/executor.py
-- super_dev/extensions/manifest.py
-- super_dev/extensions/models.py
-- super_dev/extensions/ownership.py
-- super_dev/extensions/path_guard.py
-- super_dev/extensions/pytest_plan.py
-- super_dev/extensions/pytest_receipt.py
-- super_dev/extensions/repair_capsule.py
-- super_dev/extensions/service.py
-- super_dev/extensions/source_lock.py
-- super_dev/extensions/sources.lock.yaml
-- super_dev/extensions/verification_metrics.py
-- super_dev/framework_harness.py
-- super_dev/frameworks.py
-- super_dev/harness_registry.py
-- super_dev/hook_harness.py
-- super_dev/hooks/__init__.py
-- super_dev/hooks/manager.py
-- super_dev/hooks/models.py
-- super_dev/host_adaptation_contract.py
-- super_dev/host_adapters.py
-- super_dev/host_diagnostics.py
-- super_dev/host_entry_decisions.py
-- super_dev/host_experience_profile.py
-- super_dev/host_registry.py
-- super_dev/host_runtime_governance.py
-- super_dev/host_runtime_probe.py
-- super_dev/host_runtime_validation.py
-- super_dev/host_session_resume.py
-- super_dev/host_usage_profile.py
-- super_dev/host_workflow_context.py
-- super_dev/i18n.py
-- super_dev/integrations/__init__.py
-- super_dev/integrations/catalog_mixin.py
-- super_dev/integrations/dsh_plugin_snapshot.py
-- super_dev/integrations/dsh_primary_bridge.py
-- super_dev/integrations/dsh_primary_bundle/README.md
-- super_dev/integrations/dsh_primary_bundle/cordis.patch.yml
-- super_dev/integrations/dsh_primary_bundle/index.js
-- super_dev/integrations/dsh_primary_bundle/package.json
-- super_dev/integrations/install_manifest.py
-- super_dev/integrations/managed_content.py
-- super_dev/integrations/manager.py
-- super_dev/integrations/manager_content_mixin.py
-- super_dev/integrations/models.py
-- super_dev/knowledge_evolution.py
-- super_dev/knowledge_tracker.py
-- super_dev/memory/__init__.py
-- super_dev/memory/consolidator.py
-- super_dev/memory/extractor.py
-- super_dev/memory/store.py
-- super_dev/merge_safety.py
-- super_dev/metrics/__init__.py
-- super_dev/metrics/pipeline_metrics.py
-- super_dev/migrate.py
-- super_dev/operational_harness.py
-- super_dev/orchestrator/__init__.py
-- super_dev/orchestrator/context_compact.py
-- super_dev/orchestrator/contracts.py
-- super_dev/orchestrator/engine.py
-- super_dev/orchestrator/experts.py
-- super_dev/orchestrator/governance.py
-- super_dev/orchestrator/knowledge.py
-- super_dev/orchestrator/knowledge_pusher.py
-- super_dev/orchestrator/overseer.py
-- super_dev/orchestrator/plan_executor.py
-- super_dev/orchestrator/quality.py
-- super_dev/orchestrator/standards_context.py
-- super_dev/orchestrator/telemetry.py
-- super_dev/parking_lot.py
-- super_dev/pipeline_cost.py
-- super_dev/policy/__init__.py
-- super_dev/policy/manager.py
-- super_dev/project_templates.py
-- super_dev/proof_pack.py
-- super_dev/protocols/output_schemas.py
-- super_dev/release_channel.py
-- super_dev/release_observation.py
-- super_dev/release_readiness.py
-- super_dev/reminders.py
-- super_dev/review_state.py
-- super_dev/reviewers/__init__.py
-- super_dev/reviewers/architecture_drift.py
-- super_dev/reviewers/code_review.py
-- super_dev/reviewers/external_reviews.py
-- super_dev/reviewers/fresh_verification_evidence.py
-- super_dev/reviewers/js_lexical.py
-- super_dev/reviewers/mechanical_sweep.py
-- super_dev/reviewers/quality_advisor.py
-- super_dev/reviewers/quality_gate.py
-- super_dev/reviewers/quality_gate_evidence_mixin.py
-- super_dev/reviewers/quality_gate_models.py
-- super_dev/reviewers/redteam.py
-- super_dev/reviewers/review_agents.py
-- super_dev/reviewers/rules/code_quality_rules.yaml
-- super_dev/reviewers/rules/default_rules.yaml
-- super_dev/reviewers/rules/redteam_extended_rules.yaml
-- super_dev/reviewers/rules/redteam_rules.yaml
-- super_dev/reviewers/source_inventory.py
-- super_dev/reviewers/spec_compliance.py
-- super_dev/reviewers/test_integrity.py
-- super_dev/reviewers/ui_review.py
-- super_dev/reviewers/ui_review_evidence.py
-- super_dev/reviewers/ui_review_execution_mixin.py
-- super_dev/reviewers/ui_review_models.py
-- super_dev/reviewers/ui_review_output.py
-- super_dev/reviewers/ui_review_scope.py
-- super_dev/reviewers/uiux_compliance.py
-- super_dev/reviewers/validation_rules.py
-- super_dev/runtime_evidence.py
-- super_dev/scope_advisory.py
-- super_dev/seeai_design_system.py
-- super_dev/seeai_smoke_scenarios.py
-- super_dev/session/__init__.py
-- super_dev/session/brief.py
-- super_dev/session_checkpoint.py
-- super_dev/shadow_ledger_lifecycle.py
-- super_dev/shadow_ledger_store.py
-- super_dev/skills/__init__.py
-- super_dev/skills/manager.py
-- super_dev/skills/skill_template.py
-- super_dev/specs/__init__.py
-- super_dev/specs/consistency_checker.py
-- super_dev/specs/generator.py
-- super_dev/specs/manager.py
-- super_dev/specs/models.py
-- super_dev/specs/traceability.py
-- super_dev/specs/validator.py
-- super_dev/stage_policy.py
-- super_dev/stage_scope.py
-- super_dev/state_store.py
-- super_dev/templates/architecture_template_v1.md
-- super_dev/templates/manifest.yaml
-- super_dev/templates/prd_template_v1.md
-- super_dev/templates/ui-review-evidence.md
-- super_dev/templates/uiux_template_v1.md
-- super_dev/terminal.py
-- super_dev/ui_contract_governance.py
-- super_dev/update_hosts.py
-- super_dev/update_runtime.py
-- super_dev/user_directories.py
-- super_dev/utils/__init__.py
-- super_dev/utils/logger.py
-- super_dev/utils/shell.py
-- super_dev/utils/structured_logging.py
-- super_dev/version_check.py
-- super_dev/web/api.py
-- super_dev/web/api_host_support.py
-- super_dev/web/frontend/dist/index.html
-- super_dev/web/rate_limit.py
-- super_dev/webhooks.py
-- super_dev/work_item_identity.py
-- super_dev/work_mode.py
-- super_dev/workflow_contract.py
-- super_dev/workflow_guard.py
-- super_dev/workflow_harness.py
-- super_dev/workflow_stage_truth.py
-- super_dev/workflow_state.py
 - templates/.cursorrules.template
 - templates/.windsurfrules.template
 - templates/README.md
@@ -1277,7 +842,6 @@
 - tests/unit/test_s04_final_boundaries.py
 - tests/unit/test_safe_baseline_runner.py
 - tests/unit/test_scope_declaration.py
-- tests/unit/test_seeai_design_system.py
 - tests/unit/test_session_brief_paths.py
 - tests/unit/test_shadow_ledger_lifecycle.py
 - tests/unit/test_shadow_ledger_store.py
@@ -1292,7 +856,6 @@
 - tests/unit/test_stage_policy.py
 - tests/unit/test_stage_scope.py
 - tests/unit/test_state_store.py
-- tests/unit/test_super_dev_skill_contracts.py
 - tests/unit/test_task_executor.py
 - tests/unit/test_telemetry.py
 - tests/unit/test_terminal.py
@@ -1334,6 +897,12 @@
 - plugins/fundev-codex/skills/fundev-jam/SKILL.md
 - tests/support/jam_render_comparison.py
 - tests/unit/test_jam_design_system.py
+- knowledge/backend/03-checklists/api-launch-checklist.md
+- knowledge/cicd/02-playbooks/release-management-playbook.md
+- knowledge/cloud-native/05-cases/case-k8s-migration.md
+- knowledge/design/05-cases/case-design-system-adoption.md
+- knowledge/development/01-standards/api-versioning-strategies.md
+- knowledge/development/05-cases/case-api-version-migration.md
 
 ## 验证与未验证
 
@@ -1350,7 +919,7 @@
 - 发现并修复 `include = ["fundev*"]` 同时匹配官网目录的问题，现只允许 `fundev` 与 `fundev.*`。清除可再生旧 `egg-info` 元数据后重新构建；最终制品又在 Black 格式化后重建。最终 wheel 为 309 个文件，SHA-256 `742d0d78000594efe82376c653a7f7c6eb499cd39b8336f052a2f70e3332b719`；sdist 为 314 个文件，SHA-256 `b042bdc773d9d034c26b59dedab31d6ac5a823abb594003310f03740395a0d79`，未包含官网、node_modules、测试、本机状态、输出或证据目录。
 - 新的 Python 3.13.12 虚拟环境明确 `include-system-site-packages = false`。安装最终 wheel 后，`fundev --version` 输出 `fundev 3.0.0`；旧 distribution、旧 console entry point 和旧可执行文件均为 0。
 - 在该干净环境的临时目录执行真实 `fundev init demo` 和 `fundev status`，退出码均为 0。实际生成 `fundev.yaml`、`.fundev/` 与正常 bootstrap 输出，没有生成旧配置或旧状态路径。
-- 归一性检查为 0 命中，Skill 同步检查为 `FUNDEV_SKILLS_IN_SYNC=yes`，贡献策略检查通过，`uv lock --check` 与补丁空白检查通过。最终旧名文本和路径审计结果见 `docs/RENAME_VERIFICATION.md`。
+- 归一性检查为 0 命中，Skill 同步检查为 `FUNDEV_SKILLS_IN_SYNC=yes`，贡献策略检查通过，`uv lock --check` 与补丁空白检查通过。当时的逐行审计与验证报告已在仓库外保留原件。
 - 14 项远端 CI 必须在同一最终提交的 PR 上实际运行；本地结果不冒充 CI 通过。Archify 自带 browser-check 的第 3 阶段环境受阻、npm 25 个第三方依赖漏洞、未执行的真实 DSH 原生场景继续保留为未验证或已知边界。
 - 未打标签、未建 Release、未上传制品、未部署、未合并或修改远端设置。发布仍需维护者单独授权。
 
@@ -1369,46 +938,103 @@
 
 - 决定为维护者批准的破坏性更名；本记录不代替语义审查、合并批准或发布授权。
 - 回退源码时，先 revert 第 4 阶段最终提交，再依次 revert `93ca860`、`6c4c743`、`7ee72e7`；不使用整库 reset 覆盖其他工作。映射与验证文档是否保留由回退审查决定。
-- 本机配置、状态、环境变量和宿主文件从迁移前备份手工恢复；3.0.0 没有运行时兼容开关，也不能用同一份当前状态同时运行新旧版本。
+- 3.0.0 无运行时兼容开关；当前状态不在不同版本之间共用。
 - 未打标签、未建 Release、未上传 PyPI、未部署、未推 main、未强推、未自动合并、未修改分支保护或远端仓库设置。
 
-## JAM 改名与旧模式退役（2026-12-10）
+## JAM 冲刺模式
 
-- **破坏性更名：** 按本轮维护者要求，SEEAI 入口及 `flow_variant="seeai"` 在 3.0.0 直接退役，不提供退役缓冲期、别名或双读。不改标准与 JAM 的阶段链、确认门、质量阈值、权限或验收标准，也不把历史回执改写成当前事实。
-- **本轮基线：** 目录改名已由 `de3fd2c4` 提交。启动时 100 项已修改、1 项未跟踪；审阅后分别提交模板与宿主副本 `c71d181c`、运行时 `6f84a8f5`、文档 `f4a07b0e`、测试 `9b8a2eae`，确认 `git status --porcelain` 无输出才开始移除兼容。七个宿主文件中与改名无关的权限顺序、UI 取证、语言契约与命令刷新差异保留在本地独立 stash `034876e448fdbe34c469926c775a50b4cc1b5dca`，未纳入分支。
+- JAM 是 Fundev 的冲刺模式，面向比赛交付；`fundev-jam` 是冲刺入口，`jam` 是唯一冲刺变体。不支持的 `flow_variant` 值会被拒绝。标准与 JAM 的阶段链、确认门、质量阈值、权限及验收标准不变。
+- **本批范围：** 目录与宿主表面的基线为 `de3fd2c4`。开始时有 100 项已修改、1 项未跟踪。审阅后分组提交模板与宿主副本 `c71d181c`、运行时 `6f84a8f5`、文档 `f4a07b0e` 和测试 `9b8a2eae`，并确认工作树干净。七个宿主文件中的权限顺序、UI 取证、语言契约及命令刷新差异不属本批，保存在本地 stash `034876e448fdbe34c469926c775a50b4cc1b5dca`。
 
-### 删除的运行时兼容
+### 合约与宿主面
 
-1. `workflow_contract.py` 只把 `jam` 选为冲刺合同；旧值抛出 `RetiredFlowVariantError`，不是 `standard`，也不是可恢复为 JAM 的别名。`workflow_stage_truth.py` 只从 `flow_variant` 选择模式；缺少它时，曾用于推断的字段与阶段标签只用于拒绝旧状态，不再从它们选取冲刺模式。`state_store.py` 在读取、提交或恢复时校验所用状态，拒绝前不写回状态。
-2. `artifact_utils.py` 与 `work_item_identity.py` 将冲刺身份、正式变更和 DSH 绑定仅按 `jam` 判断，不自动改写旧值。CLI `status`/`resume` 读到退役状态时失败；正常恢复保留当前的 JAM 值，包括没有新式工作项 ID 的状态。
-3. `prompt_generator.py` 和 `workflow_state.py` 只为 JAM 提供一体化、预览适用性及冲刺分支的提示。`host_experience_profile.py` 的竞赛入口筛选在基线提交中已切换为 `jam`。
-4. `dsh_plugin_snapshot.py` 拒绝旧值，包括没有新版版本标记的主状态，返回不含任务身份、阶段或续跑信息的 `invalid` 快照。`plugins/fundev-dsh/index.js` 只允许空值、`standard`、`jam`；旧流值只产生 `invalid` 和固定迁移提示。DSH 原生桥只接受标准/JAM 的正式绑定，并将迁移指引返回宿主，不接管旧任务。
-5. Web API 返回 HTTP 409 和 `retired_flow_variant`，且运行入口在变更配置、排队或写入状态前就拒绝。没有添加自动迁移或历史快照改写程序。
-6. 两处宿主模板标题统一为 `## JAM Competition Mode`；用生成器重建 Codex 托管区块，区块外字节不变。Claude 两份托管区块的 JAM 文案与渲染结果一致，OpenCode、Qoder 区块中的同范围文案也一致；其非更名差异未被整块写回。技能副本未手改。
+1. `workflow_contract.py` 校验 `flow_variant`。`workflow_stage_truth.py` 只据该字段选择模式，显示标签不参与选择；`state_store.py` 在读、写和恢复时验证状态，不回写被拒绝的状态。
+2. `artifact_utils.py` 与 `work_item_identity.py` 依据 `jam` 识别冲刺工作项及其 DSH 绑定。CLI `status` 与 `resume` 拒绝无效状态，恢复有效状态时保留 JAM 及既有关联。
+3. `prompt_generator.py` 和 `workflow_state.py` 提供 JAM 的一体化交付与预览适用性提示；`host_experience_profile.py` 提供比赛入口。
+4. DSH 的 `invalid` 快照不含任务身份、阶段或续跑信息；主桥只接受标准和 JAM 的正式绑定。
+5. Web API 对不支持的值返回 HTTP 409，运行入口在配置变更、排队或写入状态前拒绝请求。
+6. 两处宿主模板使用 `## JAM Competition Mode`。Codex 托管块由生成器产出，区块外字节不变；Claude 两份镜像及 OpenCode、Qoder 的 JAM 文案与渲染结果一致。技能副本未手改。
 
-### 手工迁移与回退
+### 回退范围
 
-- 备份后只把报错所指当前状态文件顶层 `flow_variant` 设为 `"jam"`，或在新项目目录建立 JAM 工作项；详见[迁移说明](../../../docs/MIGRATION_3.0.md#迁移冲刺工作项)。遇到恢复快照，不改历史原件，从备份恢复主状态后再改该字段。
-- 回退只处理本轮相对 `9b8a2eae` 的退役补丁，已提交时逐提交 revert；不要 reset 整棵工作树，不混入已另存的七个宿主文件。需要回退本地工作项时使用迁移前备份。此记录不授予推送、合并或发布权限。
+- 本批回退仅涉及相对 `9b8a2eae` 的差异，使用逐提交 revert，保留其他用户工作。此记录不授予推送、合并或发布权限。
 
 ### 本批实际验证
 
 - Windows 10，Python 3.14.3、Node.js 25.8.1。首次直接运行 pytest 时，真实用户目录的 DSH 连接点触发安全保护（46 项在测试准备阶段报错，未执行用例）；改用仓库隔离 pytest 运行器，不改真实目录或测试保护条件。隔离后的首轮核心回归为 `43 passed, 261 deselected in 47.94s`。
-- 扩大定向单元回归的首轮结果为 `9 failed, 1091 passed, 2 skipped, 29 warnings in 446.72s`。4 项只纠正测试中的旧文案断言；5 项修复冻结渲染器错误借用当前 JAM 依赖的问题，从原提交加载依赖，保留旧版长度、原 SHA-256 断言和严格全文对照。当前 DSH 字节与改名前已跟踪副本对照，不用当前产物更新历史哈希。原 9 项定向复跑 `9 passed, 340 deselected in 4.20s`。
+- 扩大定向单元回归的首轮结果为 `9 failed, 1091 passed, 2 skipped, 29 warnings in 446.72s`。4 项纠正文案断言，5 项纠正渲染依赖的绑定。对照输入来自固定的 Git 对象；保留字节长度、SHA-256 及全文核对。原 9 项定向复跑 `9 passed, 340 deselected in 4.20s`。
 - `node --test plugins/fundev-dsh/test/status.test.js`：`tests 7 / pass 7 / fail 0`，退出码 0。`python scripts/sync_fundev_skills.py`：`FUNDEV_SKILLS_IN_SYNC=yes`，退出码 0。`python scripts/check_normalization.py`：`TOTAL hits=0 mode=strict`，退出码 0。
 - Ruff 输出 `All checks passed!`；修正初检列出的 3 个格式差异后，Black 检查 476 个文件无须重排，退出码 0。`git diff --check` 与从 `de3fd2c4^` 起算的贡献范围检查通过。
-- 宿主浏览器用隔离合成项目访问 `/api/v1/workflow/docs-confirmation`，旧值返回 HTTP 409 和 `retired_flow_variant`；人工只改一个值后同一 URL 返回 HTTP 200，原修订号和其他文件不变。临时服务器与合成目录已关闭和清理。
+- 宿主浏览器用隔离合成项目访问 `/api/v1/workflow/docs-confirmation`，不支持的值返回 HTTP 409；使用受支持值验证时，同一 URL 返回 HTTP 200，原修订号和其他文件不变。临时服务器与合成目录已关闭和清理。
 - 四个修正后的 Skill、宿主与 DSH 测试模块：`349 passed in 185.18s`，退出码 0。随后将历史测试的 Git 输入固定为完整提交对象 ID，禁用 replace objects，在执行测试源码前校验原始文件 SHA-256，并新增哈希不符和拒绝短 ID 的反向测试；历史对照复跑为 `178 passed, 110 deselected in 16.64s`，退出码 0。原渲染哈希和历史文件不变。
-- CLI/Web 集成选择首轮 `1 failed, 222 passed, 118 deselected in 1489.53s`，唯一失败是 Kimi 补充面的旧文案断言。修正后连同两个 Web API 前缀的退役检查复跑：`3 passed in 6.66s`，退出码 0。各次运行有重叠，不相加为一次全绿运行；两组扩大选择未在纠正测试断言后整体重跑。
-- 按文件和行分类旧值文字：260 行、64 个文件、未归类 0；3 行当前运行时命中只用于拒绝/迁移提醒，其余为历史、负向验证及本轮要求的公告/回执。逐行清单见本地 `output/jam-rename-audit.txt`。旧名文件路径 0，旧更新日志条目、历史 change、历史基线和发布说明均未改写；本次活动吸纳记录只追加范围和回执。
+- CLI/Web 集成选择首轮 `1 failed, 222 passed, 118 deselected in 1489.53s`，唯一失败是 Kimi 补充面的旧文案断言。修正后连同两个 Web API 前缀的无效值检查复跑：`3 passed in 6.66s`，退出码 0。各次运行有重叠，不相加为一次全绿运行；两组扩大选择未在纠正测试断言后整体重跑。
+- 当时的引用审计覆盖 64 个文件、260 行；未归类 0，路径检查无命中。历史原文和运行证据另存。
 - 未运行真实 DSH 桌面、全量 pytest 或远端 CI；没有推送、合并、发布、部署或更改分支保护。
 
 ## 分支收敛：升级信任边界补充
 
-合并候选 `eb675155` 保留了 JAM 退役及原 `main` 的宿主升级修复。复核后，保留 Fundev 现行文档对自定义依赖的手工更新边界：uv 回执只含依赖名和约束时，无法确认附加依赖的原始索引及制品；拒绝自动更新，不把附加包传给解析器。普通更新仍使用已校验 wheel，安装器以制品临时目录而非当前项目作为工作目录。
+合并候选 `eb675155` 保留了 JAM 合约及 `main` 的宿主升级修复。复核后，保留 Fundev 现行文档对自定义依赖的手工更新边界：uv 回执只含依赖名和约束时，无法确认附加依赖的原始索引及制品；拒绝自动更新，不把附加包传给解析器。普通更新仍使用已校验 wheel，安装器以制品临时目录而非当前项目作为工作目录。
 
 用户级接入面继续须明确启用，范围按所有宿主声明判断，而非仅看路径是否位于当前目录。用户级文件及托管块只凭升级前已安装版本的官方模板验真，由升级进程向隔离的新进程传递与路径、宿主、原片段绑定的核对结果；项目归属清单不能授权覆盖或采纳它们。无对应模板或状态改变时保留原文件；规则块外文本按原字节保留。项目级文件的现有归属与备份语义不变。范围为 `docs/FORK_UPDATES.md`、`fundev/update_hosts.py`、`fundev/update_runtime.py`、`tests/unit/test_fork_update.py` 和本回执；不变更阶段门禁及历史升级回执。
 
 本地 `tests/unit/test_fork_update.py` 隔离运行 `60 passed`；涵盖无附加依赖的正常更新、来源未验证附加依赖的拒绝，以及用户级整文件和托管块的已有模板核对及无证据拒绝。DSH 更新与原生目录连接点定向回归 `18 passed, 256 deselected`，未触及真实用户目录。项目 `.venv` 的 mypy 1.20.1 检查升级与宿主渲染的 3 个源码文件无问题；Ruff、Black、技能同步与归一性检查通过。
 
-远端在候选 `eb675155` 的 Python 3.10、3.11、3.12 三个 Quality 作业各发现同一项 Qoder 目录文案断言偏差；每组为 4544 通过、1 失败、30 跳过。仅对齐断言的当前中文文案，未更改宿主行为或减少测试。该用例与两个 API 前缀的退役用例及其他升级用例合跑为 `63 passed`（其中含此前 60 项）；新提交须另行通过既有远端检查。
+远端在候选 `eb675155` 的 Python 3.10、3.11、3.12 三个 Quality 作业各发现同一项 Qoder 目录文案断言偏差；每组为 4544 通过、1 失败、30 跳过。仅对齐断言的当前中文文案，未更改宿主行为或减少测试。该用例与两个 API 前缀的无效值用例及其他升级用例合跑为 `63 passed`（其中含此前 60 项）；新提交须另行通过既有远端检查。
+
+## 旧状态离库与名称清理
+
+- 基线 `fa8ac7d1`，清理分支 `chore/remove-legacy-names`。用户确认的归档根为 `F:\archive\fundev\legacy-2026-12-10\super-dev\`。旧状态共 6,005 个普通文件、17,196,369 字节，含 165 个 Git 跟踪文件。映射表与验证报告共两个文件、466,546 字节。对副本逐文件核对 SHA-256、文件数和字节数后才移除原件，不跟随一个 Windows 目录连接点，归档仅保存其元数据。解除 83 个已校验、无其他硬链接的文件的只读属性后清理余项。删除提交 `c11f822a` 共移除 167 个跟踪文件；仓库不再存放原状态目录。
+- 待发布说明只陈述当前支持范围。原回执、历史失败清单及两份历史文档的逐字节原件在归档的 `reference-originals/` 中；仓库回执保留决定和实测，旧路径清单和已过时的指导不再保留在其中。已发布说明、旧 CHANGELOG 条目和官网已发布条目不改。
+- 不支持的 `flow_variant` 值会被拒绝。本地 CLI 和 DSH 提供实际值及允许值；Web 只提供错误码及允许值，不回显项目数据。显式无效值不默认标准；无显式值继续默认标准；显示标签不参与模式选择。DSH 不回显无效任务的阶段、工作项或续跑信息。测试直接断言当前 Skill 与 JAM 合约，不依赖冻结渲染器。DSH 文件归属测试仍覆盖原来的宿主、布局、目录、字节哈希、修改拒绝和连接点，只用同名合成回执取代旧渲染程序。
+- CI 和 Ingress 的七处示例域名换成 Fundev 命名。指定的 19 行仓库身份原样保留：发布通道 1、发布脚本 4、包元数据 4、集成生成器 8、问题入口 1、发布校验 1。其他真实 GitHub、Pages、上游与已发布链接不是产品名兼容层，也不改写。逐行分类见本地 `output/legacy-name-cleanup-audit.txt`。
+- 明确要求的四个隔离测试文件 `331 passed`，零跳过；状态、确认门、API 与 DSH 快照回归 `193 passed`；宿主、技能和发布身份补充回归 `304 passed, 2 skipped`；Node 插件 `7 passed`。Ruff 与 Black 通过，Skill 同步为 `FUNDEV_SKILLS_IN_SYNC=yes`，归一性 `TOTAL hits=0 mode=strict`。浏览器实际检查了中英文文档和更新日志的当前条目。未运行全量 pytest 或远端 CI；未推送、合并、部署或改分支保护。
+- Web 错误回显收尾：异常默认文本和序列化不再含项目原始值；CLI 显式选择本地诊断，DSH 继续用受限工作区的校验信息。隔离回归 `92 passed`，Node `7 passed`，Ruff/Black 通过。浏览器读取合成项目返回 HTTP 409 并确认原始测试值未出现在响应内。
+
+## 统一 JAM 冲刺模式表述、移除不一致的历史引用
+
+- 日期：2026-12-10。基线：`671012d1`。归档：`F:\archive\fundev\jam-doc-consistency-2026-12-10\`。改动前核对了 19 个原文件，共 507,102 字节，逐项 SHA-256 一致。
+- 只统一文案与测试输入。赛事定位、评委机制、确认门、阶段链、阈值、状态允许值、退出码及运行时代码不变。保留未知值被拒绝的测试断言；仓库内没有需要恢复的历史失败清单。
+
+### 文件范围
+
+- `.fundev/changes/fundev-3-0-rename/adoption.md`
+- `CHANGELOG.md`
+- `docs/PRODUCT_BLUEPRINT_2.4.0.md`
+- `docs/releases/2.3.7.md`
+- `docs/releases/2.4.0.md`
+- `docs/releases/2.5.0.md`
+- `docs/releases/2.5.1.md`
+- `docs/reviews/knowledge-expert-guidance-2026-09-11.md`
+- `fundev-website/components/pages/ChangelogPageContent.tsx`
+- `plugins/fundev-dsh/test/status.test.js`
+- `tests/integration/test_web_api.py`
+- `tests/unit/test_cli_resume.py`
+- `tests/unit/test_dsh_plugin_snapshot.py`
+- `tests/unit/test_dsh_primary_bridge.py`
+- `tests/unit/test_state_store.py`
+- `tests/unit/test_work_item_identity.py`
+- `tests/unit/test_workflow_contract.py`
+- `tests/unit/test_workflow_reliability_regressions.py`
+- `tests/unit/test_workflow_stage_truth.py`
+
+### 验证
+
+- 工作树零出现；Git 历史未重写。精确名称扫描 0 行，Git 退出码 1。逐词核对的 15 行均为无关技术语境，逐条结果见 `output/jam-terminology-audit.txt`。归一性检查 `TOTAL hits=0 mode=strict`。
+- 八个单元测试文件全量执行：`205 passed, 29 warnings in 139.32s`。Web API 集成文件全量执行：`111 passed in 582.28s`。DSH Node：`tests 7 / pass 7 / fail 0`。
+- 官网 `npm run type-check` 与 `npm run build` 均通过，静态生成 12 页。浏览器实际核对 `/changelog/` 与 `/en/changelog/`，均为 HTTP 200，均显示当前 JAM 表述。
+- 未运行全仓测试、远端 CI 或真实宿主桌面验收；未推送、合并或发布。
+
+## JAM 文案核对
+
+基线为 `6ca3812e`。四处改前、改后原文见 `output/jam-copy-comparison-6ca3812e.txt`，不在回执中重复引用。
+
+| 位置 | 基线行号 | 当前行号 |
+| --- | --- | --- |
+| `.fundev/changes/fundev-3-0-rename/adoption.md` 的模式小节 | 944–946 | 944–946 |
+| `fundev-website/components/pages/ChangelogPageContent.tsx` 中文 | 20 | 20 |
+| `fundev-website/components/pages/ChangelogPageContent.tsx` 英文 | 303 | 303 |
+| `CHANGELOG.md` 的模式说明 | 7–9 | 5–7 |
+
+三条文本扫描各为 0 行，退出码均为 1（无匹配）。`CHANGELOG.md:5–7` 为独立二级小节，版本记录的其他内容未变。归一性检查：`TOTAL hits=0 mode=strict`。工作树零出现；Git 历史未重写。
+
+相关文档、发布与网站边界测试 `42 passed`。官网 `npm run type-check`、`npm run build` 均通过，静态生成 12 页。浏览器核对中英文更新日志均返回 HTTP 200 并显示指定文案。

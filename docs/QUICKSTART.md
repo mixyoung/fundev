@@ -28,7 +28,7 @@ python3 --version
 uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
-从 2.x 升级前必须阅读[破坏性更名迁移指南](MIGRATION_3.0.md)；3.0.0 不提供旧命令、旧配置或旧环境变量兼容层。源码安装等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
+源码安装等方式见[安装选项](INSTALL_OPTIONS.md)。
 
 ### 方式 B：安装历史指定版本（复现/回滚）
 

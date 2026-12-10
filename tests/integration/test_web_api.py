@@ -80,16 +80,19 @@ def clear_run_store():
 
 
 @pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
-def test_retired_flow_returns_migration_conflict_without_writes(tmp_path, prefix):
+@pytest.mark.parametrize("invalid", ["unknown-variant", "PROJECT_LOCAL_TEST_VALUE"])
+def test_invalid_flow_returns_conflict_without_disclosure_or_writes(tmp_path, prefix, invalid):
     config = tmp_path / "fundev.yaml"
-    config.write_text("name: migration-fixture\nquality_gate: 90\n", encoding="utf-8")
+    config.write_text("name: validation-fixture\nquality_gate: 90\n", encoding="utf-8")
     state = tmp_path / ".fundev/workflow-state.json"
     state.parent.mkdir()
-    state.write_text('{"flow_variant":"seeai","revision":1}', encoding="utf-8")
+    state.write_text(json.dumps({"flow_variant": invalid, "revision": 1}), encoding="utf-8")
     before = {path: path.read_bytes() for path in (config, state)}
     client = _make_client()
 
-    read = client.get(f"{prefix}/workflow/docs-confirmation", params={"project_dir": str(tmp_path)})
+    read = TestClient(web_api.app).get(
+        f"{prefix}/workflow/docs-confirmation", params={"project_dir": str(tmp_path)}
+    )
     run = client.post(
         f"{prefix}/workflow/run",
         params={"project_dir": str(tmp_path)},
@@ -99,9 +102,12 @@ def test_retired_flow_returns_migration_conflict_without_writes(tmp_path, prefix
     for response in (read, run):
         assert response.status_code == 409, response.text
         detail = response.json()["detail"]
-        assert detail["error"] == "retired_flow_variant"
-        for text in (".fundev/workflow-state.json", "flow_variant", '"jam"', "手动"):
-            assert text in detail["message"]
+        assert detail == {
+            "error": "retired_flow_variant",
+            "message": "不支持的 flow_variant 值；允许值：{standard, jam}。",
+            "details": {},
+        }
+        assert invalid not in response.text
     assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
 
 
