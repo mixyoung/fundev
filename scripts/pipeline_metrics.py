@@ -27,7 +27,7 @@ _project_root = Path(__file__).resolve().parent.parent
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-from super_dev.metrics.pipeline_metrics import (  # noqa: E402
+from fundev.metrics.pipeline_metrics import (  # noqa: E402
     PipelineMetricsAnalyzer,
     _format_duration,
 )

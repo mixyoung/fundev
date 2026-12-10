@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from super_dev.analyzer import (
+from fundev.analyzer import (
     ProductAuditBuilder,
     ProductAuditFinding,
     ProductAuditReport,
 )
-from super_dev.review_state import (
+from fundev.review_state import (
     save_host_runtime_validation,
     save_workflow_state,
 )
@@ -16,19 +16,19 @@ def _prepare_product_docs(project_dir: Path) -> None:
     docs_dir = project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n",
+        "fundev update\n/fundev 你的需求\n继续当前流程\n",
         encoding="utf-8",
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n",
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n",
         encoding="utf-8",
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n",
+        "fundev product-audit\nproof-pack\nrelease readiness\n",
         encoding="utf-8",
     )
 
@@ -37,13 +37,13 @@ def test_product_audit_detects_missing_product_audit_doc(temp_project_dir: Path)
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
 
@@ -57,17 +57,17 @@ def test_product_audit_writes_report(temp_project_dir: Path) -> None:
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
 
     builder = ProductAuditBuilder(temp_project_dir)
@@ -114,9 +114,9 @@ def test_product_audit_uses_active_change_prefix_and_strict_closure_artifacts(
     temp_project_dir: Path,
 ) -> None:
     _prepare_product_docs(temp_project_dir)
-    change_dir = temp_project_dir / ".super-dev" / "changes" / "current-change"
+    change_dir = temp_project_dir / ".fundev" / "changes" / "current-change"
     change_dir.mkdir(parents=True)
-    state_path = temp_project_dir / ".super-dev" / "workflow-state.json"
+    state_path = temp_project_dir / ".fundev" / "workflow-state.json"
     state_path.write_text('{"active_change_id":"current-change"}', encoding="utf-8")
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True)
@@ -147,19 +147,19 @@ def test_product_audit_detects_layered_host_runtime_gap(temp_project_dir: Path) 
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "name: demo\nplatform: web\nfrontend: uni-app\nbackend: python\n",
         encoding="utf-8",
     )
@@ -220,17 +220,17 @@ def test_product_audit_detects_compliance_artifact_gap(temp_project_dir: Path) -
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -253,17 +253,17 @@ def test_product_audit_distinguishes_missing_baseline_for_existing_project(
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
 
     save_workflow_state(
@@ -293,17 +293,17 @@ def test_product_audit_distinguishes_waiting_baseline_confirmation(
     docs_dir = temp_project_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     (docs_dir / "QUICKSTART.md").write_text(
-        "super-dev update\n/super-dev 你的需求\n继续当前流程\n", encoding="utf-8"
+        "fundev update\n/fundev 你的需求\n继续当前流程\n", encoding="utf-8"
     )
     (docs_dir / "HOST_USAGE_GUIDE.md").write_text(
-        "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
+        "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n", encoding="utf-8"
     )
     (docs_dir / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+        "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
         encoding="utf-8",
     )
     (docs_dir / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)

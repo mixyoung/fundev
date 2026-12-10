@@ -2,9 +2,10 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "Super Dev 标准九阶段核心工作流",
+    "title": "Fundev 标准九阶段核心工作流",
     "locale": "zh-CN",
     "quality_profile": "showcase",
+    "output": "docs/assets/architecture/pipeline-12-phase.html",
     "views": [
       {
         "id": "happy-path",
@@ -47,15 +48,15 @@
     ]
   },
   "nodes": [
-    {"id": "research", "lane": "discovery", "col": 0, "type": "external", "label": "1 Research", "sublabel": "同类产品与约束", "width": 170},
-    {"id": "docs", "lane": "discovery", "col": 1, "type": "backend", "label": "2 Docs", "sublabel": "PRD · 架构 · UI/UX", "width": 200},
-    {"id": "docs_confirm", "lane": "approval", "col": 1, "type": "security", "label": "3 Docs Confirm", "sublabel": "确认或提出修改", "tag": "必需门禁", "width": 200},
-    {"id": "spec", "lane": "implementation", "col": 2, "type": "database", "label": "4 Spec", "sublabel": "proposal · tasks.md", "width": 170},
+    {"id": "research", "lane": "discovery", "col": 0, "type": "external", "label": "1 Research", "sublabel": "同类产品与约束", "width": 165},
+    {"id": "docs", "lane": "discovery", "col": 1, "type": "backend", "label": "2 Docs", "sublabel": "PRD · 架构 · UI/UX", "width": 195},
+    {"id": "docs_confirm", "lane": "approval", "col": 1, "type": "security", "label": "3 Docs Confirm", "sublabel": "确认或提出修改", "tag": "必需门禁", "width": 195},
+    {"id": "spec", "lane": "implementation", "col": 2, "type": "database", "label": "4 Spec", "sublabel": "proposal · tasks.md", "width": 165},
     {"id": "frontend", "lane": "implementation", "col": 3, "type": "frontend", "label": "5 Frontend", "sublabel": "实现与运行验证", "width": 180},
-    {"id": "preview_confirm", "lane": "approval", "col": 3, "type": "security", "label": "6 Preview Confirm", "sublabel": "确认预览或继续改版", "tag": "UI 工作必需", "width": 210},
+    {"id": "preview_confirm", "lane": "approval", "col": 3, "type": "security", "label": "6 Preview Confirm", "sublabel": "确认预览或继续改版", "tag": "UI 工作必需", "width": 205},
     {"id": "backend", "lane": "implementation", "col": 4, "type": "backend", "label": "7 Backend", "sublabel": "API · 数据层 · 联调", "width": 180},
-    {"id": "quality", "lane": "assurance", "col": 4, "type": "security", "label": "8 Quality", "sublabel": "红队 · UI 审查 · 质量门禁", "tag": "未通过则整改重验", "width": 210},
-    {"id": "delivery", "lane": "assurance", "col": 5, "type": "cloud", "label": "9 Delivery", "sublabel": "交付包 · 配置 · 审计", "width": 190}
+    {"id": "quality", "lane": "assurance", "col": 4, "type": "security", "label": "8 Quality", "sublabel": "红队 · UI 审查 · 质量门禁", "tag": "未通过则整改重验", "width": 205},
+    {"id": "delivery", "lane": "assurance", "col": 5, "type": "cloud", "label": "9 Delivery", "sublabel": "交付包 · 配置 · 审计", "width": 175}
   ],
   "edges": [
     {"id": "research-docs", "from": "research", "to": "docs", "role": "main"},

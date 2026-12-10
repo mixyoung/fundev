@@ -78,7 +78,7 @@ def test_failure_ids_read_generated_junit(tmp_path: Path):
 
 
 def test_output_directory_must_be_dedicated_and_inside_project():
-    accepted = _validate_output_dir(Path(".super-dev") / "baselines" / "test-run")
+    accepted = _validate_output_dir(Path(".fundev") / "baselines" / "test-run")
     assert accepted.is_relative_to(Path.cwd().resolve())
 
     try:

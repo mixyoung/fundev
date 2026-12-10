@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from super_dev.orchestrator.knowledge import KnowledgeAugmenter, KnowledgeItem
+from fundev.orchestrator.knowledge import KnowledgeAugmenter, KnowledgeItem
 
 
 class TestKnowledgeAugmenter:

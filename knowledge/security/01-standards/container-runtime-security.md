@@ -41,7 +41,7 @@ COPY pyproject.toml uv.lock ./
 RUN pip install uv && uv sync --no-dev --frozen
 
 # 复制源代码
-COPY super_dev/ ./super_dev/
+COPY fundev/ ./fundev/
 
 # ======= 运行阶段 =======
 FROM python:3.12-slim AS runtime
@@ -62,7 +62,7 @@ WORKDIR /app
 
 # 从构建阶段复制
 COPY --from=builder /build/.venv /app/.venv
-COPY --from=builder /build/super_dev /app/super_dev
+COPY --from=builder /build/fundev /app/fundev
 
 # 设置环境
 ENV PATH="/app/.venv/bin:$PATH" \
@@ -81,7 +81,7 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 
 EXPOSE 8000
 
-CMD ["uvicorn", "super_dev.web.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "fundev.web.api:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ### 镜像扫描CI集成

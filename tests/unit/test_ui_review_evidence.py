@@ -4,18 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.proof_pack import ProofPackBuilder
-from super_dev.release_readiness import ReleaseReadinessEvaluator
-from super_dev.reviewers.quality_gate import CheckStatus, QualityGateChecker
-from super_dev.reviewers.ui_review_evidence import (
+from fundev.evidence_contract import EvidenceStatus
+from fundev.proof_pack import ProofPackBuilder
+from fundev.release_readiness import ReleaseReadinessEvaluator
+from fundev.reviewers.quality_gate import CheckStatus, QualityGateChecker
+from fundev.reviewers.ui_review_evidence import (
     RUNTIME,
     SOURCE,
     VISUAL,
     UIReviewEvidence,
     aggregate_ui_status,
 )
-from super_dev.workflow_guard import WorkflowGateError, require_preview_confirmation
+from fundev.workflow_guard import WorkflowGateError, require_preview_confirmation
 from tests.support.ui_evidence_inputs import (
     FIXTURE,
     browser_record,
@@ -236,10 +236,10 @@ def test_confirmed_platform_scope_is_not_forced_into_http_dual_device(
     producer: str,
     url: str,
 ):
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     evidence = create_ui_project(tmp_path)
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         f"name: {FIXTURE}\nplatform: {frontend if frontend in {'desktop', 'miniapp'} else 'mobile'}\nfrontend: {frontend}\nbackend: none\n",
         encoding="utf-8",
     )
@@ -268,7 +268,7 @@ def test_confirmed_platform_scope_is_not_forced_into_http_dual_device(
         evidence.record_host_result(RUNTIME, path.relative_to(tmp_path).as_posix()).status
         is EvidenceStatus.PASS
     )
-    from super_dev.web.api import _current_ui_screenshot
+    from fundev.web.api import _current_ui_screenshot
 
     capture = _current_ui_screenshot(evidence)
     assert capture is not None
@@ -279,9 +279,9 @@ def test_confirmed_platform_scope_is_not_forced_into_http_dual_device(
 async def test_stale_ui_summary_link_is_history_and_get_remains_read_only(
     tmp_path: Path, monkeypatch
 ):
-    from super_dev.reviewers.ui_review import UIReviewReport
-    from super_dev.reviewers.ui_review_output import write_ui_review_artifacts
-    from super_dev.web import api
+    from fundev.reviewers.ui_review import UIReviewReport
+    from fundev.reviewers.ui_review_output import write_ui_review_artifacts
+    from fundev.web import api
 
     evidence = create_ui_project(tmp_path)
     pages = publish_browser(evidence, workflow_run_id="synthetic-run")["pages"]
@@ -357,7 +357,7 @@ def test_source_publication_rejects_changed_scanned_bytes(tmp_path: Path, locati
 
 @pytest.mark.parametrize("mutation", ["state", "page"])
 def test_confirmed_ui_matrix_cannot_shrink(tmp_path: Path, mutation: str):
-    from super_dev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
+    from fundev.workflow_guard import docs_gate_status, save_bound_docs_confirmation
 
     evidence = create_ui_project(tmp_path)
     contract = evidence._json(evidence.contract)
@@ -377,7 +377,7 @@ def test_confirmed_ui_matrix_cannot_shrink(tmp_path: Path, mutation: str):
 
 @pytest.mark.parametrize("location", ["preview.html", "index.html", "frontend/index.html"])
 def test_root_preview_runs_the_same_source_rules(tmp_path: Path, location: str):
-    from super_dev.reviewers.ui_review import UIReviewReviewer
+    from fundev.reviewers.ui_review import UIReviewReviewer
 
     create_ui_project(tmp_path)
     (tmp_path / "frontend/index.html").unlink()
@@ -391,7 +391,7 @@ def test_root_preview_runs_the_same_source_rules(tmp_path: Path, location: str):
 @pytest.mark.parametrize("complete", [True, False])
 @pytest.mark.parametrize("gap", ["emoji_policy", "token_usage", "ui_system_decisions"])
 def test_source_mandatory_failures_precede_incomplete(tmp_path: Path, complete: bool, gap: str):
-    from super_dev.reviewers.ui_review_models import UIReviewReport
+    from fundev.reviewers.ui_review_models import UIReviewReport
 
     report = UIReviewReport(
         "synthetic", 92, source_complete=complete, alignment_summary={gap: {"passed": False}}
@@ -400,8 +400,8 @@ def test_source_mandatory_failures_precede_incomplete(tmp_path: Path, complete: 
 
 
 def test_legacy_screen_recipe_freeze_marker_remains_supported(tmp_path: Path):
-    from super_dev.creators.document_generator import DocumentGenerator
-    from super_dev.reviewers.ui_review import UIReviewReviewer
+    from fundev.creators.document_generator import DocumentGenerator
+    from fundev.reviewers.ui_review import UIReviewReviewer
 
     evidence = create_ui_project(tmp_path)
     generator = DocumentGenerator(FIXTURE, "企业工作台", frontend="react")
@@ -415,7 +415,7 @@ def test_legacy_screen_recipe_freeze_marker_remains_supported(tmp_path: Path):
 
 
 def test_surface_intent_without_source_is_unverified(tmp_path: Path):
-    from super_dev.reviewers.ui_review import UIReviewReport, UIReviewReviewer
+    from fundev.reviewers.ui_review import UIReviewReport, UIReviewReviewer
 
     report = UIReviewReport("synthetic", 0)
     UIReviewReviewer(tmp_path, "synthetic", {"frontend": "react"})._apply_surface_intent_checks(
@@ -483,7 +483,7 @@ def test_supported_framework_runtime_assets(tmp_path: Path, location: str):
 
 @pytest.mark.parametrize("count", [80, 81, 125])
 def test_source_scan_has_no_eighty_file_cutoff(tmp_path: Path, count: int):
-    from super_dev.reviewers.ui_review import UIReviewReviewer
+    from fundev.reviewers.ui_review import UIReviewReviewer
 
     create_ui_project(tmp_path)
     for index in range(count - 1):
@@ -568,8 +568,8 @@ def test_runtime_assets_keep_private_and_project_boundaries(tmp_path: Path, loca
 
 
 def test_source_scanner_freezes_its_actual_reads(tmp_path: Path):
-    from super_dev.reviewers.ui_review import UIReviewReviewer
-    from super_dev.reviewers.ui_review_output import write_ui_review_artifacts
+    from fundev.reviewers.ui_review import UIReviewReviewer
+    from fundev.reviewers.ui_review_output import write_ui_review_artifacts
 
     evidence = create_ui_project(tmp_path)
     source = evidence.output / "frontend/app.js"
@@ -602,7 +602,7 @@ def test_missing_source_is_not_an_empty_source(tmp_path: Path):
 def test_image_structure_accepts_encoded_jpeg_and_rejects_truncation():
     import base64
 
-    from super_dev.reviewers.ui_review_evidence import _image_structure
+    from fundev.reviewers.ui_review_evidence import _image_structure
     from tests.support.ui_evidence_inputs import PNG
 
     # Fixed 2x2 synthetic JPEG from the local Windows encoder; no Pillow dependency.

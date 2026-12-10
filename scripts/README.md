@@ -48,7 +48,7 @@ python3 scripts/check_delivery_ready.py --smoke --project-dir .
 宿主兼容性门禁脚本（读取 `output/*-host-compatibility.json` 并执行阈值校验）。
 
 ```bash
-# 默认读取 super-dev.yaml（host_compatibility_min_score / host_compatibility_min_ready_hosts），无配置时使用 80/1
+# 默认读取 fundev.yaml（host_compatibility_min_score / host_compatibility_min_ready_hosts），无配置时使用 80/1
 python3 scripts/check_host_compatibility.py --project-dir .
 
 # 自定义阈值和 ready host 最低数量
@@ -135,7 +135,7 @@ python3 scripts/generate_lifecycle_packet.py --project-dir . --name order-center
 ./scripts/release.sh --skip-publish --github-release --generate-notes --yes
 
 # 使用自定义 Release Notes
-./scripts/release.sh --skip-publish --github-release --notes-file docs/releases/2.4.0.md --title "v2.4.0 - Super Dev" --yes
+./scripts/release.sh --skip-publish --github-release --notes-file docs/releases/2.4.0.md --title "v2.4.0 - Fundev" --yes
 ```
 
 ## 推荐顺序（2.4.0）

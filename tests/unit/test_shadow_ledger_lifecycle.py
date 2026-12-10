@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import StageStatus
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.creators import SpecBuilder
-from super_dev.shadow_ledger_lifecycle import (
+from fundev.change_ledger import StageStatus
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.creators import SpecBuilder
+from fundev.shadow_ledger_lifecycle import (
     adaptive_ledger_auto_create_enabled,
     adaptive_ledger_scope_advisory_enabled,
     ensure_shadow_change_ledger,
 )
-from super_dev.shadow_ledger_store import load_shadow_ledger
+from fundev.shadow_ledger_store import load_shadow_ledger
 
 
 def _change_dir(project_dir: Path, change_id: str = "change-1") -> Path:
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     change_dir.mkdir(parents=True, exist_ok=True)
     return change_dir
 
@@ -143,7 +143,7 @@ def test_missing_or_unsafe_change_path_is_not_created(temp_project_dir: Path) ->
 
     assert missing.status == "missing_change"
     assert escaped.status == "unsafe_path"
-    assert not (temp_project_dir / ".super-dev" / "changes" / "missing").exists()
+    assert not (temp_project_dir / ".fundev" / "changes" / "missing").exists()
 
 
 def test_orphan_temp_file_does_not_block_recovery(temp_project_dir: Path) -> None:
@@ -177,7 +177,7 @@ def test_hard_link_failure_uses_exclusive_no_overwrite_fallback(
     def _fail_link(_source, _destination):
         raise OSError("simulated link failure")
 
-    monkeypatch.setattr("super_dev.shadow_ledger_lifecycle.os.link", _fail_link)
+    monkeypatch.setattr("fundev.shadow_ledger_lifecycle.os.link", _fail_link)
 
     result = _ensure(temp_project_dir)
 
@@ -198,9 +198,9 @@ def test_write_failure_is_reported_without_partial_final_file(
     def _fail_fallback(_destination, _serialized):
         raise OSError("simulated fallback failure")
 
-    monkeypatch.setattr("super_dev.shadow_ledger_lifecycle.os.link", _fail_link)
+    monkeypatch.setattr("fundev.shadow_ledger_lifecycle.os.link", _fail_link)
     monkeypatch.setattr(
-        "super_dev.shadow_ledger_lifecycle._write_exclusive_fallback",
+        "fundev.shadow_ledger_lifecycle._write_exclusive_fallback",
         _fail_fallback,
     )
 
@@ -339,7 +339,7 @@ def test_spec_builder_is_the_single_enabled_auto_creation_entry(
         scenario="0-1",
     )
 
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json"
     assert builder.last_shadow_ledger_result["status"] == "created"
     record = load_shadow_ledger(temp_project_dir, ledger_path)
     assert record.ledger.get_stage("spec").status == StageStatus.SATISFIED
@@ -375,7 +375,7 @@ def test_existing_change_without_explicit_scope_keeps_full_advisory(
 
     advisory = load_shadow_ledger(
         temp_project_dir,
-        temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json",
+        temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json",
     ).ledger.scope_advisory
     assert advisory is not None
     assert advisory.scope_complete is False
@@ -411,7 +411,7 @@ def test_explicit_backend_scope_generates_reduction_advice_only(
 
     ledger = load_shadow_ledger(
         temp_project_dir,
-        temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json",
+        temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json",
     ).ledger
     advisory = ledger.scope_advisory
     assert advisory is not None
@@ -447,7 +447,7 @@ def test_historical_project_outputs_do_not_mark_new_change_satisfied(
 
     record = load_shadow_ledger(
         temp_project_dir,
-        temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json",
+        temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json",
     )
     assert record.ledger.get_stage("research").status == StageStatus.PENDING
     assert record.ledger.get_stage("docs").status == StageStatus.PENDING
@@ -467,7 +467,7 @@ def test_spec_builder_default_disabled_path_creates_no_ledger(temp_project_dir: 
         scenario="0-1",
     )
 
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / change_id / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / change_id / "ledger.json"
     assert builder.last_shadow_ledger_result["status"] == "disabled"
     assert not ledger_path.exists()
 
@@ -515,7 +515,7 @@ def test_unexpected_shadow_error_after_tasks_does_not_fail_spec_creation(
         raise RuntimeError("unexpected shadow failure")
 
     monkeypatch.setattr(
-        "super_dev.creators.spec_builder.ensure_shadow_change_ledger",
+        "fundev.creators.spec_builder.ensure_shadow_change_ledger",
         _raise_unexpected,
     )
 
@@ -528,4 +528,4 @@ def test_unexpected_shadow_error_after_tasks_does_not_fail_spec_creation(
     assert change_id == "isolated-error"
     assert builder.last_shadow_ledger_result["status"] == "write_failed"
     assert "unexpected shadow failure" in builder.last_shadow_ledger_result["error"]
-    assert (temp_project_dir / ".super-dev" / "changes" / change_id / "tasks.md").is_file()
+    assert (temp_project_dir / ".fundev" / "changes" / change_id / "tasks.md").is_file()

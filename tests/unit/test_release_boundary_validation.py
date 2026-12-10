@@ -9,13 +9,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from super_dev.creators.document_generator import DocumentGenerator
-from super_dev.creators.frontend_builder import FrontendScaffoldBuilder
-from super_dev.deployers.rehearsal_runner import LaunchRehearsalRunner, RehearsalCheck
-from super_dev.knowledge_evolution import KnowledgeEvolutionAnalyzer
-from super_dev.knowledge_evolution import _logger as evolution_logger
-from super_dev.memory.extractor import _extract_redteam_memories
-from super_dev.orchestrator.knowledge_pusher import KnowledgePush, KnowledgePusher
+from fundev.creators.document_generator import DocumentGenerator
+from fundev.creators.frontend_builder import FrontendScaffoldBuilder
+from fundev.deployers.rehearsal_runner import LaunchRehearsalRunner, RehearsalCheck
+from fundev.knowledge_evolution import KnowledgeEvolutionAnalyzer
+from fundev.knowledge_evolution import _logger as evolution_logger
+from fundev.memory.extractor import _extract_redteam_memories
+from fundev.orchestrator.knowledge_pusher import KnowledgePush, KnowledgePusher
 
 
 @pytest.mark.parametrize("issues", [None, {}, "not a list", False])
@@ -105,7 +105,7 @@ def test_missing_metrics_run_does_not_fabricate_results(tmp_path, monkeypatch, c
     fake = MagicMock()
     fake.current_run = current
     monkeypatch.setattr(
-        "super_dev.metrics.pipeline_metrics.PipelineMetricsCollector", lambda **_: fake
+        "fundev.metrics.pipeline_metrics.PipelineMetricsCollector", lambda **_: fake
     )
     runner = LaunchRehearsalRunner(tmp_path, "fixture", "github")
     for name in dir(runner):

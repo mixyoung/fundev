@@ -6,18 +6,20 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.skills import SkillManager
+from fundev.skills import SkillManager
+from tests.fixtures.legacy_names import LEGACY_SKILL_ALIAS, LEGACY_SKILL_NAME
 
 
 class TestSkillManager:
-    def test_managed_builtin_skill_names_exclude_legacy_aliases(self):
-        legacy_names = SkillManager.legacy_cleanup_skill_names()
+    def test_managed_builtin_skill_names_contain_only_current_names(self):
         assert SkillManager.managed_builtin_skill_names("codex-cli") == [
-            "super-dev",
-            "super-dev-seeai",
+            "fundev",
+            "fundev-jam",
         ]
-        assert legacy_names[0] not in SkillManager.managed_builtin_skill_names("claude-code")
-        assert legacy_names == [f"{SkillManager.DEFAULT_SKILL_NAME}-core"]
+        assert SkillManager.managed_builtin_skill_names("claude-code") == [
+            "fundev",
+            "fundev-jam",
+        ]
 
     def test_coverage_gaps_are_empty(self):
         gaps = SkillManager.coverage_gaps()
@@ -72,14 +74,14 @@ class TestSkillManager:
     )
     def test_install_builtin_skill(self, temp_project_dir: Path, target: str, monkeypatch):
         manager = SkillManager(temp_project_dir)
-        result = manager.install(source="super-dev", target=target, name="super-dev")
+        result = manager.install(source="fundev", target=target, name="fundev")
 
         assert result.path.exists()
         assert (result.path / "SKILL.md").exists()
         skill_content = (result.path / "SKILL.md").read_text(encoding="utf-8")
-        assert skill_content.startswith("---\nname: super-dev\n")
+        assert skill_content.startswith("---\nname: fundev\n")
         assert "当前宿主负责调用模型、工具、终端与实际代码修改" in skill_content
-        assert "Super Dev 不是大模型平台" in skill_content
+        assert "Fundev 不是大模型平台" in skill_content
         assert "Runtime Contract（强制）" in skill_content
         assert "首轮响应契约（强制）" in skill_content
         assert "当前阶段是 `research`" in skill_content
@@ -89,87 +91,83 @@ class TestSkillManager:
         assert "必须真实写入项目文件" in skill_content
         assert "不能只在聊天中口头描述" in skill_content
         assert "文档确认后，Spec 与任务分别写入" in skill_content
-        assert ".super-dev/changes/<id>/proposal.md" in skill_content
-        assert ".super-dev/changes/<id>/tasks.md" in skill_content
-        assert "super-dev：" in skill_content
-        assert ".super-dev/SESSION_BRIEF.md" in skill_content
+        assert ".fundev/changes/<id>/proposal.md" in skill_content
+        assert ".fundev/changes/<id>/tasks.md" in skill_content
+        assert "fundev：" in skill_content
+        assert ".fundev/SESSION_BRIEF.md" in skill_content
         assert "确认门/返工门" in skill_content
-        assert "super-dev" in manager.list_installed(target)
+        assert "fundev" in manager.list_installed(target)
 
-        removed = manager.uninstall("super-dev", target)
+        removed = manager.uninstall("fundev", target)
         assert not removed.exists()
 
     def test_codex_builtin_skill_no_duplicate_mirrors(self, temp_project_dir: Path, monkeypatch):
         fake_home = Path.home()
         manager = SkillManager(temp_project_dir)
 
-        legacy_name = SkillManager.legacy_cleanup_skill_names()[0]
-        result = manager.install(source="super-dev", target="codex-cli", name="super-dev")
+        result = manager.install(source="fundev", target="codex-cli", name="fundev")
 
         primary_skill = result.path / "SKILL.md"
         metadata_file = result.path / "agents" / "openai.yaml"
         assert primary_skill.exists()
         assert metadata_file.exists()
         # No mirrors should exist in ~/.codex/skills/
-        codex_mirror = fake_home / ".codex" / "skills" / "super-dev" / "SKILL.md"
-        codex_legacy_mirror = fake_home / ".codex" / "skills" / legacy_name / "SKILL.md"
+        codex_mirror = fake_home / ".codex" / "skills" / "fundev" / "SKILL.md"
+        codex_legacy_mirror = fake_home / ".codex" / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
         assert not codex_mirror.exists()
         assert not codex_legacy_mirror.exists()
-        # Legacy skill alias should not exist in ~/.agents/skills/
-        agents_legacy = fake_home / ".agents" / "skills" / legacy_name / "SKILL.md"
+        # Historical skill aliases are not installed into ~/.agents/skills/.
+        agents_legacy = fake_home / ".agents" / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
         assert not agents_legacy.exists()
         primary_content = primary_skill.read_text(encoding="utf-8")
         metadata_content = metadata_file.read_text(encoding="utf-8")
         assert "Do not answer with variants of" in primary_content
-        assert "$super-dev" in primary_content
+        assert "$fundev" in primary_content
         assert "interface:" in metadata_content
-        assert 'display_name: "Super Dev"' in metadata_content
-        assert "$super-dev" in metadata_content
+        assert 'display_name: "Fundev"' in metadata_content
+        assert "$fundev" in metadata_content
         assert "slash skill list" in metadata_content
         assert "allow_implicit_invocation: true" in metadata_content
-        assert {"super-dev", "super-dev-seeai"} == set(manager.list_installed("codex-cli"))
+        assert {"fundev", "fundev-jam"} == set(manager.list_installed("codex-cli"))
 
-        manager.uninstall("super-dev", "codex-cli")
+        manager.uninstall("fundev", "codex-cli")
         assert not primary_skill.exists()
 
-    def test_codex_builtin_skill_installs_seeai_metadata(self, temp_project_dir: Path, monkeypatch):
+    def test_codex_builtin_skill_installs_jam_metadata(self, temp_project_dir: Path, monkeypatch):
         fake_home = Path.home()
         manager = SkillManager(temp_project_dir)
 
-        manager.install(source="super-dev", target="codex-cli", name="super-dev")
+        manager.install(source="fundev", target="codex-cli", name="fundev")
 
-        seeai_skill = fake_home / ".agents" / "skills" / "super-dev-seeai" / "SKILL.md"
-        metadata_file = (
-            fake_home / ".agents" / "skills" / "super-dev-seeai" / "agents" / "openai.yaml"
-        )
-        assert seeai_skill.exists()
+        jam_skill = fake_home / ".agents" / "skills" / "fundev-jam" / "SKILL.md"
+        metadata_file = fake_home / ".agents" / "skills" / "fundev-jam" / "agents" / "openai.yaml"
+        assert jam_skill.exists()
         assert metadata_file.exists()
-        seeai_content = seeai_skill.read_text(encoding="utf-8")
-        assert "$super-dev-seeai" in seeai_content
-        assert "比赛短文档模板" in seeai_content
-        assert "首轮输出模板（强制）" in seeai_content
-        assert "`P0 主路径`" in seeai_content
-        assert "# 作品目标" in seeai_content
-        assert "官网类" in seeai_content
-        assert "默认技术栈：React/Vite 或 Next.js + Tailwind + Framer Motion" in seeai_content
+        jam_content = jam_skill.read_text(encoding="utf-8")
+        assert "$fundev-jam" in jam_content
+        assert "比赛短文档模板" in jam_content
+        assert "首轮输出模板（强制）" in jam_content
+        assert "`P0 主路径`" in jam_content
+        assert "# 作品目标" in jam_content
+        assert "官网类" in jam_content
+        assert "默认技术栈：React/Vite 或 Next.js + Tailwind + Framer Motion" in jam_content
         assert (
-            "默认 sprint：主循环可玩 -> 积分/胜负反馈 -> 特效/音效 -> 复玩和 polish"
-            in seeai_content
+            "默认 sprint：主循环可玩 -> 积分/胜负反馈 -> 特效/音效 -> 复玩和 polish" in jam_content
         )
-        assert "题型识别提示" in seeai_content
-        assert "品牌、官网、落地页、活动宣传、首屏" in seeai_content
-        assert "时间不够时优先删功能，不要删完成度、动效记忆点和演示闭环" in seeai_content
-        assert "SEEAI 比赛设计系统（强制）" in seeai_content
-        assert "Arena Neon" in seeai_content
-        assert "SEEAI 执行守卫（强制）" in seeai_content
-        assert "12 分钟内必须跑出第一个可见" in seeai_content
-        assert "模块真实生效规则" in seeai_content
-        assert "每个保留下来的模块都必须真实启动" in seeai_content
-        assert "初始化失败一次后，立刻切到更轻的备选栈" in seeai_content
-        assert "评委视角自检" in seeai_content
+        assert "题型识别提示" in jam_content
+        assert "品牌、官网、落地页、活动宣传、首屏" in jam_content
+        assert "时间不够时优先删功能，不要删完成度、动效记忆点和演示闭环" in jam_content
+        assert "冲刺模式比赛设计系统（强制）" in jam_content
+        assert "Arena Neon" in jam_content
+        assert "冲刺模式执行守卫（强制）" in jam_content
+        assert "12 分钟内必须跑出第一个可见" in jam_content
+        assert "模块真实生效规则" in jam_content
+        assert "每个保留下来的模块都必须真实启动" in jam_content
+        assert "初始化失败一次后，立刻切到更轻的备选栈" in jam_content
+        assert "评委视角自检" in jam_content
         metadata_content = metadata_file.read_text(encoding="utf-8")
-        assert 'display_name: "Super Dev SEEAI"' in metadata_content
-        assert "$super-dev-seeai" in metadata_content
+        assert 'display_name: "Fundev JAM"' in metadata_content
+        assert "$fundev-jam" in metadata_content
 
     def test_codex_no_compatibility_mirror_when_codex_home_set(
         self, temp_project_dir: Path, monkeypatch
@@ -179,26 +177,34 @@ class TestSkillManager:
         monkeypatch.setenv("CODEX_HOME", str(codex_home))
         manager = SkillManager(temp_project_dir)
 
-        result = manager.install(source="super-dev", target="codex-cli", name="super-dev")
+        result = manager.install(source="fundev", target="codex-cli", name="fundev")
 
-        legacy_name = SkillManager.legacy_cleanup_skill_names()[0]
         assert (result.path / "SKILL.md").exists()
         # No mirror should be created in CODEX_HOME since we removed codex-cli mirrors
-        assert not (codex_home / "skills" / "super-dev" / "SKILL.md").exists()
-        assert not (codex_home / "skills" / legacy_name / "SKILL.md").exists()
+        assert not (codex_home / "skills" / "fundev" / "SKILL.md").exists()
+        assert not (codex_home / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md").exists()
 
-    def test_cleanup_legacy_skill_aliases_removes_legacy_alias(
+    def test_builtin_install_leaves_historical_aliases_untouched(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = Path.home()
         manager = SkillManager(temp_project_dir)
 
-        legacy_name = SkillManager.legacy_cleanup_skill_names()[0]
-        legacy_dir = fake_home / ".agents" / "skills" / legacy_name
+        legacy_dir = fake_home / ".agents" / "skills" / LEGACY_SKILL_ALIAS
         legacy_dir.mkdir(parents=True, exist_ok=True)
-        (legacy_dir / "SKILL.md").write_text("# legacy", encoding="utf-8")
+        legacy_file = legacy_dir / "SKILL.md"
+        legacy_file.write_text("# user-owned historical file", encoding="utf-8")
 
-        removed = manager.cleanup_legacy_skill_aliases("codex-cli")
+        manager.install(source="fundev", target="codex-cli", name="fundev")
 
-        assert removed == [legacy_name]
-        assert not legacy_dir.exists()
+        assert legacy_file.read_text(encoding="utf-8") == "# user-owned historical file"
+
+    @pytest.mark.parametrize("retired_entry", [LEGACY_SKILL_NAME, "fundev-seeai"])
+    def test_builtin_install_rejects_retired_entries(self, temp_project_dir: Path, retired_entry):
+        manager = SkillManager(temp_project_dir)
+
+        with pytest.raises(ValueError, match="Unsupported Fundev builtin skill"):
+            manager.install(source="fundev", target="codex-cli", name=retired_entry)
+
+        legacy_path = Path.home() / ".agents" / "skills" / retired_entry
+        assert not legacy_path.exists()

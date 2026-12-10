@@ -41,4 +41,4 @@ tags: ["cli", "state-machine", "workflow"]
 两者完全独立，不得互换版本号或混用采用结论。
 
 ### 2.2 评估结论
-gyuha/forge 核心的 `Plan -> Act -> Review -> Archive` 四阶段流转与外部 Hook 机制，在 Super Dev 现有的成熟流程中均已有完整或更优的实现。引入其状态机会造成架构臃肿。因此保留为“已调研·不吸收”资产。
+gyuha/forge 核心的 `Plan -> Act -> Review -> Archive` 四阶段流转与外部 Hook 机制，在 Fundev 现有的成熟流程中均已有完整或更优的实现。引入其状态机会造成架构臃肿。因此保留为“已调研·不吸收”资产。

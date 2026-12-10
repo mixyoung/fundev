@@ -3,9 +3,9 @@ requires = ["setuptools>=84.1.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "super-dev"
-version = "2.7.2"
-description = "Super Dev - Pipeline AI Coding Assistant"
+name = "fundev"
+version = "3.0.0"
+description = "Fundev - Pipeline AI Coding Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -106,18 +106,18 @@ Repository = "https://github.com/mixyoung/super-dev"
 Issues = "https://github.com/mixyoung/super-dev/issues"
 
 [project.scripts]
-super-dev = "super_dev.cli:main"
+fundev = "fundev.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["super_dev*"]
+include = ["fundev", "fundev.*"]
 
 [tool.setuptools.package-data]
-"super_dev" = ["data/design/*.csv", "templates/*.md", "templates/*.yaml", "web/frontend/dist/*"]
-"super_dev.experts" = ["builtin/*.md", "playbooks/*.md"]
-"super_dev.reviewers" = ["rules/*.yaml"]
-"super_dev.extensions" = ["*.yaml", "builtins/*.yaml"]
-"super_dev.integrations" = ["dsh_primary_bundle/package.json", "dsh_primary_bundle/index.js", "dsh_primary_bundle/cordis.patch.yml", "dsh_primary_bundle/README.md"]
+"fundev" = ["data/design/*.csv", "templates/*.md", "templates/*.yaml", "web/frontend/dist/*"]
+"fundev.experts" = ["builtin/*.md", "playbooks/*.md"]
+"fundev.reviewers" = ["rules/*.yaml"]
+"fundev.extensions" = ["*.yaml", "builtins/*.yaml"]
+"fundev.integrations" = ["dsh_primary_bundle/package.json", "dsh_primary_bundle/index.js", "dsh_primary_bundle/cordis.patch.yml", "dsh_primary_bundle/README.md"]
 
 [tool.black]
 line-length = 100
@@ -142,31 +142,31 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [
-    "super_dev.cli_analysis_mixin",
-    "super_dev.cli_design_mixin",
-    "super_dev.cli_governance_mixin",
-    "super_dev.cli_host_commands_mixin",
-    "super_dev.cli_host_discovery_mixin",
-    "super_dev.cli_host_guidance_mixin",
-    "super_dev.cli_host_ops_mixin",
-    "super_dev.cli_integration_runtime_mixin",
-    "super_dev.cli_pipeline_runtime_mixin",
-    "super_dev.cli_release_quality_mixin",
-    "super_dev.cli_spec_mixin",
-    "super_dev.cli_workflow_runtime_mixin",
-    "super_dev.creators.document_generator_content_mixin",
-    "super_dev.creators.document_architecture_content_mixin",
-    "super_dev.creators.document_delivery_content_mixin",
-    "super_dev.creators.document_product_content_mixin",
-    "super_dev.creators.document_ui_content_mixin",
-    "super_dev.creators.frontend_framework_projects_mixin",
-    "super_dev.creators.frontend_quality_config_mixin",
-    "super_dev.creators.implementation_project_templates_mixin",
-    "super_dev.design.ui_intelligence_foundation_catalog",
-    "super_dev.design.ui_intelligence_stack_catalog",
-    "super_dev.integrations.manager_content_mixin",
-    "super_dev.reviewers.quality_gate_evidence_mixin",
-    "super_dev.reviewers.ui_review_execution_mixin",
+    "fundev.cli_analysis_mixin",
+    "fundev.cli_design_mixin",
+    "fundev.cli_governance_mixin",
+    "fundev.cli_host_commands_mixin",
+    "fundev.cli_host_discovery_mixin",
+    "fundev.cli_host_guidance_mixin",
+    "fundev.cli_host_ops_mixin",
+    "fundev.cli_integration_runtime_mixin",
+    "fundev.cli_pipeline_runtime_mixin",
+    "fundev.cli_release_quality_mixin",
+    "fundev.cli_spec_mixin",
+    "fundev.cli_workflow_runtime_mixin",
+    "fundev.creators.document_generator_content_mixin",
+    "fundev.creators.document_architecture_content_mixin",
+    "fundev.creators.document_delivery_content_mixin",
+    "fundev.creators.document_product_content_mixin",
+    "fundev.creators.document_ui_content_mixin",
+    "fundev.creators.frontend_framework_projects_mixin",
+    "fundev.creators.frontend_quality_config_mixin",
+    "fundev.creators.implementation_project_templates_mixin",
+    "fundev.design.ui_intelligence_foundation_catalog",
+    "fundev.design.ui_intelligence_stack_catalog",
+    "fundev.integrations.manager_content_mixin",
+    "fundev.reviewers.quality_gate_evidence_mixin",
+    "fundev.reviewers.ui_review_execution_mixin",
 ]
 disable_error_code = ["attr-defined"]
 

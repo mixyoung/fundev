@@ -1,4 +1,0 @@
-- insert:
-    - id: super-dev-dsh-primary
-      name: '@local/super-dev-dsh-primary'
-      config: {}

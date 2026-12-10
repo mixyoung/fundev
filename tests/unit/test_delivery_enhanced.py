@@ -1,7 +1,7 @@
 """
 交付打包器增强测试 - 覆盖 K8s/Docker Compose 配置生成、环境变量模板生成
 
-测试对象: super_dev.deployers.delivery.DeliveryPackager
+测试对象: fundev.deployers.delivery.DeliveryPackager
 """
 
 import json
@@ -11,8 +11,8 @@ from zipfile import ZipFile
 
 import pytest
 
-from super_dev import __version__
-from super_dev.deployers.delivery import ArtifactSpec, DeliveryPackager
+from fundev import __version__
+from fundev.deployers.delivery import ArtifactSpec, DeliveryPackager
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -21,7 +21,7 @@ from super_dev.deployers.delivery import ArtifactSpec, DeliveryPackager
 
 @pytest.fixture()
 def empty_project(tmp_path):
-    (tmp_path / "super-dev.yaml").write_text("name: test\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: test\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -249,7 +249,7 @@ class TestSpecTaskSummary:
         assert summary["total"] == 0
 
     def test_counts_completed_and_pending(self, tmp_path):
-        changes = tmp_path / ".super-dev" / "changes" / "feature-a"
+        changes = tmp_path / ".fundev" / "changes" / "feature-a"
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text(textwrap.dedent("""\
             # Tasks
@@ -265,10 +265,10 @@ class TestSpecTaskSummary:
         assert summary["in_progress"] == 1
 
     def test_prefers_named_task_file(self, tmp_path):
-        changes_a = tmp_path / ".super-dev" / "changes" / "myapp"
+        changes_a = tmp_path / ".fundev" / "changes" / "myapp"
         changes_a.mkdir(parents=True)
         (changes_a / "tasks.md").write_text("- [x] **1: Done**\n")
-        changes_b = tmp_path / ".super-dev" / "changes" / "other"
+        changes_b = tmp_path / ".fundev" / "changes" / "other"
         changes_b.mkdir(parents=True)
         (changes_b / "tasks.md").write_text("- [ ] **1: Pending**\n")
         packager = DeliveryPackager(tmp_path, "myapp")
@@ -277,7 +277,7 @@ class TestSpecTaskSummary:
         assert summary["completed"] == 1
 
     def test_falls_back_to_latest_task_file(self, tmp_path):
-        changes = tmp_path / ".super-dev" / "changes" / "feature-x"
+        changes = tmp_path / ".fundev" / "changes" / "feature-x"
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text("- [ ] **1: Task**\n")
         packager = DeliveryPackager(tmp_path, "unrelated-name")
@@ -335,7 +335,7 @@ class TestPackageIntegration:
 
     def test_package_with_pending_tasks_reports_missing(self, ready_project):
         project_dir, name = ready_project
-        changes = project_dir / ".super-dev" / "changes" / name
+        changes = project_dir / ".fundev" / "changes" / name
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text("- [ ] **1: Pending task**\n")
         packager = DeliveryPackager(project_dir, name)
@@ -593,7 +593,7 @@ class TestPackageEdgeCases:
 
 class TestSpecTaskSummaryEdgeCases:
     def test_empty_tasks_file(self, tmp_path):
-        changes = tmp_path / ".super-dev" / "changes" / "test"
+        changes = tmp_path / ".fundev" / "changes" / "test"
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text("")
         packager = DeliveryPackager(tmp_path, "test")
@@ -603,7 +603,7 @@ class TestSpecTaskSummaryEdgeCases:
         assert summary["pending"] == 0
 
     def test_all_completed_tasks(self, tmp_path):
-        changes = tmp_path / ".super-dev" / "changes" / "done"
+        changes = tmp_path / ".fundev" / "changes" / "done"
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text(textwrap.dedent("""\
             # Tasks
@@ -618,7 +618,7 @@ class TestSpecTaskSummaryEdgeCases:
         assert summary["pending"] == 0
 
     def test_mixed_status_tasks(self, tmp_path):
-        changes = tmp_path / ".super-dev" / "changes" / "mixed"
+        changes = tmp_path / ".fundev" / "changes" / "mixed"
         changes.mkdir(parents=True)
         (changes / "tasks.md").write_text(textwrap.dedent("""\
             - [x] **1: Done**
@@ -636,7 +636,7 @@ class TestSpecTaskSummaryEdgeCases:
         import time
 
         for name in ["old-change", "new-change"]:
-            changes = tmp_path / ".super-dev" / "changes" / name
+            changes = tmp_path / ".fundev" / "changes" / name
             changes.mkdir(parents=True)
             (changes / "tasks.md").write_text(f"- [ ] **1: Task in {name}**\n")
             time.sleep(0.1)  # Ensure different mtime

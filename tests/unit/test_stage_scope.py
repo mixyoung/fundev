@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from super_dev.stage_scope import (
+from fundev.stage_scope import (
     BACKEND_SURFACES,
     DOCUMENT_SURFACES,
     FRONTEND_SURFACES,
     required_stages_for,
 )
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 
 
 def test_bounded_backend_patch_keeps_only_required_delivery_stages() -> None:

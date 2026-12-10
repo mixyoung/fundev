@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.creators.prompt_templates import (
+from fundev.creators.prompt_templates import (
     PromptTemplate,
     PromptTemplateManager,
 )
@@ -70,8 +70,8 @@ def _write_template_file(
 class TestPromptTemplate:
     def test_render_success(self):
         tpl = _make_template()
-        result = tpl.render({"name": "Alice", "project": "SuperDev"})
-        assert result == "Hello Alice, welcome to SuperDev."
+        result = tpl.render({"name": "Alice", "project": "Fundev"})
+        assert result == "Hello Alice, welcome to Fundev."
 
     def test_render_missing_variable_raises(self):
         tpl = _make_template()

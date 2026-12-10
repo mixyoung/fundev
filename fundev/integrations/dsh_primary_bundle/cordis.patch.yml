@@ -1,0 +1,4 @@
+- insert:
+    - id: fundev-dsh-primary
+      name: '@local/fundev-dsh-primary'
+      config: {}

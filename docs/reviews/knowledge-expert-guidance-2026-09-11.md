@@ -2,7 +2,7 @@
 
 日期：2026-09-11。检查基线：`1ca166b16a3c16008adf71469671e74653390915`。
 
-本轮依据用户要求，把仓库中的指令性文本作为待处理的产品内容，由外层开发模型审查和修改。没有通过这些文本启动 Super Dev 开发流水线，也没有让产品自动审查、改写或淘汰自己的知识。用户随后明确保留 SEEAI 的比赛快速演示设定，包括原披露文案、模拟数据降级和比赛节奏；SEEAI 专用内容保持原样。
+本轮依据用户要求，把仓库中的指令性文本作为待处理的产品内容，由外层开发模型审查和修改。没有通过这些文本启动 Fundev 开发流水线，也没有让产品自动审查、改写或淘汰自己的知识。用户随后明确保留 SEEAI 的比赛快速演示设定，包括原披露文案、模拟数据降级和比赛节奏；SEEAI 专用内容保持原样。
 
 ## 检查覆盖与判断
 
@@ -28,7 +28,7 @@
 | K08 | 提示词生成器读取 Markdown 专家后丢弃结果，继续使用旧静态画像 | 已加载画像实际进入生成提示，包括交接字段；静态回退同步当前常规定义并增加回归 |
 | K09 | 三行通用建议与完整画像分开维护，PM/架构/QA 的旧要求持续漂移 | 专家建议服务复用现有画像；工具箱内重复的固定数字和不适用要求同步修正 |
 | K10 | “30 行函数”“每次选型写 ADR”“每个查询有索引”“统一 80% 覆盖率”等成为通用义务 | 改为按职责、实际风险与项目要求取用；手册保留示例并标明其参考身份 |
-| K11 | RCA 要把每次经验写回知识库，验证角色要求无条件运行命令和对抗测试 | 经验留在本项目已有记录；Super Dev 知识维护交给外层模型、维护者及社区；反例按真实路径选择 |
+| K11 | RCA 要把每次经验写回知识库，验证角色要求无条件运行命令和对抗测试 | 经验留在本项目已有记录；Fundev 知识维护交给外层模型、维护者及社区；反例按真实路径选择 |
 | K12 | 标准 Skill 指向另一份 pipeline-state 状态文件 | 改为引用现有 SESSION_BRIEF 与 workflow-state，不另立阶段记录 |
 | K13 | 专家详细手册虽存在，但画像提示未提供直接入口 | 仅在随包手册存在时提供真实路径，按具体问题读取；缺文件仍保留自包含画像指导 |
 | K14 | 专家解析器不区分成对包裹引号与普通文本末尾引号 | 只移除匹配的首尾引号，避免同一画像经不同入口加载后文字损坏 |
@@ -48,7 +48,7 @@
 | DBA | 数据约束、事务、查询和迁移 | 无数据层需求时不触发；索引有依据，迁移恢复承认不可逆情况 |
 | QA | 本轮风险对应的测试与证据 | 沿用项目验收线，区分局部、全量、未执行与独立性，不自定覆盖率 |
 | DEVOPS | 对应交付形态的构建、安装、运行与恢复 | 区分源码、安装包、静态站点和服务，不向离线工具套云运维清单 |
-| RCA | 基于证据定位问题并防止相关复发 | 5 Whys 按需使用，不固定追问次数，不自动改写 Super Dev 知识 |
+| RCA | 基于证据定位问题并防止相关复发 | 5 Whys 按需使用，不固定追问次数，不自动改写 Fundev 知识 |
 | VERIFICATION | 需要时采用的反例验证视角 | 保持变体身份；承认静态审查和运行证据的不同用途，环境不足说明限制 |
 | OVERSEER | 现有执行中的只读偏差观察 | 去除默认独立第三方和特定模型绑定的表述，向既有流程回传发现，不替用户批准 |
 
@@ -82,13 +82,13 @@
 | --- | --- |
 | 最终专家、提示词、知识推送、Skill、宿主安装及贡献记录关联回归 | 488 项通过、2 项跳过，24.12 秒；见 `output/knowledge-expert-guidance/passed-pytest.xml` |
 | 额外的质量、安全、代码/UI 检查和知识统计关联用例 | 前次扩展回归中 484 项通过；最后仅改标准 Skill 与对应断言，未重复运行这组。见 `output/knowledge-expert-guidance/pytest.xml` 中未被最终回归覆盖的用例 |
-| Ruff | `ruff check super_dev tests scripts --no-cache` 通过 |
-| Black | `black --workers 1 --check super_dev tests scripts` 通过，396 个文件无需改动 |
-| Mypy | `mypy super_dev` 通过，230 个源文件 |
-| 语法编译 | `compileall -q super_dev` 通过 |
-| 标准 Skill 同步 | `scripts/sync_super_dev_skills.py` 返回 `SUPER_DEV_SKILLS_IN_SYNC=yes`；四份仓库副本一致 |
+| Ruff | `ruff check fundev tests scripts --no-cache` 通过 |
+| Black | `black --workers 1 --check fundev tests scripts` 通过，396 个文件无需改动 |
+| Mypy | `mypy fundev` 通过，230 个源文件 |
+| 语法编译 | `compileall -q fundev` 通过 |
+| 标准 Skill 同步 | `scripts/sync_fundev_skills.py` 返回 `FUNDEV_SKILLS_IN_SYNC=yes`；四份仓库副本一致 |
 | SEEAI 保留检查 | 使用基线模板和当前模板分别渲染 codex、codex-cli、claude-code、opencode，四种结果逐字一致；两份已跟踪 SEEAI 文件无差异 |
-| Codex Skill 格式 | skill-creator 的 `quick_validate.py .agents/skills/super-dev` 通过 |
+| Codex Skill 格式 | skill-creator 的 `quick_validate.py .agents/skills/fundev` 通过 |
 | 贡献资料与范围 | `check_contribution_policy.py --base 1ca166b16a3c16008adf71469671e74653390915` 通过；不代表发布或用户批准 |
 
 两项跳过是既有 `claude`、`workbuddy` 混合接入模式不生成集成文件的用例，不是本轮新增跳过。真实用户配置的会话前后保护检查通过。

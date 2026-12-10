@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.creators.component_scaffold import ComponentScaffoldGenerator
+from fundev.creators.component_scaffold import ComponentScaffoldGenerator
 
 
 class TestComponentScaffoldGenerator:
@@ -110,9 +110,9 @@ class TestComponentScaffoldGenerator:
         assert "fontFamily" in tw
 
     def test_generate_for_project_writes_files(self, tmp_path: Path):
-        # Set up super-dev.yaml
+        # Set up fundev.yaml
         config = {"frontend": "next", "name": "demo"}
-        (tmp_path / "super-dev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        (tmp_path / "fundev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
         gen = ComponentScaffoldGenerator()
         written = gen.generate_for_project(tmp_path)
@@ -136,7 +136,7 @@ class TestComponentScaffoldGenerator:
 
     def test_generate_for_project_angular_returns_empty(self, tmp_path: Path):
         config = {"frontend": "angular"}
-        (tmp_path / "super-dev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        (tmp_path / "fundev.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
         gen = ComponentScaffoldGenerator()
         written = gen.generate_for_project(tmp_path)

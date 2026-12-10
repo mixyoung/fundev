@@ -1,21 +1,21 @@
 version: "3.8"
 
 services:
-  # ========== Super Dev API ==========
-  super-dev-api:
+  # ========== Fundev API ==========
+  fundev-api:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "${SUPER_DEV_PORT:-8000}:8000"
+      - "${FUNDEV_PORT:-8000}:8000"
     environment:
-      - SUPER_DEV_API_KEY=${SUPER_DEV_API_KEY:-}
-      - SUPER_DEV_LOG_LEVEL=${SUPER_DEV_LOG_LEVEL:-info}
-      - SUPER_DEV_LOG_FORMAT=${SUPER_DEV_LOG_FORMAT:-text}
+      - FUNDEV_API_KEY=${FUNDEV_API_KEY:-}
+      - FUNDEV_LOG_LEVEL=${FUNDEV_LOG_LEVEL:-info}
+      - FUNDEV_LOG_FORMAT=${FUNDEV_LOG_FORMAT:-text}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     volumes:
       - ./output:/app/output
-      - ./.super-dev:/app/.super-dev
+      - ./.fundev:/app/.fundev
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 30s
@@ -34,7 +34,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     environment:
-      - POSTGRES_DB=super_dev
+      - POSTGRES_DB=fundev
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
     restart: unless-stopped

@@ -10,12 +10,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from super_dev.extensions.executor import StructuredExecutor
-from super_dev.extensions.models import CommandSpec, ExtensionStatus
+from fundev.extensions.executor import StructuredExecutor
+from fundev.extensions.models import CommandSpec, ExtensionStatus
 
 
 def test_windows_job_rejects_other_platforms_before_loading_native_api(monkeypatch) -> None:
-    from super_dev.extensions import executor
+    from fundev.extensions import executor
 
     monkeypatch.setattr(executor, "sys", SimpleNamespace(platform="linux"))
     with pytest.raises(OSError, match="仅适用于 Windows"):

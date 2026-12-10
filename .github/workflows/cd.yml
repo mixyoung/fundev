@@ -45,11 +45,11 @@ jobs:
       - name: Deploy to Kubernetes
         run: |
           kubectl apply -f k8s/ -n dev
-          kubectl rollout restart deployment/super-dev -n dev
+          kubectl rollout restart deployment/fundev -n dev
 
       - name: Verify deployment
         run: |
-          kubectl rollout status deployment/super-dev -n dev
+          kubectl rollout status deployment/fundev -n dev
 
   # ========== 部署到生产环境 ==========
   deploy-prod:
@@ -72,16 +72,16 @@ jobs:
 
       - name: Create backup
         run: |
-          kubectl get deployment super-dev -n prod -o yaml > backup-${{ github.sha }}.yaml
+          kubectl get deployment fundev -n prod -o yaml > backup-${{ github.sha }}.yaml
 
       - name: Deploy to Kubernetes
         run: |
           kubectl apply -f k8s/ -n prod
-          kubectl rollout restart deployment/super-dev -n prod
+          kubectl rollout restart deployment/fundev -n prod
 
       - name: Verify deployment
         run: |
-          kubectl rollout status deployment/super-dev -n prod
+          kubectl rollout status deployment/fundev -n prod
 
       - name: Health check
         run: |
@@ -99,7 +99,7 @@ jobs:
       - name: Rollback on failure
         if: failure()
         run: |
-          kubectl rollout undo deployment/super-dev -n prod
+          kubectl rollout undo deployment/fundev -n prod
 
       - name: Rollback notification
         if: failure()

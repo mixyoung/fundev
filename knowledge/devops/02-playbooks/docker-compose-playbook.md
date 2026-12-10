@@ -219,5 +219,5 @@ env_file:
 **类型**: playbooks  
 **难度**: beginner  
 **质量分**: 92  
-**维护者**: devops-team@superdev.com  
+**维护者**: devops-team@fundev.com
 **最后更新**: 2026-03-28

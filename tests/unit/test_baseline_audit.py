@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 
-from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.protocols.output_schemas import OutputValidator
-from super_dev.review_state import save_workflow_state
+from fundev.analyzer import BaselineAuditBuilder
+from fundev.protocols.output_schemas import OutputValidator
+from fundev.review_state import save_workflow_state
 
 
 def test_baseline_audit_builder_writes_schema_valid_json(temp_project_dir: Path) -> None:

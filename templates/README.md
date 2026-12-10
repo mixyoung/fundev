@@ -1,4 +1,4 @@
-# Super Dev 配置模板
+# Fundev 配置模板
 
 本目录包含各种 AI IDE 和工具的配置文件模板。
 
@@ -66,8 +66,8 @@ vim ~/.continue/config.json
 ## 快速开始
 
 ```bash
-# 1. 使用 Super Dev 生成项目
-super-dev pipeline "我的项目" \
+# 1. 使用 Fundev 生成项目
+fundev pipeline "我的项目" \
   --platform web \
   --frontend react \
   --backend node
@@ -96,7 +96,7 @@ cp templates/.cursorrules.template .cursorrules
 - 代码风格
 
 ### 3. 工作流程
-- 如何使用 Super Dev 文档
+- 如何使用 Fundev 文档
 - AI 工具最佳实践
 - 团队协作指南
 
@@ -121,7 +121,7 @@ cp team-standards/.cursorrules.template /path/to/project/.cursorrules
 
 ### 1. 模板应该包含
 
-- ✅ Super Dev 文档位置
+- ✅ Fundev 文档位置
 - ✅ 技术栈信息
 - ✅ 代码风格规范
 - ✅ 质量标准
@@ -136,7 +136,7 @@ cp team-standards/.cursorrules.template /path/to/project/.cursorrules
 
 ### 3. 定期更新
 
-- 当 Super Dev 有新功能时更新模板
+- 当 Fundev 有新功能时更新模板
 - 根据团队反馈优化模板
 - 保持模板和实际使用一致
 
@@ -170,7 +170,7 @@ cp team-standards/.cursorrules.template /path/to/project/.cursorrules
 
 - [集成指南](../docs/INTEGRATION_GUIDE.md) - 详细的 AI 工具集成说明
 - [工作流指南](../docs/WORKFLOW_GUIDE.md) - 0-1 和 1-N+1 完整教程
-- [主 README](../README.md) - Super Dev 项目说明
+- [主 README](../README.md) - Fundev 项目说明
 
 ## 贡献
 

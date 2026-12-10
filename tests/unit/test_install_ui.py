@@ -12,18 +12,18 @@ from unittest.mock import patch
 from rich.console import Console
 from rich.text import Text
 
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS, host_display_name
-from super_dev.cli import SuperDevCLI
-from super_dev.cli_host_discovery_mixin import (
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS, host_display_name
+from fundev.cli import FundevCLI
+from fundev.cli_host_discovery_mixin import (
     CliHostDiscoveryMixin,
     _trigger_matches_host_capability,
 )
-from super_dev.host_entry_decisions import (
+from fundev.host_entry_decisions import (
     format_host_final_trigger,
     rank_host_targets_for_display,
 )
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.utils.shell import resolve_bash
+from fundev.integrations.manager import IntegrationManager
+from fundev.utils.shell import resolve_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -57,7 +57,7 @@ def _renderable_text(renderable, width: int = 80) -> str:
 
 
 def _run_selector(monkeypatch, targets, detected, keys, width: int = 80, height: int = 24):
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli.console = Console(file=StringIO(), width=width, height=height, force_terminal=False)
     monkeypatch.setattr(
         cli,
@@ -73,8 +73,8 @@ def _run_selector(monkeypatch, targets, detected, keys, width: int = 80, height:
     monkeypatch.setattr("sys.stdout", types.SimpleNamespace(isatty=lambda: True))
     _FakeLive.instances.clear()
     with (
-        patch("super_dev.cli_host_discovery_mixin.RICH_AVAILABLE", True),
-        patch("super_dev.cli_host_discovery_mixin.Live", _FakeLive),
+        patch("fundev.cli_host_discovery_mixin.RICH_AVAILABLE", True),
+        patch("fundev.cli_host_discovery_mixin.Live", _FakeLive),
     ):
         try:
             result = cli._interactive_host_selector(available_targets=list(targets))
@@ -115,8 +115,8 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     manager = IntegrationManager(ROOT)
     codex = manager.get_adapter_profile("codex")
     codex_cli = manager.get_adapter_profile("codex-cli")
-    assert format_host_final_trigger(codex) == "App/Desktop: /super-dev | 回退: super-dev: 你的需求"
-    assert format_host_final_trigger(codex_cli) == "CLI: $super-dev | 回退: super-dev: 你的需求"
+    assert format_host_final_trigger(codex) == "App/Desktop: /fundev | 回退: fundev: 你的需求"
+    assert format_host_final_trigger(codex_cli) == "CLI: $fundev | 回退: fundev: 你的需求"
     changed = types.SimpleNamespace(
         host="codex-cli",
         trigger_command="$changed-entry",
@@ -124,7 +124,7 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     )
     assert format_host_final_trigger(changed).startswith("CLI: $changed-entry |")
 
-    source = (ROOT / "super-dev-website/lib/constants.ts").read_text(encoding="utf-8")
+    source = (ROOT / "fundev-website/lib/constants.ts").read_text(encoding="utf-8")
     entries = {}
     integrations = {}
     for line in source.splitlines():
@@ -154,7 +154,7 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
         integrations["Copilot CLI"]
         == manager.get_adapter_profile("copilot-cli").certification_level
     )
-    docs = (ROOT / "super-dev-website/components/pages/DocsPageContent.tsx").read_text(
+    docs = (ROOT / "fundev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )
     assert docs.count("trigger: hostTrigger('Codex')") == 2
@@ -210,14 +210,14 @@ def test_detected_experimental_hosts_remain_selected_by_default(monkeypatch):
 
 
 def test_trigger_validation_accepts_real_codex_entries_without_losing_fallback():
-    assert _trigger_matches_host_capability("/super-dev", "native")
-    assert not _trigger_matches_host_capability("$super-dev", "native")
-    assert _trigger_matches_host_capability("$super-dev", "skill-list")
-    assert _trigger_matches_host_capability("/super-dev", "skill-list")
-    assert _trigger_matches_host_capability("super-dev:", "skill-list")
+    assert _trigger_matches_host_capability("/fundev", "native")
+    assert not _trigger_matches_host_capability("$fundev", "native")
+    assert _trigger_matches_host_capability("$fundev", "skill-list")
+    assert _trigger_matches_host_capability("/fundev", "skill-list")
+    assert _trigger_matches_host_capability("fundev:", "skill-list")
     assert not _trigger_matches_host_capability("", "skill-list")
-    assert _trigger_matches_host_capability("super-dev:", "text")
-    assert not _trigger_matches_host_capability("$super-dev", "text")
+    assert _trigger_matches_host_capability("fundev:", "text")
+    assert not _trigger_matches_host_capability("$fundev", "text")
 
 
 def test_uninstall_requires_second_u_and_other_key_cancels_without_writes(monkeypatch):
@@ -259,7 +259,7 @@ def test_uninstall_failure_is_visible_and_keeps_target_selected_for_retry(monkey
             return False
 
     monkeypatch.setattr(IntegrationManager, "remove", fail_once)
-    monkeypatch.setattr("super_dev.skills.SkillManager", FakeSkillManager)
+    monkeypatch.setattr("fundev.skills.SkillManager", FakeSkillManager)
     live = _run_selector(
         monkeypatch,
         ["deepseek-harness"],
@@ -297,8 +297,7 @@ def test_posix_escape_is_nonblocking(monkeypatch):
 
 
 def test_install_intro_is_display_only(monkeypatch):
-    cli = SuperDevCLI()
-    cleanup_calls = []
+    cli = FundevCLI()
     monkeypatch.setattr(
         cli,
         "_collect_runtime_install_health",
@@ -309,26 +308,21 @@ def test_install_intro_is_display_only(monkeypatch):
         "_auto_fix_runtime_install",
         lambda _health: (_ for _ in ()).throw(AssertionError("unexpected automatic repair")),
     )
-    monkeypatch.setattr(
-        "super_dev.skills.SkillManager.cleanup_all_legacy",
-        lambda: cleanup_calls.append("cleanup") or [],
-    )
     cli._render_install_intro(args=types.SimpleNamespace(auto=False, host=None, all=False))
-    assert cleanup_calls == []
 
 
 def _fake_host_commands(tmp_path: Path) -> tuple[Path, Path]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "calls.log"
-    super_dev = bin_dir / "super-dev"
-    super_dev.write_text(
-        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$FAKE_SUPER_DEV_LOG"\n',
+    fundev = bin_dir / "fundev"
+    fundev.write_text(
+        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$FAKE_FUNDEV_LOG"\n',
         encoding="utf-8",
     )
     python = bin_dir / "python3"
     python.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
-    super_dev.chmod(0o755)
+    fundev.chmod(0o755)
     python.chmod(0o755)
     return bin_dir, log
 
@@ -337,7 +331,7 @@ def _run_install_script(tmp_path: Path, *args: str) -> subprocess.CompletedProce
     bin_dir, log = _fake_host_commands(tmp_path)
     env = os.environ.copy()
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
-    env["FAKE_SUPER_DEV_LOG"] = str(log)
+    env["FAKE_FUNDEV_LOG"] = str(log)
     return subprocess.run(
         [resolve_bash(), str(ROOT / "install.sh"), *args],
         cwd=tmp_path,

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.extensions import evidence
-from super_dev.integrations import dsh_primary_bridge as bridge
+from fundev.extensions import evidence
+from fundev.integrations import dsh_primary_bridge as bridge
 
 
 def _git(project: Path, *args: str) -> None:
@@ -109,7 +109,7 @@ def test_restricted_worker_still_denies_new_git_subprocess(tmp_path: Path) -> No
     script = """
 import json,subprocess,sys
 from pathlib import Path
-from super_dev.integrations.dsh_primary_bridge import _restrict_worker
+from fundev.integrations.dsh_primary_bridge import _restrict_worker
 root=Path(sys.argv[1]).resolve()
 _restrict_worker(root,writable=False)
 try:

@@ -2,14 +2,15 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Super Dev 核心模块调用拓扑",
+    "title": "Fundev 核心模块调用拓扑",
     "locale": "zh-CN",
     "quality_profile": "showcase",
+    "output": "docs/assets/architecture/module-topology.html",
     "repository": {
       "url": "https://github.com/mixyoung/super-dev",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ce44a6e83534b3ed7021c27c0a57c60b0236cf1"
+      "revision": "6c4c7436334804f4e654eafe8fd77e8b291f7baa"
     },
     "views": [
       {
@@ -51,8 +52,8 @@
       "col": 0,
       "size": [178, 72],
       "sources": [
-        {"path": "super_dev/cli.py", "line": 92, "label": "SuperDevCLI"},
-        {"path": "super_dev/web/api.py", "line": 1, "label": "Web API"}
+        {"path": "fundev/cli.py", "line": 92, "label": "FundevCLI"},
+        {"path": "fundev/web/api.py", "line": 1, "label": "Web API"}
       ]
     },
     {
@@ -64,9 +65,9 @@
       "col": 0,
       "size": [190, 72],
       "sources": [
-        {"path": "super_dev/integrations/manager.py", "line": 31, "label": "IntegrationManager"},
-        {"path": "super_dev/host_adapters.py", "line": 1, "label": "Host adapters"},
-        {"path": "super_dev/skills/manager.py", "line": 1, "label": "Skill manager"}
+        {"path": "fundev/integrations/manager.py", "line": 31, "label": "IntegrationManager"},
+        {"path": "fundev/host_adapters.py", "line": 1, "label": "Host adapters"},
+        {"path": "fundev/skills/manager.py", "line": 1, "label": "Skill manager"}
       ]
     },
     {
@@ -78,9 +79,9 @@
       "col": 1,
       "size": [200, 76],
       "sources": [
-        {"path": "super_dev/workflow_contract.py", "line": 354, "label": "Flow contract"},
-        {"path": "super_dev/workflow_stage_truth.py", "line": 9, "label": "Stage truth"},
-        {"path": "super_dev/review_state.py", "line": 119, "label": "Review state"}
+        {"path": "fundev/workflow_contract.py", "line": 354, "label": "Flow contract"},
+        {"path": "fundev/workflow_stage_truth.py", "line": 9, "label": "Stage truth"},
+        {"path": "fundev/review_state.py", "line": 119, "label": "Review state"}
       ]
     },
     {
@@ -92,9 +93,9 @@
       "col": 2,
       "size": [196, 72],
       "sources": [
-        {"path": "super_dev/orchestrator/knowledge_pusher.py", "line": 27, "label": "KnowledgePusher"},
-        {"path": "super_dev/orchestrator/experts.py", "line": 23, "label": "Experts"},
-        {"path": "super_dev/orchestrator/overseer.py", "line": 1, "label": "Overseer"}
+        {"path": "fundev/orchestrator/knowledge_pusher.py", "line": 27, "label": "KnowledgePusher"},
+        {"path": "fundev/orchestrator/experts.py", "line": 23, "label": "Experts"},
+        {"path": "fundev/orchestrator/overseer.py", "line": 1, "label": "Overseer"}
       ]
     },
     {
@@ -107,9 +108,9 @@
       "col": 2,
       "size": [198, 84],
       "sources": [
-        {"path": "super_dev/cli_pipeline_runtime_mixin.py", "line": 34, "label": "CLI pipeline"},
-        {"path": "super_dev/orchestrator/engine.py", "line": 128, "label": "WorkflowEngine"},
-        {"path": "super_dev/work_item_identity.py", "line": 24, "label": "Work item"}
+        {"path": "fundev/cli_pipeline_runtime_mixin.py", "line": 34, "label": "CLI pipeline"},
+        {"path": "fundev/orchestrator/engine.py", "line": 128, "label": "WorkflowEngine"},
+        {"path": "fundev/work_item_identity.py", "line": 24, "label": "Work item"}
       ]
     },
     {
@@ -121,9 +122,9 @@
       "col": 3,
       "size": [204, 76],
       "sources": [
-        {"path": "super_dev/creators/document_generator.py", "line": 23, "label": "Documents"},
-        {"path": "super_dev/creators/spec_builder.py", "line": 32, "label": "Spec"},
-        {"path": "super_dev/design/ui_intelligence.py", "line": 1, "label": "UI intelligence"}
+        {"path": "fundev/creators/document_generator.py", "line": 23, "label": "Documents"},
+        {"path": "fundev/creators/spec_builder.py", "line": 32, "label": "Spec"},
+        {"path": "fundev/design/ui_intelligence.py", "line": 1, "label": "UI intelligence"}
       ]
     },
     {
@@ -135,9 +136,9 @@
       "col": 2,
       "size": [204, 76],
       "sources": [
-        {"path": "super_dev/enforcement/pre_code_gate.py", "line": 1, "label": "Pre-code gate"},
-        {"path": "super_dev/reviewers/redteam.py", "line": 598, "label": "Red team"},
-        {"path": "super_dev/reviewers/quality_gate.py", "line": 432, "label": "Quality gate"}
+        {"path": "fundev/enforcement/pre_code_gate.py", "line": 1, "label": "Pre-code gate"},
+        {"path": "fundev/reviewers/redteam.py", "line": 598, "label": "Red team"},
+        {"path": "fundev/reviewers/quality_gate.py", "line": 432, "label": "Quality gate"}
       ]
     },
     {
@@ -149,9 +150,9 @@
       "col": 3,
       "size": [194, 76],
       "sources": [
-        {"path": "super_dev/deployers/cicd.py", "line": 15, "label": "CI/CD"},
-        {"path": "super_dev/deployers/delivery.py", "line": 46, "label": "Delivery"},
-        {"path": "super_dev/deployers/rehearsal.py", "line": 14, "label": "Rehearsal"}
+        {"path": "fundev/deployers/cicd.py", "line": 15, "label": "CI/CD"},
+        {"path": "fundev/deployers/delivery.py", "line": 46, "label": "Delivery"},
+        {"path": "fundev/deployers/rehearsal.py", "line": 14, "label": "Rehearsal"}
       ]
     },
     {
@@ -159,14 +160,14 @@
       "type": "messagebus",
       "label": "证据与项目状态",
       "sublabel": "proof pack · readiness · artifacts",
-      "tag": ".super-dev/ · output/",
+      "tag": ".fundev/ · output/",
       "row": 2,
       "col": 4,
       "size": [204, 82],
       "sources": [
-        {"path": "super_dev/proof_pack.py", "line": 799, "label": "Proof pack"},
-        {"path": "super_dev/release_readiness.py", "line": 500, "label": "Readiness"},
-        {"path": "super_dev/workflow_state.py", "line": 841, "label": "Workflow state"}
+        {"path": "fundev/proof_pack.py", "line": 799, "label": "Proof pack"},
+        {"path": "fundev/release_readiness.py", "line": 500, "label": "Readiness"},
+        {"path": "fundev/workflow_state.py", "line": 841, "label": "Workflow state"}
       ]
     }
   ],
@@ -178,7 +179,7 @@
     },
     {
       "kind": "region",
-      "label": "Super Dev Core",
+      "label": "Fundev Core",
       "wraps": ["contracts", "knowledge_experts", "orchestrator", "creators", "reviewers", "deployers", "evidence_state"]
     }
   ],
@@ -207,7 +208,7 @@
     {
       "dot": "emerald",
       "title": "证据闭环",
-      "items": ["证据绑定当前工作项、候选与版本", "最终工件写入 output/ 与 .super-dev/"]
+      "items": ["证据绑定当前工作项、候选与版本", "最终工件写入 output/ 与 .fundev/"]
     }
   ]
 }

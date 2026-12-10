@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.reviewers.architecture_drift import (
+from fundev.reviewers.architecture_drift import (
     inspect_architecture_drift_artifact,
     run_architecture_drift,
 )
-from super_dev.reviewers.spec_compliance import (
+from fundev.reviewers.spec_compliance import (
     _parse_change_spec_requirements,
     inspect_spec_compliance_artifact,
     run_spec_compliance,
 )
-from super_dev.reviewers.uiux_compliance import (
+from fundev.reviewers.uiux_compliance import (
     _check_emoji_usage,
     inspect_uiux_compliance_artifact,
     run_uiux_compliance,
@@ -27,16 +27,16 @@ def _write(path: Path, content: str) -> None:
 
 
 def _activate_change(project_dir: Path, change_id: str = "current-change") -> None:
-    (project_dir / ".super-dev" / "changes" / change_id).mkdir(parents=True)
+    (project_dir / ".fundev" / "changes" / change_id).mkdir(parents=True)
     _write(
-        project_dir / ".super-dev" / "workflow-state.json",
+        project_dir / ".fundev" / "workflow-state.json",
         json.dumps({"active_change_id": change_id}),
     )
 
 
 def _write_config(project_dir: Path, *, frontend: str) -> None:
     _write(
-        project_dir / "super-dev.yaml",
+        project_dir / "fundev.yaml",
         f"name: demo\nplatform: cli\nfrontend: {frontend}\nbackend: python\n",
     )
 
@@ -250,13 +250,7 @@ def test_active_change_specs_replace_prd_as_compliance_contract(
         "# PRD\n\n## Historical wording\n\n1. Missing legacy_handler must exist.\n",
     )
     spec_path = (
-        temp_project_dir
-        / ".super-dev"
-        / "changes"
-        / "current-change"
-        / "specs"
-        / "core"
-        / "spec.md"
+        temp_project_dir / ".fundev" / "changes" / "current-change" / "specs" / "core" / "spec.md"
     )
     _write(
         spec_path,
@@ -282,7 +276,7 @@ The current handler SHALL call `current_handler` for current requests.
     assert report.found == 1
     assert report.score == 100
     dependencies = {item.replace("\\", "/") for item in report.evidence_identity["dependencies"]}
-    assert ".super-dev/changes/current-change/specs/core/spec.md" in dependencies
+    assert ".fundev/changes/current-change/specs/core/spec.md" in dependencies
     assert "output/current-change-prd.md" not in dependencies
 
 
@@ -332,7 +326,7 @@ def test_frontend_none_uiux_report_is_current_not_applicable_and_does_not_scan(
     _write(output_dir / "historical-uiux.md", "# UIUX\n\nicon_library: material\n")
     for relative in (
         "frontend/src/page.tsx",
-        "super-dev-website/src/page.tsx",
+        "fundev-website/src/page.tsx",
         "examples/demo/page.tsx",
     ):
         _write(temp_project_dir / relative, "export const color = '#ffffff';\n")

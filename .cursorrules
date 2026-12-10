@@ -1,6 +1,6 @@
-# Super Dev Cursor Rules
+# Fundev Cursor Rules
 
-在 Cursor 中使用 Super Dev 进行规范驱动开发。
+在 Cursor 中使用 Fundev 进行规范驱动开发。
 
 ## 核心原则
 
@@ -12,9 +12,9 @@
 
 当用户要求实现功能时：
 
-1. 首先检查 `.super-dev/changes/` 目录
-2. 运行 `super-dev spec list` 查看活跃变更
-3. 运行 `super-dev spec show <change-id>` 查看规范详情
+1. 首先检查 `.fundev/changes/` 目录
+2. 运行 `fundev spec list` 查看活跃变更
+3. 运行 `fundev spec show <change-id>` 查看规范详情
 4. 阅读 proposal.md、tasks.md、specs/**/*.md
 
 ## 实现规范
@@ -30,25 +30,25 @@
 
 完成实现后：
 
-1. 运行 `super-dev spec validate <change-id>` 验证格式
+1. 运行 `fundev spec validate <change-id>` 验证格式
 2. 确保所有测试通过
 3. 检查代码符合规范要求
 
 ## 目录约定
 
-- `.super-dev/specs/` - 当前规范（单一事实源）
-- `.super-dev/changes/` - 提议的变更（工作区）
-- `.super-dev/archive/` - 已归档的变更
+- `.fundev/specs/` - 当前规范（单一事实源）
+- `.fundev/changes/` - 提议的变更（工作区）
+- `.fundev/archive/` - 已归档的变更
 
 ## 命令快捷方式
 
 用户可能使用以下简写：
 
 ```
-.spec list         → super-dev spec list
-.spec show <id>    → super-dev spec show <id>
-.spec validate     → super-dev spec validate
-.spec view         → super-dev spec view
+.spec list         → fundev spec list
+.spec show <id>    → fundev spec show <id>
+.spec validate     → fundev spec validate
+.spec view         → fundev spec view
 ```
 
 ## 需求级别

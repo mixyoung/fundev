@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from super_dev.creators.api_contract import APIContractGenerator
+from fundev.creators.api_contract import APIContractGenerator
 
 
 class TestAPIContractGenerator:
@@ -119,7 +119,7 @@ class TestAPIContractGenerator:
         gen = APIContractGenerator()
         result = gen.generate_shared_types(tmp_path)
         assert "Auto-generated" in result
-        assert "super-dev generate types" in result
+        assert "fundev generate types" in result
 
     def test_api_response_generic_type(self, tmp_path: Path):
         gen = APIContractGenerator()

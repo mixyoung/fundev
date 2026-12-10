@@ -1,14 +1,14 @@
-# Super Dev Cursor 规范模板
+# Fundev Cursor 规范模板
 
 ## 项目上下文
 
-此项目使用 Super Dev 进行规范驱动开发。
+此项目使用 Fundev 进行规范驱动开发。
 
 **文档位置**:
 - PRD: `output/*-prd.md`
 - 架构设计: `output/*-architecture.md`
 - UI/UX 设计: `output/*-uiux.md`
-- Spec 规范: `.super-dev/specs/`
+- Spec 规范: `.fundev/specs/`
 
 **核心原则**:
 1. 所有代码实现必须基于生成的文档
@@ -66,11 +66,11 @@ chore: 构建/工具相关
 
 ## 快速开始
 
-使用 Super Dev 生成项目后:
+使用 Fundev 生成项目后:
 
 ```bash
 # 1. 生成项目资产
-super-dev pipeline "功能描述" --platform web --frontend react
+fundev pipeline "功能描述" --platform web --frontend react
 
 # 2. 在 Cursor Composer 中 (Cmd+I)
 # 粘贴 output/*-ai-prompt.md 的内容

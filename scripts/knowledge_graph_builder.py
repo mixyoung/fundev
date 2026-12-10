@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Super Dev 知识图谱构建器
+Fundev 知识图谱构建器
 从 knowledge/ 目录提取知识节点和关系，构建可查询的知识图谱。
 
 用法:

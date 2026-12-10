@@ -4,15 +4,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from super_dev.agent_contract import AgentAssignment, AgentLevel
-from super_dev.change_ledger import (
+from fundev.agent_contract import AgentAssignment, AgentLevel
+from fundev.change_ledger import (
     ArtifactDepth,
     ChangeLedger,
     EvidenceReference,
     StageResolution,
     StageStatus,
 )
-from super_dev.stage_policy import (
+from fundev.stage_policy import (
     StagePolicyContext,
     StagePolicyError,
     apply_stage_resolution,
@@ -46,7 +46,7 @@ def _writer() -> AgentAssignment:
         agent_level=AgentLevel.WRITER,
         role="writer",
         workspace="E:/repo",
-        write_scope=("super_dev/**",),
+        write_scope=("fundev/**",),
         forbidden_actions=("push", "advance-stage"),
         placement_owner="coord-1",
         result_owner="coord-1",

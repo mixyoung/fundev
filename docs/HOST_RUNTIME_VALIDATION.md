@@ -23,11 +23,11 @@
 
 普通用户不需要先学会一组 runtime validation CLI。默认路径是：
 
-1. 先运行 `super-dev` 完成宿主接入
-2. 回到宿主里触发 `/super-dev ...`
+1. 先运行 `fundev` 完成宿主接入
+2. 回到宿主里触发 `/fundev ...`
 3. 让宿主真实进入 `research -> 三文档 -> 等待确认`
 
-只有维护者在排障或补正式验收证据时，才需要进入 `doctor / integrate / review` 这条维护链；其中，文档确认门的验收状态可通过 `super-dev review docs` 查看和记录。
+只有维护者在排障或补正式验收证据时，才需要进入 `doctor / integrate / review` 这条维护链；其中，文档确认门的验收状态可通过 `fundev review docs` 查看和记录。
 
 ## 产物
 
@@ -35,6 +35,6 @@
 
 - `output/*-host-surface-audit.md`
 - `output/*-host-surface-audit.json`
-- `.super-dev/review-state/host-runtime-validation.json`
+- `.fundev/review-state/host-runtime-validation.json`
 
 如果没有这些证据，说明 host runtime validation 仍然不完整。

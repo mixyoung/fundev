@@ -112,7 +112,7 @@ def _check_report(
 
 
 def _load_threshold_defaults(project_dir: Path) -> tuple[float, int, list[str], bool]:
-    config_file = project_dir / "super-dev.yaml"
+    config_file = project_dir / "fundev.yaml"
     if not config_file.exists():
         return DEFAULT_MIN_SCORE, DEFAULT_MIN_READY_HOSTS, [], False
 
@@ -148,7 +148,7 @@ def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Super Dev 宿主兼容性门禁检查")
+    parser = argparse.ArgumentParser(description="Fundev 宿主兼容性门禁检查")
     parser.add_argument(
         "--project-dir",
         default=".",
@@ -163,13 +163,13 @@ def main() -> int:
         "--min-score",
         type=float,
         default=None,
-        help="最低兼容性评分阈值（默认读取 super-dev.yaml，否则 80）",
+        help="最低兼容性评分阈值（默认读取 fundev.yaml，否则 80）",
     )
     parser.add_argument(
         "--min-ready-hosts",
         type=int,
         default=None,
-        help="最低 ready host 数（默认读取 super-dev.yaml，否则 1）",
+        help="最低 ready host 数（默认读取 fundev.yaml，否则 1）",
     )
     args = parser.parse_args()
 

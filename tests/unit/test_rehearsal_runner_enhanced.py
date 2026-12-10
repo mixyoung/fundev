@@ -2,10 +2,10 @@
 """
 发布演练执行器增强测试
 
-测试对象: super_dev.deployers.rehearsal_runner
+测试对象: fundev.deployers.rehearsal_runner
 """
 
-from super_dev.deployers.rehearsal_runner import RehearsalCheck, RehearsalResult
+from fundev.deployers.rehearsal_runner import RehearsalCheck, RehearsalResult
 
 # ---------------------------------------------------------------------------
 # RehearsalCheck

@@ -1,21 +1,21 @@
 # API Contract
 
-当前仓库的服务接口主要由 `super_dev/web/api.py` 暴露。  
+当前仓库的服务接口主要由 `fundev/web/api.py` 暴露。
 它不是独立产品后台，而是当前仓库的宿主治理消费面：读取 workflow、宿主接入状态、UI/质量/交付证据，并给本地控制台或内部工具消费。
 
 ## 产品边界
 
 - 终端公开命令只保留：
-  - `super-dev`
-  - `super-dev update`
-  - `super-dev uninstall`
+  - `fundev`
+  - `fundev update`
+  - `fundev uninstall`
 - 实际开发主路径在宿主内完成：
-  - `/super-dev <需求>` 或 `super-dev: <需求>`
-  - `/super-dev-run <stage|resume>` 或 `super-dev-run: <stage|resume>`
-  - `/super-dev-review baseline confirm`
-  - `/super-dev-review <target> <action>`
+  - `/fundev <需求>` 或 `fundev: <需求>`
+  - `/fundev-run <stage|resume>` 或 `fundev-run: <stage|resume>`
+  - `/fundev-review baseline confirm`
+  - `/fundev-review <target> <action>`
 - `evolve / variant / patch` 必须先 `baseline -> baseline confirmation` 当前项目，再进入三文档与实现。
-- `resume` 是默认场景；窗口关闭、关机、第二天回来后应沿用 `.super-dev/` 和 `output/` 继续，而不是重新开题。
+- `resume` 是默认场景；窗口关闭、关机、第二天回来后应沿用 `.fundev/` 和 `output/` 继续，而不是重新开题。
 
 ## 当前路由族
 
@@ -56,7 +56,7 @@
 |:---|:---|:---|
 | GET | `/api/health` | 基础健康检查 |
 | GET/PUT | `/api/config` | 读取或更新本地项目配置 |
-| POST | `/api/init` | 初始化 Super Dev 项目状态 |
+| POST | `/api/init` | 初始化 Fundev 项目状态 |
 | GET | `/api/catalogs` | 读取宿主、平台、技术栈等目录信息 |
 | GET | `/api/phases` | 读取当前 workflow phase 定义 |
 | GET | `/api/experts` | 读取当前专家编排目录 |

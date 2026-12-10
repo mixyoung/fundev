@@ -1690,7 +1690,7 @@ def forward(apps, schema_editor):
 
 ## Agent Checklist
 
-以下是 Super Dev Agent 在 Django 项目中执行审查和交付时必须验证的检查清单:
+以下是 Fundev Agent 在 Django 项目中执行审查和交付时必须验证的检查清单:
 
 ### 项目结构
 - [ ] 使用 settings 拆分（base/dev/staging/prod）

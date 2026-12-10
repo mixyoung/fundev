@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.creators.prompt_generator import AIPromptGenerator
-from super_dev.review_state import save_workflow_state
-from super_dev.specs import SpecGenerator
-from super_dev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
+from fundev.creators.prompt_generator import AIPromptGenerator
+from fundev.review_state import save_workflow_state
+from fundev.specs import SpecGenerator
+from fundev.workflow_guard import record_stage_progress, save_bound_docs_confirmation
 
 CODE_FILES = (
     "development/04-antipatterns/code-smell-antipatterns.md",
@@ -24,7 +24,7 @@ def _project(
     root: Path, *, frontend: str = "none", description: str = "维护现有离线工具"
 ) -> AIPromptGenerator:
     root.mkdir(parents=True, exist_ok=True)
-    (root / "super-dev.yaml").write_text(
+    (root / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "chosen",
@@ -80,9 +80,9 @@ def _references(section: str) -> list[str]:
 def _hashes(root: Path) -> dict[str, str]:
     # Generation may update its existing SQLite statistics cache, not task inputs.
     statistics_cache = {
-        ".super-dev/knowledge-stats.db",
-        ".super-dev/knowledge-stats.db-shm",
-        ".super-dev/knowledge-stats.db-wal",
+        ".fundev/knowledge-stats.db",
+        ".fundev/knowledge-stats.db-shm",
+        ".fundev/knowledge-stats.db-wal",
     }
     return {
         str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()

@@ -4,7 +4,7 @@
 
 from pathlib import Path
 
-from super_dev.reviewers.redteam import ArchitectureIssue, RedTeamReport, RedTeamReviewer
+from fundev.reviewers.redteam import ArchitectureIssue, RedTeamReport, RedTeamReviewer
 
 
 class TestRedTeamReviewer:
@@ -202,7 +202,7 @@ def load_users(users, db):
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/bandit" if cmd == "bandit" else None,
         )
         monkeypatch.setattr(
@@ -237,7 +237,7 @@ def load_users(users, db):
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
         monkeypatch.setattr(
@@ -254,9 +254,7 @@ def load_users(users, db):
         issues = reviewer._scan_with_npm_audit()
         assert any(i.category == "依赖漏洞" and i.severity == "high" for i in issues)
 
-    def test_generated_output_package_is_not_a_second_release_surface(
-        self, temp_project_dir: Path
-    ):
+    def test_generated_output_package_is_not_a_second_release_surface(self, temp_project_dir: Path):
         frontend = temp_project_dir / "frontend"
         output_blueprint = temp_project_dir / "output" / "frontend-react"
         frontend.mkdir(parents=True, exist_ok=True)
@@ -297,7 +295,7 @@ def load_users(users, db):
         )
         reviewer.enable_tool_scans = False
         monkeypatch.setattr(
-            "super_dev.reviewers.redteam.shutil.which",
+            "fundev.reviewers.redteam.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
 

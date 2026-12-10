@@ -1876,5 +1876,5 @@ The following checklist MUST be applied by the Agent during code review. Each it
 
 > **Document Version**: v1.0
 > **Last Updated**: 2026-03-28
-> **Maintained by**: Super Dev Security Standards
+> **Maintained by**: Fundev Security Standards
 > **References**: [OWASP Top 10 2021](https://owasp.org/Top10/), [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [NIST 800-63b](https://pages.nist.gov/800-63-3/sp800-63b.html)

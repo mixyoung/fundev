@@ -1,12 +1,12 @@
-# Super Dev 完整流水线工作流
+# Fundev 完整流水线工作流
 
-使用 Super Dev 的 8 阶段流水线从想法到部署。
+使用 Fundev 的 8 阶段流水线从想法到部署。
 
 ## 快速开始
 
 ```bash
 # 一句话生成完整项目资产
-super-dev pipeline "用户认证系统" \
+fundev pipeline "用户认证系统" \
   --platform web \
   --frontend react \
   --backend node \
@@ -25,7 +25,7 @@ super-dev pipeline "用户认证系统" \
 自动生成 PRD、架构设计、UI/UX 设计：
 
 ```bash
-super-dev pipeline "功能描述"
+fundev pipeline "功能描述"
 ```
 
 **输出：**
@@ -38,8 +38,8 @@ super-dev pipeline "功能描述"
 创建 OpenSpec 风格的规范：
 
 ```bash
-super-dev spec init
-super-dev spec propose <change-id>
+fundev spec init
+fundev spec propose <change-id>
 ```
 
 ### 阶段 3: 红队审查
@@ -83,7 +83,7 @@ super-dev spec propose <change-id>
 生成 CI/CD 配置文件：
 
 ```bash
-super-dev deploy --cicd github
+fundev deploy --cicd github
 ```
 
 **支持的平台：**
@@ -113,16 +113,16 @@ super-dev deploy --cicd github
 
 ```bash
 # 列出所有专家
-super-dev expert --list
+fundev expert --list
 
 # 调用产品经理
-super-dev expert PM "帮我写一个电商平台的 PRD"
+fundev expert PM "帮我写一个电商平台的 PRD"
 
 # 调用架构师
-super-dev expert ARCHITECT "设计高并发架构"
+fundev expert ARCHITECT "设计高并发架构"
 
 # 调用安全专家
-super-dev expert SECURITY "审查安全方案"
+fundev expert SECURITY "审查安全方案"
 ```
 
 ## AI 工具使用
@@ -130,11 +130,11 @@ super-dev expert SECURITY "审查安全方案"
 ### 在 Claude Code 中
 
 ```bash
-# 1. 安装 Super Dev
-pip install super-dev
+# 1. 安装 Fundev
+pip install fundev
 
 # 2. 生成项目资产
-super-dev create "功能描述" --platform web --frontend react
+fundev create "功能描述" --platform web --frontend react
 
 # 3. 告诉 Claude
 "请查看 output/ 目录中的文档和规范，然后实现这个功能"
@@ -144,18 +144,18 @@ super-dev create "功能描述" --platform web --frontend react
 
 ```bash
 # 分析现有项目
-super-dev analyze
+fundev analyze
 
 # 运行交互式工作流
-super-dev workflow
+fundev workflow
 
 # 查看仪表板
-super-dev spec view
+fundev spec view
 ```
 
 ## 配置文件
 
-项目配置：`super-dev.yaml`
+项目配置：`fundev.yaml`
 
 ```yaml
 project:
@@ -188,7 +188,7 @@ output/
 ├── <name>-code-review.md
 └── <name>-ai-prompt.md
 
-.super-dev/
+.fundev/
 ├── specs/
 ├── changes/
 └── archive/

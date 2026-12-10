@@ -2,13 +2,13 @@
 
 import pytest
 
-from super_dev import __version__
-from super_dev.skills.skill_template import SkillTemplate
+from fundev import __version__
+from fundev.skills.skill_template import SkillTemplate
 from tests.support.skill_version_comparison import version_only_comparison
 
 
 @pytest.mark.parametrize("host", ["claude-code", "codex-cli", "deepseek-harness"])
-@pytest.mark.parametrize("name", ["super-dev", "super-dev-seeai"])
+@pytest.mark.parametrize("name", ["fundev", "fundev-jam"])
 def test_comparison_preserves_every_non_version_byte(host, name):
     text = SkillTemplate.for_builtin(name, host).render(host)
     normalized = version_only_comparison(text, "2.6.0")

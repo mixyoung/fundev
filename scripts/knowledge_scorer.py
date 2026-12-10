@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Super Dev 知识库质量评分器
+Fundev 知识库质量评分器
 为每个知识文件计算质量分数。
 质量分 >= 80 为生产可用，60-79 需改进，< 60 标记为 discard。
 
@@ -417,7 +417,7 @@ class KnowledgeScorer:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Super Dev 知识库质量评分器")
+    parser = argparse.ArgumentParser(description="Fundev 知识库质量评分器")
     parser.add_argument("--domain", type=str, help="只评估指定领域")
     parser.add_argument("--min-score", type=int, default=0, help="只显示低于此分数的文件")
     parser.add_argument("--output", type=str, help="输出TSV文件名（不含扩展名）")

@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.review_state import save_host_runtime_validation, save_workflow_state
-from super_dev.reviewers.quality_advisor import (
+from fundev.review_state import save_host_runtime_validation, save_workflow_state
+from fundev.reviewers.quality_advisor import (
     QualityAdvice,
     QualityAdvisor,
     QualityAdvisorReport,
@@ -330,7 +330,7 @@ class TestQualityAdvisorAnalyze:
         assert len(md) > 100
 
     def test_analyze_emits_governance_advice_for_layered_runtime_gap(self, tmp_path: Path):
-        (tmp_path / "super-dev.yaml").write_text(
+        (tmp_path / "fundev.yaml").write_text(
             "name: demo\nplatform: web\nfrontend: uni-app\nbackend: python\n",
             encoding="utf-8",
         )

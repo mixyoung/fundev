@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.reviewers.validation_rules import (
+from fundev.reviewers.validation_rules import (
     VALID_CATEGORIES,
     VALID_CHECK_TYPES,
     VALID_PHASES,
@@ -183,7 +183,7 @@ class TestEngineLoading:
         first_default = engine.rules[0]
         custom_name = "Overridden Rule Name"
 
-        custom_dir = tmp_path / ".super-dev" / "rules"
+        custom_dir = tmp_path / ".fundev" / "rules"
         _write_rules_yaml(
             custom_dir / "custom_rules.yaml",
             [

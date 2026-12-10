@@ -1,6 +1,6 @@
 # Go 语言完整工程指南
 
-> Super Dev Knowledge Base | Domain: development | Type: standards
+> Fundev Knowledge Base | Domain: development | Type: standards
 
 ## 1. 概述
 
@@ -1551,5 +1551,5 @@ myservice/
 **类型**: standards
 **难度**: intermediate-advanced
 **质量分**: 97
-**维护者**: dev-team@superdev.com
+**维护者**: dev-team@fundev.com
 **最后更新**: 2026-03-28

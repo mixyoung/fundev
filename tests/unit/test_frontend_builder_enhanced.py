@@ -2,13 +2,13 @@
 """
 前端骨架生成器增强测试
 
-测试对象: super_dev.creators.frontend_builder.FrontendScaffoldBuilder
+测试对象: fundev.creators.frontend_builder.FrontendScaffoldBuilder
 """
 
 import json
 
 import pytest
-from super_dev.creators.frontend_builder import FrontendScaffoldBuilder
+from fundev.creators.frontend_builder import FrontendScaffoldBuilder
 
 # ---------------------------------------------------------------------------
 # Fixtures

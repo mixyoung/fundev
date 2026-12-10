@@ -9,21 +9,21 @@ from types import SimpleNamespace
 
 import pytest
 
-from super_dev.change_ledger import ChangeLedger
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.extensions.builtins.fresh_verification import parse_junit_summary
-from super_dev.extensions.evidence import build_candidate_identity
-from super_dev.review_state import save_host_runtime_validation, save_workflow_state
-from super_dev.reviewers.quality_gate import (
+from fundev.change_ledger import ChangeLedger
+from fundev.evidence_contract import EvidenceStatus
+from fundev.extensions.builtins.fresh_verification import parse_junit_summary
+from fundev.extensions.evidence import build_candidate_identity
+from fundev.review_state import save_host_runtime_validation, save_workflow_state
+from fundev.reviewers.quality_gate import (
     CheckStatus,
     QualityCheck,
     QualityGateChecker,
     QualityGateResult,
     inspect_current_fresh_verification,
 )
-from super_dev.reviewers.ui_review_evidence import RUNTIME, VISUAL
-from super_dev.scope_advisory import build_scope_advisory
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.reviewers.ui_review_evidence import RUNTIME, VISUAL
+from fundev.scope_advisory import build_scope_advisory
+from fundev.workflow_guard import save_bound_docs_confirmation
 from tests.support.ui_evidence_inputs import create_ui_project, dump, publish_source
 
 
@@ -48,15 +48,15 @@ def _write_quality_config(
             "      - tests\n"
             "    timeout_seconds: 120\n"
         )
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         f"name: demo\nplatform: cli\nfrontend: {frontend}\nbackend: python\n{extensions}",
         encoding="utf-8",
     )
 
 
 def _activate_quality_change(project_dir: Path, change_id: str = "current-change") -> None:
-    (project_dir / ".super-dev" / "changes" / change_id).mkdir(parents=True)
-    state_path = project_dir / ".super-dev" / "workflow-state.json"
+    (project_dir / ".fundev" / "changes" / change_id).mkdir(parents=True)
+    state_path = project_dir / ".fundev" / "workflow-state.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(
         json.dumps({"active_change_id": change_id}),
@@ -71,7 +71,7 @@ def _write_scope_ledger(
     changed_surfaces: set[str],
     scope_complete: bool = True,
 ) -> None:
-    change_dir = project_dir / ".super-dev" / "changes" / change_id
+    change_dir = project_dir / ".fundev" / "changes" / change_id
     change_dir.mkdir(parents=True, exist_ok=True)
     ledger = ChangeLedger.create(
         change_id=change_id,
@@ -103,7 +103,7 @@ def _write_fresh_run_files(
     skipped: int = 1,
     duration: float = 0.25,
 ) -> tuple[Path, Path]:
-    run_dir = project_dir / ".super-dev" / "extensions" / "runs" / run_id
+    run_dir = project_dir / ".fundev" / "extensions" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     junit_path = run_dir / "pytest.xml"
     junit_path.write_text(
@@ -149,7 +149,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": [surface]},
         )
         checker._rule_engine = None
@@ -166,7 +166,7 @@ class TestQualityGateChecker:
         self, temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _write_quality_config(temp_project_dir, frontend="none")
-        config_path = temp_project_dir / "super-dev.yaml"
+        config_path = temp_project_dir / "fundev.yaml"
         config_path.write_text(
             config_path.read_text(encoding="utf-8") + "version: 1.0.0\n",
             encoding="utf-8",
@@ -231,7 +231,7 @@ class TestQualityGateChecker:
             return instance
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["authorization"]},
         )
         untrusted_checker = checker(False)
@@ -346,7 +346,7 @@ class TestQualityGateChecker:
     def test_high_risk_review_collection_exception_fails_closed(
         self, temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from super_dev.reviewers.external_reviews import ExternalReviewCollector
+        from fundev.reviewers.external_reviews import ExternalReviewCollector
 
         _write_quality_config(temp_project_dir, frontend="none")
         checker = QualityGateChecker(
@@ -362,7 +362,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["data"]},
         )
         monkeypatch.setattr(
@@ -398,7 +398,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_check_code_quality", lambda: [])
         monkeypatch.setattr(checker, "_check_compliance_artifacts", lambda: [])
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate.build_shadow_ledger_summary",
+            "fundev.reviewers.quality_gate.build_shadow_ledger_summary",
             lambda _project_dir: {"changed_surfaces": ["authorization"]},
         )
         checker._rule_engine = None
@@ -590,7 +590,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda _: "/usr/bin/pytest",
         )
         monkeypatch.setattr(
@@ -622,7 +622,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda _: "/usr/bin/pytest",
         )
         monkeypatch.setattr(
@@ -660,11 +660,11 @@ class TestQualityGateChecker:
             "candidate": {"candidate_digest": "candidate-current"},
         }
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         checker = QualityGateChecker(
@@ -705,11 +705,11 @@ class TestQualityGateChecker:
             "candidate": {"candidate_digest": "candidate-current"},
         }
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         if mutation == "delete-junit":
@@ -759,11 +759,11 @@ class TestQualityGateChecker:
             fresh_verification=True,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+            "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
             lambda self, *, extension_id: payload,
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+            "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
             lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
         )
         checker = QualityGateChecker(
@@ -1015,7 +1015,7 @@ class TestQualityGateChecker:
         monkeypatch.setattr(checker, "_generate_recommendations", lambda _c: [])
 
         monkeypatch.setattr(
-            "super_dev.reviewers.spec_compliance.run_spec_compliance",
+            "fundev.reviewers.spec_compliance.run_spec_compliance",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_requirements=3,
                 coverage_percent=66.7,
@@ -1023,7 +1023,7 @@ class TestQualityGateChecker:
             ),
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.architecture_drift.run_architecture_drift",
+            "fundev.reviewers.architecture_drift.run_architecture_drift",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_drifts=1,
                 critical_count=0,
@@ -1032,7 +1032,7 @@ class TestQualityGateChecker:
             ),
         )
         monkeypatch.setattr(
-            "super_dev.reviewers.uiux_compliance.run_uiux_compliance",
+            "fundev.reviewers.uiux_compliance.run_uiux_compliance",
             lambda project_dir, output_dir=None: SimpleNamespace(
                 total_violations=2,
                 files_scanned=4,
@@ -1048,7 +1048,7 @@ class TestQualityGateChecker:
     def test_quality_gate_executive_summary_explains_layered_host_runtime_gap(
         self, temp_project_dir: Path, monkeypatch
     ):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "name: demo\nplatform: web\nfrontend: uni-app\nbackend: python\n",
             encoding="utf-8",
         )
@@ -1208,8 +1208,8 @@ class TestQualityGateChecker:
             recommendations=[],
             scenario="1-N+1",
             summary_context={
-                "workflow_signal_summary": " 当前流程状态为 waiting_baseline_confirmation，入口 gate=waiting_baseline_confirmation。 下一步：/super-dev-review baseline confirm。",
-                "baseline_signal_summary": " 当前是已有项目模式，但 baseline 还没确认。 下一步：/super-dev-review baseline confirm。",
+                "workflow_signal_summary": " 当前流程状态为 waiting_baseline_confirmation，入口 gate=waiting_baseline_confirmation。 下一步：/fundev-review baseline confirm。",
+                "baseline_signal_summary": " 当前是已有项目模式，但 baseline 还没确认。 下一步：/fundev-review baseline confirm。",
             },
         )
         assert "当前流程状态为 waiting_baseline_confirmation" in result.executive_summary
@@ -1255,7 +1255,7 @@ class TestQualityGateChecker:
         )
 
         monkeypatch.setattr(
-            "super_dev.reviewers.quality_gate_evidence_mixin.shutil.which",
+            "fundev.reviewers.quality_gate_evidence_mixin.shutil.which",
             lambda cmd: "/usr/bin/npm" if cmd == "npm" else None,
         )
         monkeypatch.setattr(
@@ -1276,7 +1276,7 @@ class TestQualityGateChecker:
         assert names["测试执行"].status.value == "passed"
 
     def test_spec_task_completion_passed(self, temp_project_dir: Path):
-        task_file = temp_project_dir / ".super-dev" / "changes" / "demo" / "tasks.md"
+        task_file = temp_project_dir / ".fundev" / "changes" / "demo" / "tasks.md"
         task_file.parent.mkdir(parents=True, exist_ok=True)
         task_file.write_text(
             "# Tasks\n\n- [x] **1.1: done**\n- [x] **1.2: done**\n",
@@ -1294,7 +1294,7 @@ class TestQualityGateChecker:
         assert check.score == 100
 
     def test_spec_task_completion_failed_with_pending(self, temp_project_dir: Path):
-        task_file = temp_project_dir / ".super-dev" / "changes" / "demo" / "tasks.md"
+        task_file = temp_project_dir / ".fundev" / "changes" / "demo" / "tasks.md"
         task_file.parent.mkdir(parents=True, exist_ok=True)
         task_file.write_text(
             "# Tasks\n\n- [x] **1.1: done**\n- [ ] **1.2: pending**\n",
@@ -1311,14 +1311,14 @@ class TestQualityGateChecker:
         assert check.status.value == "failed"
 
     def test_spec_task_completion_uses_latest_change_file(self, temp_project_dir: Path):
-        legacy_task_file = temp_project_dir / ".super-dev" / "changes" / "legacy" / "tasks.md"
+        legacy_task_file = temp_project_dir / ".fundev" / "changes" / "legacy" / "tasks.md"
         legacy_task_file.parent.mkdir(parents=True, exist_ok=True)
         legacy_task_file.write_text(
             "# Tasks\n\n- [x] **1.1: done**\n- [ ] **1.2: pending**\n",
             encoding="utf-8",
         )
 
-        latest_task_file = temp_project_dir / ".super-dev" / "changes" / "latest" / "tasks.md"
+        latest_task_file = temp_project_dir / ".fundev" / "changes" / "latest" / "tasks.md"
         latest_task_file.parent.mkdir(parents=True, exist_ok=True)
         latest_task_file.write_text(
             "# Tasks\n\n- [x] **2.1: done**\n- [x] **2.2: done**\n",
@@ -1514,7 +1514,7 @@ class TestQualityGateChecker:
         assert check.status.value == "warning"
 
     def test_host_compatibility_uses_config_thresholds(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             (
                 "name: demo\n"
                 "host_compatibility_min_score: 90\n"
@@ -1548,7 +1548,7 @@ class TestQualityGateChecker:
         assert "90" in check.details
 
     def test_host_compatibility_override_thresholds_take_precedence(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             (
                 "name: demo\n"
                 "host_compatibility_min_score: 95\n"
@@ -1583,7 +1583,7 @@ class TestQualityGateChecker:
         assert check.status.value == "passed"
 
     def test_host_compatibility_uses_selected_host_profile(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             (
                 "name: demo\n"
                 "host_compatibility_min_score: 80\n"
@@ -1625,7 +1625,7 @@ class TestQualityGateChecker:
         assert "profile=codex-cli,claude-code" in check.details
 
     def test_host_compatibility_selected_profile_missing_hosts(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             (
                 "name: demo\n"
                 "host_profile_targets:\n"
@@ -1698,7 +1698,7 @@ class TestQualityGateChecker:
         assert check.status.value == "warning"
 
     def test_cli_project_skips_service_deployment_rehearsal(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
             encoding="utf-8",
         )
@@ -1719,7 +1719,7 @@ class TestQualityGateChecker:
         assert verification.score == 100
 
     def test_schema_drift_is_not_applicable_without_database(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "name: demo\nplatform: cli\nfrontend: none\nbackend: python\ndatabase: none\n",
             encoding="utf-8",
         )
@@ -1795,10 +1795,10 @@ class TestQualityGateChecker:
             complete_trace,
             encoding="utf-8",
         )
-        historical_dir = temp_project_dir / ".super-dev" / "changes" / "historical"
+        historical_dir = temp_project_dir / ".fundev" / "changes" / "historical"
         historical_dir.mkdir(parents=True)
         (historical_dir / "tasks.md").write_text("# Tasks\n\n- [x] complete\n", encoding="utf-8")
-        current_tasks = temp_project_dir / ".super-dev" / "changes" / "current-change" / "tasks.md"
+        current_tasks = temp_project_dir / ".fundev" / "changes" / "current-change" / "tasks.md"
         current_tasks.write_text("# Tasks\n\n- [ ] pending\n", encoding="utf-8")
         checker = QualityGateChecker(
             project_dir=temp_project_dir,
@@ -1818,7 +1818,7 @@ class TestQualityGateChecker:
         assert checker._check_task_execution_review_trace().status.value == "passed"
 
     def test_knowledge_governance_passed(self, temp_project_dir: Path):
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             (
                 "name: demo\n"
                 "knowledge_allowed_domains:\n"

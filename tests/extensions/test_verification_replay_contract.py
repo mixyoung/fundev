@@ -1,19 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import yaml
+
+from tests.support import run_verification_replays as replay_runner
 
 
 def test_replay_contract_has_ten_unique_answered_scenarios() -> None:
-    path = (
-        Path(__file__).parents[2]
-        / ".super-dev"
-        / "changes"
-        / "completion-verification"
-        / "replay-scenarios.yaml"
-    )
-    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    payload = yaml.safe_load(replay_runner.REPLAY_CONTRACT_PATH.read_text(encoding="utf-8"))
     scenarios = payload["scenarios"]
 
     assert payload["schema_version"] == 1

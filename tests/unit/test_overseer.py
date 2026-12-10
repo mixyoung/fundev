@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.orchestrator.overseer import (
+from fundev.orchestrator.overseer import (
     CheckpointReport,
     CheckpointVerdict,
     Deviation,
@@ -57,7 +57,7 @@ class TestOverseerInit:
             project_name="init-test",
         )
         assert overseer.overseer_dir.exists()
-        assert overseer.overseer_dir == (temp_project_dir / ".super-dev" / "overseer").resolve()
+        assert overseer.overseer_dir == (temp_project_dir / ".fundev" / "overseer").resolve()
 
     def test_default_quality_threshold(self, temp_project_dir: Path) -> None:
         overseer = Overseer(
@@ -457,7 +457,7 @@ class TestFinalize:
         md_path = overseer.overseer_dir / "report.md"
         assert md_path.exists()
         content = md_path.read_text(encoding="utf-8")
-        assert "# Super Dev Overseer Report" in content
+        assert "# Fundev Overseer Report" in content
         assert "test-project" in content
 
     def test_finalize_returns_overseer_report(self, overseer: Overseer) -> None:
@@ -526,7 +526,7 @@ class TestSerialization:
             halt_reason="Critical deviation detected",
         )
         md = report.to_markdown()
-        assert "# Super Dev Overseer Report" in md
+        assert "# Fundev Overseer Report" in md
         assert "my-project" in md
         assert "FAIL" in md
         assert "Critical deviation detected" in md

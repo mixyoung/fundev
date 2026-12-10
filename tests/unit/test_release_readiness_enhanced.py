@@ -2,7 +2,7 @@
 """
 发布就绪度评估器增强测试
 
-测试对象: super_dev.release_readiness
+测试对象: fundev.release_readiness
 """
 
 import json
@@ -10,8 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from super_dev.evidence_identity import attach_evidence_identity
-from super_dev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessEvaluator
+from fundev.evidence_identity import attach_evidence_identity
+from fundev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessEvaluator
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -20,7 +20,7 @@ from super_dev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessE
 
 @pytest.fixture()
 def empty_project(tmp_path):
-    (tmp_path / "super-dev.yaml").write_text("name: test\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: test\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -32,7 +32,7 @@ def partial_project(tmp_path):
     output.mkdir()
     (output / f"{name}-prd.md").write_text("# PRD\n")
     (output / f"{name}-architecture.md").write_text("# Architecture\n")
-    (tmp_path / "super-dev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
     return tmp_path, name
 
 
@@ -71,19 +71,19 @@ def complete_project(tmp_path):
     # Quality gate JSON
     qg_data = {"score": 85, "passed": True, "threshold": 80}
     (output / f"{name}-quality-gate.json").write_text(json.dumps(qg_data))
-    (tmp_path / "super-dev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text(f"name: {name}\nversion: '1.0.0'\n")
     return tmp_path, name
 
 
 def _write_scope_config(project_dir: Path, *, frontend: str) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         f"name: demo\nplatform: cli\nfrontend: {frontend}\nbackend: python\n",
         encoding="utf-8",
     )
 
 
 def _write_fresh_scope_config(project_dir: Path) -> None:
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         """name: demo
 platform: cli
 frontend: none
@@ -137,7 +137,7 @@ def _write_bound_fresh_quality_evidence(
 ) -> None:
     output_dir = project_dir / "output"
     uiux_path = output_dir / "demo-uiux.md"
-    run_dir = project_dir / ".super-dev" / "extensions" / "fresh-verification" / "runs" / run_id
+    run_dir = project_dir / ".fundev" / "extensions" / "fresh-verification" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     result_path = run_dir / "result.json"
     result_path.write_text(
@@ -242,7 +242,7 @@ class TestEdgeCases:
         assert result is not None
 
     def test_project_name_with_special_chars(self, tmp_path):
-        (tmp_path / "super-dev.yaml").write_text("name: test-project_v2\n")
+        (tmp_path / "fundev.yaml").write_text("name: test-project_v2\n")
         evaluator = ReleaseReadinessEvaluator(tmp_path)
         result = evaluator.evaluate()
         assert result is not None
@@ -304,7 +304,7 @@ class TestReleaseReadinessResults:
         evaluator = ReleaseReadinessEvaluator(empty_project)
         evaluator.fresh_verification_required = True
         monkeypatch.setattr(
-            "super_dev.release_readiness.inspect_current_fresh_verification",
+            "fundev.release_readiness.inspect_current_fresh_verification",
             lambda project_dir: pytest.fail("前置检查已提供时不得重复检查完成前验证"),
         )
         preflight = ReleaseReadinessCheck(
@@ -337,7 +337,7 @@ class TestReleaseReadinessResults:
         )
         output_dir = tmp_path / "output"
         monkeypatch.setattr(
-            "super_dev.release_readiness.load_redteam_evidence",
+            "fundev.release_readiness.load_redteam_evidence",
             lambda project_dir, project_name: SimpleNamespace(
                 passed=True,
                 blocking_reasons=[],
@@ -375,7 +375,7 @@ class TestReleaseReadinessResults:
         )
         output_dir = tmp_path / "output"
         monkeypatch.setattr(
-            "super_dev.release_readiness.load_redteam_evidence",
+            "fundev.release_readiness.load_redteam_evidence",
             lambda project_dir, project_name: SimpleNamespace(
                 passed=True,
                 blocking_reasons=[],
@@ -412,7 +412,7 @@ class TestReleaseReadinessResults:
         )
         output_dir = tmp_path / "output"
         monkeypatch.setattr(
-            "super_dev.release_readiness.load_redteam_evidence",
+            "fundev.release_readiness.load_redteam_evidence",
             lambda project_dir, project_name: SimpleNamespace(
                 passed=True,
                 blocking_reasons=[],
@@ -471,7 +471,7 @@ def test_frontend_none_compliance_closure_does_not_require_uiux(
         raise AssertionError("UIUX compliance must not be evaluated")
 
     monkeypatch.setattr(
-        "super_dev.reviewers.uiux_compliance.run_uiux_compliance",
+        "fundev.reviewers.uiux_compliance.run_uiux_compliance",
         mark_uiux_call,
     )
     evaluator = ReleaseReadinessEvaluator(tmp_path)
@@ -499,7 +499,7 @@ def test_frontend_none_delivery_closure_and_identity_ignore_ui_evidence(
     ):
         (output_dir / f"demo-{suffix}").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(
-        "super_dev.release_readiness.load_redteam_evidence",
+        "fundev.release_readiness.load_redteam_evidence",
         lambda project_dir, project_name: SimpleNamespace(
             passed=True,
             blocking_reasons=[],
@@ -533,7 +533,7 @@ def test_delivery_closure_requires_boolean_quality_pass(
     payload["passed"] = "true"
     quality_path.write_text(json.dumps(payload), encoding="utf-8")
     monkeypatch.setattr(
-        "super_dev.release_readiness.load_redteam_evidence",
+        "fundev.release_readiness.load_redteam_evidence",
         lambda project_dir, project_name: SimpleNamespace(
             passed=True,
             blocking_reasons=[],
@@ -571,11 +571,11 @@ def test_release_delivery_closure_rejects_missing_or_failed_current_fresh_eviden
 ) -> None:
     _write_fresh_scope_config(tmp_path)
     monkeypatch.setattr(
-        "super_dev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
+        "fundev.reviewers.fresh_verification_evidence.EvidenceStore.latest_result",
         lambda self, *, extension_id: payload,
     )
     monkeypatch.setattr(
-        "super_dev.reviewers.fresh_verification_evidence.build_candidate_identity",
+        "fundev.reviewers.fresh_verification_evidence.build_candidate_identity",
         lambda project_dir: SimpleNamespace(candidate_digest="candidate-current"),
     )
 
@@ -592,15 +592,15 @@ def test_frontend_none_release_recommendations_do_not_request_frontend_work(
 ) -> None:
     _write_scope_config(tmp_path, frontend="none")
     monkeypatch.setattr(
-        "super_dev.release_readiness.load_host_runtime_validation",
+        "fundev.release_readiness.load_host_runtime_validation",
         lambda project_dir: {"hosts": {"codex-cli": {"status": "pending"}}},
     )
     monkeypatch.setattr(
-        "super_dev.release_readiness.collect_layered_runtime_governance_gap",
+        "fundev.release_readiness.collect_layered_runtime_governance_gap",
         lambda project_dir: {"impacted_hosts": ["codex-cli"]},
     )
     monkeypatch.setattr(
-        "super_dev.release_readiness.OperationalHarnessBuilder.build",
+        "fundev.release_readiness.OperationalHarnessBuilder.build",
         lambda self, **kwargs: SimpleNamespace(
             enabled=True,
             passed=False,
@@ -611,7 +611,7 @@ def test_frontend_none_release_recommendations_do_not_request_frontend_work(
         ),
     )
     monkeypatch.setattr(
-        "super_dev.release_readiness.derive_operational_focus",
+        "fundev.release_readiness.derive_operational_focus",
         lambda project_dir: {
             "summary": "current workflow gap",
             "recommended_action": "补齐 frontend runtime 与 UI review。",
@@ -638,7 +638,7 @@ def test_frontend_project_delivery_closure_keeps_ui_requirements(
     _write_non_ui_delivery_evidence(tmp_path)
     output_dir = tmp_path / "output"
     monkeypatch.setattr(
-        "super_dev.release_readiness.load_redteam_evidence",
+        "fundev.release_readiness.load_redteam_evidence",
         lambda project_dir, project_name: SimpleNamespace(
             passed=True,
             blocking_reasons=[],

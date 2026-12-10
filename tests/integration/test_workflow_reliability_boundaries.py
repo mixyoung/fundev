@@ -8,17 +8,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev.cli import SuperDevCLI
-from super_dev.config import ConfigManager
-from super_dev.creators.task_executor import SpecTaskExecutor
-from super_dev.orchestrator import engine as engine_module
-from super_dev.orchestrator.engine import Phase, PhaseResult, WorkflowEngine
-from super_dev.review_state import save_docs_confirmation, save_preview_confirmation
-from super_dev.specs import ChangeManager
-from super_dev.specs.models import TaskStatus
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import (
+import fundev.web.api as web_api
+from fundev.cli import FundevCLI
+from fundev.config import ConfigManager
+from fundev.creators.task_executor import SpecTaskExecutor
+from fundev.orchestrator import engine as engine_module
+from fundev.orchestrator.engine import Phase, PhaseResult, WorkflowEngine
+from fundev.review_state import save_docs_confirmation, save_preview_confirmation
+from fundev.specs import ChangeManager
+from fundev.specs.models import TaskStatus
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import (
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
     preview_gate_status,
@@ -29,9 +29,9 @@ from tests.support.workflow_reliability import prepare_work_item
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "workflow-regression-test-key")
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(tmp_path))
+    monkeypatch.setenv("FUNDEV_API_KEY", "workflow-regression-test-key")
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(tmp_path))
     for flag in (
         "GOVERNANCE_AVAILABLE",
         "KNOWLEDGE_PUSHER_AVAILABLE",
@@ -46,17 +46,17 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         engine_module, "get_logger", lambda *args, **kwargs: logging.getLogger(__name__)
     )
-    monkeypatch.setattr("super_dev.webhooks.send_webhook", lambda *args, **kwargs: None)
-    monkeypatch.setattr("super_dev.version_check.check_for_update", lambda: None)
+    monkeypatch.setattr("fundev.webhooks.send_webhook", lambda *args, **kwargs: None)
+    monkeypatch.setattr("fundev.version_check.check_for_update", lambda: None)
     web_api._RUN_STORE.clear()
-    instance = TestClient(web_api.app, headers={"X-Super-Dev-Key": "workflow-regression-test-key"})
+    instance = TestClient(web_api.app, headers={"X-Fundev-Key": "workflow-regression-test-key"})
     yield instance
     instance.close()
     web_api._RUN_STORE.clear()
 
 
 def _state_bytes(project_dir: Path) -> dict[Path, bytes]:
-    state = project_dir / ".super-dev"
+    state = project_dir / ".fundev"
     return {
         path.relative_to(state): path.read_bytes() for path in state.rglob("*") if path.is_file()
     }
@@ -146,7 +146,7 @@ def test_api_non_ui_override_cannot_remove_project_preview_gate(
 ) -> None:
     prepare_work_item(tmp_path, frontend="react")
     before = _state_bytes(tmp_path)
-    config_before = (tmp_path / "super-dev.yaml").read_bytes()
+    config_before = (tmp_path / "fundev.yaml").read_bytes()
 
     def forbidden_init(*args, **kwargs):
         raise AssertionError("preview gate must reject the override before constructing the engine")
@@ -162,7 +162,7 @@ def test_api_non_ui_override_cannot_remove_project_preview_gate(
     assert response.json()["detail"]["gate"] == "preview_confirmation"
     assert web_api._RUN_STORE == {}
     assert _state_bytes(tmp_path) == before
-    assert (tmp_path / "super-dev.yaml").read_bytes() == config_before
+    assert (tmp_path / "fundev.yaml").read_bytes() == config_before
 
 
 @pytest.mark.parametrize("explicit", [False, True])
@@ -284,7 +284,7 @@ def test_cli_backend_dispatch_obeys_runtime_and_preview_confirmation(
         SpecTaskExecutor, "_ensure_backend_modules", lambda *args: calls.append("backend")
     )
     monkeypatch.chdir(tmp_path)
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "task",
             "run",
@@ -309,7 +309,7 @@ def test_cli_frontend_task_can_run_before_preview_confirmation(
     tmp_path: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     prepare_work_item(tmp_path, frontend="react")
-    tasks = tmp_path / ".super-dev/changes/current/tasks.md"
+    tasks = tmp_path / ".fundev/changes/current/tasks.md"
     tasks.write_text("# Tasks\n\n- [ ] **1.1: 实现 core 前端模块**\n", encoding="utf-8")
     calls: list[str] = []
     monkeypatch.setattr(
@@ -317,7 +317,7 @@ def test_cli_frontend_task_can_run_before_preview_confirmation(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "react", "--backend", "python"]
     )
 
@@ -336,7 +336,7 @@ def test_cli_non_ui_backend_does_not_require_preview(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "none", "--backend", "python"]
     )
 
@@ -352,7 +352,7 @@ def test_cli_preview_confirmation_rejects_failed_runtime(
     before = _state_bytes(tmp_path)
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["review", "preview", "--status", "confirmed", "--actor", "user", "--json"]
     )
 
@@ -373,7 +373,7 @@ def test_cli_legacy_incomplete_docs_cannot_create_spec(
     )
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "spec",
             "propose",
@@ -387,7 +387,7 @@ def test_cli_legacy_incomplete_docs_cannot_create_spec(
     )
 
     assert result == 1
-    assert not (tmp_path / ".super-dev/changes/legacy").exists()
+    assert not (tmp_path / ".fundev/changes/legacy").exists()
 
 
 @pytest.mark.parametrize("invalid", ["[]", "null", "{broken", None])
@@ -397,10 +397,10 @@ def test_corrupt_authoritative_state_blocks_api_cli_and_resume_guidance(
     monkeypatch: pytest.MonkeyPatch,
     invalid: str | None,
 ) -> None:
-    from super_dev.workflow_state import detect_pipeline_summary
+    from fundev.workflow_state import detect_pipeline_summary
 
     prepare_work_item(tmp_path)
-    state = tmp_path / ".super-dev/workflow-state.json"
+    state = tmp_path / ".fundev/workflow-state.json"
     if invalid is None:
         state.unlink()
     else:
@@ -419,7 +419,7 @@ def test_corrupt_authoritative_state_blocks_api_cli_and_resume_guidance(
     assert web_api._RUN_STORE == {}
 
     monkeypatch.chdir(tmp_path)
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         ["task", "run", "current", "--frontend", "none", "--backend", "python"]
     )
     assert result == 1
@@ -438,7 +438,7 @@ def test_corrupt_state_cannot_receive_new_confirmations(
 ) -> None:
     output = prepare_work_item(tmp_path, frontend="react")
     (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
-    (tmp_path / ".super-dev/workflow-state.json").write_text("[]", encoding="utf-8")
+    (tmp_path / ".fundev/workflow-state.json").write_text("[]", encoding="utf-8")
     before = _state_bytes(tmp_path)
 
     response = client.post(

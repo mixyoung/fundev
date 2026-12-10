@@ -5,24 +5,24 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.artifact_utils import (
+from fundev.artifact_utils import (
     normalize_work_item_id,
     resolve_active_change_id,
     resolve_current_artifact_prefix,
     resolve_work_item_identity,
 )
-from super_dev.review_state import (
+from fundev.review_state import (
     load_quality_revision,
     load_workflow_state,
     save_quality_revision,
     save_workflow_state,
 )
-from super_dev.work_item_identity import (
+from fundev.work_item_identity import (
     bind_standard_work_item,
     start_dsh_primary_work_item,
     start_standard_work_item,
 )
-from super_dev.workflow_guard import (
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     require_spec_work_item_binding,
@@ -39,7 +39,7 @@ def _write_docs(project_dir: Path, prefix: str, marker: str) -> None:
 
 
 def test_pre_spec_work_item_hides_old_delivery_ready_change(tmp_path: Path) -> None:
-    old_change = tmp_path / ".super-dev" / "changes" / "old-delivery"
+    old_change = tmp_path / ".fundev" / "changes" / "old-delivery"
     old_change.mkdir(parents=True)
     _write_docs(tmp_path, "old-delivery", "old")
     save_workflow_state(
@@ -60,7 +60,7 @@ def test_pre_spec_work_item_hides_old_delivery_ready_change(tmp_path: Path) -> N
 
 @pytest.mark.parametrize(
     ("flow_variant", "label"),
-    [("standard", "标准流程"), ("seeai", "SEEAI 赛事极速版")],
+    [("standard", "标准流程"), ("jam", "冲刺模式（jam）")],
 )
 def test_native_start_labels_the_flow_in_the_saved_brief(
     tmp_path: Path, flow_variant: str, label: str
@@ -82,7 +82,7 @@ def test_native_start_labels_the_flow_in_the_saved_brief(
         "session_id": session_id,
     }
     assert state["reason"].startswith(f"{label}工作项已建立；")
-    brief = (tmp_path / ".super-dev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+    brief = (tmp_path / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
     assert f"- 原因: {state['reason']}" in brief.splitlines()
 
 
@@ -96,7 +96,7 @@ def test_mismatched_work_item_and_change_fails_closed(tmp_path: Path) -> None:
 
 
 def test_binding_requires_matching_confirmed_document_digest(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "right-change")
     _write_docs(tmp_path, "right-change", "v1")
@@ -108,13 +108,13 @@ def test_binding_requires_matching_confirmed_document_digest(tmp_path: Path) -> 
 
 
 def test_binding_transitions_same_identity_without_guessing(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "right-change")
     _write_docs(tmp_path, "right-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
     require_spec_work_item_binding(tmp_path, "right-change")
-    (tmp_path / ".super-dev" / "changes" / "right-change").mkdir(parents=True)
+    (tmp_path / ".fundev" / "changes" / "right-change").mkdir(parents=True)
 
     state = bind_standard_work_item(tmp_path, "right-change")
     assert state["active_change_id"] == "right-change"
@@ -123,9 +123,9 @@ def test_binding_transitions_same_identity_without_guessing(tmp_path: Path) -> N
 
 
 def test_legacy_state_without_identity_remains_readable(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "legacy-change"
+    change = tmp_path / ".fundev" / "changes" / "legacy-change"
     change.mkdir(parents=True)
-    state_file = tmp_path / ".super-dev" / "workflow-state.json"
+    state_file = tmp_path / ".fundev" / "workflow-state.json"
     state_file.write_text(
         json.dumps({"active_change_id": "legacy-change", "status": "delivery_ready"}),
         encoding="utf-8",
@@ -200,15 +200,15 @@ def test_work_item_identity_uses_nfkc_normalization() -> None:
 def test_spec_propose_binds_the_confirmed_pre_spec_identity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from super_dev.cli import SuperDevCLI
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.cli import FundevCLI
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "confirmed-change")
     _write_docs(tmp_path, "confirmed-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
     monkeypatch.chdir(tmp_path)
 
-    result = SuperDevCLI().run(
+    result = FundevCLI().run(
         [
             "spec",
             "propose",
@@ -227,12 +227,12 @@ def test_spec_propose_binds_the_confirmed_pre_spec_identity(
     assert state is not None
     assert state["binding_status"] == "bound"
     assert state["active_change_id"] == "confirmed-change"
-    assert (tmp_path / ".super-dev" / "changes" / "confirmed-change" / "proposal.md").is_file()
+    assert (tmp_path / ".fundev" / "changes" / "confirmed-change" / "proposal.md").is_file()
 
 
 def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> None:
-    from super_dev.creators.spec_builder import SpecBuilder
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.creators.spec_builder import SpecBuilder
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "ABC-change")
     _write_docs(tmp_path, "abc-change", "v1")
@@ -246,36 +246,33 @@ def test_spec_builder_preserves_the_explicit_work_item_case(tmp_path: Path) -> N
     )
 
     assert change_id == "ABC-change"
-    assert (tmp_path / ".super-dev" / "changes" / "ABC-change").is_dir()
+    assert (tmp_path / ".fundev" / "changes" / "ABC-change").is_dir()
 
 
-def test_seeai_identity_and_binding_path_remains_legacy_compatible(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "seeai-change"
+def test_jam_uses_existing_change_when_not_bound_to_native_dsh(tmp_path: Path) -> None:
+    change = tmp_path / ".fundev" / "changes" / "jam-change"
     change.mkdir(parents=True)
-    state_file = tmp_path / ".super-dev" / "workflow-state.json"
-    state_file.write_text(
-        json.dumps(
-            {
-                "flow_variant": "seeai",
-                "work_item_id": "ignored-by-standard-binding",
-                "active_change_id": "seeai-change",
-            }
-        ),
-        encoding="utf-8",
+    save_workflow_state(
+        tmp_path,
+        {
+            "flow_variant": "jam",
+            "work_item_id": "ignored-by-standard-binding",
+            "active_change_id": "jam-change",
+        },
     )
 
     identity = resolve_work_item_identity(tmp_path)
     assert identity.legacy is True
-    assert resolve_active_change_id(tmp_path) == "seeai-change"
+    assert resolve_active_change_id(tmp_path) == "jam-change"
 
 
 def test_start_does_not_downgrade_the_same_bound_work_item(tmp_path: Path) -> None:
-    from super_dev.workflow_guard import save_bound_docs_confirmation
+    from fundev.workflow_guard import save_bound_docs_confirmation
 
     start_standard_work_item(tmp_path, "bound-change")
     _write_docs(tmp_path, "bound-change", "v1")
     save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "user"})
-    (tmp_path / ".super-dev" / "changes" / "bound-change").mkdir(parents=True)
+    (tmp_path / ".fundev" / "changes" / "bound-change").mkdir(parents=True)
     bound = bind_standard_work_item(tmp_path, "bound-change")
 
     resumed = start_standard_work_item(tmp_path, "bound-change")
@@ -301,17 +298,21 @@ def test_start_does_not_reset_the_same_pre_spec_work_item(tmp_path: Path) -> Non
     assert resumed["updated_at"] == before["updated_at"]
 
 
-def test_standard_start_refuses_to_overwrite_active_seeai_state(tmp_path: Path) -> None:
-    change = tmp_path / ".super-dev" / "changes" / "seeai-active"
-    change.mkdir(parents=True)
-    save_workflow_state(
-        tmp_path,
-        {
-            "flow_variant": "seeai",
-            "active_change_id": "seeai-active",
-            "status": "build_fullstack",
-        },
-    )
+@pytest.mark.parametrize("flow_variant", ["jam", "seeai"])
+def test_standard_start_cannot_overwrite_active_sprint_or_retired_state(
+    tmp_path: Path, flow_variant: str
+) -> None:
+    from fundev.workflow_contract import RetiredFlowVariantError
 
-    with pytest.raises(ValueError, match="SEEAI"):
+    change = tmp_path / ".fundev" / "changes" / "sprint-active"
+    change.mkdir(parents=True)
+    state_file = tmp_path / ".fundev" / "workflow-state.json"
+    payload = json.dumps(
+        {"flow_variant": flow_variant, "active_change_id": change.name, "status": "build_fullstack"}
+    ).encode()
+    state_file.write_bytes(payload)
+
+    expected = ValueError if flow_variant == "jam" else RetiredFlowVariantError
+    with pytest.raises(expected, match="JAM"):
         start_standard_work_item(tmp_path, "standard-change")
+    assert state_file.read_bytes() == payload

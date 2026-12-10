@@ -5,7 +5,7 @@ stages:
   - deploy
 
 variables:
-  DOCKER_IMAGE: ${CI_REGISTRY_IMAGE}/super-dev
+  DOCKER_IMAGE: ${CI_REGISTRY_IMAGE}/fundev
   DOCKER_TLS_CERTDIR: "/certs"
 
 # ========== 质量检查 ==========
@@ -33,9 +33,9 @@ quality:
       if [ -f backend/package.json ]; then
         npm --prefix backend run lint --if-present
       fi
-      if [ -d super_dev ]; then
-        ruff check super_dev tests
-        mypy super_dev
+      if [ -d fundev ]; then
+        ruff check fundev tests
+        mypy fundev
       fi
   cache:
     paths:
@@ -132,8 +132,8 @@ deploy:dev:
   script:
     - kubectl config use-context $KUBE_CONTEXT_DEV
     - kubectl apply -f k8s/ -n dev
-    - kubectl set image deployment/super-dev super-dev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n dev
-    - kubectl rollout status deployment/super-dev -n dev
+    - kubectl set image deployment/fundev fundev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n dev
+    - kubectl rollout status deployment/fundev -n dev
   environment:
     name: development
     url: https://dev.super-dev.example.com
@@ -147,8 +147,8 @@ deploy:prod:
   script:
     - kubectl config use-context $KUBE_CONTEXT_PROD
     - kubectl apply -f k8s/ -n prod
-    - kubectl set image deployment/super-dev super-dev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n prod
-    - kubectl rollout status deployment/super-dev -n prod
+    - kubectl set image deployment/fundev fundev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n prod
+    - kubectl rollout status deployment/fundev -n prod
   environment:
     name: production
     url: https://super-dev.example.com

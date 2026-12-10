@@ -7,16 +7,16 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.creators.prompt_generator import AIPromptGenerator
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.specs.generator import SpecGenerator
-from super_dev.specs.models import Task, TaskStatus
-from super_dev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
+from fundev.creators.prompt_generator import AIPromptGenerator
+from fundev.integrations.manager import IntegrationManager
+from fundev.skills.skill_template import SkillTemplate
+from fundev.specs.generator import SpecGenerator
+from fundev.specs.models import Task, TaskStatus
+from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
 
 
 def project(tmp_path: Path, frontend: str = "none") -> AIPromptGenerator:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "demo",
@@ -33,7 +33,7 @@ def project(tmp_path: Path, frontend: str = "none") -> AIPromptGenerator:
 def bind_change(tmp_path: Path, change_id: str = "chosen") -> None:
     manager = SpecGenerator(tmp_path)
     manager.create_change(change_id, "当前任务", "必须保留的当前需求")
-    (tmp_path / ".super-dev/workflow-state.json").write_text(
+    (tmp_path / ".fundev/workflow-state.json").write_text(
         json.dumps({"active_change_id": change_id}), encoding="utf-8"
     )
     output = tmp_path / "output"
@@ -186,7 +186,7 @@ def test_framework_name_does_not_authorize_migration(tmp_path, frontend):
 
 @pytest.mark.parametrize("host", ["codex", "claude-code"])
 def test_standard_skills_keep_user_selected_knowledge_authority(host):
-    skill = SkillTemplate.for_builtin("super-dev", host).render(host)
+    skill = SkillTemplate.for_builtin("fundev", host).render(host)
     assert "无显式适用条件" in skill and "默认强制" in skill
     assert "为何适用" in skill
     assert "不自动成为新需求" not in skill
@@ -210,7 +210,7 @@ def test_host_rules_do_not_treat_readonly_requests_as_stage_authorization(tmp_pa
 
 def test_extracted_knowledge_keeps_conditions_and_uses_target_project(tmp_path, monkeypatch):
     generator = project(tmp_path)
-    from super_dev.experts.toolkit import get_toolkit
+    from fundev.experts.toolkit import get_toolkit
 
     knowledge = tmp_path / "knowledge"
     knowledge.mkdir()

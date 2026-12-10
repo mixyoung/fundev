@@ -1,5 +1,5 @@
 """
-Super Dev 配置管理单元测试
+Fundev 配置管理单元测试
 """
 
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from super_dev.config import ConfigManager, ProjectConfig, get_config_manager
+from fundev.config import ConfigManager, ProjectConfig, get_config_manager
 
 
 class TestProjectConfig:
@@ -79,7 +79,7 @@ class TestConfigManager:
     def test_load_from_file(self, temp_project_dir: Path):
         """测试从文件加载配置"""
         config_data = {"name": "loaded-project", "platform": "desktop", "quality_gate": 85}
-        config_path = temp_project_dir / "super-dev.yaml"
+        config_path = temp_project_dir / "fundev.yaml"
         with open(config_path, "w") as f:
             yaml.dump(config_data, f)
 
@@ -97,12 +97,12 @@ class TestConfigManager:
             "frontend": "react",
             "backend": "node",
         }
-        config_path = temp_project_dir / "super-dev.yaml"
+        config_path = temp_project_dir / "fundev.yaml"
         with open(config_path, "w") as f:
             yaml.dump(config_data, f)
 
         caplog.clear()
-        caplog.set_level("WARNING", logger="super_dev.config")
+        caplog.set_level("WARNING", logger="fundev.config")
 
         manager = ConfigManager(temp_project_dir)
         config = manager.load()
@@ -119,7 +119,7 @@ class TestConfigManager:
         config = ProjectConfig(name="saved-project")
         manager.save(config)
 
-        config_path = temp_project_dir / "super-dev.yaml"
+        config_path = temp_project_dir / "fundev.yaml"
         assert config_path.exists()
 
         with open(config_path) as f:
@@ -159,7 +159,7 @@ class TestConfigManager:
     def test_partial_adaptive_ledger_configuration_merges_safe_defaults(
         self, temp_project_dir: Path
     ):
-        config_path = temp_project_dir / "super-dev.yaml"
+        config_path = temp_project_dir / "fundev.yaml"
         config_path.write_text(
             "name: partial\nfrontend: next\nbackend: node\nadaptive_ledger:\n  enabled: true\n",
             encoding="utf-8",

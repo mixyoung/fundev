@@ -6,7 +6,7 @@ category: 01-standards
 difficulty: intermediate
 tags: [react, hooks, frontend, javascript, state-management]
 quality_score: 93
-maintainer: frontend-team@superdev.com
+maintainer: frontend-team@fundev.com
 last_updated: 2026-03-29
 version: 2.5
 related_knowledge:
@@ -1096,5 +1096,5 @@ function Example() {
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 93  
-**维护者**: frontend-team@superdev.com  
+**维护者**: frontend-team@fundev.com
 **最后更新**: 2026-03-29

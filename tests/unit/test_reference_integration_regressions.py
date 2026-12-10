@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.parking_lot import ParkingLotRegister, scan_core_docs_for_untracked_deferrals
+from fundev.parking_lot import ParkingLotRegister, scan_core_docs_for_untracked_deferrals
 
 
 def bind(root: Path, work_item: str = "demo") -> None:
-    directory = root / ".super-dev" / "changes" / work_item
+    directory = root / ".fundev" / "changes" / work_item
     directory.mkdir(parents=True, exist_ok=True)
-    (root / ".super-dev" / "workflow-state.json").write_text(
+    (root / ".fundev" / "workflow-state.json").write_text(
         json.dumps(
             {
                 "work_item_id": work_item,
@@ -51,7 +51,7 @@ def test_c01_unrelated_documents_cannot_close(tmp_path, target):
 
 def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
     register, _ = pending(tmp_path)
-    target = ".super-dev/changes/demo/decisions/cache.md"
+    target = ".fundev/changes/demo/decisions/cache.md"
     decision = tmp_path / target
     decision.parent.mkdir()
     decision.write_text("# Cache\nUse Redis Cluster.\n", encoding="utf-8")
@@ -64,7 +64,7 @@ def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
     decision.write_text("# Cache\nDecision withdrawn.\n", encoding="utf-8")
     assert register.validate_compliance(tmp_path)
     register.save(tmp_path)
-    from super_dev.parking_lot import summarize_parking_lot
+    from fundev.parking_lot import summarize_parking_lot
 
     summary = summarize_parking_lot(tmp_path, artifact_prefix="demo")
     assert summary["resolved_count"] == 0
@@ -73,7 +73,7 @@ def test_c01_new_bound_decision_and_c02_current_body(tmp_path):
 
 def test_c01_existing_nested_decision_requires_actual_update(tmp_path):
     bind(tmp_path)
-    doc = tmp_path / ".super-dev/changes/demo/decisions/cache/choice.md"
+    doc = tmp_path / ".fundev/changes/demo/decisions/cache/choice.md"
     doc.parent.mkdir(parents=True)
     doc.write_text("# Cache\nUse Redis Cluster.\n", encoding="utf-8")
     register = ParkingLotRegister()
@@ -126,9 +126,9 @@ def test_c03_placeholder_context(tmp_path, text, blocked):
 
 
 def test_c04_pending_controls_and_leak_location():
-    html = (
-        Path(__file__).resolve().parents[2] / "super_dev/web/frontend/dist/index.html"
-    ).read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[2] / "fundev/web/frontend/dist/index.html").read_text(
+        encoding="utf-8"
+    )
     assert "item.status === 'pending' || item.resolution_valid === false" in html
     assert "&& parkingLotResolveForms[item.id]" in html
     assert "{{ leak.file }}" in html
@@ -136,8 +136,8 @@ def test_c04_pending_controls_and_leak_location():
 
 @pytest.mark.parametrize("current_leak", [False, True])
 def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_leak):
-    from super_dev.cli import SuperDevCLI
-    from super_dev.specs.generator import SpecGenerator
+    from fundev.cli import FundevCLI
+    from fundev.specs.generator import SpecGenerator
 
     bind(tmp_path)
     (tmp_path / "output").mkdir()
@@ -150,7 +150,7 @@ def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_l
     monkeypatch.setattr(
         SpecGenerator, "scaffold_change_artifacts", lambda *a, **k: called.append(True) or {}
     )
-    assert SuperDevCLI().run(["spec", "scaffold", "demo"]) == (1 if current_leak else 0)
+    assert FundevCLI().run(["spec", "scaffold", "demo"]) == (1 if current_leak else 0)
     assert bool(called) is not current_leak
 
 
@@ -172,7 +172,7 @@ def test_c07_scaffold_scopes_current_bound_docs(tmp_path, monkeypatch, current_l
     ],
 )
 def test_c05_c06_python_test_body(tmp_path, source, blocked):
-    from super_dev.reviewers.test_integrity import TestIntegrityChecker
+    from fundev.reviewers.test_integrity import TestIntegrityChecker
 
     path = tmp_path / "test_sample.py"
     path.write_text(source, encoding="utf-8")
@@ -193,7 +193,7 @@ def test_c05_c06_python_test_body(tmp_path, source, blocked):
     ],
 )
 def test_c05_c06_js_lexical_body_and_jsx_discovery(tmp_path, source, blocked):
-    from super_dev.reviewers.test_integrity import TestIntegrityChecker
+    from fundev.reviewers.test_integrity import TestIntegrityChecker
 
     path = tmp_path / "button.test.jsx"
     path.write_text(source, encoding="utf-8")

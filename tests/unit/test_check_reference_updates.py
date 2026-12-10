@@ -86,7 +86,12 @@ def test_render_markdown_report_structure():
             "old_commit": "94b6727b00c83165",
             "commits_count": 3,
             "commits": [
-                {"sha": "abcdef1", "message": "feat: new prompt schema", "author": "Alice", "date": "2026-11-23"}
+                {
+                    "sha": "abcdef1",
+                    "message": "feat: new prompt schema",
+                    "author": "Alice",
+                    "date": "2026-11-23",
+                }
             ],
             "files_changed": ["docs/plan/new.md"],
             "details": "",
@@ -94,7 +99,7 @@ def test_render_markdown_report_structure():
     ]
 
     report = render_markdown_report(mock_results, "2026-11-23 22:30:00 UTC")
-    assert "# 🔍 Super Dev 外部参考源上游巡检报告" in report
+    assert "# 🔍 Fundev 外部参考源上游巡检报告" in report
     assert "REF-014" in report
     assert "REF-003" in report
     assert "🟢 建议跟进" in report

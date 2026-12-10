@@ -50,21 +50,21 @@ tags: ["debugging", "troubleshooting", "testing"]
 
 ---
 
-## 3. ⚡ Super Dev 流水线全自动注入路径 (Automatic Pipeline Injection)
+## 3. ⚡ Fundev 流水线全自动注入路径 (Automatic Pipeline Injection)
 
-本方法是 Super Dev 质量与修复流程的内置基石，**无需用户记忆口令，在任何报错与测试失败时自动装载**：
+本方法是 Fundev 质量与修复流程的内置基石，**无需用户记忆口令，在任何报错与测试失败时自动装载**：
 
 - **触发阶段**：`frontend`（前端运行时修复）、`backend`（后端实现与联调）与 `quality`（质量门禁）阶段。
 - **生效角色**：`DEV`、`QA` 与代码修复循环（`TaskExecutor` / `QualityGate`）。
 - **底层机制**：
   - 代码库内置完整的调试行动手册（`knowledge/development/02-playbooks/debugging-playbook.md`）；
-  - 当单元测试失败或构建报错时，`super_dev/experts/toolkit.py` 自动加载调试 Playbook；
+  - 当单元测试失败或构建报错时，`fundev/experts/toolkit.py` 自动加载调试 Playbook；
   - 模型被底层规则严格约束：在未生成最小复现单测并在终端看到真实报错前，**严禁修改任何业务源码**；
   - 修复后强制运行全量回归，断言变绿方可通过质量门禁。
 
 ## 4. 💡 为什么必须在本项目吸纳，而不是让用户外部安装？
 
-| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Super Dev 核心库 |
+| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Fundev 核心库 |
 | :--- | :--- | :--- |
 | **执行纪律** | 外部 Skill 无法阻止 AI 顺手乱改代码（散弹枪式盲修） | **硬性阻断**：结合 `enforcement/` 模块，破坏单假设调试流程的代码直接被门禁拦截 |
 | **调试资产沉淀**| 外部工具修复完 bug 后即抛弃复现脚本 | **回归资产**：最小复现测试被永久沉淀在 `tests/` 目录下，防止未来功能回归 |

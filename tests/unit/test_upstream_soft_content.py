@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.document_generator import DocumentGenerator
-from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
+from fundev.creators.document_generator import DocumentGenerator
+from fundev.orchestrator.knowledge_pusher import KnowledgePusher
 
 ROOT = Path(__file__).resolve().parents[2]
 

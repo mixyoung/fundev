@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import ChangeLedger
-from super_dev.scope_advisory import build_scope_advisory
-from super_dev.shadow_ledger_store import (
+from fundev.change_ledger import ChangeLedger
+from fundev.scope_advisory import build_scope_advisory
+from fundev.shadow_ledger_store import (
     ShadowLedgerReadError,
     build_shadow_ledger_summary,
     list_shadow_ledger_paths,
@@ -25,13 +25,13 @@ def _write_ledger(project_dir: Path, change_id: str) -> Path:
         governance_depth="commercial",
         work_mode="evolve",
     )
-    ledger_path = project_dir / ".super-dev" / "changes" / change_id / "ledger.json"
+    ledger_path = project_dir / ".fundev" / "changes" / change_id / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(
         json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    state_path = project_dir / ".super-dev" / "workflow-state.json"
+    state_path = project_dir / ".fundev" / "workflow-state.json"
     state_path.write_text(json.dumps({"active_change_id": change_id}), encoding="utf-8")
     return ledger_path
 
@@ -58,7 +58,7 @@ def test_summary_reads_valid_canonical_ledger_without_control_authority(
     assert summary["valid_count"] == 1
     assert summary["invalid_count"] == 0
     assert summary["active_change_id"] == "change-1"
-    assert summary["ledger_path"] == ".super-dev/changes/change-1/ledger.json"
+    assert summary["ledger_path"] == ".fundev/changes/change-1/ledger.json"
     assert summary["resolution_counts"] == {"EXECUTE": 7, "REQUIRE": 2}
     assert summary["status_counts"] == {"PENDING": 9}
     assert load_shadow_ledger(temp_project_dir, ledger_path).ledger.change_id == "change-1"
@@ -69,7 +69,7 @@ def test_summary_never_selects_latest_ledger_without_explicit_identity(
 ) -> None:
     _write_ledger(temp_project_dir, "older")
     _write_ledger(temp_project_dir, "newer")
-    (temp_project_dir / ".super-dev" / "workflow-state.json").unlink()
+    (temp_project_dir / ".fundev" / "workflow-state.json").unlink()
 
     summary = build_shadow_ledger_summary(temp_project_dir)
 
@@ -79,7 +79,7 @@ def test_summary_never_selects_latest_ledger_without_explicit_identity(
 
 
 def test_invalid_json_is_reported_without_breaking_status_reads(temp_project_dir: Path) -> None:
-    ledger_path = temp_project_dir / ".super-dev" / "changes" / "broken" / "ledger.json"
+    ledger_path = temp_project_dir / ".fundev" / "changes" / "broken" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text("{broken", encoding="utf-8")
 
@@ -88,12 +88,12 @@ def test_invalid_json_is_reported_without_breaking_status_reads(temp_project_dir
     assert summary["present"] is True
     assert summary["valid_count"] == 0
     assert summary["invalid_count"] == 1
-    assert summary["errors"][0]["path"] == ".super-dev/changes/broken/ledger.json"
+    assert summary["errors"][0]["path"] == ".fundev/changes/broken/ledger.json"
     assert "未通过校验" in summary["summary"]
 
 
 def test_discovery_is_limited_to_one_change_directory_level(temp_project_dir: Path) -> None:
-    nested = temp_project_dir / ".super-dev" / "changes" / "change-1" / "nested" / "ledger.json"
+    nested = temp_project_dir / ".fundev" / "changes" / "change-1" / "nested" / "ledger.json"
     nested.parent.mkdir(parents=True, exist_ok=True)
     nested.write_text("{}", encoding="utf-8")
 
@@ -113,7 +113,7 @@ def test_oversized_ledger_is_reported_as_invalid(
     temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _write_ledger(temp_project_dir, "too-large")
-    monkeypatch.setattr("super_dev.shadow_ledger_store.MAX_LEDGER_BYTES", 16)
+    monkeypatch.setattr("fundev.shadow_ledger_store.MAX_LEDGER_BYTES", 16)
 
     summary = build_shadow_ledger_summary(temp_project_dir)
 
@@ -127,7 +127,7 @@ def test_discovery_reports_when_directory_entry_limit_is_reached(
 ) -> None:
     _write_ledger(temp_project_dir, "change-1")
     _write_ledger(temp_project_dir, "change-2")
-    monkeypatch.setattr("super_dev.shadow_ledger_store.MAX_LEDGER_FILES", 1)
+    monkeypatch.setattr("fundev.shadow_ledger_store.MAX_LEDGER_FILES", 1)
 
     summary = build_shadow_ledger_summary(temp_project_dir)
 
@@ -142,7 +142,7 @@ def test_symlink_to_ledger_outside_project_is_ignored(temp_project_dir: Path) ->
     try:
         outside_dir.mkdir(parents=True, exist_ok=True)
         outside_ledger = _write_ledger(outside_dir, "outside")
-        link_path = temp_project_dir / ".super-dev" / "changes" / "linked" / "ledger.json"
+        link_path = temp_project_dir / ".fundev" / "changes" / "linked" / "ledger.json"
         link_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.symlink(outside_ledger, link_path)

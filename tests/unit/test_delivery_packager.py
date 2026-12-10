@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from super_dev.deployers.delivery import DeliveryPackager
+from fundev.deployers.delivery import DeliveryPackager
 
 
 def _write(path: Path, content: str = "ok") -> None:
@@ -68,7 +68,7 @@ def _seed_required_files(temp_project_dir: Path, name: str) -> None:
 
     _write(temp_project_dir / "prisma" / "migrations" / "0001_init" / "migration.sql")
     _write(
-        temp_project_dir / ".super-dev" / "changes" / "demo" / "tasks.md",
+        temp_project_dir / ".fundev" / "changes" / "demo" / "tasks.md",
         "# Tasks\n\n- [x] **1.1: done**\n",
     )
 
@@ -129,7 +129,7 @@ def test_delivery_packager_incomplete_without_migrations(temp_project_dir: Path)
 def test_delivery_packager_incomplete_with_pending_spec_tasks(temp_project_dir: Path) -> None:
     name = "demo"
     _seed_required_files(temp_project_dir, name)
-    (temp_project_dir / ".super-dev" / "changes" / "demo" / "tasks.md").write_text(
+    (temp_project_dir / ".fundev" / "changes" / "demo" / "tasks.md").write_text(
         "# Tasks\n\n- [ ] **1.1: pending**\n",
         encoding="utf-8",
     )
@@ -141,13 +141,13 @@ def test_delivery_packager_incomplete_with_pending_spec_tasks(temp_project_dir: 
     missing_items = result["missing_required"]
     assert isinstance(missing_items, list)
     reasons = {item["path"] for item in missing_items if isinstance(item, dict)}
-    assert ".super-dev/changes/demo/tasks.md" in reasons
+    assert ".fundev/changes/demo/tasks.md" in reasons
 
 
 def test_delivery_packager_uses_named_change_tasks_only(temp_project_dir: Path) -> None:
     name = "demo"
     _seed_required_files(temp_project_dir, name)
-    legacy_task_file = temp_project_dir / ".super-dev" / "changes" / "legacy" / "tasks.md"
+    legacy_task_file = temp_project_dir / ".fundev" / "changes" / "legacy" / "tasks.md"
     legacy_task_file.parent.mkdir(parents=True, exist_ok=True)
     legacy_task_file.write_text(
         "# Tasks\n\n- [ ] **1.1: pending**\n",
@@ -206,7 +206,7 @@ def test_cli_delivery_skips_web_deployment_and_database_artifacts(
     temp_project_dir: Path,
 ) -> None:
     name = "demo"
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         "\n".join(
             [
                 f"name: {name}",
@@ -230,7 +230,7 @@ def test_cli_delivery_skips_web_deployment_and_database_artifacts(
         "task-execution.md",
     ):
         _write(output_dir / f"{name}-{suffix}")
-    task_path = temp_project_dir / ".super-dev" / "changes" / name / "tasks.md"
+    task_path = temp_project_dir / ".fundev" / "changes" / name / "tasks.md"
     _write(task_path, "# Tasks\n\n- [x] **1.1: done**\n")
 
     result = DeliveryPackager(
@@ -250,7 +250,7 @@ def test_cli_delivery_skips_web_deployment_and_database_artifacts(
         "database_migration_required": False,
         "deployment_assets_required": False,
     }
-    assert ".super-dev/changes/demo/tasks.md" in {
+    assert ".fundev/changes/demo/tasks.md" in {
         item.replace("\\", "/") for item in manifest["included_files"]
     }
     missing_paths = {item["path"].replace("\\", "/") for item in manifest["missing_required"]}

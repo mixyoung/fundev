@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.session.brief import SessionBrief, pin_primary_objective
+from fundev.session.brief import SessionBrief, pin_primary_objective
 
 
 def _link(link: Path, target: Path, directory: bool = False) -> None:
@@ -41,7 +41,7 @@ def test_session_writes_reject_links_without_changing_outside_files(
         else "# Brief\n- 来源工作项: outside\n- 状态修订: 1\n## Current State\nkeep\n"
     )
     target.write_text(original, encoding="utf-8")
-    state_dir = project / ".super-dev"
+    state_dir = project / ".fundev"
     if link_parent:
         _link(state_dir, outside, directory=True)
     else:
@@ -67,7 +67,7 @@ def test_session_atomic_replace_does_not_truncate_a_linked_inode(tmp_path):
     original = "outside must remain unchanged"
     outside.write_text(original, encoding="utf-8")
     project = tmp_path / "project"
-    state = project / ".super-dev"
+    state = project / ".fundev"
     state.mkdir(parents=True)
     target = state / "SESSION_BRIEF.md"
     os.link(outside, target)
@@ -82,7 +82,7 @@ def test_session_writes_reject_windows_reparse_attributes(tmp_path, monkeypatch)
     from types import SimpleNamespace
 
     project = tmp_path / "project"
-    state = project / ".super-dev"
+    state = project / ".fundev"
     state.mkdir(parents=True)
     target = state / "SESSION_BRIEF.md"
     target.write_text("untouched", encoding="utf-8")

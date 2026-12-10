@@ -33,4 +33,4 @@ tags: ["ci-cd", "github-actions", "automation"]
 
 ## 2. 评估结论与边界
 - gh-aw 依赖 GitHub Actions 的远程无头（Headless）触发与 webhook 事件，适合无人值守的依赖定时升级；
-- Super Dev 核心坚持“人在回路（Human in the loop）”的交互式开发与本地质量门禁。因此当前仅作架构参考，不自动启用任何定时任务或远程 webhook。
+- Fundev 核心坚持“人在回路（Human in the loop）”的交互式开发与本地质量门禁。因此当前仅作架构参考，不自动启用任何定时任务或远程 webhook。

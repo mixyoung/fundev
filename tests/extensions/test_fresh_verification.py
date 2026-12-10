@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.extensions.builtins.fresh_verification import (
+from fundev.extensions.builtins.fresh_verification import (
     JUnitSummaryError,
     extract_non_strict_xpass,
     parse_junit_summary,
     run,
 )
-from super_dev.extensions.models import CommandExecution, ExtensionStatus
-from super_dev.extensions.pytest_plan import (
+from fundev.extensions.models import CommandExecution, ExtensionStatus
+from fundev.extensions.pytest_plan import (
     PytestPlanValidationError,
     parse_pytest_verification_plan,
 )

@@ -11,14 +11,14 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
-from super_dev import __version__
-from super_dev.branding import VERSION
-from super_dev.config.manager import ConfigManager, ProjectConfig
-from super_dev.skills.skill_template import SUPER_DEV_VERSION
+from fundev import __version__
+from fundev.branding import VERSION
+from fundev.config.manager import ConfigManager, ProjectConfig
+from fundev.skills.skill_template import FUNDEV_VERSION
 
 
 def test_runtime_version_surfaces_agree_with_pyproject(capsys):
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     root = Path(__file__).resolve().parents[2]
     version_line = next(
@@ -26,24 +26,24 @@ def test_runtime_version_surfaces_agree_with_pyproject(capsys):
         for line in (root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
         if line.startswith("version = ")
     )
-    assert version_line.split('"')[1] == __version__ == VERSION == SUPER_DEV_VERSION
+    assert version_line.split('"')[1] == __version__ == VERSION == FUNDEV_VERSION
     assert ProjectConfig(name="release-test").version == __version__
     with pytest.raises(SystemExit) as result:
-        SuperDevCLI().run(["--version"])
+        FundevCLI().run(["--version"])
     assert result.value.code == 0
-    assert f"super-dev {__version__}" in capsys.readouterr().out
+    assert f"fundev {__version__}" in capsys.readouterr().out
 
 
 def test_current_configuration_and_generated_documents_use_runtime_version(tmp_path):
     import inspect
 
-    from super_dev.creators.document_generator import DocumentGenerator
-    from super_dev.deployers.delivery import DeliveryPackager
+    from fundev.creators.document_generator import DocumentGenerator
+    from fundev.deployers.delivery import DeliveryPackager
 
     root = Path(__file__).resolve().parents[2]
-    configured = yaml.safe_load((root / "super-dev.yaml").read_text(encoding="utf-8"))
+    configured = yaml.safe_load((root / "fundev.yaml").read_text(encoding="utf-8"))
     locked = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
-    package = next(item for item in locked["package"] if item["name"] == "super-dev")
+    package = next(item for item in locked["package"] if item["name"] == "fundev")
     assert configured["version"] == package["version"] == __version__
     assert ConfigManager.DEFAULT_CONFIG["version"] == __version__
     assert (
@@ -136,10 +136,21 @@ def test_ci_browser_cache_uses_a_job_level_available_context():
 
 def test_generated_skill_versions_match_runtime():
     root = Path(__file__).resolve().parents[2]
-    for name in ("super-dev", "super-dev-seeai"):
+    for name in ("fundev", "fundev-jam"):
         text = (root / ".agents" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = yaml.safe_load(text.split("---", 2)[1])
         assert frontmatter["metadata"]["version"] == __version__
+
+
+def test_package_discovery_patterns_exclude_the_website_tree():
+    from fnmatch import fnmatchcase
+
+    root = Path(__file__).resolve().parents[2]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = metadata["tool"]["setuptools"]["packages"]["find"]["include"]
+    assert any(fnmatchcase("fundev", pattern) for pattern in patterns)
+    assert any(fnmatchcase("fundev.creators", pattern) for pattern in patterns)
+    assert all(not fnmatchcase("fundev-website", pattern) for pattern in patterns)
 
 
 def test_package_data_declarations_cover_static_runtime_assets():
@@ -147,7 +158,7 @@ def test_package_data_declarations_cover_static_runtime_assets():
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     expected = {
         path.relative_to(root).as_posix()
-        for path in (root / "super_dev").rglob("*")
+        for path in (root / "fundev").rglob("*")
         if path.is_file() and path.suffix in {".csv", ".yaml", ".yml", ".md", ".html"}
     }
     declared = {

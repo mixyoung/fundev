@@ -1,17 +1,17 @@
 # Spec-Driven Development Workflow for Cursor
 
-使用 Super Dev 在 Cursor 中进行规范驱动开发 (SDD)。
+使用 Fundev 在 Cursor 中进行规范驱动开发 (SDD)。
 
 ## 快速开始
 
-1. 安装 Super Dev：
+1. 安装 Fundev：
 ```bash
-pip install super-dev
+pip install fundev
 ```
 
 2. 初始化项目：
 ```bash
-super-dev spec init
+fundev spec init
 ```
 
 3. 在 Cursor 中使用 `.cursor` 指令调用工作流
@@ -22,14 +22,14 @@ super-dev spec init
 
 在 Cursor 终端：
 ```bash
-super-dev spec propose add-feature --title "Add Feature" --description "Description"
+fundev spec propose add-feature --title "Add Feature" --description "Description"
 ```
 
 ### Step 2: Edit Specs
 
 在 Cursor 编辑器中打开：
 ```
-.super-dev/changes/add-feature/specs/*/spec.md
+.fundev/changes/add-feature/specs/*/spec.md
 ```
 
 使用 Delta 格式编辑：
@@ -52,13 +52,13 @@ Then result C
 
 在 Cursor 中运行：
 ```bash
-super-dev spec validate add-feature
+fundev spec validate add-feature
 ```
 
 ### Step 4: View Dashboard
 
 ```bash
-super-dev spec view
+fundev spec view
 ```
 
 ### Step 5: Implement
@@ -68,7 +68,7 @@ super-dev spec view
 请实现以下规范：
 
 ```bash
-super-dev spec show add-feature --full
+fundev spec show add-feature --full
 ```
 
 请按照规范中的 SHALL/MUST/SHOULD/MAY 要求实现。
@@ -77,7 +77,7 @@ super-dev spec show add-feature --full
 ### Step 6: Archive
 
 ```bash
-super-dev spec archive add-feature
+fundev spec archive add-feature
 ```
 
 ## Cursor 指令
@@ -104,25 +104,25 @@ super-dev spec archive add-feature
 .spec 请检查当前代码是否符合 add-feature 规范
 ```
 
-## Super Dev 命令参考
+## Fundev 命令参考
 
 ```bash
 # Spec 管理
-super-dev spec init              # 初始化
-super-dev spec list              # 列出变更
-super-dev spec show <id>         # 显示详情
-super-dev spec validate [id]     # 验证格式
-super-dev spec view              # 仪表板
-super-dev spec archive <id>      # 归档变更
+fundev spec init              # 初始化
+fundev spec list              # 列出变更
+fundev spec show <id>         # 显示详情
+fundev spec validate [id]     # 验证格式
+fundev spec view              # 仪表板
+fundev spec archive <id>      # 归档变更
 
 # 项目管理
-super-dev create "描述"          # 创建项目
-super-dev pipeline "描述"        # 完整流水线
-super-dev analyze                # 分析项目
+fundev create "描述"          # 创建项目
+fundev pipeline "描述"        # 完整流水线
+fundev analyze                # 分析项目
 
 # 专家系统
-super-dev expert --list          # 列出专家
-super-dev expert PM "提示词"     # 调用专家
+fundev expert --list          # 列出专家
+fundev expert PM "提示词"     # 调用专家
 ```
 
 ## 关键词指南
@@ -139,7 +139,7 @@ super-dev expert PM "提示词"     # 调用专家
 ## 项目结构
 
 ```
-.super-dev/
+.fundev/
 ├── specs/              # 当前规范
 │   └── component/
 │       └── spec.md
@@ -192,12 +192,12 @@ This requirement is removed.
 
 1. 创建规范：
 ```bash
-super-dev spec propose my-feature --title "My Feature"
+fundev spec propose my-feature --title "My Feature"
 ```
 
 2. 编辑规范文件，让 Composer 读取：
 ```
-请阅读 .super-dev/changes/my-feature/ 中的规范文件
+请阅读 .fundev/changes/my-feature/ 中的规范文件
 ```
 
 3. 实现代码：
@@ -207,19 +207,19 @@ super-dev spec propose my-feature --title "My Feature"
 
 4. 验证：
 ```bash
-super-dev spec validate my-feature
+fundev spec validate my-feature
 ```
 
 ## 故障排除
 
 ### 验证失败
 ```bash
-super-dev spec validate <id> -v  # 详细输出
+fundev spec validate <id> -v  # 详细输出
 ```
 
 ### 找不到变更
 ```bash
-super-dev spec list
+fundev spec list
 ```
 
 ### 格式问题

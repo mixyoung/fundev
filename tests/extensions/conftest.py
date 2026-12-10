@@ -14,5 +14,5 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _web_api_project_roots(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
     yield

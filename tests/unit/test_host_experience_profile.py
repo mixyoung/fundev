@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from super_dev.host_experience_profile import (
+from fundev.host_experience_profile import (
     _EXPERIENCE_PROFILES,
     build_host_competition_first_prompt,
     build_host_experience_profile,
@@ -12,15 +12,15 @@ from super_dev.host_experience_profile import (
     build_host_standard_first_prompt,
     build_host_start_playbook,
 )
-from super_dev.host_registry import list_host_ids
-from super_dev.host_usage_profile import serialize_host_usage_profile
-from super_dev.integrations.manager import IntegrationManager
+from fundev.host_registry import list_host_ids
+from fundev.host_usage_profile import serialize_host_usage_profile
+from fundev.integrations.manager import IntegrationManager
 
 
 def test_build_host_resume_guidance_exposes_kimi_native_resume_and_entries():
     lines = build_host_resume_guidance("kimi-code")
 
-    assert any("优先入口:" in item and "/skill:super-dev" in item for item in lines)
+    assert any("优先入口:" in item and "/skill:fundev" in item for item in lines)
     assert any("原生恢复:" in item and "kimi --continue" in item for item in lines)
     assert any("原生 continue / resume" in item for item in lines)
 
@@ -28,7 +28,7 @@ def test_build_host_resume_guidance_exposes_kimi_native_resume_and_entries():
 def test_build_host_resume_guidance_exposes_droid_factory_session_language():
     lines = build_host_resume_guidance("droid-cli")
 
-    assert any("优先入口:" in item and "/super-dev 你的需求" in item for item in lines)
+    assert any("优先入口:" in item and "/fundev 你的需求" in item for item in lines)
     assert any("原生恢复:" in item and "droid exec --session-id <id>" in item for item in lines)
     assert any("Factory session" in item for item in lines)
 
@@ -36,31 +36,31 @@ def test_build_host_resume_guidance_exposes_droid_factory_session_language():
 def test_build_host_start_playbook_exposes_kimi_skill_first_guidance():
     lines = build_host_start_playbook("kimi-code")
 
-    assert any("/skill:super-dev" in item for item in lines)
+    assert any("/skill:fundev" in item for item in lines)
     assert any("不要先用普通聊天" in item for item in lines)
 
 
 def test_build_host_standard_first_prompt_prefers_kimi_skill_entry():
-    assert build_host_standard_first_prompt("kimi-code") == "/skill:super-dev 你的需求"
+    assert build_host_standard_first_prompt("kimi-code") == "/skill:fundev 你的需求"
 
 
-def test_build_host_competition_first_prompt_prefers_seeai_entry():
-    assert build_host_competition_first_prompt("trae-solocn") == "super-dev-seeai: 比赛需求"
+def test_build_host_competition_first_prompt_prefers_jam_entry():
+    assert build_host_competition_first_prompt("trae-solocn") == "fundev-jam: 比赛需求"
 
 
 def test_build_host_competition_first_prompt_prefers_antigravity_slash_entry():
-    assert build_host_competition_first_prompt("antigravity") == "/super-dev-seeai 比赛需求"
+    assert build_host_competition_first_prompt("antigravity") == "/fundev-jam 比赛需求"
 
 
 def test_build_host_standard_first_prompt_prefers_qoder_slash_entry():
-    assert build_host_standard_first_prompt("qoder-cli") == "/super-dev 你的需求"
+    assert build_host_standard_first_prompt("qoder-cli") == "/fundev 你的需求"
 
 
 def test_build_host_start_playbook_exposes_gemini_cli_specific_guidance():
     lines = build_host_start_playbook("gemini-cli")
 
     assert any("Gemini CLI" in item for item in lines)
-    assert any("/super-dev" in item for item in lines)
+    assert any("/fundev" in item for item in lines)
 
 
 def test_build_host_start_playbook_exposes_copilot_agents_and_instructions_context():
@@ -71,14 +71,14 @@ def test_build_host_start_playbook_exposes_copilot_agents_and_instructions_conte
 
 
 def test_build_host_standard_first_prompt_prefers_vscode_copilot_text_entry():
-    assert build_host_standard_first_prompt("vscode-copilot") == "super-dev: 你的需求"
+    assert build_host_standard_first_prompt("vscode-copilot") == "fundev: 你的需求"
 
 
 def test_build_host_repair_guidance_exposes_droid_factory_repair_priority():
     guidance = build_host_repair_guidance("droid-cli")
 
     assert "Factory session" in guidance
-    assert "/super-dev" in guidance
+    assert "/fundev" in guidance
     assert "legacy" in guidance
 
 
@@ -90,14 +90,14 @@ def test_build_host_official_workflow_checks_exposes_kimi_skill_chain():
             "host_protocol_mode": "official-agents-entry",
             "official_project_surfaces": ["AGENTS.md"],
             "official_user_surfaces": [],
-            "optional_project_surfaces": [".kimi/skills/super-dev/SKILL.md"],
-            "optional_user_surfaces": ["~/.kimi/skills/super-dev/SKILL.md"],
+            "optional_project_surfaces": [".kimi/skills/fundev/SKILL.md"],
+            "optional_user_surfaces": ["~/.kimi/skills/fundev/SKILL.md"],
         },
     )
 
     assert any("official-agents-entry" in item for item in lines)
     assert any("AGENTS.md" in item for item in lines)
-    assert any("/skill:super-dev" in item for item in lines)
+    assert any("/skill:fundev" in item for item in lines)
     assert any("kimi --session <id>" in item for item in lines)
 
 
@@ -109,20 +109,20 @@ def test_build_host_official_workflow_checks_exposes_qwen_agents_and_resume_sema
             "host_protocol_mode": "official-context",
             "official_project_surfaces": [
                 "QWEN.md",
-                ".qwen/commands/super-dev.md",
-                ".qwen/skills/super-dev/SKILL.md",
-                ".qwen/agents/super-dev.md",
+                ".qwen/commands/fundev.md",
+                ".qwen/skills/fundev/SKILL.md",
+                ".qwen/agents/fundev.md",
             ],
             "official_user_surfaces": [
                 "~/.qwen/QWEN.md",
-                "~/.qwen/skills/super-dev/SKILL.md",
-                "~/.qwen/agents/super-dev.md",
+                "~/.qwen/skills/fundev/SKILL.md",
+                "~/.qwen/agents/fundev.md",
             ],
         },
     )
 
     assert any("QWEN.md" in item for item in lines)
-    assert any(".qwen/agents/super-dev.md" in item for item in lines)
+    assert any(".qwen/agents/fundev.md" in item for item in lines)
     assert any("/resume" in item for item in lines)
     assert any("/restore" in item and "checkpoint" in item for item in lines)
 
@@ -149,14 +149,14 @@ def test_build_host_official_workflow_checks_exposes_codebuddy_cli_contract():
         {
             "host": "CodeBuddy CLI",
             "host_protocol_mode": "official-commands-skills",
-            "official_project_surfaces": ["CODEBUDDY.md", ".codebuddy/commands/super-dev.md"],
-            "official_user_surfaces": [".codebuddy/skills/super-dev/SKILL.md"],
+            "official_project_surfaces": ["CODEBUDDY.md", ".codebuddy/commands/fundev.md"],
+            "official_user_surfaces": [".codebuddy/skills/fundev/SKILL.md"],
         },
     )
 
     assert any("official-commands-skills" in item for item in lines)
     assert any("CodeBuddy CLI" in item for item in lines)
-    assert any("/super-dev" in item for item in lines)
+    assert any("/fundev" in item for item in lines)
 
 
 def test_build_host_official_workflow_checks_exposes_workbuddy_mcp_contract():
@@ -167,15 +167,15 @@ def test_build_host_official_workflow_checks_exposes_workbuddy_mcp_contract():
             "host_protocol_mode": "manual-task-workbench-mcp",
             "official_project_surfaces": [],
             "official_user_surfaces": [],
-            "optional_user_surfaces": ["~/.workbuddy/skills/super-dev/SKILL.md"],
-            "managed_competition_user_surfaces": ["~/.workbuddy/skills/super-dev-seeai/SKILL.md"],
+            "optional_user_surfaces": ["~/.workbuddy/skills/fundev/SKILL.md"],
+            "managed_competition_user_surfaces": ["~/.workbuddy/skills/fundev-jam/SKILL.md"],
         },
     )
 
     assert any("manual-task-workbench-mcp" in item for item in lines)
     assert any("WorkBuddy" in item for item in lines)
     assert any("MCP" in item for item in lines)
-    assert any("SEEAI 用户级补充面" in item for item in lines)
+    assert any("冲刺模式用户级补充面" in item for item in lines)
 
 
 def test_build_host_official_workflow_checks_exposes_qoder_agents_as_enhancement_surface():
@@ -186,24 +186,24 @@ def test_build_host_official_workflow_checks_exposes_qoder_agents_as_enhancement
             "host_protocol_mode": "official-commands-rules-skills",
             "official_project_surfaces": [
                 "AGENTS.md",
-                ".qoder/rules/super-dev.md",
-                ".qoder/commands/super-dev.md",
-                ".qoder/skills/super-dev/SKILL.md",
+                ".qoder/rules/fundev.md",
+                ".qoder/commands/fundev.md",
+                ".qoder/skills/fundev/SKILL.md",
             ],
             "official_user_surfaces": [
                 "~/.qoder/AGENTS.md",
-                "~/.qoder/commands/super-dev.md",
-                "~/.qoder/skills/super-dev/SKILL.md",
+                "~/.qoder/commands/fundev.md",
+                "~/.qoder/skills/fundev/SKILL.md",
             ],
-            "optional_project_surfaces": [".qoder/agents/super-dev.md"],
-            "optional_user_surfaces": ["~/.qoder/agents/super-dev.md"],
+            "optional_project_surfaces": [".qoder/agents/fundev.md"],
+            "optional_user_surfaces": ["~/.qoder/agents/fundev.md"],
         },
     )
 
     assert any("AGENTS.md" in item for item in lines)
-    assert any(".qoder/rules/super-dev.md" in item for item in lines)
-    assert any(".qoder/commands/super-dev.md" in item for item in lines)
-    assert any(".qoder/agents/super-dev.md" in item for item in lines)
+    assert any(".qoder/rules/fundev.md" in item for item in lines)
+    assert any(".qoder/commands/fundev.md" in item for item in lines)
+    assert any(".qoder/agents/fundev.md" in item for item in lines)
 
 
 def test_build_host_official_pass_criteria_exposes_droid_factory_contract():
@@ -214,20 +214,20 @@ def test_build_host_official_pass_criteria_exposes_droid_factory_contract():
             "host_protocol_mode": "official-rules-skills",
             "official_project_surfaces": [
                 "AGENTS.md",
-                ".factory/rules/super-dev.md",
-                ".factory/commands/super-dev.md",
+                ".factory/rules/fundev.md",
+                ".factory/commands/fundev.md",
             ],
             "official_user_surfaces": ["~/.factory/AGENTS.md"],
             "managed_competition_project_surfaces": [
-                ".factory/commands/super-dev-seeai.md",
-                ".factory/skills/super-dev-seeai/SKILL.md",
+                ".factory/commands/fundev-jam.md",
+                ".factory/skills/fundev-jam/SKILL.md",
             ],
         },
     )
 
-    assert any("SEEAI 项目补充面" in item for item in lines)
+    assert any("冲刺模式项目补充面" in item for item in lines)
     assert any("official-rules-skills" in item for item in lines)
-    assert any("super-dev-seeai" in item for item in lines)
+    assert any("fundev-jam" in item for item in lines)
 
 
 def test_build_host_post_onboard_self_check_exposes_kimi_entry_and_resume_chain():
@@ -238,15 +238,15 @@ def test_build_host_post_onboard_self_check_exposes_kimi_entry_and_resume_chain(
             "host_protocol_mode": "official-agents-entry",
             "official_project_surfaces": ["AGENTS.md"],
             "official_user_surfaces": [],
-            "optional_project_surfaces": [".kimi/skills/super-dev/SKILL.md"],
-            "optional_user_surfaces": ["~/.kimi/skills/super-dev/SKILL.md"],
-            "managed_competition_user_surfaces": ["~/.kimi/skills/super-dev-seeai/SKILL.md"],
+            "optional_project_surfaces": [".kimi/skills/fundev/SKILL.md"],
+            "optional_user_surfaces": ["~/.kimi/skills/fundev/SKILL.md"],
+            "managed_competition_user_surfaces": ["~/.kimi/skills/fundev-jam/SKILL.md"],
         },
     )
 
-    assert any("接入后先确认入口可用" in item and "/skill:super-dev" in item for item in lines)
+    assert any("接入后先确认入口可用" in item and "/skill:fundev" in item for item in lines)
     assert any("official-agents-entry" in item for item in lines)
-    assert any("SEEAI 用户级补充面已写入" in item and "super-dev-seeai" in item for item in lines)
+    assert any("冲刺模式用户级补充面已写入" in item and "fundev-jam" in item for item in lines)
 
 
 def test_all_supported_hosts_have_explicit_experience_profiles():
@@ -269,8 +269,8 @@ def test_all_supported_hosts_expose_complete_host_entry_and_resume_contract():
         assert build_host_start_playbook(host_id)
         assert build_host_resume_guidance(host_id)
         assert build_host_repair_guidance(host_id)
-        assert "super-dev" in build_host_standard_first_prompt(host_id).lower()
-        assert "seeai" in build_host_competition_first_prompt(host_id).lower()
+        assert "fundev" in build_host_standard_first_prompt(host_id).lower()
+        assert "jam" in build_host_competition_first_prompt(host_id).lower()
 
 
 def test_all_supported_hosts_usage_profiles_expose_full_workflow_acceptance_layers():

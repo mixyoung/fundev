@@ -2,7 +2,7 @@
 
 import pytest
 
-from super_dev.config.schema_validator import ConfigSchemaValidator, validate_config
+from fundev.config.schema_validator import ConfigSchemaValidator, validate_config
 
 
 class TestSchemaValidatorEdgeCases:
@@ -93,10 +93,10 @@ class TestRateLimitEdgeCases:
     def test_zero_window_corrected(self):
         import os
 
-        os.environ["SUPER_DEV_RATE_WINDOW"] = "0"
-        os.environ["SUPER_DEV_RATE_LIMIT"] = "50"
+        os.environ["FUNDEV_RATE_WINDOW"] = "0"
+        os.environ["FUNDEV_RATE_LIMIT"] = "50"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass
@@ -104,16 +104,16 @@ class TestRateLimitEdgeCases:
             mw = RateLimitMiddleware(_FakeApp())
             assert mw.window >= 1
         finally:
-            os.environ.pop("SUPER_DEV_RATE_WINDOW", None)
-            os.environ.pop("SUPER_DEV_RATE_LIMIT", None)
+            os.environ.pop("FUNDEV_RATE_WINDOW", None)
+            os.environ.pop("FUNDEV_RATE_LIMIT", None)
 
     def test_negative_max_requests_corrected(self):
         import os
 
-        os.environ["SUPER_DEV_RATE_LIMIT"] = "-5"
-        os.environ["SUPER_DEV_RATE_WINDOW"] = "60"
+        os.environ["FUNDEV_RATE_LIMIT"] = "-5"
+        os.environ["FUNDEV_RATE_WINDOW"] = "60"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass
@@ -121,16 +121,16 @@ class TestRateLimitEdgeCases:
             mw = RateLimitMiddleware(_FakeApp())
             assert mw.max_requests >= 0
         finally:
-            os.environ.pop("SUPER_DEV_RATE_LIMIT", None)
-            os.environ.pop("SUPER_DEV_RATE_WINDOW", None)
+            os.environ.pop("FUNDEV_RATE_LIMIT", None)
+            os.environ.pop("FUNDEV_RATE_WINDOW", None)
 
     def test_non_numeric_env_uses_defaults(self):
         import os
 
-        os.environ["SUPER_DEV_RATE_LIMIT"] = "abc"
-        os.environ["SUPER_DEV_RATE_WINDOW"] = "xyz"
+        os.environ["FUNDEV_RATE_LIMIT"] = "abc"
+        os.environ["FUNDEV_RATE_WINDOW"] = "xyz"
         try:
-            from super_dev.web.rate_limit import RateLimitMiddleware
+            from fundev.web.rate_limit import RateLimitMiddleware
 
             class _FakeApp:
                 pass
@@ -139,5 +139,5 @@ class TestRateLimitEdgeCases:
             assert mw.max_requests == 100
             assert mw.window == 60
         finally:
-            os.environ.pop("SUPER_DEV_RATE_LIMIT", None)
-            os.environ.pop("SUPER_DEV_RATE_WINDOW", None)
+            os.environ.pop("FUNDEV_RATE_LIMIT", None)
+            os.environ.pop("FUNDEV_RATE_WINDOW", None)

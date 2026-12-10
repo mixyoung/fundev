@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.spec_builder import SpecBuilder
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
+from fundev.creators.spec_builder import SpecBuilder
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
 
 
 def _write_docs(project_dir: Path, prefix: str) -> None:
@@ -54,4 +54,4 @@ def test_spec_builder_allowed_after_docs_confirmation(tmp_path: Path) -> None:
     )
 
     assert change_id
-    assert (tmp_path / ".super-dev" / "changes" / change_id).is_dir()
+    assert (tmp_path / ".fundev" / "changes" / change_id).is_dir()

@@ -100,12 +100,12 @@ else
 fi
 if command -v uv >/dev/null 2>&1 && [[ -f "$ROOT_DIR/uv.lock" ]]; then USE_UV=1; fi
 if [[ "$USE_UV" -eq 1 ]]; then command -v uv >/dev/null 2>&1 || fail "未找到 uv。"; fi
-VERSION="$("$PYTHON_BIN" -c "from super_dev import __version__; print(__version__)")"
+VERSION="$("$PYTHON_BIN" -c "from fundev import __version__; print(__version__)")"
 TAG="v${VERSION}"
 BUILD_COMMIT="$(git rev-parse HEAD)"
 BRANCH="$(git branch --show-current)"
-WHEEL_PATH="dist/super_dev-${VERSION}-py3-none-any.whl"
-SDIST_PATH="dist/super_dev-${VERSION}.tar.gz"
+WHEEL_PATH="dist/fundev-${VERSION}-py3-none-any.whl"
+SDIST_PATH="dist/fundev-${VERSION}.tar.gz"
 
 assert_snapshot() {
     [[ "$(git rev-parse HEAD)" == "$BUILD_COMMIT" ]] || fail "当前提交已变化，请重新验证。"
@@ -187,9 +187,9 @@ if [[ "$CREATE_GITHUB_RELEASE" -eq 1 ]]; then
     if [[ -n "$RELEASE_NOTES_FILE" ]]; then CREATE_ARGS+=("--notes-file" "$RELEASE_NOTES_FILE"); else CREATE_ARGS+=("--generate-notes"); fi
     # A concurrent existing Release causes failure; never edit/upload --clobber.
     gh release create "${CREATE_ARGS[@]}" "${ASSETS[@]}" --repo "$RELEASE_GITHUB_REPO"
-    if [[ -f ".super-dev/workflow-state.json" ]]; then
+    if [[ -f ".fundev/workflow-state.json" ]]; then
         OBSERVATION_ARGS=(
-            "-m" "super_dev.release_observation" "--project-dir" "."
+            "-m" "fundev.release_observation" "--project-dir" "."
             "--target-version" "$VERSION" "--tag" "$TAG"
             "--repository" "$RELEASE_GITHUB_REPO" "--target-sha" "$BUILD_COMMIT"
             "--release-url" "https://github.com/${RELEASE_GITHUB_REPO}/releases/tag/${TAG}"

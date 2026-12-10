@@ -5,23 +5,23 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.reviewers.architecture_drift import (
+from fundev.cli import FundevCLI
+from fundev.reviewers.architecture_drift import (
     inspect_architecture_drift_artifact,
     run_architecture_drift,
 )
-from super_dev.reviewers.quality_gate import QualityGateChecker
-from super_dev.reviewers.source_inventory import SourceInventory, SourceScanError, source_scan_scope
-from super_dev.reviewers.spec_compliance import (
+from fundev.reviewers.quality_gate import QualityGateChecker
+from fundev.reviewers.source_inventory import SourceInventory, SourceScanError, source_scan_scope
+from fundev.reviewers.spec_compliance import (
     inspect_spec_compliance_artifact,
     run_spec_compliance,
 )
-from super_dev.reviewers.uiux_compliance import run_uiux_compliance
+from fundev.reviewers.uiux_compliance import run_uiux_compliance
 
 
 def prepare(root: Path) -> None:
     (root / "output").mkdir()
-    (root / "super-dev.yaml").write_text(
+    (root / "fundev.yaml").write_text(
         "name: demo\nplatform: cli\nfrontend: none\nbackend: python\nquality_gate: 90\n",
         encoding="utf-8",
     )
@@ -69,7 +69,7 @@ def test_cli_quality_shares_inventory_and_writes_original_reports(tmp_path, monk
 
     monkeypatch.setattr(SourceInventory, "_discover", observe)
     # The tiny fixture does not satisfy all delivery gates; do not mock a green gate.
-    assert SuperDevCLI().run(["quality"]) == 1
+    assert FundevCLI().run(["quality"]) == 1
     report = json.loads((tmp_path / "output/demo-quality-gate.json").read_text(encoding="utf-8"))
     assert report["passed"] is False
     assert len(discoveries) == 2
@@ -127,7 +127,7 @@ def test_config_change_during_scan_invalidates_pending_report(tmp_path):
     with pytest.raises(SourceScanError, match="当前代码版本发生变化"):
         with source_scan_scope(tmp_path):
             run_spec_compliance(tmp_path)
-            with (tmp_path / "super-dev.yaml").open("a", encoding="utf-8") as stream:
+            with (tmp_path / "fundev.yaml").open("a", encoding="utf-8") as stream:
                 stream.write("# Concurrent change\n")
     assert not (tmp_path / "output/demo-spec-compliance.json").exists()
 
@@ -144,7 +144,7 @@ def test_cli_scan_error_cannot_be_offset_by_other_checks(tmp_path, monkeypatch):
         return original(path)
 
     monkeypatch.setattr(Path, "read_bytes", deny)
-    assert SuperDevCLI().run(["quality"]) == 1
+    assert FundevCLI().run(["quality"]) == 1
     report = json.loads((tmp_path / "output/demo-quality-gate.json").read_text(encoding="utf-8"))
     assert report["passed"] is False
     assert any("受阻" in item and "app.py" in item for item in report["critical_failures"])

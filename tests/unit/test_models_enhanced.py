@@ -2,10 +2,10 @@
 """
 数据模型增强测试 - Spec/Change/Task/Proposal 模型完整覆盖
 
-测试对象: super_dev.specs.models
+测试对象: fundev.specs.models
 """
 
-from super_dev.specs.models import (
+from fundev.specs.models import (
     Change,
     ChangeStatus,
     DeltaType,

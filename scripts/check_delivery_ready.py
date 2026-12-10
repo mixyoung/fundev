@@ -106,17 +106,17 @@ def _run_smoke(project_root: Path) -> Path:
         install_fixture,
         verify_in_browser,
     )
-    from super_dev.cli import SuperDevCLI
-    from super_dev.user_directories import UserDirectoryContext
-    from super_dev.workflow_guard import docs_gate_status, preview_gate_status
+    from fundev.cli import FundevCLI
+    from fundev.user_directories import UserDirectoryContext
+    from fundev.workflow_guard import docs_gate_status, preview_gate_status
 
     report_dir = project_root / "output" / "release" / ("delivery-smoke-" + uuid.uuid4().hex)
     report_dir.mkdir(parents=True, exist_ok=False)
     browser_runs: list[dict[str, Any]] = []
     completed = False
     with (
-        tempfile.TemporaryDirectory(prefix="super-dev-delivery-smoke-") as tmp,
-        tempfile.TemporaryDirectory(prefix="super-dev-delivery-home-") as home,
+        tempfile.TemporaryDirectory(prefix="fundev-delivery-smoke-") as tmp,
+        tempfile.TemporaryDirectory(prefix="fundev-delivery-home-") as home,
     ):
         smoke_dir = Path(tmp)
         old_cwd = Path.cwd()
@@ -127,13 +127,13 @@ def _run_smoke(project_root: Path) -> Path:
                 part in key.upper() for part in ("API_KEY", "AUTH_TOKEN", "ACCESS_TOKEN")
             ) or key in {"GH_TOKEN", "GITHUB_TOKEN"}:
                 environment.pop(key)
-        environment.update(SUPER_DEV_DISABLE_WEB="1", SUPER_DEV_ALLOW_NO_HOST="1")
+        environment.update(FUNDEV_DISABLE_WEB="1", FUNDEV_ALLOW_NO_HOST="1")
         try:
             os.environ.clear()
             os.environ.update(environment)
             os.chdir(smoke_dir)
             (smoke_dir / ".release-smoke-fixture").write_text(FIXTURE_MARKER, encoding="utf-8")
-            policy_dir = smoke_dir / ".super-dev"
+            policy_dir = smoke_dir / ".fundev"
             policy_dir.mkdir(parents=True, exist_ok=True)
             (policy_dir / "policy.yaml").write_text(
                 (
@@ -146,7 +146,7 @@ def _run_smoke(project_root: Path) -> Path:
                 ),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "pipeline",
@@ -211,7 +211,7 @@ def _run_smoke(project_root: Path) -> Path:
                 }
                 == {"output/release-smoke-quality-gate.md"}
             ):
-                from super_dev.deployers.delivery import DeliveryPackager
+                from fundev.deployers.delivery import DeliveryPackager
 
                 _write_skipped_quality_gate_note(smoke_dir, "release-smoke")
                 manifest_payload = DeliveryPackager(
@@ -261,7 +261,7 @@ def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Super Dev 交付包门禁检查")
+    parser = argparse.ArgumentParser(description="Fundev 交付包门禁检查")
     parser.add_argument(
         "--project-dir",
         default=".",

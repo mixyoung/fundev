@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from super_dev.config import ConfigManager
-from super_dev.policy import PipelinePolicyManager
+from fundev.config import ConfigManager
+from fundev.policy import PipelinePolicyManager
 
 
 class _Args:

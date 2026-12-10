@@ -46,12 +46,12 @@ tags: ["writing", "best-practices", "documentation", "whole-lifecycle"]
 
 ---
 
-## 3. ⚡ Super Dev 全流程全自动注入路径 (Automatic Lifecycle Injection)
+## 3. ⚡ Fundev 全流程全自动注入路径 (Automatic Lifecycle Injection)
 
-自然准确表达法**不是一个需要额外敲命令调用的外部润色插件，而是贯穿 Super Dev 整个生命周期的内置表达基线**：
+自然准确表达法**不是一个需要额外敲命令调用的外部润色插件，而是贯穿 Fundev 整个生命周期的内置表达基线**：
 
 - **自动注入机制**：
-  - 由 `super_dev/orchestrator/knowledge_pusher.py` 自动在 `research`、`docs`、`drafting` 等阶段注入底层的自然准确表达规则；
+  - 由 `fundev/orchestrator/knowledge_pusher.py` 自动在 `research`、`docs`、`drafting` 等阶段注入底层的自然准确表达规则；
   - 核心规则存放在 `knowledge/product/product-discovery-and-prd-deep-dive.md#L131-L153`；
   - 拥有自动化单元测试守卫（`tests/unit/test_oil_tone_adoption.py`），确保代码与文档生成时自动杜绝黑话与生硬机翻。
 - **全阶段自然渗透**：
@@ -59,11 +59,11 @@ tags: ["writing", "best-practices", "documentation", "whole-lifecycle"]
 
 ## 4. 💡 为什么必须在本项目吸纳，而不是让用户外部安装？
 
-| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Super Dev 核心库 |
+| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Fundev 核心库 |
 | :--- | :--- | :--- |
 | **生效覆盖面** | 仅在用户手动运行该 Skill 时生效，日常编码生成依旧充满 AI 腔 | **全生命周期底色**：作为底层规范贯穿所有阶段，连 UI 报错文案都受其约束 |
 | **工程融合度** | 外部表达规范不懂工程语义，容易为了“简练”把关键状态误删 | **工程语义对齐**：吸纳后强调“业务状态完整”，明确区分“已完成”与“拟支持” |
-| **规则冲突防护**| 安装多个语言/风格 Skill 容易引起提示词冲突导致模型胡言乱语 | **单一真源约束**：直接写入项目规范，与 Super Dev 的 9 阶段门禁完美咬合 |
+| **规则冲突防护**| 安装多个语言/风格 Skill 容易引起提示词冲突导致模型胡言乱语 | **单一真源约束**：直接写入项目规范，与 Fundev 的 9 阶段门禁完美咬合 |
 | **负向决策留存** | 无法沉淀边界认知 | **ADR 护航**：在 `ADR-REF-014` 中明确拒绝极端机械删词，保留中文自然虚词 |
 
 > **可选人工调试指令**（仅在非流水线模式或对已有文本做局部提纯时使用）：

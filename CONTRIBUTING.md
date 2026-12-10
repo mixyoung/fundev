@@ -1,6 +1,6 @@
 # 贡献指南 | Contributing Guide
 
-感谢你对 Super Dev 的贡献！/ Thank you for contributing to Super Dev!
+感谢你对 Fundev 的贡献！/ Thank you for contributing to Fundev!
 
 ## 先读项目演进准则 | Read the policy first
 
@@ -31,10 +31,10 @@ pip install -e ".[dev]"
 使用 **ruff** 和 **black**，行长度 100 字符。
 
 ```bash
-ruff check super_dev/        # 检查
-ruff check --fix super_dev/  # 自动修复
-black super_dev/             # 格式化
-mypy super_dev/              # 类型检查
+ruff check fundev/        # 检查
+ruff check --fix fundev/  # 自动修复
+black fundev/             # 格式化
+mypy fundev/              # 类型检查
 ```
 
 ## 测试 | Testing
@@ -42,7 +42,7 @@ mypy super_dev/              # 类型检查
 ```bash
 pytest                              # 全部测试
 pytest tests/unit/test_xxx.py -v    # 单文件
-pytest --cov=super_dev              # 覆盖率
+pytest --cov=fundev              # 覆盖率
 ```
 
 请为新代码添加对应的单元测试。
@@ -68,7 +68,7 @@ chore: description          # 维护
 - Lint 通过（`ruff check` + `black --check`）
 - 新功能需包含测试用例
 - 使用仓库 PR 模板，明确范围、证据、未验证项与吸纳记录（不适用时说明）
-- 运行 `python scripts/check_contribution_policy.py --base <本轮基线>` 与 `python scripts/sync_super_dev_skills.py`
+- 运行 `python scripts/check_contribution_policy.py --base <本轮基线>` 与 `python scripts/sync_fundev_skills.py`
 - 核心方向或验收基准变更需维护者单独审查，不能自行填写“批准”代替真实决定
 - CI 通过不自动授权合并/发布；远端保护是否生效以实际仓库设置为准
 

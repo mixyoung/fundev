@@ -1,6 +1,6 @@
 # 本 fork 的更新规则
 
-`super-dev update --check`、启动更新提示与 `super-dev update` 均查询
+`fundev update --check`、启动更新提示与 `fundev update` 均查询
 `mixyoung/super-dev` 的 GitHub 最新正式 Release，不再查询原版 PyPI。
 不接受草稿、预发布、来源不一致、缺校验文件或不兼容当前 Python 的制品。
 SHA256 用于完整性校验，不是独立的发布者签名。
@@ -8,25 +8,25 @@ SHA256 用于完整性校验，不是独立的发布者签名。
 ## 使用与边界
 
 ```text
-super-dev update --check
-super-dev update
-super-dev update --include-user
+fundev update --check
+fundev update
+fundev update --include-user
 ```
 
 默认更新当前已确认归属的隔离 pip/uv 安装，并只刷新当前项目中已存在、与旧模板一致的文本。
 `--include-user` 是本次明确允许刷新既有用户级文本，不是安装新宿主的授权。
-从用户主目录或用户接入目录运行时，已声明的用户级面也不会因位于当前目录内而变成项目级面。
+从用户主目录或用户接入目录运行时，已声明的用户级面也不会因位于当前目录内而变成项目级面。只有与升级前已安装版本的官方模板吻合的用户级文件或托管块才可自动刷新；项目里的归属清单不能授权覆盖用户级文件。
 自定义内容、重复/损坏的托管区块、连接点、符号链接和安装期间改动的文件不会被覆盖。
 共享规则文件只替换匹配的托管区块，外部内容保留；变化的原托管内容保存到
-当前项目 `.super-dev/update-backups/`，供人工比较和恢复。
+当前项目 `.fundev/update-backups/`，供人工比较和恢复。
 
 安装后启动目标安装的绝对解释器（隔离模式），确认版本并逐项校验 wheel 包文件和静态资源，
 然后才由新版本刷新文本。不会继续调用旧进程的 Skill 模板，也不调用会扩大全局范围的旧 `migrate`。
-不改 `super-dev.yaml`、主工作流状态、Git 或用户 JSON 设置，不补装缺失宿主，不清理旧别名。
+不改 `fundev.yaml`、主工作流状态、Git 或用户 JSON 设置，不补装缺失宿主，不清理旧别名。
 JSON 设置、Hook 和可选插件的结构迁移不属于这次自动文本刷新，须单独处理。
 
-源码/editable、系统 Python/用户 site-packages、来源不明或含自定义依赖组合的 uv tool 安装，
-给出手工更新说明并停止，不猜测环境归属，不切换安装方式。`--method` 只能确认已有方式。
+源码/editable、系统 Python/用户 site-packages 和来源不明的安装给出手工更新说明并停止，不猜测环境归属，不切换安装方式。`--method` 只能确认已有方式。
+含附加依赖的 uv tool 安装也需在原环境手工更新：安装回执中的包名与版本约束不能证明原始索引和制品，自动升级不会重新解析这些包。
 当前开发版高于正式发布时不降级。同版可核验并刷新已有文本，但不重装依赖。
 
 ## 失败与恢复

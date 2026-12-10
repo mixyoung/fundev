@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.knowledge_tracker import (
+from fundev.knowledge_tracker import (
     VALID_PHASES,
     VALID_USAGE_TYPES,
     KnowledgeReference,

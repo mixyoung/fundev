@@ -6,7 +6,7 @@ category: 01-standards
 difficulty: intermediate
 tags: [python, decorators, metaprogramming, advanced]
 quality_score: 92
-maintainer: python-team@superdev.com
+maintainer: python-team@fundev.com
 last_updated: 2026-03-29
 version: 2.0
 related_knowledge:
@@ -795,5 +795,5 @@ print(f"Overhead: {(decorated_time - original_time) / original_time * 100:.2f}%"
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 92  
-**维护者**: python-team@superdev.com  
+**维护者**: python-team@fundev.com
 **最后更新**: 2026-03-29

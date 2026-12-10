@@ -2,11 +2,11 @@
 """
 技能管理器增强测试 - 技能列表、安装路径、目标宿主检测
 
-测试对象: super_dev.skills.manager
+测试对象: fundev.skills.manager
 """
 
 import pytest
-from super_dev.skills.manager import SkillManager
+from fundev.skills.manager import SkillManager
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -15,7 +15,7 @@ from super_dev.skills.manager import SkillManager
 
 @pytest.fixture()
 def empty_project(tmp_path):
-    (tmp_path / "super-dev.yaml").write_text("name: test\nversion: '1.0.0'\n")
+    (tmp_path / "fundev.yaml").write_text("name: test\nversion: '1.0.0'\n")
     return tmp_path
 
 
@@ -135,13 +135,13 @@ class TestSkillManagerEdgeCases:
     def test_nonexistent_subdir(self, tmp_path):
         nonexistent = tmp_path / "does_not_exist"
         nonexistent.mkdir()
-        (nonexistent / "super-dev.yaml").write_text("name: test\n")
+        (nonexistent / "fundev.yaml").write_text("name: test\n")
         mgr = SkillManager(nonexistent)
         targets = mgr.list_targets()
         assert isinstance(targets, list)
 
     def test_project_with_existing_skill_dir(self, empty_project):
-        skill_dir = empty_project / "super-dev-skill"
+        skill_dir = empty_project / "fundev-skill"
         skill_dir.mkdir()
         (skill_dir / "SKILL.md").write_text("# Skill\n")
         mgr = SkillManager(empty_project)

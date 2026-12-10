@@ -2,10 +2,10 @@
 """
 目录/枚举完整性增强测试
 
-测试对象: super_dev.catalogs
+测试对象: fundev.catalogs
 """
 
-from super_dev.catalogs import (
+from fundev.catalogs import (
     FULL_FRONTEND_TEMPLATE_IDS,
     HOST_TOOL_IDS,
     PIPELINE_BACKEND_IDS,

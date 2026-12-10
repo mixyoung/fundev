@@ -1,1 +1,1 @@
-"""Reusable test fixtures for Super Dev governance validation."""
+"""Reusable test fixtures for Fundev governance validation."""

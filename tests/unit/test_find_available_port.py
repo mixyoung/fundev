@@ -1,8 +1,8 @@
 import socket
 from unittest.mock import MagicMock, patch
 
-from super_dev.cli import SuperDevCLI
-from super_dev.web.api import find_available_port
+from fundev.cli import FundevCLI
+from fundev.web.api import find_available_port
 
 
 def test_find_available_port_free():
@@ -27,7 +27,7 @@ def test_find_available_port_occupied_auto_increment():
 
 def test_cli_parser_web_defers_port_default():
     """未显式指定端口时，让环境变量与运行时默认值参与解析。"""
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     parser = cli._create_parser()
     args = parser.parse_args(["web"])
     assert args.port is None
@@ -35,51 +35,51 @@ def test_cli_parser_web_defers_port_default():
 
 
 def test_cli_cmd_web_uses_environment_port(monkeypatch):
-    """SUPER_DEV_API_PORT 不得被解析器的默认端口遮蔽。"""
-    cli = SuperDevCLI()
+    """FUNDEV_API_PORT 不得被解析器的默认端口遮蔽。"""
+    cli = FundevCLI()
     args = cli._create_parser().parse_args(["web"])
-    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+    monkeypatch.setenv("FUNDEV_API_PORT", "18080")
 
     with (
-        patch("super_dev.web.api.find_available_port", side_effect=lambda _host, port: port),
+        patch("fundev.web.api.find_available_port", side_effect=lambda _host, port: port),
         patch("uvicorn.run") as mock_run,
     ):
         assert cli._cmd_web(args) == 0
 
     mock_run.assert_called_once_with(
-        "super_dev.web.api:app", host="127.0.0.1", port=18080, log_level="info"
+        "fundev.web.api:app", host="127.0.0.1", port=18080, log_level="info"
     )
 
 
 def test_cli_cmd_web_explicit_port_overrides_environment(monkeypatch):
     """显式 --port 始终优先于环境变量。"""
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = cli._create_parser().parse_args(["web", "--port", "18081"])
-    monkeypatch.setenv("SUPER_DEV_API_PORT", "18080")
+    monkeypatch.setenv("FUNDEV_API_PORT", "18080")
 
     with (
-        patch("super_dev.web.api.find_available_port", side_effect=lambda _host, port: port),
+        patch("fundev.web.api.find_available_port", side_effect=lambda _host, port: port),
         patch("uvicorn.run") as mock_run,
     ):
         assert cli._cmd_web(args) == 0
 
     mock_run.assert_called_once_with(
-        "super_dev.web.api:app", host="127.0.0.1", port=18081, log_level="info"
+        "fundev.web.api:app", host="127.0.0.1", port=18081, log_level="info"
     )
 
 
 def test_cli_cmd_web_port_conflict_message():
     """测试 CLI _cmd_web 在端口冲突时打印切换提示并传递可用端口给 uvicorn。"""
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     args = MagicMock()
     args.host = "127.0.0.1"
     args.port = 7890
 
     # 模拟 7890 被占用，可用端口返回 7891
-    with patch("super_dev.web.api.find_available_port", return_value=7891):
+    with patch("fundev.web.api.find_available_port", return_value=7891):
         with patch("uvicorn.run") as mock_run:
             result = cli._cmd_web(args)
             assert result == 0
             mock_run.assert_called_once_with(
-                "super_dev.web.api:app", host="127.0.0.1", port=7891, log_level="info"
+                "fundev.web.api:app", host="127.0.0.1", port=7891, log_level="info"
             )

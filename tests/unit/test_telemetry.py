@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from super_dev.orchestrator.telemetry import PipelineTelemetryReport
+from fundev.orchestrator.telemetry import PipelineTelemetryReport
 
 
 def test_pipeline_telemetry_report_write_and_rate(temp_project_dir: Path) -> None:

@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from super_dev.change_ledger import (
+from fundev.change_ledger import (
     ADAPTIVE_LEDGER_ENABLED_DEFAULT,
     ChangeIntent,
     ChangeLedger,
@@ -14,8 +14,8 @@ from super_dev.change_ledger import (
     StageResolution,
     StageScopeRecommendation,
 )
-from super_dev.scope_advisory import build_scope_advisory
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.scope_advisory import build_scope_advisory
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 
 
 def test_real_change_has_exactly_nine_canonical_stages() -> None:
@@ -150,7 +150,7 @@ def test_foreign_harness_identity_is_rejected() -> None:
     payload = ledger.to_dict()
     payload["harness_id"] = "another-harness"
 
-    with pytest.raises(ChangeLedgerError, match="active Super Dev"):
+    with pytest.raises(ChangeLedgerError, match="active Fundev"):
         ChangeLedger.from_dict(payload)
 
 

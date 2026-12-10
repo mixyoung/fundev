@@ -1172,5 +1172,5 @@ noisy_sim = AerSimulator(noise_model=noise_model)
 **类型**: standards
 **难度**: advanced
 **质量分**: 93
-**维护者**: quantum-team@superdev.com
+**维护者**: quantum-team@fundev.com
 **最后更新**: 2026-03-28

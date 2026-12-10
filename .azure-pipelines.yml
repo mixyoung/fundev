@@ -1,4 +1,4 @@
-# Azure Pipelines CI/CD for super-dev
+# Azure Pipelines CI/CD for fundev
 trigger:
   branches:
     include:
@@ -15,7 +15,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  imageName: 'super-dev'
+  imageName: 'fundev'
   dockerRegistry: 'your-registry.azurecr.io'
   NODE_VERSION: '18'
 
@@ -54,9 +54,9 @@ stages:
               if [ -f backend/package.json ]; then
                 npm --prefix backend run lint --if-present
               fi
-              if [ -d super_dev ]; then
-                ruff check super_dev tests
-                mypy super_dev
+              if [ -d fundev ]; then
+                ruff check fundev tests
+                mypy fundev
               fi
             displayName: 'Run quality checks'
 

@@ -1,0 +1,4 @@
+- insert:
+    - id: fundev-dsh-companion
+      name: '@local/fundev-dsh'
+      config: {}

@@ -28,10 +28,10 @@ def manifest_payload(
             "may_spawn_subworkers": False,
         },
         "writes": {
-            "allowed": [".super-dev/extensions/runs/**"],
+            "allowed": [".fundev/extensions/runs/**"],
             "forbidden": [
                 ".git/**",
-                ".super-dev/workflow-state.json",
+                ".fundev/workflow-state.json",
                 "$USER_SURFACES/**",
             ],
         },
@@ -46,7 +46,7 @@ def manifest_payload(
         },
         "execution": {
             "executor": "builtin-python",
-            "entrypoint": "super_dev.extensions.builtins.contract_probe:run",
+            "entrypoint": "fundev.extensions.builtins.contract_probe:run",
             "timeout_seconds": 30,
         },
         "result": {"schema": "extension-result-v1"},

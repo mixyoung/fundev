@@ -7,18 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.config import ConfigManager
-from super_dev.orchestrator import engine as engine_module
-from super_dev.orchestrator.engine import Phase, PhaseResult, WorkflowContext, WorkflowEngine
-from super_dev.review_state import (
+from fundev.config import ConfigManager
+from fundev.orchestrator import engine as engine_module
+from fundev.orchestrator.engine import Phase, PhaseResult, WorkflowContext, WorkflowEngine
+from fundev.review_state import (
     load_workflow_state,
     save_docs_confirmation,
     save_preview_confirmation,
     save_workflow_state,
 )
-from super_dev.state_store import StateStore, StateStoreError
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import (
+from fundev.state_store import StateStore, StateStoreError
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_contract import RetiredFlowVariantError
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
@@ -30,7 +31,7 @@ from super_dev.workflow_guard import (
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
-from super_dev.workflow_state import detect_flow_variant, detect_pipeline_summary
+from fundev.workflow_state import detect_flow_variant, detect_pipeline_summary
 from tests.support.workflow_reliability import prepare_work_item as _prepare_work_item
 
 
@@ -52,7 +53,7 @@ def isolated_engine(
     monkeypatch.setattr(
         engine_module, "get_logger", lambda *args, **kwargs: logging.getLogger(__name__)
     )
-    monkeypatch.setattr("super_dev.webhooks.send_webhook", lambda *args, **kwargs: None)
+    monkeypatch.setattr("fundev.webhooks.send_webhook", lambda *args, **kwargs: None)
 
     def create() -> WorkflowEngine:
         engine = WorkflowEngine(tmp_path)
@@ -71,10 +72,10 @@ async def test_qa_publishes_independent_source_result(
 ) -> None:
     from types import SimpleNamespace
 
-    from super_dev.evidence_contract import EvidenceStatus
-    from super_dev.reviewers.quality_gate import QualityGateChecker
-    from super_dev.reviewers.ui_review import UIReviewReport
-    from super_dev.reviewers.ui_review_evidence import SOURCE, UIReviewEvidence
+    from fundev.evidence_contract import EvidenceStatus
+    from fundev.reviewers.quality_gate import QualityGateChecker
+    from fundev.reviewers.ui_review import UIReviewReport
+    from fundev.reviewers.ui_review_evidence import SOURCE, UIReviewEvidence
     from tests.support.ui_evidence_inputs import create_ui_project, publish_browser, publish_vision
 
     evidence = create_ui_project(tmp_path)
@@ -114,9 +115,9 @@ async def test_qa_publishes_independent_source_result(
     assert result["status"] == "quality_gate_passed"
     assert UIReviewEvidence(tmp_path, evidence.prefix).result(SOURCE).status is EvidenceStatus.PASS
     assert evidence.path(SOURCE).is_file()
-    from super_dev.proof_pack import ProofPackBuilder
-    from super_dev.release_readiness import ReleaseReadinessEvaluator
-    from super_dev.web import api
+    from fundev.proof_pack import ProofPackBuilder
+    from fundev.release_readiness import ReleaseReadinessEvaluator
+    from fundev.web import api
 
     assert (
         ProofPackBuilder(tmp_path, persist_artifacts=False)._ui_review_artifact().status == "ready"
@@ -157,7 +158,7 @@ async def test_confirmation_is_rechecked_after_document_generation(
 
     assert blocked.value.gate == "docs_confirmation"
     assert calls == ["drafting"]
-    assert not (tmp_path / ".super-dev" / "checkpoints" / "redteam.json").exists()
+    assert not (tmp_path / ".fundev" / "checkpoints" / "redteam.json").exists()
 
 
 @pytest.mark.parametrize("phase", ["backend", "quality", "delivery"])
@@ -178,8 +179,8 @@ def test_run_override_cannot_remove_configured_preview_gate(
     tmp_path: Path, frontend_override: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend="react")
-    config_before = (tmp_path / "super-dev.yaml").read_bytes()
-    state_before = (tmp_path / ".super-dev/workflow-state.json").read_bytes()
+    config_before = (tmp_path / "fundev.yaml").read_bytes()
+    state_before = (tmp_path / ".fundev/workflow-state.json").read_bytes()
 
     with pytest.raises(WorkflowGateError) as blocked:
         require_preview_confirmation(
@@ -190,16 +191,16 @@ def test_run_override_cannot_remove_configured_preview_gate(
         )
 
     assert blocked.value.gate == "preview_confirmation"
-    assert (tmp_path / "super-dev.yaml").read_bytes() == config_before
-    assert (tmp_path / ".super-dev/workflow-state.json").read_bytes() == state_before
+    assert (tmp_path / "fundev.yaml").read_bytes() == config_before
+    assert (tmp_path / ".fundev/workflow-state.json").read_bytes() == state_before
 
 
-@pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "seeai")])
+@pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "jam")])
 def test_explicit_preview_exemptions_remain_usable(
     tmp_path: Path, frontend: str, variant: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend=frontend)
-    if variant == "seeai":
+    if variant == "jam":
         save_workflow_state(tmp_path, {**load_workflow_state(tmp_path), "flow_variant": variant})
 
     require_preview_confirmation(
@@ -221,7 +222,7 @@ def test_unready_runtime_cannot_be_confirmed(tmp_path: Path, runtime: str | None
 
     assert blocked.value.gate == "preview_confirmation"
     assert preview_gate_status(tmp_path)["confirmed"] is False
-    assert not (tmp_path / ".super-dev/review-state/preview-confirmation.json").exists()
+    assert not (tmp_path / ".fundev/review-state/preview-confirmation.json").exists()
 
 
 def test_previously_confirmed_failed_runtime_cannot_allow_backend(tmp_path: Path) -> None:
@@ -265,7 +266,7 @@ async def test_failed_acceptance_does_not_leave_a_success_checkpoint(
 ) -> None:
     _prepare_work_item(tmp_path)
     if malformed_session:
-        session_path = tmp_path / ".super-dev/checkpoints/sessions/latest.json"
+        session_path = tmp_path / ".fundev/checkpoints/sessions/latest.json"
         session_path.parent.mkdir(parents=True)
         session_path.write_text('{"completed_phases": null}', encoding="utf-8")
     calls: list[str] = []
@@ -291,7 +292,7 @@ async def test_failed_acceptance_does_not_leave_a_success_checkpoint(
         checkpoint = engine._load_checkpoint(phase)
         assert checkpoint is None or checkpoint["success"] is False
         assert load_stage_ledger(tmp_path)["quality"]["status"] != "completed"
-        session_path = tmp_path / ".super-dev/checkpoints/sessions/latest.json"
+        session_path = tmp_path / ".fundev/checkpoints/sessions/latest.json"
         if session_path.exists():
             assert phase.value not in json.loads(session_path.read_text())["completed_phases"]
 
@@ -412,8 +413,8 @@ async def test_qa_report_uses_project_threshold(
     isolated_engine: Callable[[], WorkflowEngine],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from super_dev.exceptions import QualityGateError
-    from super_dev.orchestrator.experts import ExpertDispatcher, ExpertOutput, ExpertRole
+    from fundev.exceptions import QualityGateError
+    from fundev.orchestrator.experts import ExpertDispatcher, ExpertOutput, ExpertRole
 
     output_dir = _prepare_work_item(tmp_path)
     engine = isolated_engine()
@@ -584,7 +585,7 @@ def test_summary_cannot_infer_docs_confirmation_from_existing_spec(tmp_path: Pat
 
 
 def _publish_synthetic_frontend(project: Path) -> None:
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
     from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
     dump(
@@ -680,7 +681,7 @@ async def test_failed_handlers_preserve_results_and_do_not_emit_success(
 ) -> None:
     from types import SimpleNamespace
 
-    from super_dev.exceptions import QualityGateError
+    from fundev.exceptions import QualityGateError
 
     _prepare_work_item(tmp_path)
     engine = isolated_engine()
@@ -746,7 +747,7 @@ async def test_corrupt_state_stops_engine_before_phase_dispatch(
     tmp_path: Path, isolated_engine: Callable[[], WorkflowEngine]
 ) -> None:
     _prepare_work_item(tmp_path)
-    state = tmp_path / ".super-dev" / "workflow-state.json"
+    state = tmp_path / ".fundev" / "workflow-state.json"
     state.write_text("null", encoding="utf-8")
     calls: list[str] = []
 
@@ -766,7 +767,7 @@ async def test_corrupt_state_stops_engine_before_phase_dispatch(
 
 def test_invalid_explicit_identity_never_scans_other_work_items(tmp_path: Path) -> None:
     _prepare_work_item(tmp_path, frontend="react", work_item_id="old")
-    state = tmp_path / ".super-dev" / "workflow-state.json"
+    state = tmp_path / ".fundev" / "workflow-state.json"
     state.write_text(
         json.dumps({"work_item_id": "../invalid", "binding_status": "pre_spec"}), encoding="utf-8"
     )
@@ -871,22 +872,32 @@ def test_missing_primary_with_history_requires_explicit_recovery(
 
 
 @pytest.mark.parametrize(
-    "variant_key", ["entry_variant", "pipeline_variant", "mode_variant", "current_step_label"]
+    "variant_key",
+    ["flow_variant", "entry_variant", "pipeline_variant", "mode_variant", "current_step_label"],
 )
-def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
+def test_retired_flow_cannot_select_a_preview_contract_until_manually_migrated(
     tmp_path: Path, variant_key: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend="react")
-    legacy = dict(load_workflow_state(tmp_path))
+    _publish_synthetic_frontend(tmp_path)
+    store = StateStore(tmp_path)
+    legacy = dict(store.load_workflow())
     for key in ("work_item_id", "flow_variant", "binding_status", "document_binding_digest"):
         legacy.pop(key, None)
     legacy[variant_key] = (
         "SEEAI full-stack sprint" if variant_key == "current_step_label" else "seeai"
     )
-    save_workflow_state(tmp_path, legacy)
-    _publish_synthetic_frontend(tmp_path)
+    old_bytes = json.dumps(legacy).encode()
+    store.workflow_path.write_bytes(old_bytes)
 
-    assert detect_flow_variant(tmp_path) == "seeai"
+    with pytest.raises(RetiredFlowVariantError) as caught:
+        require_preview_confirmation(tmp_path, action="regression", requested_phases=["backend"])
+    assert caught.value.field == variant_key
+    assert caught.value.source == ".fundev/workflow-state.json"
+    assert store.workflow_path.read_bytes() == old_bytes
+
+    store.workflow_path.write_text(json.dumps({**legacy, "flow_variant": "jam"}), encoding="utf-8")
+    assert detect_flow_variant(tmp_path) == "jam"
     assert preview_gate_status(tmp_path)["required"] is False
     require_preview_confirmation(tmp_path, action="regression", requested_phases=["backend"])
     summary = detect_pipeline_summary(tmp_path)
@@ -897,7 +908,7 @@ def test_legacy_seeai_mode_keeps_its_existing_preview_exemption(
     assert summary["workflow_status"] == "missing_backend"
 
 
-def test_explicit_standard_mode_is_not_overridden_by_legacy_seeai_labels(tmp_path: Path) -> None:
+def test_explicit_standard_cannot_be_overridden_by_retired_flow_labels(tmp_path: Path) -> None:
     output = _prepare_work_item(tmp_path, frontend="react")
     (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
     save_workflow_state(
@@ -983,11 +994,11 @@ async def test_real_drafting_uses_document_owner_not_product_display_name(
         )
 
     monkeypatch.setattr(
-        "super_dev.orchestrator.experts.ExpertDispatcher",
+        "fundev.orchestrator.experts.ExpertDispatcher",
         lambda project_dir: SimpleNamespace(dispatch_document_generation_async=generate),
     )
     monkeypatch.setattr(
-        "super_dev.creators.prompt_generator.AIPromptGenerator",
+        "fundev.creators.prompt_generator.AIPromptGenerator",
         lambda *args: SimpleNamespace(generate=lambda: "prompt"),
     )
     engine = isolated_engine()

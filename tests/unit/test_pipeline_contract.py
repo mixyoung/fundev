@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from super_dev.orchestrator import PipelineContractReport
+from fundev.orchestrator import PipelineContractReport
 
 
 def test_pipeline_contract_write_outputs(temp_project_dir: Path) -> None:

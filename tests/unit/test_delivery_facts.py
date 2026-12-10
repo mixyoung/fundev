@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from super_dev.delivery_facts import (
+from fundev.delivery_facts import (
     DeliveryFacts,
     DeliveryFactStatus,
     OperationalOutcome,
@@ -8,9 +8,9 @@ from super_dev.delivery_facts import (
     merge_preserved_post_delivery_facts,
     resolve_project_target_version,
 )
-from super_dev.proof_pack import ProofPackReport
-from super_dev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessReport
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.proof_pack import ProofPackReport
+from fundev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessReport
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 
 
 def test_delivery_facts_are_independent_and_not_workflow_stages() -> None:

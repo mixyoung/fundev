@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.frontend_builder import FrontendScaffoldBuilder
-from super_dev.creators.implementation_builder import ImplementationScaffoldBuilder
-from super_dev.creators.task_executor import SpecTaskExecutor
+from fundev.creators.frontend_builder import FrontendScaffoldBuilder
+from fundev.creators.implementation_builder import ImplementationScaffoldBuilder
+from fundev.creators.task_executor import SpecTaskExecutor
 
 
 @pytest.mark.parametrize("name", ["normal-app", "Mixed_Case", "中文项目", "My App", "CON"])

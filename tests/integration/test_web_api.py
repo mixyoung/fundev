@@ -1,5 +1,5 @@
 """
-Super Dev Web API 集成测试
+Fundev Web API 集成测试
 """
 
 import json
@@ -11,30 +11,30 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev import __version__ as _super_dev_version
-from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
-from super_dev.cli import SuperDevCLI
-from super_dev.config import ConfigManager
-from super_dev.deployers.delivery import derive_delivery_applicability
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.integrations import IntegrationManager
-from super_dev.orchestrator import Phase, PhaseResult
-from super_dev.review_state import (
+import fundev.web.api as web_api
+from fundev import __version__ as _fundev_version
+from fundev.analyzer import BaselineAuditBuilder
+from fundev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
+from fundev.cli import FundevCLI
+from fundev.config import ConfigManager
+from fundev.deployers.delivery import derive_delivery_applicability
+from fundev.evidence_identity import build_evidence_identity
+from fundev.integrations import IntegrationManager
+from fundev.orchestrator import Phase, PhaseResult
+from fundev.review_state import (
     save_baseline_confirmation,
     save_docs_confirmation,
     save_resume_gate,
     save_ui_revision,
     save_workflow_state,
 )
-from super_dev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
-from super_dev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
-from super_dev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
-from super_dev.skills import SkillManager
-from super_dev.specs.generator import SpecGenerator
-from super_dev.workflow_guard import (
+from fundev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
+from fundev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from fundev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
+from fundev.skills import SkillManager
+from fundev.specs.generator import SpecGenerator
+from fundev.workflow_guard import (
     record_stage_progress,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
@@ -52,17 +52,17 @@ from tests.support.ui_evidence_inputs import (
 )
 
 # Fixed API key for all integration tests
-_TEST_API_KEY = "test-integration-key-super-dev-2026"
-_TEST_HEADERS = {"X-Super-Dev-Key": _TEST_API_KEY}
+_TEST_API_KEY = "test-integration-key-fundev-2026"
+_TEST_HEADERS = {"X-Fundev-Key": _TEST_API_KEY}
 
 
 @pytest.fixture(autouse=True)
 def _set_api_key(monkeypatch):
     """Set a known API key and disable rate limiting for integration tests."""
-    monkeypatch.setenv("SUPER_DEV_API_KEY", _TEST_API_KEY)
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_KEY", _TEST_API_KEY)
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
     # 获准工作区约束：放行 pytest 临时目录，tmp_path 项目才能通过校验。
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
     yield
 
 
@@ -79,14 +79,40 @@ def clear_run_store():
     web_api._RUN_STORE.clear()
 
 
+@pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
+def test_retired_flow_returns_migration_conflict_without_writes(tmp_path, prefix):
+    config = tmp_path / "fundev.yaml"
+    config.write_text("name: migration-fixture\nquality_gate: 90\n", encoding="utf-8")
+    state = tmp_path / ".fundev/workflow-state.json"
+    state.parent.mkdir()
+    state.write_text('{"flow_variant":"seeai","revision":1}', encoding="utf-8")
+    before = {path: path.read_bytes() for path in (config, state)}
+    client = _make_client()
+
+    read = client.get(f"{prefix}/workflow/docs-confirmation", params={"project_dir": str(tmp_path)})
+    run = client.post(
+        f"{prefix}/workflow/run",
+        params={"project_dir": str(tmp_path)},
+        json={"description": "Do not start a run", "quality_gate": 95},
+    )
+
+    for response in (read, run):
+        assert response.status_code == 409, response.text
+        detail = response.json()["detail"]
+        assert detail["error"] == "retired_flow_variant"
+        for text in (".fundev/workflow-state.json", "flow_variant", '"jam"', "手动"):
+            assert text in detail["message"]
+    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+
+
 def _prepare_workflow_context(project_dir: Path) -> None:
     prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
-    (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / ".fundev" / "review-state").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev.yaml").write_text(
         f"name: {prefix}\ndescription: 商业级官网\n", encoding="utf-8"
     )
-    (project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
+    (project_dir / ".fundev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-prd.md").write_text("# prd\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-architecture.md").write_text("# arch\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-uiux.md").write_text("# uiux\n", encoding="utf-8")
@@ -236,11 +262,11 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
 def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None = None) -> None:
     write_release_ready_docs(project_dir, change_id=change_id)
     project_name = resolve_current_artifact_prefix(project_dir)
-    (project_dir / "super_dev").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev").mkdir(parents=True, exist_ok=True)
     (project_dir / "docs").mkdir(parents=True, exist_ok=True)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / "pyproject.toml").write_text(
-        f'[project]\nversion = "{_super_dev_version}"\n[project.scripts]\nsuper-dev = "super_dev.cli:main"\n',
+        f'[project]\nversion = "{_fundev_version}"\n[project.scripts]\nfundev = "fundev.cli:main"\n',
         encoding="utf-8",
     )
     (project_dir / ".gitignore").write_text(
@@ -248,8 +274,8 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
             [
                 "output/",
                 "artifacts/",
-                ".super-dev/runs/",
-                ".super-dev/review-state/",
+                ".fundev/runs/",
+                ".fundev/review-state/",
                 "/.agent/",
                 "/.claude/",
                 "/.codebuddy/",
@@ -266,44 +292,44 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         + "\n",
         encoding="utf-8",
     )
-    (project_dir / "super_dev" / "__init__.py").write_text(
-        f'__version__ = "{_super_dev_version}"\n', encoding="utf-8"
+    (project_dir / "fundev" / "__init__.py").write_text(
+        f'__version__ = "{_fundev_version}"\n', encoding="utf-8"
     )
     (project_dir / "README.md").write_text(
-        f"当前版本：`{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"当前版本：`{_fundev_version}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "README_EN.md").write_text(
-        f"Current version: `{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"Current version: `{_fundev_version}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "INSTALL_OPTIONS.md").write_text(
-        "uv tool install super-dev\nsuper-dev update\n",
+        "uv tool install fundev\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
-        "Smoke\n/super-dev\nsuper-dev:\n", encoding="utf-8"
+        "Smoke\n/fundev\nfundev:\n", encoding="utf-8"
     )
     (project_dir / "docs" / "HOST_CAPABILITY_AUDIT.md").write_text(
         "官方依据\nintegrate smoke / validate\n", encoding="utf-8"
     )
     (project_dir / "docs" / "HOST_RUNTIME_VALIDATION.md").write_text(
-        "host runtime validation\nresearch\nsuper-dev review docs\n",
+        "host runtime validation\nresearch\nfundev review docs\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_INSTALL_SURFACES.md").write_text(
-        "Codex CLI\nsuper-dev:\n继续当前流程\n维护者再补 runtime 验收\n",
+        "Codex CLI\nfundev:\n继续当前流程\n维护者再补 runtime 验收\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "README.md").write_text("用户文档\n维护者文档\n", encoding="utf-8")
     (project_dir / "docs" / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev review docs\n继续当前流程\n", encoding="utf-8"
+        "fundev review docs\n继续当前流程\n", encoding="utf-8"
     )
     (project_dir / "docs" / "WORKFLOW_GUIDE_EN.md").write_text(
-        "super-dev review docs\ncontinue current workflow\n", encoding="utf-8"
+        "fundev review docs\ncontinue current workflow\n", encoding="utf-8"
     )
     (project_dir / "docs" / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
     (project_dir / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
     (project_dir / "output" / f"{project_name}-redteam.json").write_text(
@@ -377,8 +403,8 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         "# ADR-001: 选择 PostgreSQL\n\n## 决策\n使用 PostgreSQL。\n",
         encoding="utf-8",
     )
-    (project_dir / ".super-dev" / "decisions").mkdir(parents=True, exist_ok=True)
-    (project_dir / ".super-dev" / "decisions" / "ADR-001.md").write_text(
+    (project_dir / ".fundev" / "decisions").mkdir(parents=True, exist_ok=True)
+    (project_dir / ".fundev" / "decisions" / "ADR-001.md").write_text(
         "# ADR-001: Delivery Closure\n\n选择 proof-pack + release readiness 作为发布闭环。\n",
         encoding="utf-8",
     )
@@ -904,9 +930,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         description="proof pack spec quality",
     )
     generator.scaffold_change_artifacts(change.id)
-    (
-        project_dir / ".super-dev" / "changes" / change.id / "specs" / change.id / "spec.md"
-    ).write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md").write_text(
         "# 登录和运营看板\n\n## ADDED Requirements\n\n"
         "### Requirement: login-and-dashboard\n"
         "The system SHALL support email password login and an operations dashboard.\n\n"
@@ -914,7 +938,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         "- WHEN authentication succeeds\n- THEN display the operations dashboard\n",
         encoding="utf-8",
     )
-    (project_dir / ".super-dev" / "changes" / change.id / "tasks.md").write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "tasks.md").write_text(
         "# Tasks\n\n- [x] 支持邮箱密码登录\n- [x] 提供运营数据概览\n",
         encoding="utf-8",
     )
@@ -1046,7 +1070,7 @@ class TestWebAPI:
         assert updated_payload["min_required_host_score"] == 86
         assert updated_payload["policy_exists"] is True
 
-        policy_path = temp_project_dir / ".super-dev" / "policy.yaml"
+        policy_path = temp_project_dir / ".fundev" / "policy.yaml"
         assert policy_path.exists()
 
         get_after_resp = client.get(
@@ -1170,7 +1194,7 @@ class TestWebAPI:
         }
 
         # 持久化文件存在
-        persisted = temp_project_dir / ".super-dev" / "runs" / f"{run_id}.json"
+        persisted = temp_project_dir / ".fundev" / "runs" / f"{run_id}.json"
         assert persisted.exists()
         persisted_payload = json.loads(persisted.read_text(encoding="utf-8"))
         assert persisted_payload["status_normalized"] in {
@@ -1193,7 +1217,7 @@ class TestWebAPI:
 
     def test_workflow_status_returns_404_for_corrupted_run_state_file(self, temp_project_dir: Path):
         client = _make_client()
-        runs_dir = temp_project_dir / ".super-dev" / "runs"
+        runs_dir = temp_project_dir / ".fundev" / "runs"
         runs_dir.mkdir(parents=True, exist_ok=True)
         run_id = "broken-run"
         (runs_dir / f"{run_id}.json").write_text("{invalid-json", encoding="utf-8")
@@ -1213,7 +1237,7 @@ class TestWebAPI:
             message="lock",
             progress=0,
         )
-        lock_file = temp_project_dir / ".super-dev" / "runs" / ".runs.lock"
+        lock_file = temp_project_dir / ".fundev" / "runs" / ".runs.lock"
         assert lock_file.exists()
 
     def test_workflow_status_marks_confirmation_gate_waiting(self, temp_project_dir: Path):
@@ -1262,8 +1286,8 @@ class TestWebAPI:
     ):
         client = _make_client()
 
-        (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"work_mode": work_mode}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1306,9 +1330,9 @@ class TestWebAPI:
     ):
         client = _make_client()
 
-        (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
         (temp_project_dir / "output").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"work_mode": "evolve"}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1363,8 +1387,8 @@ class TestWebAPI:
     ):
         client = _make_client()
 
-        (temp_project_dir / ".super-dev").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"work_mode": "variant"}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1427,13 +1451,13 @@ class TestWebAPI:
         (frontend_dir / "styles.css").write_text("body{}", encoding="utf-8")
         (frontend_dir / "app.js").write_text("console.log('ok')", encoding="utf-8")
 
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change").mkdir(
+        (temp_project_dir / ".fundev" / "changes" / "demo-change").mkdir(
             parents=True, exist_ok=True
         )
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change" / "proposal.md").write_text(
+        (temp_project_dir / ".fundev" / "changes" / "demo-change" / "proposal.md").write_text(
             "# proposal", encoding="utf-8"
         )
-        (temp_project_dir / ".super-dev" / "changes" / "demo-change" / "tasks.md").write_text(
+        (temp_project_dir / ".fundev" / "changes" / "demo-change" / "tasks.md").write_text(
             "# tasks", encoding="utf-8"
         )
 
@@ -1476,7 +1500,7 @@ class TestWebAPI:
         rehearsal_dir.mkdir()
         delivery_dir = output_dir / "delivery"
         delivery_dir.mkdir()
-        change_dir = temp_project_dir / ".super-dev/changes" / evidence.prefix
+        change_dir = temp_project_dir / ".fundev/changes" / evidence.prefix
         (change_dir / "proposal.md").write_text("# proposal", encoding="utf-8")
         (change_dir / "tasks.md").write_text("# tasks", encoding="utf-8")
         (temp_project_dir / "backend/src").mkdir(parents=True)
@@ -1628,8 +1652,8 @@ class TestWebAPI:
         client = _make_client()
         output_dir = temp_project_dir / "output"
         output_dir.mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "workflow-state.json").write_text(
+        (temp_project_dir / ".fundev" / "review-state").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "workflow-state.json").write_text(
             json.dumps({"work_mode": "evolve"}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1742,7 +1766,7 @@ class TestWebAPI:
         client = _make_client()
 
         evidence = create_ui_project(temp_project_dir, prefix="preview-demo")
-        change_dir = temp_project_dir / ".super-dev/changes" / evidence.prefix
+        change_dir = temp_project_dir / ".fundev/changes" / evidence.prefix
         (change_dir / "proposal.md").write_text("# proposal", encoding="utf-8")
         (change_dir / "tasks.md").write_text("- [ ] frontend", encoding="utf-8")
         publish_browser(evidence, workflow_run_id="preview01")
@@ -2622,9 +2646,9 @@ class TestWebAPI:
             if host["id"] not in PRIMARY_HOST_TOOL_IDS:
                 continue
             assert host["standard_flow_first_prompt"]
-            assert "super-dev" in host["standard_flow_first_prompt"].lower()
+            assert "fundev" in host["standard_flow_first_prompt"].lower()
             assert host["competition_flow_first_prompt"]
-            assert "seeai" in host["competition_flow_first_prompt"].lower()
+            assert "jam" in host["competition_flow_first_prompt"].lower()
             assert host["host_start_playbook"]
             assert host["post_onboard_self_check"]
             assert host["official_workflow_checks"]
@@ -2635,35 +2659,35 @@ class TestWebAPI:
         )
         assert antigravity_host["category"] == "ide"
         assert "GEMINI.md" in antigravity_host["integration_files"]
-        assert ".agent/workflows/super-dev.md" in antigravity_host["integration_files"]
-        assert antigravity_host["slash_command_file"] == ".gemini/commands/super-dev.toml"
+        assert ".agent/workflows/fundev.md" in antigravity_host["integration_files"]
+        assert antigravity_host["slash_command_file"] == ".gemini/commands/fundev.toml"
         assert antigravity_host["usage_mode"] == "native-slash"
         assert antigravity_host["host_protocol_mode"] == "recommended-gemini-workflow"
-        assert antigravity_host["commands"]["trigger"].startswith("/super-dev")
+        assert antigravity_host["commands"]["trigger"].startswith("/fundev")
         claude_host = next(item for item in payload["host_tools"] if item["id"] == "claude-code")
         assert claude_host["category"] == "cli"
         assert claude_host["install_mode"] == "hybrid"
         assert "CLAUDE.md" in claude_host["integration_files"]
         assert ".claude/CLAUDE.md" in claude_host["integration_files"]
-        assert ".claude/skills/super-dev/SKILL.md" in claude_host["integration_files"]
-        assert claude_host["slash_command_file"] == ".claude/commands/super-dev.md"
+        assert ".claude/skills/fundev/SKILL.md" in claude_host["integration_files"]
+        assert claude_host["slash_command_file"] == ".claude/commands/fundev.md"
         assert claude_host["usage_mode"] == "native-slash-and-skill"
-        assert claude_host["commands"]["trigger"].startswith("/super-dev")
+        assert claude_host["commands"]["trigger"].startswith("/fundev")
         assert claude_host["maintenance_commands"]["setup"].startswith(
-            "super-dev setup --host claude-code"
+            "fundev setup --host claude-code"
         )
         assert (
             claude_host["maintenance_commands"]["audit"]
-            == "super-dev integrate audit --target claude-code"
+            == "fundev integrate audit --target claude-code"
         )
         assert (
             claude_host["maintenance_commands"]["smoke"]
-            == "super-dev integrate smoke --target claude-code"
+            == "fundev integrate smoke --target claude-code"
         )
         assert claude_host["competition_mode"]["enabled"] is True
         assert claude_host["competition_mode"]["timebox_minutes"] == 30
-        assert claude_host["competition_mode"]["trigger"].startswith("/super-dev-seeai")
-        assert "SEEAI_SMOKE_OK" in claude_host["competition_smoke_test_prompt"]
+        assert claude_host["competition_mode"]["trigger"].startswith("/fundev-jam")
+        assert "JAM_SMOKE_OK" in claude_host["competition_smoke_test_prompt"]
         assert any("半小时比赛链路" in item for item in claude_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出第一个可见界面" in item
@@ -2720,14 +2744,14 @@ class TestWebAPI:
         assert payload["decision_card"]["selected_host_official_workflow_checks"]
         assert payload["decision_card"]["selected_host_repair_playbook"]
         assert any(
-            "super-dev-seeai" in item
+            "fundev-jam" in item
             for item in payload["decision_card"]["selected_host_post_onboard_self_check"]
         )
         assert isinstance(payload["primary_repair_action"]["secondary_actions"], list)
         assert payload["decision_card"]["selected_host"] == "claude-code"
         assert (
             payload["decision_card"]["selected_path_override"]["env_key"]
-            == "SUPER_DEV_HOST_PATH_CLAUDE_CODE"
+            == "FUNDEV_HOST_PATH_CLAUDE_CODE"
         )
         assert payload["adaptation_contracts"]["claude-code"]["level"] == "elite"
         assert payload["selected_host_adaptation"]["level"] == "elite"
@@ -2739,10 +2763,10 @@ class TestWebAPI:
         assert payload["usage_profiles"]["claude-code"]["official_docs_references"]
         assert (
             payload["usage_profiles"]["claude-code"]["path_override"]["env_key"]
-            == "SUPER_DEV_HOST_PATH_CLAUDE_CODE"
+            == "FUNDEV_HOST_PATH_CLAUDE_CODE"
         )
-        assert payload["usage_profiles"]["claude-code"]["trigger_command"].startswith("/super-dev")
-        assert payload["usage_profiles"]["claude-code"]["final_trigger"] == "/super-dev 你的需求"
+        assert payload["usage_profiles"]["claude-code"]["trigger_command"].startswith("/fundev")
+        assert payload["usage_profiles"]["claude-code"]["final_trigger"] == "/fundev 你的需求"
         assert "SMOKE_OK" in payload["usage_profiles"]["claude-code"]["smoke_test_prompt"]
         host = payload["report"]["hosts"]["claude-code"]
         assert host["ready"] is False
@@ -2861,7 +2885,7 @@ class TestWebAPI:
         target = custom_dir / "CodexCustom.exe"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
-        monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(target))
+        monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(target))
 
         detected, details = web_api._detect_host_targets(["codex-cli"])
         assert detected == ["codex-cli"]
@@ -2874,7 +2898,7 @@ class TestWebAPI:
         target = custom_dir / "CodexCustom.exe"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
-        monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(target))
+        monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(target))
         client = _make_client()
 
         resp = client.get(
@@ -2906,7 +2930,7 @@ class TestWebAPI:
             == payload["decision_card"]["selected_host"]
         )
         assert payload["decision_card"]["candidates"][0]["recommended"] is True
-        expected_env_key = f"SUPER_DEV_HOST_PATH_{payload['decision_card']['selected_host'].upper().replace('-', '_')}"
+        expected_env_key = f"FUNDEV_HOST_PATH_{payload['decision_card']['selected_host'].upper().replace('-', '_')}"
         assert (
             payload["decision_card"]["candidates"][0]["path_override"]["env_key"]
             == expected_env_key
@@ -2932,7 +2956,7 @@ class TestWebAPI:
     ):
         client = _make_client()
         # doctor 逻辑已收敛到 api_host_support.run_host_doctor，patch 需落在该模块。
-        from super_dev.web import api_host_support
+        from fundev.web import api_host_support
 
         monkeypatch.setattr(
             api_host_support, "_detect_host_targets", lambda available_targets: ([], {})
@@ -2976,7 +3000,7 @@ class TestWebAPI:
         target = custom_dir / "CodexCustom.exe"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
-        monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(target))
+        monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(target))
         client = _make_client()
 
         resp = client.get(
@@ -3012,7 +3036,7 @@ class TestWebAPI:
             == payload["decision_card"]["selected_host"]
         )
         assert payload["decision_card"]["candidates"][0]["recommended"] is True
-        expected_env_key = f"SUPER_DEV_HOST_PATH_{payload['decision_card']['selected_host'].upper().replace('-', '_')}"
+        expected_env_key = f"FUNDEV_HOST_PATH_{payload['decision_card']['selected_host'].upper().replace('-', '_')}"
         assert (
             payload["decision_card"]["candidates"][0]["path_override"]["env_key"]
             == expected_env_key
@@ -3110,7 +3134,7 @@ class TestWebAPI:
         assert host["checks"]["skill"]["mode"] == "compatibility-surface-unavailable"
         assert payload["usage_profiles"]["trae"]["usage_mode"] == "rules-and-skill"
         assert payload["usage_profiles"]["trae"]["certification_level"] == "compatible"
-        assert host["usage_profile"]["trigger_command"] == "super-dev: <需求描述>"
+        assert host["usage_profile"]["trigger_command"] == "fundev: <需求描述>"
         assert str(fake_home / ".trae" / "skills") in host["checks"]["skill"]["file"]
         assert (
             str((temp_project_dir / ".trae" / "project_rules.md").resolve())
@@ -3173,39 +3197,37 @@ class TestWebAPI:
         assert codex_host["usage_mode"] == "agents-and-skill"
         assert codex_host["host_protocol_mode"] == "official-skill"
         assert codex_host["host_protocol_summary"] == "官方 AGENTS.md + Skills + CLI $skill entry"
-        assert "$super-dev" in codex_host["primary_entry"]
-        assert any(item["entry"] == "$super-dev" for item in codex_host["entry_variants"])
-        assert any(
-            item["entry"] == "super-dev: <需求描述>" for item in codex_host["entry_variants"]
-        )
+        assert "$fundev" in codex_host["primary_entry"]
+        assert any(item["entry"] == "$fundev" for item in codex_host["entry_variants"])
+        assert any(item["entry"] == "fundev: <需求描述>" for item in codex_host["entry_variants"])
         assert codex_host["usage_location"]
         assert codex_host["usage_notes"]
         assert codex_host["requires_restart_after_onboard"] is True
         assert any("重启 codex" in step for step in codex_host["post_onboard_steps"])
         assert codex_host["commands"]["slash"] == ""
         assert codex_host["commands"]["skill_slash"] == ""
-        assert codex_host["commands"]["skill"] == "$super-dev"
+        assert codex_host["commands"]["skill"] == "$fundev"
         assert codex_host["supports_skill_slash_entry"] is False
         assert codex_host["skill_slash_entry_command"] == ""
         assert codex_host["flow_contract"]["consistent_flow_required"] is True
         assert codex_host["flow_contract"]["preferred_entry_order"] == ["cli", "fallback"]
-        assert "同一条 Super Dev 流程" in codex_host["flow_contract"]["summary"]
+        assert "同一条 Fundev 流程" in codex_host["flow_contract"]["summary"]
         assert codex_host["flow_probe"]["enabled"] is True
         assert len(codex_host["flow_probe"]["steps"]) >= 3
-        assert ".agents/skills/super-dev/SKILL.md" in codex_host["official_project_surfaces"]
-        assert "~/.agents/skills/super-dev/SKILL.md" in codex_host["official_user_surfaces"]
+        assert ".agents/skills/fundev/SKILL.md" in codex_host["official_project_surfaces"]
+        assert "~/.agents/skills/fundev/SKILL.md" in codex_host["official_user_surfaces"]
         assert "~/.codex/AGENTS.md" in codex_host["optional_user_surfaces"]
         assert codex_host["default_install_scope"] == "project-first"
         assert codex_host["user_surface_opt_in_available"] is True
         assert codex_host["user_surface_opt_in_flag"] == "--with-user-surfaces"
         assert ".agents/plugins/marketplace.json" in codex_host["optional_project_surfaces"]
         assert (
-            "plugins/super-dev-codex/.codex-plugin/plugin.json"
+            "plugins/fundev-codex/.codex-plugin/plugin.json"
             in codex_host["optional_project_surfaces"]
         )
-        assert "~/.codex/skills/super-dev/SKILL.md" in codex_host["observed_compatibility_surfaces"]
-        assert codex_host["commands"]["trigger"] == "CLI: $super-dev | 回退: super-dev: 你的需求"
-        assert codex_host["final_trigger"] == "CLI: $super-dev | 回退: super-dev: 你的需求"
+        assert "~/.codex/skills/fundev/SKILL.md" in codex_host["observed_compatibility_surfaces"]
+        assert codex_host["commands"]["trigger"] == "CLI: $fundev | 回退: fundev: 你的需求"
+        assert codex_host["final_trigger"] == "CLI: $fundev | 回退: fundev: 你的需求"
         assert "SMOKE_OK" in codex_host["smoke_test_prompt"]
 
     def test_claude_host_catalog_uses_official_subagent_surfaces(self):
@@ -3222,19 +3244,19 @@ class TestWebAPI:
         )
         assert "CLAUDE.md" in claude_host["official_project_surfaces"]
         assert ".claude/CLAUDE.md" in claude_host["official_project_surfaces"]
-        assert ".claude/skills/super-dev/SKILL.md" in claude_host["official_project_surfaces"]
-        assert ".claude/agents/super-dev.md" in claude_host["official_project_surfaces"]
-        assert "~/.claude/skills/super-dev/SKILL.md" in claude_host["official_user_surfaces"]
-        assert "~/.claude/agents/super-dev.md" in claude_host["official_user_surfaces"]
+        assert ".claude/skills/fundev/SKILL.md" in claude_host["official_project_surfaces"]
+        assert ".claude/agents/fundev.md" in claude_host["official_project_surfaces"]
+        assert "~/.claude/skills/fundev/SKILL.md" in claude_host["official_user_surfaces"]
+        assert "~/.claude/agents/fundev.md" in claude_host["official_user_surfaces"]
         assert ".claude/settings.json" in claude_host["optional_project_surfaces"]
         assert "~/.claude/settings.json" in claude_host["optional_user_surfaces"]
-        assert ".claude/commands/super-dev.md" in claude_host["optional_project_surfaces"]
+        assert ".claude/commands/fundev.md" in claude_host["optional_project_surfaces"]
         assert ".claude-plugin/marketplace.json" in claude_host["optional_project_surfaces"]
         assert (
-            "plugins/super-dev-claude/.claude-plugin/plugin.json"
+            "plugins/fundev-claude/.claude-plugin/plugin.json"
             in claude_host["optional_project_surfaces"]
         )
-        assert "~/.claude/commands/super-dev.md" in claude_host["optional_user_surfaces"]
+        assert "~/.claude/commands/fundev.md" in claude_host["optional_user_surfaces"]
         assert claude_host["observed_compatibility_surfaces"] == []
         assert claude_host["commands"]["skill"] == ""
 
@@ -3246,22 +3268,22 @@ class TestWebAPI:
         qoder_host = next(item for item in payload["host_tools"] if item["id"] == "qoder")
         assert qoder_host["supports_slash"] is True
         assert qoder_host["host_protocol_mode"] == "official-skill"
-        assert qoder_host["slash_command_file"] == ".qoder/commands/super-dev.md"
+        assert qoder_host["slash_command_file"] == ".qoder/commands/fundev.md"
         assert qoder_host["usage_mode"] == "native-slash"
-        assert qoder_host["commands"]["slash"] == "/super-dev 你的需求"
-        assert qoder_host["commands"]["trigger"] == "/super-dev 你的需求"
-        assert qoder_host["final_trigger"] == "/super-dev 你的需求"
+        assert qoder_host["commands"]["slash"] == "/fundev 你的需求"
+        assert qoder_host["commands"]["trigger"] == "/fundev 你的需求"
+        assert qoder_host["final_trigger"] == "/fundev 你的需求"
         assert "AGENTS.md" in qoder_host["integration_files"]
-        assert ".qoder/rules/super-dev.md" in qoder_host["integration_files"]
-        assert ".qoder/agents/super-dev.md" in qoder_host["integration_files"]
-        assert ".qoder/commands/super-dev.md" in qoder_host["official_project_surfaces"]
-        assert ".qoder/rules/super-dev.md" in qoder_host["official_project_surfaces"]
-        assert ".qoder/skills/super-dev/SKILL.md" in qoder_host["official_project_surfaces"]
-        assert ".qoder/agents/super-dev.md" in qoder_host["optional_project_surfaces"]
-        assert "~/.qoder/commands/super-dev.md" in qoder_host["official_user_surfaces"]
-        assert "~/.qoder/skills/super-dev/SKILL.md" in qoder_host["official_user_surfaces"]
+        assert ".qoder/rules/fundev.md" in qoder_host["integration_files"]
+        assert ".qoder/agents/fundev.md" in qoder_host["integration_files"]
+        assert ".qoder/commands/fundev.md" in qoder_host["official_project_surfaces"]
+        assert ".qoder/rules/fundev.md" in qoder_host["official_project_surfaces"]
+        assert ".qoder/skills/fundev/SKILL.md" in qoder_host["official_project_surfaces"]
+        assert ".qoder/agents/fundev.md" in qoder_host["optional_project_surfaces"]
+        assert "~/.qoder/commands/fundev.md" in qoder_host["official_user_surfaces"]
+        assert "~/.qoder/skills/fundev/SKILL.md" in qoder_host["official_user_surfaces"]
         assert "~/.qoder/AGENTS.md" in qoder_host["official_user_surfaces"]
-        assert "~/.qoder/agents/super-dev.md" in qoder_host["optional_user_surfaces"]
+        assert "~/.qoder/agents/fundev.md" in qoder_host["optional_user_surfaces"]
         assert qoder_host["observed_compatibility_surfaces"] == []
 
     def test_codebuddy_and_droid_cli_catalogs_expose_competition_mode(self):
@@ -3272,7 +3294,7 @@ class TestWebAPI:
 
         codebuddy_host = next(item for item in payload["host_tools"] if item["id"] == "codebuddy")
         assert codebuddy_host["competition_mode"]["enabled"] is True
-        assert codebuddy_host["competition_mode"]["trigger"] == "/super-dev-seeai 比赛需求"
+        assert codebuddy_host["competition_mode"]["trigger"] == "/fundev-jam 比赛需求"
         assert codebuddy_host["competition_mode"]["agent_team"][0] == "rapid_researcher"
         assert codebuddy_host["competition_mode"]["research_priorities"][0].startswith(
             "先判断题型和复杂度"
@@ -3333,7 +3355,7 @@ class TestWebAPI:
             "3 秒第一印象" in item for item in codebuddy_host["competition_mode"]["judge_checklist"]
         )
         assert any("P0/P1/P2" in tip for tip in codebuddy_host["competition_mode"]["host_tips"])
-        assert "SEEAI_SMOKE_OK" in codebuddy_host["competition_smoke_test_prompt"]
+        assert "JAM_SMOKE_OK" in codebuddy_host["competition_smoke_test_prompt"]
         assert any("P0/P1/P2" in item for item in codebuddy_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in codebuddy_host["competition_smoke_test_steps"])
         assert any(
@@ -3345,9 +3367,7 @@ class TestWebAPI:
             for item in codebuddy_host["competition_smoke_test_steps"]
         )
         assert len(codebuddy_host["competition_smoke_suite"]) >= 4
-        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith(
-            "/super-dev-seeai"
-        )
+        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith("/fundev-jam")
         assert any("demo slice" in item for item in codebuddy_host["competition_acceptance_gates"])
         assert (
             codebuddy_host["competition_evidence_template"]["runtime_checkpoint"]["required"][0]
@@ -3355,19 +3375,17 @@ class TestWebAPI:
         )
 
         droid_host = next(item for item in payload["host_tools"] if item["id"] == "droid-cli")
-        assert ".factory/commands/super-dev-seeai.md" in droid_host["official_project_surfaces"]
-        assert "~/.factory/commands/super-dev-seeai.md" in droid_host["optional_user_surfaces"]
+        assert ".factory/commands/fundev-jam.md" in droid_host["official_project_surfaces"]
+        assert "~/.factory/commands/fundev-jam.md" in droid_host["optional_user_surfaces"]
         assert droid_host["adaptation_contract"]["level"] == "elite"
         assert droid_host["adaptation_contract"]["dimensions"]["competition"]["status"] == "ready"
         assert droid_host["competition_mode"]["enabled"] is True
-        assert droid_host["competition_mode"]["trigger"] == "/super-dev-seeai 比赛需求"
+        assert droid_host["competition_mode"]["trigger"] == "/fundev-jam 比赛需求"
         assert any(
             "droid exec --session-id" in tip for tip in droid_host["competition_mode"]["host_tips"]
         )
-        assert "SEEAI_SMOKE_OK" in droid_host["competition_smoke_test_prompt"]
-        assert any(
-            "/super-dev-seeai" in item for item in droid_host["competition_smoke_test_steps"]
-        )
+        assert "JAM_SMOKE_OK" in droid_host["competition_smoke_test_prompt"]
+        assert any("/fundev-jam" in item for item in droid_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in droid_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出首个可见界面" in item
@@ -3376,7 +3394,7 @@ class TestWebAPI:
 
         qoder_host = next(item for item in payload["host_tools"] if item["id"] == "qoder")
         assert (
-            ".qoder/skills/super-dev-seeai/SKILL.md"
+            ".qoder/skills/fundev-jam/SKILL.md"
             in qoder_host["managed_competition_project_surfaces"]
         )
         assert qoder_host["standard_flow_first_prompt"]
@@ -3384,28 +3402,26 @@ class TestWebAPI:
         assert qoder_host["post_onboard_self_check"]
         assert qoder_host["host_start_playbook"]
         assert qoder_host["host_repair_playbook"]
-        assert any("SEEAI 项目补充面" in item for item in qoder_host["official_workflow_checks"])
+        assert any("冲刺模式项目补充面" in item for item in qoder_host["official_workflow_checks"])
 
         trae_solo_host = next(item for item in payload["host_tools"] if item["id"] == "trae-solo")
         assert (
-            ".trae/skills/super-dev-seeai/SKILL.md"
+            ".trae/skills/fundev-jam/SKILL.md"
             in trae_solo_host["managed_competition_project_surfaces"]
         )
 
         workbuddy_host = next(item for item in payload["host_tools"] if item["id"] == "workbuddy")
         assert workbuddy_host["install_mode"] == "hybrid"
         assert workbuddy_host["competition_mode"]["enabled"] is True
-        assert workbuddy_host["competition_mode"]["trigger"] == "super-dev-seeai: 比赛需求"
+        assert workbuddy_host["competition_mode"]["trigger"] == "fundev-jam: 比赛需求"
         assert workbuddy_host["host_protocol_mode"] == "manual-task-workbench-mcp"
         assert "Skills" in workbuddy_host["host_protocol_summary"]
         assert (
-            "~/.workbuddy/skills/super-dev-seeai/SKILL.md"
+            "~/.workbuddy/skills/fundev-jam/SKILL.md"
             in workbuddy_host["managed_competition_user_surfaces"]
         )
         assert any("MCP" in item for item in workbuddy_host["official_workflow_checks"])
-        assert any(
-            "super-dev-seeai:" in item for item in workbuddy_host["competition_smoke_test_steps"]
-        )
+        assert any("fundev-jam:" in item for item in workbuddy_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in workbuddy_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出首个可见界面" in item
@@ -3434,7 +3450,7 @@ class TestWebAPI:
         assert host["host_protocol_mode"] == "official-context"
         assert host["host_protocol_summary"] == "官方 GEMINI.md + settings + custom commands"
         assert ".gemini/settings.json" in host["optional_project_surfaces"]
-        assert "~/.gemini/commands/super-dev.toml" in host["optional_user_surfaces"]
+        assert "~/.gemini/commands/fundev.toml" in host["optional_user_surfaces"]
         assert "~/.gemini/settings.json" in host["optional_user_surfaces"]
 
     def test_kimi_code_host_catalog_exposes_skill_and_resume_surfaces(self):
@@ -3445,13 +3461,13 @@ class TestWebAPI:
         host = next(item for item in payload["host_tools"] if item["id"] == "kimi-code")
         assert host["supports_slash"] is False
         assert host["supports_skill_slash_entry"] is True
-        assert host["skill_slash_entry_command"] == "/skill:super-dev"
+        assert host["skill_slash_entry_command"] == "/skill:fundev"
         assert host["host_protocol_mode"] == "official-agents-entry"
         assert ".kimi/AGENTS.md" in host["integration_files"]
-        assert "~/.kimi/skills/super-dev/SKILL.md" in host["optional_user_surfaces"]
-        assert "/skill:super-dev <需求描述>" in host["primary_entry"]
+        assert "~/.kimi/skills/fundev/SKILL.md" in host["optional_user_surfaces"]
+        assert "/skill:fundev <需求描述>" in host["primary_entry"]
         assert any(
-            variant["entry"] == "/flow:super-dev <需求描述>" for variant in host["entry_variants"]
+            variant["entry"] == "/flow:fundev <需求描述>" for variant in host["entry_variants"]
         )
 
     def test_copilot_cli_host_catalog_exposes_agents_as_official_surface(self):
@@ -3467,9 +3483,9 @@ class TestWebAPI:
         )
         assert "AGENTS.md" in host["official_project_surfaces"]
         assert ".github/copilot-instructions.md" in host["official_project_surfaces"]
-        assert ".github/agents/super-dev.md" in host["official_project_surfaces"]
+        assert ".github/agents/fundev.md" in host["official_project_surfaces"]
         assert "~/.copilot/copilot-instructions.md" in host["official_user_surfaces"]
-        assert "~/.copilot/agents/super-dev.md" in host["official_user_surfaces"]
+        assert "~/.copilot/agents/fundev.md" in host["official_user_surfaces"]
         assert "AGENTS.md" not in host["observed_compatibility_surfaces"]
 
     def test_qwen_code_host_catalog_exposes_user_level_qwen_context_surface(self):
@@ -3484,10 +3500,10 @@ class TestWebAPI:
             == "官方 QWEN.md + settings + commands + skills + agents + /resume"
         )
         assert "QWEN.md" in host["official_project_surfaces"]
-        assert ".qwen/agents/super-dev.md" in host["official_project_surfaces"]
+        assert ".qwen/agents/fundev.md" in host["official_project_surfaces"]
         assert "~/.qwen/QWEN.md" in host["official_user_surfaces"]
-        assert "~/.qwen/commands/super-dev.md" in host["official_user_surfaces"]
-        assert "~/.qwen/agents/super-dev.md" in host["official_user_surfaces"]
+        assert "~/.qwen/commands/fundev.md" in host["official_user_surfaces"]
+        assert "~/.qwen/agents/fundev.md" in host["official_user_surfaces"]
 
     def test_antigravity_host_catalog_uses_gemini_and_workflow_surfaces(self):
         client = _make_client()
@@ -3503,13 +3519,13 @@ class TestWebAPI:
             == "当前推荐接入模型: GEMINI.md + custom commands + optional workflows"
         )
         assert "GEMINI.md" in host["official_project_surfaces"]
-        assert ".agent/workflows/super-dev.md" in host["optional_project_surfaces"]
-        assert "~/.gemini/skills/super-dev/SKILL.md" in host["observed_compatibility_surfaces"]
+        assert ".agent/workflows/fundev.md" in host["optional_project_surfaces"]
+        assert "~/.gemini/skills/fundev/SKILL.md" in host["observed_compatibility_surfaces"]
         assert "~/.gemini/GEMINI.md" in host["optional_user_surfaces"]
-        assert host["commands"]["trigger"] == "/super-dev 你的需求"
-        assert host["final_trigger"] == "/super-dev 你的需求"
-        assert host["standard_flow_first_prompt"] == "/super-dev 你的需求"
-        assert host["competition_flow_first_prompt"] == "/super-dev-seeai 比赛需求"
+        assert host["commands"]["trigger"] == "/fundev 你的需求"
+        assert host["final_trigger"] == "/fundev 你的需求"
+        assert host["standard_flow_first_prompt"] == "/fundev 你的需求"
+        assert host["competition_flow_first_prompt"] == "/fundev-jam 比赛需求"
         assert host["requires_restart_after_onboard"] is True
 
     def test_kiro_host_catalog_uses_global_steering_surface(self):
@@ -3525,29 +3541,29 @@ class TestWebAPI:
             kiro_host["host_protocol_summary"]
             == "官方 AGENTS.md + steering + skills + agent continuity"
         )
-        assert kiro_host["slash_command_file"] == ".kiro/steering/super-dev.md"
-        assert kiro_host["commands"]["trigger"] == "/super-dev 你的需求"
-        assert kiro_host["final_trigger"] == "/super-dev 你的需求"
+        assert kiro_host["slash_command_file"] == ".kiro/steering/fundev.md"
+        assert kiro_host["commands"]["trigger"] == "/fundev 你的需求"
+        assert kiro_host["final_trigger"] == "/fundev 你的需求"
         assert "AGENTS.md" in kiro_host["official_project_surfaces"]
-        assert ".kiro/steering/super-dev.md" in kiro_host["official_project_surfaces"]
-        assert ".kiro/skills/super-dev/SKILL.md" in kiro_host["official_project_surfaces"]
-        assert "~/.kiro/skills/super-dev/SKILL.md" in kiro_host["official_user_surfaces"]
-        assert "~/.kiro/steering/super-dev.md" in kiro_host["optional_user_surfaces"]
+        assert ".kiro/steering/fundev.md" in kiro_host["official_project_surfaces"]
+        assert ".kiro/skills/fundev/SKILL.md" in kiro_host["official_project_surfaces"]
+        assert "~/.kiro/skills/fundev/SKILL.md" in kiro_host["official_user_surfaces"]
+        assert "~/.kiro/steering/fundev.md" in kiro_host["optional_user_surfaces"]
         assert "~/.kiro/steering/AGENTS.md" in kiro_host["optional_user_surfaces"]
 
     @pytest.mark.parametrize(
         ("host_id", "slash_file"),
         [
-            ("antigravity", ".gemini/commands/super-dev.toml"),
-            ("codebuddy", ".codebuddy/commands/super-dev.md"),
-            ("cursor", ".cursor/commands/super-dev.md"),
-            ("kiro", ".kiro/steering/super-dev.md"),
-            ("kiro-cli", ".kiro/steering/super-dev.md"),
-            ("windsurf", ".windsurf/workflows/super-dev.md"),
-            ("gemini-cli", ".gemini/commands/super-dev.toml"),
-            ("opencode", ".opencode/commands/super-dev.md"),
-            ("qoder", ".qoder/commands/super-dev.md"),
-            ("trae-solo", ".trae/commands/super-dev.md"),
+            ("antigravity", ".gemini/commands/fundev.toml"),
+            ("codebuddy", ".codebuddy/commands/fundev.md"),
+            ("cursor", ".cursor/commands/fundev.md"),
+            ("kiro", ".kiro/steering/fundev.md"),
+            ("kiro-cli", ".kiro/steering/fundev.md"),
+            ("windsurf", ".windsurf/workflows/fundev.md"),
+            ("gemini-cli", ".gemini/commands/fundev.toml"),
+            ("opencode", ".opencode/commands/fundev.md"),
+            ("qoder", ".qoder/commands/fundev.md"),
+            ("trae-solo", ".trae/commands/fundev.md"),
         ],
     )
     def test_verified_slash_hosts_catalog_keeps_native_entry(self, host_id: str, slash_file: str):
@@ -3567,8 +3583,8 @@ class TestWebAPI:
             assert host["host_protocol_summary"] == "官方 GEMINI.md + settings + custom commands"
             assert "GEMINI.md" in host["official_project_surfaces"]
             assert "~/.gemini/GEMINI.md" in host["optional_user_surfaces"]
-        assert host["commands"]["trigger"] == "/super-dev 你的需求"
-        assert host["final_trigger"] == "/super-dev 你的需求"
+        assert host["commands"]["trigger"] == "/fundev 你的需求"
+        assert host["final_trigger"] == "/fundev 你的需求"
 
     def test_kiro_cli_catalog_uses_slash_trigger_with_steering_and_skills(self):
         client = _make_client()
@@ -3580,14 +3596,14 @@ class TestWebAPI:
         assert host["usage_mode"] == "native-slash"
         assert host["host_protocol_mode"] == "official-steering"
         assert host["host_protocol_summary"] == "官方 AGENTS.md + steering + skills + native resume"
-        assert host["slash_command_file"] == ".kiro/steering/super-dev.md"
-        assert host["final_trigger"] == "/super-dev 你的需求"
+        assert host["slash_command_file"] == ".kiro/steering/fundev.md"
+        assert host["final_trigger"] == "/fundev 你的需求"
         assert "AGENTS.md" in host["official_project_surfaces"]
-        assert ".kiro/steering/super-dev.md" in host["official_project_surfaces"]
-        assert ".kiro/skills/super-dev/SKILL.md" in host["official_project_surfaces"]
-        assert "~/.kiro/steering/super-dev.md" in host["optional_user_surfaces"]
+        assert ".kiro/steering/fundev.md" in host["official_project_surfaces"]
+        assert ".kiro/skills/fundev/SKILL.md" in host["official_project_surfaces"]
+        assert "~/.kiro/steering/fundev.md" in host["optional_user_surfaces"]
         assert "~/.kiro/steering/AGENTS.md" in host["optional_user_surfaces"]
-        assert "~/.kiro/skills/super-dev/SKILL.md" in host["official_user_surfaces"]
+        assert "~/.kiro/skills/fundev/SKILL.md" in host["official_user_surfaces"]
 
     def test_hosts_doctor_endpoint_ready_after_files_present(
         self, temp_project_dir: Path, monkeypatch
@@ -3600,9 +3616,7 @@ class TestWebAPI:
         manager.setup("claude-code", force=True)
         manager.setup_global_protocol("claude-code", force=True)
         manager.setup_slash_command("claude-code", force=True)
-        SkillManager(temp_project_dir).install(
-            "super-dev", "claude-code", name="super-dev", force=True
-        )
+        SkillManager(temp_project_dir).install("fundev", "claude-code", name="fundev", force=True)
 
         resp = client.get(
             "/api/hosts/doctor",
@@ -3626,11 +3640,9 @@ class TestWebAPI:
         manager.setup("claude-code", force=True)
         manager.setup_global_protocol("claude-code", force=True)
         manager.setup_slash_command("claude-code", force=True)
-        SkillManager(temp_project_dir).install(
-            "super-dev", "claude-code", name="super-dev", force=True
-        )
-        stale_file = temp_project_dir / ".claude" / "commands" / "super-dev.md"
-        stale_file.write_text("# stale\n/super-dev\n", encoding="utf-8")
+        SkillManager(temp_project_dir).install("fundev", "claude-code", name="fundev", force=True)
+        stale_file = temp_project_dir / ".claude" / "commands" / "fundev.md"
+        stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
 
         resp = client.get(
             "/api/hosts/doctor",
@@ -3649,7 +3661,7 @@ class TestWebAPI:
         invalid_surfaces = host["checks"]["contract"]["invalid_optional_surfaces"]
         assert invalid_surfaces
         assert any(
-            ".claude/commands/super-dev.md" in str(item.get("path", ""))
+            ".claude/commands/fundev.md" in str(item.get("path", ""))
             for item in invalid_surfaces.values()
         )
 
@@ -3784,7 +3796,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3801,19 +3813,19 @@ class TestWebAPI:
         host = resp.json()["report"]["hosts"][0]
         assert host["checks"]["plugin_enhancement"]["ok"] is True
         assert any("重开 codex" in item for item in host["runtime_checklist"])
-        assert any(".agents/skills/super-dev" in item for item in host["runtime_checklist"])
+        assert any(".agents/skills/fundev" in item for item in host["runtime_checklist"])
         assert any(".agents/plugins/marketplace.json" in item for item in host["runtime_checklist"])
         assert any("当前终端就在目标项目目录" in item for item in host["runtime_checklist"])
         assert any(
             "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
             for item in host["runtime_checklist"]
         )
-        assert any(".agents/skills/super-dev" in item for item in host["pass_criteria"])
+        assert any(".agents/skills/fundev" in item for item in host["pass_criteria"])
         assert any("官方 Skills" in item for item in host["pass_criteria"])
-        assert any("$super-dev" in item for item in host["pass_criteria"])
+        assert any("$fundev" in item for item in host["pass_criteria"])
         assert any("回退栈" in item for item in host["pass_criteria"])
         assert host["flow_probe"]["enabled"] is True
-        assert any("$super-dev" in item for item in host["flow_probe"]["steps"])
+        assert any("$fundev" in item for item in host["flow_probe"]["steps"])
 
     def test_hosts_validate_opencode_uses_host_specific_runtime_checklist(
         self, temp_project_dir: Path, monkeypatch
@@ -3822,7 +3834,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3843,14 +3855,14 @@ class TestWebAPI:
         assert any("AGENTS.md、commands、skills" in item for item in host["runtime_checklist"])
         assert any("当前 OpenCode 会话真实读取" in item for item in host["pass_criteria"])
 
-    def test_hosts_validate_codebuddy_seeai_runtime_validation(
+    def test_hosts_validate_codebuddy_jam_runtime_validation(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = temp_project_dir / "fake-home"
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3872,27 +3884,26 @@ class TestWebAPI:
         assert host["usage_mode"] == "native-slash"
         assert host["primary_entry"]
         assert any(
-            "/super-dev-seeai" in item or "super-dev-seeai:" in item
-            for item in host["runtime_checklist"]
+            "/fundev-jam" in item or "fundev-jam:" in item for item in host["runtime_checklist"]
         )
         assert any("30 分钟比赛链路" in item for item in host["runtime_checklist"])
         assert any(
             "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
             for item in host["runtime_checklist"]
         )
-        assert any("SEEAI" in item for item in host["pass_criteria"])
+        assert any("JAM" in item for item in host["pass_criteria"])
         assert any("回退栈" in item for item in host["pass_criteria"])
         assert host["flow_probe"]["enabled"] is True
-        assert any("/super-dev-seeai" in item for item in host["flow_probe"]["steps"])
+        assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
 
-    def test_catalog_droid_cli_flow_probe_exposes_seeai_session_validation(self):
+    def test_catalog_droid_cli_flow_probe_exposes_jam_session_validation(self):
         client = _make_client()
         resp = client.get("/api/catalogs")
         assert resp.status_code == 200
         payload = resp.json()
         host = next(item for item in payload["host_tools"] if item["id"] == "droid-cli")
         assert host["flow_probe"]["enabled"] is True
-        assert any("/super-dev-seeai" in item for item in host["flow_probe"]["steps"])
+        assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
         assert any("droid exec --session-id" in item for item in host["flow_probe"]["steps"])
 
     def test_hosts_validate_with_workflow_context_exposes_resume_probe_prompt(
@@ -3902,7 +3913,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -3922,8 +3933,8 @@ class TestWebAPI:
         host = payload["report"]["hosts"][0]
         resume_card = payload["session_resume_cards"]["opencode"]
         workflow_context = payload["workflow_context"]
-        assert ".super-dev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
-        assert "/super-dev " in host["resume_probe_prompt"]
+        assert ".fundev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
+        assert "/fundev " in host["resume_probe_prompt"]
         assert any("当前项目会话里恢复" in item for item in host["resume_checklist"])
         assert host["framework_playbook"]["framework"] == "uni-app"
         assert any("provider" in item for item in host["framework_playbook"]["native_capabilities"])
@@ -3952,12 +3963,12 @@ class TestWebAPI:
         assert resume_card["action_title"]
         assert resume_card["action_examples"]
         assert resume_card["user_action_shortcuts"]
-        assert "super-dev create" not in resume_card["host_first_sentence"]
-        assert "super-dev fix" not in resume_card["host_first_sentence"]
-        assert "super-dev workflow" not in resume_card["host_first_sentence"]
-        assert all("super-dev create" not in item for item in resume_card["action_examples"])
-        assert all("super-dev fix" not in item for item in resume_card["action_examples"])
-        assert all("super-dev workflow" not in item for item in resume_card["action_examples"])
+        assert "fundev create" not in resume_card["host_first_sentence"]
+        assert "fundev fix" not in resume_card["host_first_sentence"]
+        assert "fundev workflow" not in resume_card["host_first_sentence"]
+        assert all("fundev create" not in item for item in resume_card["action_examples"])
+        assert all("fundev fix" not in item for item in resume_card["action_examples"])
+        assert all("fundev workflow" not in item for item in resume_card["action_examples"])
         baseline_card = next(
             item
             for item in resume_card["scenario_cards"]
@@ -3966,15 +3977,15 @@ class TestWebAPI:
         assert baseline_card["title"] == "当前项目不是从零开始，先做 baseline"
         assert "1-N+1" in baseline_card["when"]
         assert "建立 baseline" in baseline_card["cli_command"]
-        assert ".super-dev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
+        assert ".fundev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
         assert resume_card["recommended_workflow_command"]
         assert workflow_context == payload["decision_card"]["workflow_context"]
         assert workflow_context["baseline_required"] is False
         assert workflow_context["baseline_audit_status"] == "not_required"
         assert workflow_context["baseline_confirmation_status"] == "not_required"
         assert workflow_context["blocking_gate"] == "waiting_docs_confirmation"
-        assert workflow_context["recommended_host_action"] == "/super-dev 继续当前流程"
-        assert workflow_context["recommended_host_sentence"] == "super-dev: 继续当前流程"
+        assert workflow_context["recommended_host_action"] == "/fundev 继续当前流程"
+        assert workflow_context["recommended_host_sentence"] == "fundev: 继续当前流程"
         assert workflow_context["can_resume"] is True
         assert workflow_context["can_progress"] is False
 
@@ -3986,7 +3997,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4012,7 +4023,7 @@ class TestWebAPI:
         assert card["user_action_shortcuts"]
         assert card["preferred_entry"] == "cli"
         assert card["preferred_entry_label"] == "CLI"
-        assert card["host_first_sentence"].startswith("$super-dev ")
+        assert card["host_first_sentence"].startswith("$fundev ")
         assert decision_card["selected_host"] == "codex-cli"
         assert decision_card["workflow_mode"] == "continue"
         assert decision_card["session_resume_card"]["enabled"] is True
@@ -4027,10 +4038,10 @@ class TestWebAPI:
             line == f"继续当前流程第一句: {card['host_first_sentence']}"
             for line in decision_card["lines"]
         )
-        assert card["entry_prompts"]["cli"].startswith("$super-dev ")
-        assert card["entry_prompts"]["fallback"].startswith("super-dev:")
-        assert card["workflow_event_log_path"].endswith(".super-dev/workflow-events.jsonl")
-        assert card["hook_history_path"].endswith(".super-dev/hook-history.jsonl")
+        assert card["entry_prompts"]["cli"].startswith("$fundev ")
+        assert card["entry_prompts"]["fallback"].startswith("fundev:")
+        assert card["workflow_event_log_path"].endswith(".fundev/workflow-events.jsonl")
+        assert card["hook_history_path"].endswith(".fundev/hook-history.jsonl")
         assert card["operational_harnesses"]
         assert card["operational_focus"]["status"] == "needs_attention"
         assert card["operational_focus"]["kind"] == "framework"
@@ -4063,7 +4074,7 @@ class TestWebAPI:
         assert any("工作流连续性:" in line for line in card["lines"])
         assert any("当前治理焦点:" in line for line in card["lines"])
         assert any("建议先做:" in line for line in card["lines"])
-        assert ".super-dev/SESSION_BRIEF.md" in card["session_brief_path"]
+        assert ".fundev/SESSION_BRIEF.md" in card["session_brief_path"]
         assert card["recommended_workflow_command"]
         assert card["framework_playbook"]["framework"] == "uni-app"
         assert any("provider" in item for item in card["framework_playbook"]["native_capabilities"])
@@ -4073,13 +4084,13 @@ class TestWebAPI:
         assert card["workflow_context"]["baseline_required"] is False
         assert card["workflow_context"]["baseline_audit_status"] == "not_required"
         assert card["workflow_context"]["blocking_gate"] == "waiting_docs_confirmation"
-        assert card["workflow_context"]["recommended_host_action"] == "$super-dev 继续当前流程"
+        assert card["workflow_context"]["recommended_host_action"] == "$fundev 继续当前流程"
         assert card["workflow_context"]["can_progress"] is False
 
     def test_hosts_doctor_with_kimi_context_exposes_skill_and_flow_resume_entries(
         self, temp_project_dir: Path
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4100,16 +4111,16 @@ class TestWebAPI:
         assert card["preferred_entry"] == "skill"
         assert card["preferred_entry_label"] == "Skill"
         assert card["entry_labels"]["skill"] == "Skill"
-        assert card["entry_prompts"]["skill"].startswith("/skill:super-dev ")
-        assert card["entry_prompts"]["flow"].startswith("/flow:super-dev ")
-        assert card["entry_prompts"]["fallback"].startswith("super-dev:")
-        assert card["workflow_context"]["recommended_host_action"].startswith("/skill:super-dev ")
-        assert card["workflow_context"]["recommended_host_sentence"].startswith("super-dev:")
+        assert card["entry_prompts"]["skill"].startswith("/skill:fundev ")
+        assert card["entry_prompts"]["flow"].startswith("/flow:fundev ")
+        assert card["entry_prompts"]["fallback"].startswith("fundev:")
+        assert card["workflow_context"]["recommended_host_action"].startswith("/skill:fundev ")
+        assert card["workflow_context"]["recommended_host_sentence"].startswith("fundev:")
 
     def test_hosts_doctor_with_droid_context_exposes_headless_resume_entry(
         self, temp_project_dir: Path
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4130,7 +4141,7 @@ class TestWebAPI:
         assert card["preferred_entry"] == "slash"
         assert card["preferred_entry_label"] == "Slash"
         assert card["entry_labels"]["headless"] == "Headless"
-        assert card["entry_prompts"]["slash"].startswith("/super-dev ")
+        assert card["entry_prompts"]["slash"].startswith("/fundev ")
         assert "droid exec --session-id" in card["entry_prompts"]["headless"]
 
     @pytest.mark.parametrize(
@@ -4139,11 +4150,11 @@ class TestWebAPI:
             (
                 "kimi-code",
                 "原生恢复: kimi --continue / kimi --session <id>",
-                "起手建议: 中文项目优先用 /skill:super-dev",
+                "起手建议: 中文项目优先用 /skill:fundev",
             ),
             (
                 "droid-cli",
-                "原生恢复: droid exec --session-id <id> / /super-dev 继续当前流程",
+                "原生恢复: droid exec --session-id <id> / /fundev 继续当前流程",
                 "起手建议: 优先留在当前 Factory session",
             ),
         ],
@@ -4155,7 +4166,7 @@ class TestWebAPI:
         expected_resume_line: str,
         expected_start_line: str,
     ):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4182,7 +4193,7 @@ class TestWebAPI:
                 == "project_default_ready_with_user_opt_in_available"
             )
             assert host["ready_for_competition_flow"] is True
-            assert any("/skill:super-dev" in item for item in host["runtime_checklist"])
+            assert any("/skill:fundev" in item for item in host["runtime_checklist"])
             assert any("官方工作流面" in item for item in host["pass_criteria"])
         if host_id == "droid-cli":
             assert (
@@ -4201,7 +4212,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4242,11 +4253,11 @@ class TestWebAPI:
         assert card["workflow_context"]["blocking_gate"] == "waiting_baseline_confirmation"
         assert (
             card["workflow_context"]["recommended_host_action"]
-            == "$super-dev baseline 确认，可以继续当前流程"
+            == "$fundev baseline 确认，可以继续当前流程"
         )
         assert (
             card["workflow_context"]["recommended_host_sentence"]
-            == "super-dev: baseline 确认，可以继续当前流程"
+            == "fundev: baseline 确认，可以继续当前流程"
         )
         assert card["workflow_context"]["can_progress"] is False
 
@@ -4292,7 +4303,7 @@ class TestWebAPI:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4309,7 +4320,7 @@ class TestWebAPI:
         assert resp.status_code == 200
         host = resp.json()["report"]["hosts"][0]
         assert any(expected_runtime_hint in item for item in host["runtime_checklist"])
-        assert ".super-dev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
+        assert ".fundev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
         assert any(expected_resume_hint in item for item in host["resume_checklist"])
 
     def test_hosts_runtime_validation_roundtrip(self, temp_project_dir: Path, monkeypatch):
@@ -4318,7 +4329,7 @@ class TestWebAPI:
         (fake_home / ".codex").mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
@@ -4375,7 +4386,7 @@ class TestWebAPI:
         assert host["repo_probe"]["status"] == "pending"
         assert host["competition_evidence_ready"] is False
         assert host["ready_for_delivery"] is False
-        assert host["blocking_reason"] == "SEEAI 比赛验收证据不完整"
+        assert host["blocking_reason"] == "JAM 比赛验收证据不完整"
         assert "first_response" in host["competition_evidence_missing"]
         assert (
             host["runtime_evidence"]["integration_status"]["status"]
@@ -4442,7 +4453,7 @@ class TestWebAPI:
             },
         )
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:

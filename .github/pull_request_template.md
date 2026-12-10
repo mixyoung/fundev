@@ -4,7 +4,7 @@
 
 ## 知识、方法或核心改动 / Adoption or core changes
 
-填写本批 `.super-dev/changes/<id>/adoption.md` 路径；不适用时说明原因。核心方向、确认门、权限或验收基准是否变化？如变化，给出独立决定及维护者批准依据；没有批准不要自填通过。
+填写本批 `.fundev/changes/<id>/adoption.md` 路径；不适用时说明原因。核心方向、确认门、权限或验收基准是否变化？如变化，给出独立决定及维护者批准依据；没有批准不要自填通过。
 
 ## 验证与限制 / Evidence and limits
 

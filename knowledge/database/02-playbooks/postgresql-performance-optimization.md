@@ -6,7 +6,7 @@ category: 02-playbooks
 difficulty: advanced
 tags: [postgresql, database, performance, optimization]
 quality_score: 93
-maintainer: dba-team@superdev.com
+maintainer: dba-team@fundev.com
 last_updated: 2026-03-29
 version: 2.0
 ---

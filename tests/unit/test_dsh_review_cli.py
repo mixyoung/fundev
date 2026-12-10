@@ -7,17 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.review_state import (
+from fundev.cli import FundevCLI
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.review_state import (
     load_docs_confirmation,
     load_workflow_state,
     save_workflow_state,
 )
-from super_dev.workflow_guard import load_stage_ledger
+from fundev.workflow_guard import load_stage_ledger
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 @pytest.mark.parametrize("frontend", ["none", "react"])
 def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys, mode: str, frontend: str
@@ -25,7 +25,7 @@ def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     project = tmp_path / "project"
     project.mkdir()
     platform = "cli" if frontend == "none" else "web"
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: cli-revision\nplatform: {platform}\nfrontend: {frontend}\nbackend: none\n",
         encoding="utf-8",
     )
@@ -45,7 +45,7 @@ def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     assert waiting["stage"] == "docs_confirm" and waiting["policy"] == "wait"
     assert waiting["revision"] is None
     monkeypatch.chdir(project)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     capsys.readouterr()
 
     assert (
@@ -85,7 +85,7 @@ def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     if frontend == "react":
         allowed.add(f"output/{item}-ui-contract.json")
     assert set(revised["artifacts"]) == allowed
-    assert not (project / ".super-dev/changes").exists()
+    assert not (project / ".fundev/changes").exists()
     assert load_workflow_state(project)["dsh_primary_binding"] == original_owner
     assert {p.name: p.read_bytes() for p in output.iterdir()} == original_docs
 
@@ -101,7 +101,7 @@ def test_cli_docs_revision_is_bound_without_approving_or_implementing(
 
 @pytest.mark.parametrize("target", ["same", "different-mode", "different-item"])
 def test_session_brief_never_transfers_native_execution_bindings(tmp_path: Path, target: str):
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: native-state\nplatform: cli\nfrontend: none\nbackend: python\n",
         encoding="utf-8",
     )
@@ -124,13 +124,13 @@ def test_session_brief_never_transfers_native_execution_bindings(tmp_path: Path,
     current = load_workflow_state(tmp_path)
     payload = {
         "work_item_id": started["item"],
-        "flow_variant": "seeai" if target == "different-mode" else "standard",
+        "flow_variant": "jam" if target == "different-mode" else "standard",
         "binding_status": "pre_spec",
         "active_change_id": "",
         "artifact_prefix": started["item"],
         "status": "research",
     }
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     if target == "different-item":
         payload["work_item_id"] = "dsh-" + "2" * 20
         with pytest.raises(ValueError, match="artifact_prefix"):

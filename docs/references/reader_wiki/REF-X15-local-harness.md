@@ -25,12 +25,12 @@
 
 ---
 
-## 2. Super Dev 吸收边界结论
+## 2. Fundev 吸收边界结论
 
 - ✅ **已吸收（纯 Python 治理与静态检查）**：
   1. 机械清扫（`mechanical_sweep.py`）与变更影响范围筛选，接入 `ValidationRuleEngine` / `QualityGateChecker`；
   2. 编辑债务追踪（`edit_debt.py`）、通用钩子运行器（`hook_runner.py`）与多宿主钩子生成；
-  3. 会话压缩重定位与不可变主目标锚点（`.super-dev/primary-task.json`、`reorient`）；
+  3. 会话压缩重定位与不可变主目标锚点（`.fundev/primary-task.json`、`reorient`）；
   4. 项目清单驱动的紧凑技术标准注入（`standards_context.py`）与 `[verification: not-run]` 诚实门禁；
   5. `propose -> approve` 记忆提案审核门、`FAIL -> PASS` 修复胶囊与 `<historical-experience>` 不可信包裹；
   6. 零外部依赖的 SQLite `fts5` + BM25 增量知识索引，以及 RepoMap `file_sha256` 过期锚点检测；

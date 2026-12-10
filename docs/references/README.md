@@ -47,7 +47,7 @@ docs/references/
 
 ## 3. 六大工程方法论与全自动流水线注入机制 (Methods & Pipeline Injection)
 
-拒绝“只停留在文档上”，也“绝不让用户当人肉调度员”。以下六大方法已作为底层规约深度固化在 Super Dev 的 9 阶段流水线与专家契约中，在各阶段全自动注入生效：
+拒绝“只停留在文档上”，也“绝不让用户当人肉调度员”。以下六大方法已作为底层规约深度固化在 Fundev 的 9 阶段流水线与专家契约中，在各阶段全自动注入生效：
 
 | 方法名称与精读链接 | 自动注入阶段与生效载体 | 核心工程法则与自动注入机制 |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ docs/references/
 
 最宝贵的知识资产是“**为什么拒绝（Negative Results & Boundaries）**”，防止后续团队成员或 AI 随意引入已被证实行不通的方案：
 
-- ⚖️ [ADR-REF-X01: UpstreamKnowledge 吸收边界](./decisions/ADR-REF-X01-upstream-soft-content-boundaries.md)：*采纳 EARS 与测试反作弊；拒绝 Rust 二进制与平行第二套主生命周期状态机，仅保留主门禁绑定的 `.super-dev/parking-lot.json` 第二账本。*
+- ⚖️ [ADR-REF-X01: UpstreamKnowledge 吸收边界](./decisions/ADR-REF-X01-upstream-soft-content-boundaries.md)：*采纳 EARS 与测试反作弊；拒绝 Rust 二进制与平行第二套主生命周期状态机，仅保留主门禁绑定的 `.fundev/parking-lot.json` 第二账本。*
 - ⚖️ [ADR-REF-002: Superpowers 流程边界](./decisions/ADR-REF-002-superpowers-boundaries.md)：*采纳假设调试与证据绑定；拒绝整套技能全量安装与过度仪式化。*
 - ⚖️ [ADR-REF-003: BMAD Method 边界](./decisions/ADR-REF-003-bmad-method-boundaries.md)：*采纳 Forge Idea 反证思想；拒绝多 Agent 调度状态机。*
 - ⚖️ [ADR-REF-004: Agency Agents 角色契约](./decisions/ADR-REF-004-agency-agents-contracts.md)：*将角色叙事重构为权限与输入输出契约；拒绝虚构人设。*

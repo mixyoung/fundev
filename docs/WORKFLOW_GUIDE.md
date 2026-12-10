@@ -1,6 +1,6 @@
-# Super Dev 详细使用指南（2.7.2）
+# Fundev 详细使用指南（3.0.0）
 
-> 宿主详细试用方式、是否支持 `/super-dev`、各宿主正确入口，请优先查看：
+> 宿主详细试用方式、是否支持 `/fundev`、各宿主正确入口，请优先查看：
 > [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
 
 > 普通用户优先看：
@@ -30,25 +30,25 @@
 普通用户最终只需要记住 3 个终端命令：
 
 ```bash
-super-dev
-super-dev update
-super-dev uninstall
+fundev
+fundev update
+fundev uninstall
 ```
 
-默认推荐先在宿主内触发 `Super Dev`：
+默认推荐先在宿主内触发 `Fundev`：
 
 ```text
-原生 slash 宿主: /super-dev 你的功能需求
-Codex App/Desktop: 从 / 列表选择 super-dev
-Codex CLI: $super-dev
-自然语言回退: super-dev: 你的功能需求
+原生 slash 宿主: /fundev 你的功能需求
+Codex App/Desktop: 从 / 列表选择 fundev
+Codex CLI: $fundev
+自然语言回退: fundev: 你的功能需求
 ```
 
 普通用户优先只记住这些宿主表达：
 
 ```text
-/super-dev <goal>
-/super-dev-seeai <goal>
+/fundev <goal>
+/fundev-jam <goal>
 继续当前流程
 现在下一步是什么
 ```
@@ -70,23 +70,23 @@ Codex CLI: $super-dev
 如果你不确定当前机器该用哪个宿主，先运行：
 
 ```bash
-super-dev
+fundev
 ```
 
 非日常主路径说明：
 - `skill / integrate`：接入宿主、补协议面、做兼容性审计和真人验收时使用
 - `config / enforce / generate`：内部维护与底层执行工具，不建议普通用户记忆
-- 日常开发优先回到宿主，用 `/super-dev`、`super-dev:`、`继续当前流程`、`现在下一步是什么`
+- 日常开发优先回到宿主，用 `/fundev`、`fundev:`、`继续当前流程`、`现在下一步是什么`
 
 默认启用宿主硬门禁：若没有 `ready` 宿主，流水线会阻断并提示先接入宿主。
 
 推荐宿主表达示例：
 
 ```text
-/super-dev 做一个企业级项目管理系统，支持登录、RBAC、项目、任务、报表、审计日志
-/super-dev 在当前 CRM 项目里新增 billing center
-/super-dev 继续当前流程
-/super-dev 文档确认，可以继续当前流程
+/fundev 做一个企业级项目管理系统，支持登录、RBAC、项目、任务、报表、审计日志
+/fundev 在当前 CRM 项目里新增 billing center
+/fundev 继续当前流程
+/fundev 文档确认，可以继续当前流程
 ```
 
 系统会自动进入受治理的主流水线：
@@ -107,26 +107,26 @@ super-dev
 普通用户优先在宿主中使用这些恢复表达：
 
 ```text
-/super-dev 继续当前流程
-/super-dev 现在下一步是什么
-/super-dev 恢复到前端实现与运行验证
+/fundev 继续当前流程
+/fundev 现在下一步是什么
+/fundev 恢复到前端实现与运行验证
 ```
 
 恢复链真源固定为：
 
-- `.super-dev/SESSION_BRIEF.md`
-- `.super-dev/workflow-state.json`
-- `.super-dev/workflow-history/latest.json`
-- `.super-dev/review-state/*`
+- `.fundev/SESSION_BRIEF.md`
+- `.fundev/workflow-state.json`
+- `.fundev/workflow-history/latest.json`
+- `.fundev/review-state/*`
 - `output/*`
 
 维护者只在报告明确要求时，才直接使用 CLI 流程控制：
 
 ```bash
-super-dev status
-super-dev run --resume
-super-dev review docs
-super-dev review preview
+fundev status
+fundev run --resume
+fundev review docs
+fundev review preview
 ```
 
 用途：
@@ -138,15 +138,15 @@ super-dev review preview
 文档确认优先在宿主里完成；如果维护者需要同步 gate 状态，再进入终端：
 
 ```bash
-super-dev review docs
+fundev review docs
 ```
 
 如果用户对当前前端视觉不满意，需要正式发起 UI 改版，而不是直接让宿主局部改 CSS：
 
 ```bash
-super-dev review ui
-super-dev review ui --status revision_requested --comment "Hero 太空，品牌感不够，重做首屏"
-super-dev review ui --status confirmed --comment "UI 改版已通过"
+fundev review ui
+fundev review ui --status revision_requested --comment "Hero 太空，品牌感不够，重做首屏"
+fundev review ui --status confirmed --comment "UI 改版已通过"
 ```
 
 UI 改版的正确顺序固定为：
@@ -159,9 +159,9 @@ UI 改版的正确顺序固定为：
 如果用户认为技术方案、模块边界或接口设计不合理，需要正式发起架构返工：
 
 ```bash
-super-dev review architecture
-super-dev review architecture --status revision_requested --comment "服务边界过粗，接口契约需要重构"
-super-dev review architecture --status confirmed --comment "架构返工已通过"
+fundev review architecture
+fundev review architecture --status revision_requested --comment "服务边界过粗，接口契约需要重构"
+fundev review architecture --status confirmed --comment "架构返工已通过"
 ```
 
 架构返工的正确顺序固定为：
@@ -173,9 +173,9 @@ super-dev review architecture --status confirmed --comment "架构返工已通�
 如果用户认为质量、安全或交付证据仍不达标，需要正式发起质量返工：
 
 ```bash
-super-dev review quality
-super-dev review quality --status revision_requested --comment "质量门禁未过，仍有安全问题"
-super-dev review quality --status confirmed --comment "质量返工已通过"
+fundev review quality
+fundev review quality --status revision_requested --comment "质量门禁未过，仍有安全问题"
+fundev review quality --status confirmed --comment "质量返工已通过"
 ```
 
 质量返工的正确顺序固定为：
@@ -189,10 +189,10 @@ super-dev review quality --status confirmed --comment "质量返工已通过"
 只有当系统自动判断工作模式不准时，才在宿主里显式指定：
 
 ```text
-/super-dev-work new <需求>
-/super-dev-work evolve <需求>
-/super-dev-work patch <缺陷描述>
-/super-dev-work variant <衍生版本目标>
+/fundev-work new <需求>
+/fundev-work evolve <需求>
+/fundev-work patch <缺陷描述>
+/fundev-work variant <衍生版本目标>
 ```
 
 这组显式模式属于高级维护表达。普通用户优先仍然直接说需求、说“继续当前流程”、或说“现在下一步是什么”。
@@ -203,10 +203,10 @@ super-dev review quality --status confirmed --comment "质量返工已通过"
 
 ### 2.1 安装
 
-本分支只在 GitHub 发布，未上传 PyPI，统一使用固定 Tag 安装（不要 `pip install super-dev==<版本>`）：
+本分支只在 GitHub 发布，未上传 PyPI，统一使用固定 Tag 安装（不要 `pip install fundev==<版本>`）。**以下 3.0.0 命令待发布，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
 安装其他版本时替换上面的 Tag（例如 `@v2.5.0`）；完整安装方式见 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
@@ -215,10 +215,10 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2
 
 ```bash
 mkdir my-project && cd my-project
-super-dev init my-project --platform web --frontend react --backend node --domain saas
+fundev init my-project --platform web --frontend react --backend node --domain saas
 ```
 
-可选：在 `super-dev.yaml` 中配置企业知识增强策略：
+可选：在 `fundev.yaml` 中配置企业知识增强策略：
 
 ```yaml
 knowledge_allowed_domains:
@@ -309,39 +309,39 @@ python scripts/audit_ai_kb.py
 ### 3.1 核心流水线
 
 ```text
-原生 slash 宿主: /super-dev 需求描述
-Codex App/Desktop: 从 / 列表选择 super-dev
-Codex CLI: $super-dev
-自然语言回退: super-dev: 需求描述
+原生 slash 宿主: /fundev 需求描述
+Codex App/Desktop: 从 / 列表选择 fundev
+Codex CLI: $fundev
+自然语言回退: fundev: 需求描述
 ```
 
 ```text
-原生 slash 宿主: /super-dev 需求描述
-Codex App/Desktop: 从 / 列表选择 super-dev
-Codex CLI: $super-dev
-自然语言回退: super-dev: 需求描述
-优先恢复: /super-dev 继续当前流程
-高级维护: /super-dev-work / /super-dev-run / /super-dev-review
+原生 slash 宿主: /fundev 需求描述
+Codex App/Desktop: 从 / 列表选择 fundev
+Codex CLI: $fundev
+自然语言回退: fundev: 需求描述
+优先恢复: /fundev 继续当前流程
+高级维护: /fundev-work / /fundev-run / /fundev-review
 ```
 
 ### 3.2 维护者：Spec 与任务闭环
 
-下面这组 `spec / task` 命令只属于维护面。普通用户仍然应该在宿主里通过 `/super-dev`、`super-dev:`、`继续当前流程` 继续主流程。
+下面这组 `spec / task` 命令只属于维护面。普通用户仍然应该在宿主里通过 `/fundev`、`fundev:`、`继续当前流程` 继续主流程。
 
 ```bash
-super-dev spec init
-super-dev spec show <change_id>
-super-dev spec propose <change_id> --title "标题" --description "描述"
-super-dev spec propose <change_id> --title "标题" --description "描述" --no-scaffold
-super-dev spec add-req <change_id> <spec_name> <req_name> "需求描述"
-super-dev spec scaffold <change_id>
-super-dev spec validate
-super-dev spec quality <change_id>
-super-dev spec quality <change_id> --json
-super-dev spec archive <change_id>
+fundev spec init
+fundev spec show <change_id>
+fundev spec propose <change_id> --title "标题" --description "描述"
+fundev spec propose <change_id> --title "标题" --description "描述" --no-scaffold
+fundev spec add-req <change_id> <spec_name> <req_name> "需求描述"
+fundev spec scaffold <change_id>
+fundev spec validate
+fundev spec quality <change_id>
+fundev spec quality <change_id> --json
+fundev spec archive <change_id>
 
-super-dev task list
-super-dev task status <change_id>
+fundev task list
+fundev task status <change_id>
 ```
 
 #### Spec 质量评分与整改计划
@@ -349,14 +349,14 @@ super-dev task status <change_id>
 `spec quality` 会输出六维评分（proposal/spec/plan/tasks/checklist/validation），并自动给出 `action_plan`（带优先级和可执行命令）。
 
 ```bash
-super-dev spec quality add-billing
-super-dev spec quality add-billing --json > output/add-billing-spec-quality.json
+fundev spec quality add-billing
+fundev spec quality add-billing --json > output/add-billing-spec-quality.json
 ```
 
 建议在 CI 中把该命令作为前置门禁：
 
 ```bash
-super-dev spec quality add-billing --json > /tmp/spec-quality.json
+fundev spec quality add-billing --json > /tmp/spec-quality.json
 python - <<'PY'
 import json,sys
 p=json.load(open('/tmp/spec-quality.json'))
@@ -389,9 +389,9 @@ PY
 ### 3.5 设计与专家
 
 ```bash
-super-dev design list
-super-dev design recommend
-super-dev design apply <slug>
+fundev design list
+fundev design recommend
+fundev design apply <slug>
 ```
 
 说明：
@@ -417,13 +417,13 @@ super-dev design apply <slug>
 
 ```bash
 mkdir new-app && cd new-app
-super-dev
+fundev
 ```
 
 然后回到宿主里输入：
 
 ```text
-/super-dev 做一个 B2B CRM，支持线索管理、客户管理、销售漏斗、权限管理
+/fundev 做一个 B2B CRM，支持线索管理、客户管理、销售漏斗、权限管理
 ```
 
 ### 4.2 产物检查
@@ -435,7 +435,7 @@ super-dev
 - `output/*-architecture.md`：架构文档
 - `output/*-uiux.md`：UI/UX 文档
 - `output/*-execution-plan.md`：执行路线图
-- `.super-dev/changes/*/tasks.md`：Spec 任务清单
+- `.fundev/changes/*/tasks.md`：Spec 任务清单
 - `output/*-task-execution.md`：任务执行与自动修复记录
 - `output/*-redteam.md`：红队审查报告
 - `output/*-quality-gate.md`：质量门禁报告
@@ -451,13 +451,13 @@ super-dev
 ### 4.4 常见 0-1 命令组合
 
 ```bash
-super-dev
+fundev
 ```
 
 然后在宿主里继续：
 
 ```text
-/super-dev 做一个内容平台，支持发布、审核、推荐
+/fundev 做一个内容平台，支持发布、审核、推荐
 继续当前流程
 现在下一步是什么
 ```
@@ -473,7 +473,7 @@ super-dev
 - `1-1+N`：基于一个已有主项目，持续增加 N 个能力模块。
 - `1-N+1`：多个子域迭代到下一阶段（本质仍是增量迭代）。
 
-在 Super Dev 中，这些都归类为增量开发路径，核心是：
+在 Fundev 中，这些都归类为增量开发路径，核心是：
 - 先分析现状
 - 再建立 Spec 变更
 - 最后按任务闭环推进
@@ -483,13 +483,13 @@ super-dev
 #### 步骤 1：初始化 Spec（仅首次）
 
 ```bash
-super-dev spec init
+fundev spec init
 ```
 
 #### 步骤 2：创建增量提案
 
 ```bash
-super-dev spec propose add-billing \
+fundev spec propose add-billing \
   --title "新增计费中心" \
   --description "支持套餐、订阅、账单、发票、支付回调"
 ```
@@ -497,21 +497,21 @@ super-dev spec propose add-billing \
 #### 步骤 4：补充关键需求
 
 ```bash
-super-dev spec add-req add-billing billing subscription "系统 SHALL 支持订阅创建和续费"
-super-dev spec add-req add-billing billing invoice "系统 SHALL 生成可追溯账单"
-super-dev spec add-req add-billing billing webhook "系统 SHALL 幂等处理支付回调"
+fundev spec add-req add-billing billing subscription "系统 SHALL 支持订阅创建和续费"
+fundev spec add-req add-billing billing invoice "系统 SHALL 生成可追溯账单"
+fundev spec add-req add-billing billing webhook "系统 SHALL 幂等处理支付回调"
 ```
 
 #### 步骤 5：维护者核对任务收敛状态
 
 ```bash
-super-dev task status add-billing
+fundev task status add-billing
 ```
 
 #### 步骤 6：维护者刷新质量门禁与交付证据
 
 ```bash
-super-dev quality --type all
+fundev quality --type all
 ```
 
 ### 5.3 迭代批次建议
@@ -554,7 +554,7 @@ super-dev quality --type all
 
 ```bash
 ./install.sh
-super-dev install
+fundev install
 ```
 
 说明：
@@ -578,7 +578,7 @@ super-dev install
 ### 7.4 单平台安装
 
 ```bash
-super-dev integrate setup --target qoder --force
+fundev integrate setup --target qoder --force
 ```
 
 ### 7.5 自动探测宿主并接入（推荐）
@@ -586,10 +586,10 @@ super-dev integrate setup --target qoder --force
 下面这一组属于维护者接入/修复链，不是普通用户日常开发入口。
 
 ```bash
-super-dev detect --json
-super-dev detect --auto --save-profile
-super-dev onboard --auto --yes --force
-super-dev doctor --auto --repair --force
+fundev detect --json
+fundev detect --auto --save-profile
+fundev onboard --auto --yes --force
+fundev doctor --auto --repair --force
 ```
 
 `detect` 会默认生成：
@@ -599,7 +599,7 @@ super-dev doctor --auto --repair --force
 - `output/host-compatibility-history/*.json`
 - `output/host-compatibility-history/*.md`
 
-当使用 `--save-profile` 时，会自动更新 `super-dev.yaml`：
+当使用 `--save-profile` 时，会自动更新 `fundev.yaml`：
 
 - `host_profile_targets`
 - `host_profile_enforce_selected=true`
@@ -611,7 +611,7 @@ super-dev doctor --auto --repair --force
 
 企业策略建议：
 
-2. 先执行 `super-dev detect --auto --save-profile` 产出兼容报告。
+2. 先执行 `fundev detect --auto --save-profile` 产出兼容报告。
 3. 按团队实际宿主填写 `required_hosts`。
 4. 需要强校验时，再启用 `enforce_required_hosts_ready=true`，并设置 `min_required_host_score`。
 
@@ -630,14 +630,14 @@ super-dev doctor --auto --repair --force
 可以。默认推荐就是：
 
 ```bash
-在宿主里输入 `/super-dev 需求`
+在宿主里输入 `/fundev 需求`
 ```
 
 ### Q2: 如何查看当前变更进度？
 
 ```bash
-super-dev task status <change_id>
-super-dev run --resume
+fundev task status <change_id>
+fundev run --resume
 ```
 
 ### Q3: 质量门禁没过怎么办？
@@ -679,7 +679,7 @@ super-dev run --resume
 ### 9.1 新项目模板
 
 ```bash
-在宿主里输入 `/super-dev 需求`
+在宿主里输入 `/fundev 需求`
 继续当前流程
 现在下一步是什么
 ```
@@ -687,8 +687,8 @@ super-dev run --resume
 ### 9.2 增量迭代模板
 
 ```bash
-/super-dev 在当前项目中新增一个能力
-/super-dev baseline 确认，可以继续当前流程
+/fundev 在当前项目中新增一个能力
+/fundev baseline 确认，可以继续当前流程
 继续当前流程
 ```
 

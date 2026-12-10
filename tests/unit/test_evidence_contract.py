@@ -4,13 +4,13 @@ from datetime import datetime, timezone
 
 import pytest
 
-from super_dev.evidence_contract import (
+from fundev.evidence_contract import (
     EvidenceArtifact,
     EvidenceEnvelope,
     EvidenceStatus,
     EvidenceValidationError,
 )
-from super_dev.evidence_identity import attach_evidence_identity
+from fundev.evidence_identity import attach_evidence_identity
 
 
 def _now() -> str:

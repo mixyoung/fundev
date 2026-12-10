@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
+import fundev.web.api as web_api
 from tests.unit.test_release_readiness_target_binding import _bind, _quality_change, _snapshot
 
 
@@ -16,7 +16,7 @@ def test_release_get_spec_items_share_the_target_and_do_not_change_inputs(
 ) -> None:
     project_dir = tmp_path / "project"
     project_dir.mkdir()
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         "name: target-fix\nplatform: cli\nfrontend: none\nbackend: python\nquality_gate: 90\n",
         encoding="utf-8",
     )
@@ -26,9 +26,9 @@ def test_release_get_spec_items_share_the_target_and_do_not_change_inputs(
         _bind(project_dir, "target-fix")
         os.utime(target, (1_700_000_000,) * 2)
         os.utime(unrelated, (1_700_010_000,) * 2)
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(tmp_path.resolve()))
-    monkeypatch.setenv("SUPER_DEV_API_KEY", "test-proof-target-binding-key")
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(tmp_path.resolve()))
+    monkeypatch.setenv("FUNDEV_API_KEY", "test-proof-target-binding-key")
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
     before = _snapshot(project_dir)
 
     with TestClient(web_api.app) as client:

@@ -1527,7 +1527,7 @@ Histogram(
 
 ## Agent Checklist
 
-以下检查项供Super Dev Agent在监控相关任务中使用:
+以下检查项供Fundev Agent在监控相关任务中使用:
 
 ### 埋点检查
 - [ ] 所有HTTP服务已暴露`/metrics`端点

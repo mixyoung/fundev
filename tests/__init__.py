@@ -1,1 +1,1 @@
-"""Super Dev test package."""
+"""Fundev test package."""

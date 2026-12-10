@@ -564,5 +564,5 @@ if let Err(e) = dangerous_operation() {
 **类型**: standards  
 **难度**: advanced  
 **质量分**: 94  
-**维护者**: dev-team@superdev.com  
+**维护者**: dev-team@fundev.com
 **最后更新**: 2026-03-28
