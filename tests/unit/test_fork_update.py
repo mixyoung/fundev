@@ -198,6 +198,7 @@ def test_new_interpreter_owns_post_install_and_partial_failure(tmp_path, monkeyp
         SimpleNamespace(check=False, method="auto", include_user=False), Console(file=stream)
     )
     assert result == {None: 0, "install": 1, "post": 2}[failure]
+    assert Path(calls[0][1]["cwd"]) != tmp_path
     if failure == "install":
         assert len(calls) == 1
     else:
@@ -342,6 +343,87 @@ def test_user_skill_requires_explicit_scope(tmp_path):
     assert any(item["path"] == str(user_path) for item in opted_in["entries"])
 
 
+def test_user_refresh_does_not_accept_a_project_ownership_lookup(monkeypatch):
+    home = Path.home()
+    path = _skill(home)
+    path.write_text("# User-maintained skill\n", encoding="utf-8")
+    original = path.read_bytes()
+    monkeypatch.setattr(
+        update_hosts,
+        "ownership",
+        lambda _: pytest.fail("user scope must not consult project ownership"),
+    )
+
+    snapshot = snapshot_hosts(home, include_user=True)
+
+    assert snapshot["entries"] == []
+    assert any("用户级内容不等于" in issue for issue in snapshot["issues"])
+    assert refresh_hosts(home, snapshot, include_user=True)["changed"] == []
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("layout", ["whole", "block"])
+def test_user_refresh_requires_a_verified_old_template_and_preserves_user_text(
+    tmp_path, monkeypatch, layout
+):
+    project = tmp_path / "project"
+    project.mkdir()
+    manager = IntegrationManager(project)
+    prefix, suffix = b"", b""
+    if layout == "block":
+        path = manager.resolve_global_protocol_path("claude-code")
+        assert path is not None
+        path.parent.mkdir(parents=True)
+        begin, end = manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END
+        render = IntegrationManager._claude_rules
+        template = manager._append_flow_contract(content=render(manager), relative="CLAUDE.md")
+        prefix, suffix = b"USER BEFORE\r\n", b"\r\nUSER AFTER\r\n"
+        block = f"{begin}\n{template.rstrip()}\n{end}".replace("\n", "\r\n").encode()
+        path.write_bytes(prefix + block + suffix)
+    else:
+        path = _skill(Path.home())
+
+    original = path.read_bytes()
+    monkeypatch.setattr(
+        update_hosts,
+        "ownership",
+        lambda _: pytest.fail("user scope must not consult project ownership"),
+    )
+    snapshot = snapshot_hosts(project, include_user=True)
+    assert not snapshot["issues"]
+    assert any(
+        entry["path"] == str(path) and entry["user_template_sha256"]
+        for entry in snapshot["entries"]
+    )
+
+    if layout == "block":
+        monkeypatch.setattr(
+            IntegrationManager, "_claude_rules", lambda self: render(self) + "\nnew template\n"
+        )
+    else:
+        render_skill = SkillTemplate.render
+        monkeypatch.setattr(
+            SkillTemplate,
+            "render",
+            lambda self, host: render_skill(self, host) + "\nnew template\n",
+        )
+
+    unbound = {
+        **snapshot,
+        "entries": [{**entry, "user_template_sha256": ""} for entry in snapshot["entries"]],
+    }
+    assert refresh_hosts(project, unbound, include_user=True)["changed"] == []
+    assert path.read_bytes() == original
+
+    result = refresh_hosts(project, snapshot, include_user=True)
+    assert result["issues"] == []
+    assert result["changed"] == [str(path)]
+    updated = path.read_bytes()
+    assert updated.startswith(prefix) and updated.endswith(suffix)
+    assert b"new template" in updated
+    assert not (project / ".fundev" / "install-manifest.json").exists()
+
+
 @pytest.mark.parametrize("location", ["home", "parent", "surface"])
 def test_working_directory_does_not_reclassify_user_skills_as_project(location):
     home = Path.home()
@@ -467,40 +549,29 @@ def _mock_uv_receipt(tmp_path, monkeypatch, requirements):
     return prefix
 
 
-def test_uv_upgrade_preserves_simple_additional_requirements(tmp_path, monkeypatch):
-    _mock_uv_receipt(
-        tmp_path,
-        monkeypatch,
-        "[tool]\nrequirements = [\n"
-        '  {name = "fundev"},\n'
-        '  {name = "pillow", specifier = ">=12.3.0"},\n'
-        "]\n",
-    )
+def test_uv_upgrade_without_addons_uses_only_the_verified_wheel(tmp_path, monkeypatch):
+    _mock_uv_receipt(tmp_path, monkeypatch, '[tool]\nrequirements = [{name = "fundev"}]\n')
 
     installation = updater.detect_installation("auto")
-    command = installation.command(tmp_path / "fundev-9.0.0-py3-none-any.whl")
+    wheel = tmp_path / "fundev-9.0.0-py3-none-any.whl"
+    command = installation.command(wheel)
 
-    assert installation.with_requirements == ("pillow>=12.3.0",)
-    assert command[command.index("--with") + 1] == "pillow>=12.3.0"
+    assert command[-1] == str(wheel)
+    assert "--with" not in command
 
 
 @pytest.mark.parametrize(
-    "additional",
+    "requirements",
     [
-        '{name = "pillow", git = "https://example.invalid/pillow.git"}',
-        '{name = "pillow", specifier = " @ https://example.invalid/pillow.whl"}',
+        '{name = "fundev"}, {name = "pillow", specifier = ">=12.3.0"}',
+        '{name = "fundev"}, {name = "pillow", git = "https://example.invalid/pillow.git"}',
+        '{name = "fundev", extras = ["dev"]}',
     ],
 )
-def test_uv_upgrade_rejects_additional_requirements_it_cannot_preserve(
-    tmp_path, monkeypatch, additional
-):
-    _mock_uv_receipt(
-        tmp_path,
-        monkeypatch,
-        '[tool]\nrequirements = [\n  {name = "fundev"},\n' f"  {additional},\n]\n",
-    )
+def test_uv_upgrade_rejects_addons_without_verified_provenance(tmp_path, monkeypatch, requirements):
+    _mock_uv_receipt(tmp_path, monkeypatch, f"[tool]\nrequirements = [{requirements}]\n")
 
-    with pytest.raises(ValueError, match="附加依赖"):
+    with pytest.raises(ValueError, match="附加依赖.*原环境手工更新"):
         updater.detect_installation("auto")
 
 

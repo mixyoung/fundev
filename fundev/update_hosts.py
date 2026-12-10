@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from . import __version__
 from .integrations.managed_content import (
+    atomic_write,
     block_span,
     digest,
     legacy_whole_block_record,
@@ -28,61 +30,67 @@ def _plain_path(path: Path) -> None:
     plain_path(path)
 
 
-def _surfaces(
-    project: Path, include_user: bool
-) -> dict[str, tuple[Path, str, tuple[str, str] | None]]:
-    """Use existing host declarations/renderers; no installer, cleanup or hook execution."""
+@dataclass(frozen=True)
+class _Surface:
+    path: Path
+    template: str
+    markers: tuple[str, str] | None
+    user: bool
+
+
+def _surfaces(project: Path, include_user: bool) -> dict[str, _Surface]:
+    """Use host declarations and renderers; no installer, cleanup or hook execution."""
     manager = IntegrationManager(project_dir=project)
-    surfaces = {}
+    project = manager.project_dir
+    declared: list[tuple[str, str, Path]] = []
+    user_paths: set[Path] = set()
     for host in manager.TARGETS:
         paths = manager.collect_managed_surface_paths(host, include_user_surfaces=True)
-        # Scope comes from the host declaration, not cwd containment. A user can
-        # run update from HOME or a user configuration directory.
-        user_paths = {
+        user_paths.update(
             path.absolute()
             for key, path in paths.items()
             if key.startswith(("skill:", "global-", "compatibility-protocol:"))
-        }
+        )
         for skill in ("fundev", "fundev-jam"):
             for path in manager.expected_skill_paths(host, skill, project_dir=project):
                 paths[f"skill:{path}"] = path
-        for key, path in paths.items():
-            path = path.absolute()
-            if not include_user and (path in user_paths or not path.is_relative_to(project)):
-                continue
-            if not path.is_file():
-                continue  # update never introduces a new integration surface
-            if path.suffix not in {".md", ".mdc", ".toml"}:
-                continue  # JSON settings/hooks/plugin manifests need their own migration
-            markers = None
-            relative = (
-                path.relative_to(project).as_posix() if path.is_relative_to(project) else path.name
+        declared.extend((host, key, path.absolute()) for key, path in paths.items())
+
+    surfaces = {}
+    for host, key, path in declared:
+        # Any declared user scope takes precedence over a coinciding project path.
+        # Containment alone is insufficient when the current directory is HOME.
+        in_project = path.is_relative_to(project)
+        user = path in user_paths or not in_project
+        if user and not include_user:
+            continue
+        if not path.is_file() or path.suffix not in {".md", ".mdc", ".toml"}:
+            continue  # Never introduce a new surface or migrate settings/hooks/plugin manifests.
+        markers = None
+        relative = path.relative_to(project).as_posix() if in_project else path.name
+        if key.startswith("global-agent:"):
+            relative = path.as_posix()  # Agent builders need the full host-specific suffix.
+        if path.name == "AGENTS.md" or (
+            host == "deepseek-harness" and path.name == "AGENTS.local.md"
+        ):
+            markers = manager._managed_agents_markers(host)
+        if host == "claude-code" and path.name == "CLAUDE.md":
+            markers = (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
+        if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-jam"}:
+            content = SkillTemplate.for_builtin(path.parent.name, host).render(host)
+        elif "slash:" in key:
+            builder = (
+                manager._build_toml_command_content
+                if path.suffix == ".toml"
+                else manager._build_slash_command_content
             )
-            if "global-agent:" in key:
-                # Match setup_global_agent_surfaces: agent builders need the full
-                # host-specific suffix, not just the shared "fundev.md" basename.
-                relative = path.as_posix()
-            if path.name == "AGENTS.md" or (
-                host == "deepseek-harness" and path.name == "AGENTS.local.md"
-            ):
-                markers = manager._managed_agents_markers(host)
-            if host == "claude-code" and path.name == "CLAUDE.md":
-                markers = (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
-            if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-jam"}:
-                content = SkillTemplate.for_builtin(path.parent.name, host).render(host)
-            elif "slash:" in key:
-                builder = (
-                    manager._build_toml_command_content
-                    if path.suffix == ".toml"
-                    else manager._build_slash_command_content
-                )
-                content = manager._append_flow_contract(content=builder(host), relative=relative)
-            else:
-                content = manager._append_flow_contract(
-                    content=manager._build_file_content(target=host, relative=relative),
-                    relative=relative,
-                )
-            surfaces[f"{host}|{key}"] = (path, content, markers)
+            content = manager._append_flow_contract(content=builder(host), relative=relative)
+        else:
+            content = manager._append_flow_contract(
+                content=manager._build_file_content(target=host, relative=relative),
+                relative=relative,
+            )
+        surfaces[f"{host}|{key}"] = _Surface(path, content, markers, user)
     return surfaces
 
 
@@ -99,8 +107,12 @@ def _owned(text: str, markers: tuple[str, str] | None) -> tuple[str, int, int]:
     return text[start:stop], start, stop
 
 
+def _lf(text: str) -> str:
+    return text.replace("\r\n", "\n")
+
+
 def _normalized(text: str) -> str:
-    return text.replace("\r\n", "\n").strip()
+    return _lf(text).strip()
 
 
 def _existing_surface_record(project: Path, key: str) -> dict[str, Any]:
@@ -148,7 +160,8 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
     issues: dict[str, str] = {}
     owned_paths: set[str] = set()
     seen = set()
-    for key, (path, expected, markers) in _surfaces(project, include_user).items():
+    for key, surface in _surfaces(project, include_user).items():
+        path, expected, markers = surface.path, surface.template, surface.markers
         identity = (str(path), markers)
         if identity in seen:
             continue
@@ -160,7 +173,11 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
             verified_legacy = False
             verified_whole = False
             adopt_current_block = False
-            if markers:
+            user_template_sha256 = ""
+            if surface.user:
+                if markers and block_span(raw, *markers) is None:
+                    raise ValueError("用户级托管块缺失，保留原文件")
+            elif markers:
                 span = block_span(raw, *markers)
                 if span is None:
                     record = legacy_whole_block_record(project, path, markers[0], raw)
@@ -199,10 +216,14 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                 record = _whole_record(project, path, raw)
                 verified_whole = bool(record)
             old, _, _ = _owned(actual, None if legacy_whole else markers)
-            # A positively identified old release need not equal today's template.
-            # Ownership still requires exact path/scope/hash evidence, never a caller
-            # assertion that an unknown file is safe to replace.
-            if (
+            if surface.user:
+                # Only the current installed renderer, not the project manifest,
+                # can establish that this user-level fragment is safe to update.
+                expected_fragment = f"\n{expected.rstrip()}\n" if markers else expected
+                if _lf(old) != _lf(expected_fragment):
+                    raise ValueError("用户级内容不等于当前版本的官方模板，保留原文件")
+                user_template_sha256 = digest(_lf(expected_fragment).encode("utf-8"))
+            elif (
                 _normalized(old) != _normalized(expected)
                 and not verified_legacy
                 and not verified_whole
@@ -220,6 +241,7 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                 "old": old,
                 "legacy_whole": legacy_whole,
                 "adopt_current_block": adopt_current_block,
+                "user_template_sha256": user_template_sha256,
             }
         )
     return {
@@ -236,20 +258,29 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
     for entry in snapshot.get("entries", []):
         key = entry["key"]
         try:
-            if key not in surfaces or str(surfaces[key][0]) != entry["path"]:
+            surface = surfaces.get(key)
+            if surface is None or str(surface.path) != entry["path"]:
                 raise ValueError("新版声明已变化，未自动搬移或删除原文件")
-            path, content, markers = surfaces[key]
+            path, content, markers = surface.path, surface.template, surface.markers
             _plain_path(path)
             original = path.read_bytes()
             text = original.decode("utf-8")
             legacy_whole = bool(entry.get("legacy_whole"))
-            owned, _, _ = _owned(text, None if legacy_whole else markers)
+            owned, start, stop = _owned(text, None if legacy_whole else markers)
             if owned != entry["old"]:
                 raise ValueError("安装期间文件发生变化，保留现场")
             replacement = f"\n{content.rstrip()}\n" if markers else content
 
             span = None
-            if markers:
+            user_binding = entry.get("user_template_sha256")
+            if surface.user:
+                if legacy_whole or user_binding != digest(_lf(owned).encode("utf-8")):
+                    raise ValueError("缺少升级前的用户级官方模板绑定，保留原文件")
+                if markers and block_span(original, *markers) is None:
+                    raise ValueError("用户级托管块缺失，保留原文件")
+            elif user_binding:
+                raise ValueError("用户级文件的声明范围已变化，保留原文件")
+            elif markers:
                 span = block_span(original, *markers)
                 if span is None:
                     record = legacy_whole_block_record(project, path, markers[0], original)
@@ -276,6 +307,8 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 _whole_record(project, path, original)
 
             if _normalized(owned) == _normalized(replacement):
+                if surface.user:
+                    continue  # Never claim user-global files in a project manifest.
                 if markers and span is not None:
                     _save_surface_record(
                         project,
@@ -297,7 +330,13 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 ),
                 encoding="utf-8",
             )
-            if markers:
+            if surface.user:
+                newline = "\r\n" if "\r\n" in owned else "\n"
+                updated_text = text[:start] + _lf(replacement).replace("\n", newline) + text[stop:]
+                atomic_write(
+                    path, updated_text.encode("utf-8"), expected=original, check_current=True
+                )
+            elif markers:
                 if entry.get("adopt_current_block") and span is not None:
                     _save_surface_record(
                         project,
