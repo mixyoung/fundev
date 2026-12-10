@@ -14,17 +14,17 @@ from fundev.state_store import (
 from fundev.workflow_contract import RetiredFlowVariantError
 
 
-def test_retired_flow_cannot_be_written_even_as_a_new_state(tmp_path: Path) -> None:
+def test_invalid_flow_cannot_be_written_even_as_a_new_state(tmp_path: Path) -> None:
     store = StateStore(tmp_path)
-    with pytest.raises(RetiredFlowVariantError, match="手动"):
-        store.commit_workflow({"flow_variant": "seeai"})
+    with pytest.raises(RetiredFlowVariantError, match="不支持的 flow_variant 值"):
+        store.commit_workflow({"flow_variant": "unknown-variant"})
     assert not store.state_dir.exists()
 
 
-def test_retired_primary_state_cannot_be_replaced_by_standard_commit(tmp_path: Path) -> None:
+def test_invalid_primary_state_cannot_be_replaced_by_standard_commit(tmp_path: Path) -> None:
     store = StateStore(tmp_path)
     store.state_dir.mkdir()
-    old = b'{"flow_variant":"seeai","revision":1}'
+    old = b'{"flow_variant":"unknown-variant","revision":1}'
     store.workflow_path.write_bytes(old)
 
     with pytest.raises(RetiredFlowVariantError, match="flow_variant"):
@@ -35,10 +35,10 @@ def test_retired_primary_state_cannot_be_replaced_by_standard_commit(tmp_path: P
     assert not store.event_path.exists()
 
 
-def test_retired_flow_in_a_recovery_snapshot_is_rejected_at_its_source(tmp_path: Path) -> None:
+def test_invalid_flow_in_a_recovery_snapshot_is_rejected_at_its_source(tmp_path: Path) -> None:
     store = StateStore(tmp_path)
     store.history_dir.mkdir(parents=True)
-    old = b'{"flow_variant":"seeai","revision":1}'
+    old = b'{"flow_variant":"unknown-variant","revision":1}'
     store.latest_path.write_bytes(old)
     for recover in (
         store.load_workflow,

@@ -23,7 +23,6 @@ Fundev brings governed software delivery to hosts such as Claude Code, Codex, an
 Current version: `3.0.0` (**pending release**). See the draft release notes for publication status and verification boundaries.
 
 - [3.0.0 draft release notes](docs/releases/3.0.0.md)
-- [3.0.0 breaking rename migration guide](docs/MIGRATION_3.0.md)
 - The latest published version remains 2.7.2: [historical release notes](docs/releases/2.7.2.md) / [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [CI and inspection runs](https://github.com/mixyoung/super-dev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
@@ -141,7 +140,7 @@ This project is published only through GitHub Release and is not published to Py
 
 ### First-Time Installation
 
-Python 3.10+ and `uv` are required. Before upgrading from 2.x, read the [breaking rename migration guide](docs/MIGRATION_3.0.md).
+Python 3.10+ and `uv` are required.
 
 **The following 3.0.0 command is pending release; do not run it before the formal release:**
 
@@ -262,7 +261,6 @@ Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
 - [Documentation overview](docs/README.md)
 - [Quick start](docs/QUICKSTART.md)
 - [Installation options](docs/INSTALL_OPTIONS.md)
-- [3.0.0 breaking rename migration guide (pending release)](docs/MIGRATION_3.0.md)
 - [Workflow guide](docs/WORKFLOW_GUIDE_EN.md)
 - [Integration guide](docs/INTEGRATION_GUIDE.md)
 - [Host usage guide](docs/HOST_USAGE_GUIDE.md)

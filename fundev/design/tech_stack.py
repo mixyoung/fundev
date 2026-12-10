@@ -408,16 +408,16 @@ class TechStackEngine:
 
     def get_migration_guide(self, from_stack: str, to_stack: str) -> dict[str, str]:
         """
-        获取技术栈迁移指南
+        获取技术栈切换指引
 
         Args:
             from_stack: 源技术栈
             to_stack: 目标技术栈
 
         Returns:
-            迁移指南
+            切换指引
         """
-        # 简化版迁移指南
+        # 简化版切换指引
         # 实际应用中可以扩展为更详细的文档
         guides = {
             "react->nextjs": {

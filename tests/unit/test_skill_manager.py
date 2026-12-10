@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from fundev.skills import SkillManager
-from tests.fixtures.legacy_names import LEGACY_SKILL_ALIAS, LEGACY_SKILL_NAME
 
 
 class TestSkillManager:
@@ -111,14 +110,10 @@ class TestSkillManager:
         metadata_file = result.path / "agents" / "openai.yaml"
         assert primary_skill.exists()
         assert metadata_file.exists()
-        # No mirrors should exist in ~/.codex/skills/
-        codex_mirror = fake_home / ".codex" / "skills" / "fundev" / "SKILL.md"
-        codex_legacy_mirror = fake_home / ".codex" / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
-        assert not codex_mirror.exists()
-        assert not codex_legacy_mirror.exists()
-        # Historical skill aliases are not installed into ~/.agents/skills/.
-        agents_legacy = fake_home / ".agents" / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md"
-        assert not agents_legacy.exists()
+        assert not list((fake_home / ".codex" / "skills").glob("*/SKILL.md"))
+        assert {
+            path.parent.name for path in (fake_home / ".agents" / "skills").glob("*/SKILL.md")
+        } == {"fundev", "fundev-jam"}
         primary_content = primary_skill.read_text(encoding="utf-8")
         metadata_content = metadata_file.read_text(encoding="utf-8")
         assert "Do not answer with variants of" in primary_content
@@ -182,29 +177,29 @@ class TestSkillManager:
         assert (result.path / "SKILL.md").exists()
         # No mirror should be created in CODEX_HOME since we removed codex-cli mirrors
         assert not (codex_home / "skills" / "fundev" / "SKILL.md").exists()
-        assert not (codex_home / "skills" / LEGACY_SKILL_ALIAS / "SKILL.md").exists()
+        assert not list((codex_home / "skills").glob("*/SKILL.md"))
 
-    def test_builtin_install_leaves_historical_aliases_untouched(
+    def test_builtin_install_leaves_user_owned_skills_untouched(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = Path.home()
         manager = SkillManager(temp_project_dir)
 
-        legacy_dir = fake_home / ".agents" / "skills" / LEGACY_SKILL_ALIAS
+        legacy_dir = fake_home / ".agents" / "skills" / "user-defined"
         legacy_dir.mkdir(parents=True, exist_ok=True)
         legacy_file = legacy_dir / "SKILL.md"
-        legacy_file.write_text("# user-owned historical file", encoding="utf-8")
+        legacy_file.write_text("# user-owned skill", encoding="utf-8")
 
         manager.install(source="fundev", target="codex-cli", name="fundev")
 
-        assert legacy_file.read_text(encoding="utf-8") == "# user-owned historical file"
+        assert legacy_file.read_text(encoding="utf-8") == "# user-owned skill"
 
-    @pytest.mark.parametrize("retired_entry", [LEGACY_SKILL_NAME, "fundev-seeai"])
-    def test_builtin_install_rejects_retired_entries(self, temp_project_dir: Path, retired_entry):
+    def test_builtin_install_rejects_unknown_skill_names(self, temp_project_dir: Path):
+        unknown_name = "unknown-fundev-skill"
         manager = SkillManager(temp_project_dir)
 
         with pytest.raises(ValueError, match="Unsupported Fundev builtin skill"):
-            manager.install(source="fundev", target="codex-cli", name=retired_entry)
+            manager.install(source="fundev", target="codex-cli", name=unknown_name)
 
-        legacy_path = Path.home() / ".agents" / "skills" / retired_entry
+        legacy_path = Path.home() / ".agents" / "skills" / unknown_name
         assert not legacy_path.exists()

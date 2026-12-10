@@ -298,7 +298,7 @@ def test_start_does_not_reset_the_same_pre_spec_work_item(tmp_path: Path) -> Non
     assert resumed["updated_at"] == before["updated_at"]
 
 
-@pytest.mark.parametrize("flow_variant", ["jam", "seeai"])
+@pytest.mark.parametrize("flow_variant", ["jam", "unknown-variant"])
 def test_standard_start_cannot_overwrite_active_sprint_or_retired_state(
     tmp_path: Path, flow_variant: str
 ) -> None:
@@ -313,6 +313,6 @@ def test_standard_start_cannot_overwrite_active_sprint_or_retired_state(
     state_file.write_bytes(payload)
 
     expected = ValueError if flow_variant == "jam" else RetiredFlowVariantError
-    with pytest.raises(expected, match="JAM"):
+    with pytest.raises(expected):
         start_standard_work_item(tmp_path, "standard-change")
     assert state_file.read_bytes() == payload

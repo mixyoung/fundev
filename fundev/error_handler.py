@@ -44,6 +44,11 @@ def handle_cli_error(error: Exception, command: str = "") -> int:
 
     # ── 已知的 Fundev 异常 ─────────────────────────────────
     from .exceptions import FundevError
+    from .workflow_contract import RetiredFlowVariantError
+
+    if isinstance(error, RetiredFlowVariantError):
+        console.print(f"[red]错误: {error.local_message}[/red]")
+        return EXIT_ERROR
 
     if isinstance(error, FundevError):
         console.print(f"[red]错误: {error.message}[/red]")

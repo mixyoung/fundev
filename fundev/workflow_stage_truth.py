@@ -6,10 +6,8 @@ from types import MappingProxyType
 
 from .workflow_contract import (
     CANONICAL_NINE_STAGE_IDS,
-    RETIRED_FLOW_VARIANT,
     WORKFLOW_VARIANT_SOURCE,
     FlowVariant,
-    RetiredFlowVariantError,
     normalize_flow_variant,
 )
 
@@ -110,18 +108,15 @@ WORKFLOW_STAGE_EXPERTS: Mapping[str, tuple[str, ...]] = MappingProxyType(_WORKFL
 def resolve_flow_variant(
     payload: Mapping[str, object], *, source: str = WORKFLOW_VARIANT_SOURCE
 ) -> FlowVariant:
-    """Select a mode only from flow_variant; report retired signals without using them."""
+    """Select a mode from the canonical field, never from labels or other fields."""
     explicit = payload.get("flow_variant")
     if explicit is not None and str(explicit).strip():
         return normalize_flow_variant(explicit, source=source)
 
-    # Older work items could omit flow_variant. Block them rather than silently
-    # treating them as standard work. A canonical field takes precedence here.
+    # Reject unsupported values in structured mode fields without using them to
+    # select a workflow. Free-text display labels are not mode declarations.
     for field in ("entry_variant", "pipeline_variant", "mode_variant"):
-        if str(payload.get(field, "")).strip().lower() == RETIRED_FLOW_VARIANT:
-            raise RetiredFlowVariantError(source, field)
-    if RETIRED_FLOW_VARIANT in str(payload.get("current_step_label", "")).lower():
-        raise RetiredFlowVariantError(source, "current_step_label")
+        normalize_flow_variant(payload.get(field), source=source, field=field)
     return "standard"
 
 

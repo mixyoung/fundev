@@ -76,19 +76,20 @@ def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, bi
         "work_item": "current-work-item",
         "revision": 1,
         "next": next_step,
+        "invalid_flow": "",
     }
     assert "OWNED_NOT_FOR_TOOL_OUTPUT" not in json.dumps(result)
     assert _tree(tmp_path) == before
 
 
 @pytest.mark.parametrize("versioned", [True, False])
-def test_retired_flow_reports_migration_without_leaking_or_writing_task(tmp_path, versioned):
+def test_invalid_flow_reports_rejection_without_leaking_or_writing_task(tmp_path, versioned):
     from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _state(tmp_path, "jam", "build_fullstack")
     source = tmp_path / ".fundev/workflow-state.json"
     payload = json.loads(source.read_bytes())
-    payload["flow_variant"] = "seeai"
+    payload["flow_variant"] = "unknown-variant"
     if not versioned:
         del payload["state_store_schema_version"]
     source.write_text(json.dumps(payload), encoding="utf-8")
@@ -103,7 +104,8 @@ def test_retired_flow_reports_migration_without_leaking_or_writing_task(tmp_path
         "stage": "",
         "work_item": "",
         "revision": 0,
-        "next": "migrate_flow_variant",
+        "next": "",
+        "invalid_flow": payload["flow_variant"],
     }
     assert _tree(tmp_path) == before
 

@@ -136,7 +136,7 @@ deploy:dev:
     - kubectl rollout status deployment/fundev -n dev
   environment:
     name: development
-    url: https://dev.super-dev.example.com
+    url: https://dev.fundev.example.com
   only:
     - develop
 
@@ -151,7 +151,7 @@ deploy:prod:
     - kubectl rollout status deployment/fundev -n prod
   environment:
     name: production
-    url: https://super-dev.example.com
+    url: https://fundev.example.com
   when: manual
   only:
     - main

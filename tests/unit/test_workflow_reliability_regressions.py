@@ -873,20 +873,16 @@ def test_missing_primary_with_history_requires_explicit_recovery(
 
 @pytest.mark.parametrize(
     "variant_key",
-    ["flow_variant", "entry_variant", "pipeline_variant", "mode_variant", "current_step_label"],
+    ["flow_variant", "entry_variant", "pipeline_variant", "mode_variant"],
 )
-def test_retired_flow_cannot_select_a_preview_contract_until_manually_migrated(
-    tmp_path: Path, variant_key: str
-) -> None:
+def test_invalid_flow_cannot_select_a_preview_contract(tmp_path: Path, variant_key: str) -> None:
     _prepare_work_item(tmp_path, frontend="react")
     _publish_synthetic_frontend(tmp_path)
     store = StateStore(tmp_path)
     legacy = dict(store.load_workflow())
     for key in ("work_item_id", "flow_variant", "binding_status", "document_binding_digest"):
         legacy.pop(key, None)
-    legacy[variant_key] = (
-        "SEEAI full-stack sprint" if variant_key == "current_step_label" else "seeai"
-    )
+    legacy[variant_key] = "unknown-variant"
     old_bytes = json.dumps(legacy).encode()
     store.workflow_path.write_bytes(old_bytes)
 
@@ -908,7 +904,7 @@ def test_retired_flow_cannot_select_a_preview_contract_until_manually_migrated(
     assert summary["workflow_status"] == "missing_backend"
 
 
-def test_explicit_standard_cannot_be_overridden_by_retired_flow_labels(tmp_path: Path) -> None:
+def test_explicit_standard_cannot_be_overridden_by_noncanonical_flow_fields(tmp_path: Path) -> None:
     output = _prepare_work_item(tmp_path, frontend="react")
     (output / "current-frontend-runtime.json").write_text('{"passed": true}', encoding="utf-8")
     save_workflow_state(
@@ -916,8 +912,8 @@ def test_explicit_standard_cannot_be_overridden_by_retired_flow_labels(tmp_path:
         {
             **load_workflow_state(tmp_path),
             "flow_variant": "standard",
-            "entry_variant": "seeai",
-            "current_step_label": "SEEAI is historical",
+            "entry_variant": "unsupported",
+            "current_step_label": "Untrusted display label",
         },
     )
 

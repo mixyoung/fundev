@@ -87,20 +87,25 @@ def test_jam_workflow_contract_exposes_competition_fast_path():
     assert "30 秒主演示路径" in contract.judge_checklist[1]
 
 
-@pytest.mark.parametrize("retired", ["seeai", " SEEAI "])
-def test_retired_flow_is_rejected_instead_of_selecting_a_contract(retired):
-    for resolve in (get_workflow_contract, get_gate_config):
+@pytest.mark.parametrize("invalid", ["unknown-variant", " UNKNOWN-VARIANT ", "anything-else"])
+def test_invalid_flow_is_rejected_instead_of_selecting_a_contract(invalid):
+    for resolve in (get_workflow_contract, get_gate_config, get_phase_chain):
         with pytest.raises(RetiredFlowVariantError) as caught:
-            resolve(retired)
+            resolve(invalid)
         assert caught.value.code == "retired_flow_variant"
         assert caught.value.source == ".fundev/workflow-state.json"
         assert caught.value.field == "flow_variant"
-        assert '设为 `"jam"`' in caught.value.message
+        assert (
+            caught.value.local_message
+            == f'不支持的 flow_variant 值："{invalid}"；允许值：{{standard, jam}}。'
+        )
+        assert invalid not in str(caught.value)
+        assert (
+            caught.value.to_dict()["message"]
+            == "不支持的 flow_variant 值；允许值：{standard, jam}。"
+        )
 
 
-def test_unknown_variant_falls_back_to_standard_contract():
-    contract = get_workflow_contract("anything-else")
-
-    assert contract is STANDARD_WORKFLOW_CONTRACT
-    assert get_phase_chain("anything-else") == get_phase_chain("standard")
-    assert get_gate_config("anything-else") == get_gate_config("standard")
+def test_absent_variant_defaults_to_standard_contract():
+    assert get_workflow_contract() is STANDARD_WORKFLOW_CONTRACT
+    assert get_workflow_contract("") is STANDARD_WORKFLOW_CONTRACT

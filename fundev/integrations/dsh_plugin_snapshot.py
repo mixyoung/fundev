@@ -39,6 +39,7 @@ def _workflow(state: str, **fields: Any) -> dict[str, Any]:
         "work_item": "",
         "revision": 0,
         "next": "",
+        "invalid_flow": "",
         **fields,
     }
 
@@ -178,8 +179,9 @@ def collect_snapshot(project: Path) -> dict[str, Any]:
     result["checks"]["jam"] = _checks(project, "fundev-jam")
     try:
         result["workflow"] = _committed_workflow(project)
-    except RetiredFlowVariantError:
-        result["workflow"] = _workflow("invalid", next="migrate_flow_variant")
+    except RetiredFlowVariantError as error:
+        token = error.value if re.fullmatch(r"[a-zA-Z0-9_. -]{1,64}", error.value) else "<invalid>"
+        result["workflow"] = _workflow("invalid", invalid_flow=token)
     if (
         result["checks"]["standard"] == result["checks"]["jam"] == "missing"
         and result["workflow"]["state"] == "not_started"

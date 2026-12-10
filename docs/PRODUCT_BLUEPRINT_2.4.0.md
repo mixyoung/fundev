@@ -79,7 +79,7 @@ UI 不是先搭页面，而是先锁：
 - 能正确恢复
 - 能通过首轮 smoke
 - 能通过标准流验收
-- 能通过 SEEAI 比赛流验收
+- 能通过赛事交付验收
 
 ---
 
@@ -98,7 +98,6 @@ UI 不是先搭页面，而是先锁：
   - `/fundev-work`
   - `/fundev-run`
   - `/fundev-review`
-  - `/fundev-seeai`
 
 ### 还要继续加强
 

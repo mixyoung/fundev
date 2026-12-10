@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -15,23 +14,6 @@ from fundev.review_state import (
 from fundev.skills.skill_template import SkillTemplate
 from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import WorkflowGateError
-from tests.fixtures.frozen_skill_template import (
-    DSH_RENDER_COMMIT,
-    UI_EVIDENCE_RENDER_COMMIT,
-    frozen_skill_template,
-)
-from tests.fixtures.legacy_names import historical_skill_name
-from tests.support.jam_render_comparison import (
-    dsh_skill_before_jam,
-    ensure_jam_historical_imports,
-    jam_comparison_text,
-)
-from tests.support.skill_version_comparison import (
-    intentional_copy_comparison,
-    version_only_comparison,
-)
-
-ensure_jam_historical_imports()
 
 
 @pytest.fixture
@@ -114,16 +96,16 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     assert call(project, "inspect", mode=mode, item=item)["policy"] == "wait"
 
 
-def test_native_jam_entry_rejects_retired_state_until_manual_migration(project):
+def test_native_jam_entry_rejects_invalid_state_without_writing(project):
     started = call(project, "start", mode="jam")
     item = started["item"]
     state = load_workflow_state(project)
     source = project / ".fundev/workflow-state.json"
-    source.write_text(json.dumps({**state, "flow_variant": "seeai"}), encoding="utf-8")
+    source.write_text(json.dumps({**state, "flow_variant": "unknown-variant"}), encoding="utf-8")
     before = snapshots(project)
 
     for op in ("start", "inspect", "review"):
-        with pytest.raises(RetiredFlowVariantError, match=r"workflow-state\.json.*flow_variant"):
+        with pytest.raises(RetiredFlowVariantError, match="不支持的 flow_variant 值"):
             call(project, op, mode="jam", item=item)
     assert snapshots(project) == before
 
@@ -279,53 +261,14 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
     assert snapshots(project) == before
 
 
-@pytest.mark.parametrize(
-    ("host", "standard", "jam"),
-    [
-        (
-            "claude-code",
-            "288ee8c15e527b9acc3c5012387da2cfd7c27e3ad9b2189aa01ada81dd2d900b",
-            "92dba112cf44e482262b1e38a4bbc46e79750dc114491cc9e2639bc65a700696",
-        ),
-        (
-            "codex",
-            "3a5aa563e4dd3771dbac601a2eedf876f314a8f442799192fa0e52f3c521bd9c",
-            "059831378ccfd07853d781911012cb383d76ac4d19e406e3f5f7b887e0fd8cd7",
-        ),
-        (
-            "codex-cli",
-            "3a5aa563e4dd3771dbac601a2eedf876f314a8f442799192fa0e52f3c521bd9c",
-            "059831378ccfd07853d781911012cb383d76ac4d19e406e3f5f7b887e0fd8cd7",
-        ),
-        (
-            "deepseek-harness",
-            "5d67bd0fbf4689f5829a859902bbb6f831e1c59879006a1e0235f1b689b6861c",
-            "1e198e9005883c865c28d7305d645fdd0017452a5e891ed16394fbe95cda2494",
-        ),
-    ],
-)
-def test_existing_skill_templates_are_byte_stable(host, standard, jam):
-    for current_name, expected in (("fundev", standard), ("fundev-jam", jam)):
-        historical_name = historical_skill_name(current_name)
-        historical_template = frozen_skill_template(DSH_RENDER_COMMIT).for_builtin(
-            historical_name, host
-        )
-        historical = historical_template.render(host)
-        assert sha256(historical.encode("utf-8")).hexdigest() == expected
-
-        if host == "deepseek-harness":
-            # Keep the original historical hash above; compare current prose with
-            # the last tracked DSH copy before JAM, which already includes UI evidence.
-            reference = dsh_skill_before_jam(current_name)
-            reference_version = "3.0.0"
-        else:
-            reference_template = frozen_skill_template(UI_EVIDENCE_RENDER_COMMIT).for_builtin(
-                historical_name, host
-            )
-            reference = reference_template.render(host)
-            reference_version = reference_template.frontmatter.version
-        text = SkillTemplate.for_builtin(current_name, host).render(host)
-        comparable = jam_comparison_text(
-            version_only_comparison(intentional_copy_comparison(text), reference_version)
-        )
-        assert comparable == jam_comparison_text(intentional_copy_comparison(reference))
+@pytest.mark.parametrize("host", ["claude-code", "codex", "codex-cli", "deepseek-harness"])
+def test_current_builtin_skills_use_their_own_contracts(host):
+    standard = SkillTemplate.for_builtin("fundev", host).render(host)
+    jam = SkillTemplate.for_builtin("fundev-jam", host).render(host)
+    assert "name: fundev" in standard.splitlines()
+    assert "name: fundev-jam" in jam.splitlines()
+    assert "FUNDEV_FLOW_CONTRACT_V1" in standard
+    assert "FUNDEV_JAM_FLOW_CONTRACT_V1" in jam
+    assert "DOC_CONFIRM_GATE: required" in jam
+    assert "PREVIEW_CONFIRM_GATE: omitted" in jam
+    assert "build_fullstack>polish>handoff" in jam

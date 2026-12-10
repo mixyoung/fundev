@@ -624,7 +624,6 @@ Codex CLI: $fundev
 3. 如果当前已经在自然语言上下文里继续流程，也可以直接输入 `fundev: 你的需求`。
 4. 默认基础接入面是项目 `AGENTS.md`、项目 `.agents/skills/fundev/SKILL.md` 和官方用户级 Skill `~/.agents/skills/fundev/SKILL.md`；全局 `CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）仅在显式 `--with-user-surfaces` 时写入。
 5. 同时会额外生成可选的 repo plugin 增强层：`.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json`，让 Codex App/Desktop 在 AGENTS + Skills 之外还能看到更完整的本地 plugin 面。
-6. 历史安装会在升级时自动迁移到统一的 `fundev` 命名。
 7. 如果旧会话没加载新 Skill，重启 `codex` 再试。
 8. 无论使用 `/fundev`、`$fundev` 还是 `fundev:`，都必须进入同一条 Fundev 流程；长流程里继续修改、补充、确认或恢复时，优先沿用当前入口面。
 

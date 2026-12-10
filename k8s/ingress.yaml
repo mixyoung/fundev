@@ -10,10 +10,10 @@ spec:
   ingressClassName: nginx
   tls:
   - hosts:
-    - super-dev.example.com
+    - fundev.example.com
     secretName: fundev-tls
   rules:
-  - host: super-dev.example.com
+  - host: fundev.example.com
     http:
       paths:
       - path: /
