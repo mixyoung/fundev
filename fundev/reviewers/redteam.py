@@ -646,9 +646,7 @@ class RedTeamReviewer:
         self.backend = tech_stack.get("backend", "node")
         self.domain = tech_stack.get("domain", "")
         self._source_file_cache: list[tuple[Path, str]] | None = None
-        self.enable_tool_scans = os.getenv(
-            "FUNDEV_ENABLE_TOOL_SCANS", "1"
-        ).strip().lower() not in {
+        self.enable_tool_scans = os.getenv("FUNDEV_ENABLE_TOOL_SCANS", "1").strip().lower() not in {
             "0",
             "false",
             "no",

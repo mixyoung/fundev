@@ -1,10 +1,12 @@
-# Fundev 安装方式（2.7.2）
+# Fundev 安装方式（3.0.0 待发布）
 
-本分支只在 GitHub 发布。安装/升级到 [2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2) 使用本文的标签命令；发布状态见 [2.7.2 发布说明](releases/2.7.2.md)。从 2.5.0 或更早版本首次过渡时直接安装 2.7.2，2.5.1 / 2.6.0 用户可使用内置更新命令升级。默认只刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
+> **3.0.0 待发布：本文中的 3.0.0 命令仅供发布前核对，正式发布前不要执行。** 当前没有可点击的 3.0.0 安装包或 GitHub Release 链接。
+
+本分支只在 GitHub 发布。3.0.0 的变更与验证边界见[待发布说明](releases/3.0.0.md)，旧版本迁移必须先阅读[破坏性更名迁移指南](MIGRATION_3.0.md)。正式发布后使用本文的固定标签命令安装；从 2.x 升级不存在旧命令、配置或环境变量兼容层。默认只刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
 
 先说结论：
 
-- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev` 为主
+- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev` 为主；**该命令待发布**
 - `uv` 是默认安装方式
 - `fundev` 是跨平台入口：Windows、macOS、Linux 都先装包再直接运行 `fundev`
 - 仓库内的 `install.sh` 只是 macOS/Linux 便捷入口，不是 Windows 的唯一安装方式
@@ -17,7 +19,8 @@
 ## 方式 1：uv 安装（推荐）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
+# 3.0.0 待发布；以下命令在正式发布后执行
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
 适用：本机命令行工具安装、独立环境、默认官网安装路径。
@@ -104,7 +107,7 @@ fundev
 
 ## 安装后 5 分钟应该完成什么
 
-1. `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev`
+1. 正式发布后执行 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev`（当前待发布）
 2. 在项目目录运行 `fundev`
 3. 让安装器写入项目级接入面
 4. 打开 `output/maintenance/host-onboard-smoke-*.md`
@@ -117,7 +120,8 @@ fundev
 ## 方式 3：GitHub 直装（Tag）
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
+# 3.0.0 待发布；以下命令在正式发布后执行
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
 适用：希望直接基于 GitHub Tag 安装。
@@ -177,22 +181,26 @@ fundev uninstall --dry-run
 
 宿主接入完成后，普通用户应直接回宿主做真实触发与恢复验证。只有维护者在补正式验收证据时，才进入 `integrate smoke` 这条维护链。
 
-## 升级到本分支 2.7.2
+## 升级到本分支 3.0.0（待发布）
 
-2.5.1 / 2.6.0 用户先检查再升级：
+升级前必须先阅读[破坏性更名迁移指南](MIGRATION_3.0.md)并备份配置、状态和宿主自定义文件。3.0.0 不读取旧配置、旧状态目录或旧环境变量。
+
+2.5.1 / 2.6.0 用户可先检查当前环境：
 
 ```powershell
 fundev update --check
 ```
 
+正式发布后再执行升级：
+
 ```powershell
 fundev update
 ```
 
-2.5.0 或更早版本首次过渡，或需要手动安装已发布标签时：
+2.5.0 或更早版本首次过渡，或需要手动安装固定标签时，**以下 3.0.0 命令待发布，正式发布前不要执行：**
 
 ```powershell
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
 升级后建议立刻做两件事：

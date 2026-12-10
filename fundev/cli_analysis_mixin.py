@@ -18,9 +18,7 @@ class CliAnalysisMixin:
 
         # 检查是否已初始化
         if config_manager.exists():
-            self.console.print(
-                "[yellow]项目已初始化，使用 'fundev config set' 修改配置[/yellow]"
-            )
+            self.console.print("[yellow]项目已初始化，使用 'fundev config set' 修改配置[/yellow]")
             return 0
 
         name = getattr(args, "name", None) or Path.cwd().name

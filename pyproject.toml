@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundev"
-version = "2.7.2"
+version = "3.0.0"
 description = "Fundev - Pipeline AI Coding Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -110,7 +110,7 @@ fundev = "fundev.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["fundev*"]
+include = ["fundev", "fundev.*"]
 
 [tool.setuptools.package-data]
 "fundev" = ["data/design/*.csv", "templates/*.md", "templates/*.yaml", "web/frontend/dist/*"]

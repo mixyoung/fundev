@@ -41,7 +41,7 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
       <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-14 px-4 pb-10 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_520px] lg:items-center lg:gap-16 lg:pb-12">
         <div className="flex flex-col gap-7">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="version">v2.7.2</Badge>
+            <Badge variant="version">v3.0.0 · {locale === 'zh' ? '待发布' : 'Pending release'}</Badge>
             <Badge variant="certified">{copy.openSource}</Badge>
             {stars > 0 && (
               <a
@@ -80,7 +80,7 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           </ul>
 
           <div id="get-started" className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-            <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev' className="sm:w-auto" />
+            <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev' className="sm:w-auto" />
             <Link
               href={localizedPath(locale, '/docs')}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-default px-4 py-3 text-sm font-medium text-text-secondary transition-all duration-150 hover:border-border-emphasis hover:text-text-primary"

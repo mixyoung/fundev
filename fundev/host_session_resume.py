@@ -30,9 +30,7 @@ def _normalize_string_list(values: list[Any] | None) -> list[str]:
 def _collect_session_resume_context(project_dir: Path) -> dict[str, Any]:
     recent_hook_events = HookManager.load_recent_history(project_dir, limit=3)
     return {
-        "session_brief_path": (project_dir / ".fundev" / "SESSION_BRIEF.md")
-        .resolve()
-        .as_posix(),
+        "session_brief_path": (project_dir / ".fundev" / "SESSION_BRIEF.md").resolve().as_posix(),
         "workflow_state_path": workflow_state_file(project_dir).resolve().as_posix(),
         "workflow_event_log_path": workflow_event_log_file(project_dir).resolve().as_posix(),
         "hook_history_path": HookManager.hook_history_file(project_dir).resolve().as_posix(),

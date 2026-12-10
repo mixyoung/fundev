@@ -7,6 +7,22 @@ import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 const CHANGELOG = {
   zh: [
     {
+      version: '3.0.0',
+      date: '待发布',
+      type: 'major' as const,
+      summary: '一次破坏性更名：发行包、模块、CLI、配置、状态、环境变量、Skill、宿主集成、脚本、CI、文档与官网统一为 Fundev，不提供旧名兼容层。',
+      changes: [
+        'Python 发行包、模块和唯一终端入口统一为 Fundev，安装后只提供 fundev 命令',
+        '项目配置与当前状态目录只使用 Fundev 名称，环境变量只读取 FUNDEV_* 前缀',
+        'Skill、Agent/Command、插件清单、宿主触发词和安装目录同步切换',
+        '维护脚本、CI、容器和部署配置使用 Fundev 路径与名称',
+        'README、当前文档、知识库、官网、SEO、品牌图片、二维码、演示视频和架构图同步更新',
+        '本机配置、状态、环境变量和宿主文件由用户按迁移指南手工处理，不自动清理或覆盖',
+        '既有发布说明、历史 change 回执和真正的历史渲染夹具保持原样',
+        '本条目为待发布草稿，不表示标签、Release、合并或部署已完成',
+      ],
+    },
+    {
       version: '2.6.0',
       date: '2026-09-18',
       type: 'major' as const,
@@ -273,6 +289,22 @@ const CHANGELOG = {
     { version: '1.0.0', date: '2025-12-29', type: 'major' as const, changes: ['首次发布', '基础流水线框架（research / documents / spec / implement）', 'Spec-Driven Development 模块', '支持 Claude Code、Cursor、Windsurf 宿主', 'PyPI 正式发布'] },
   ],
   en: [
+    {
+      version: '3.0.0',
+      date: 'Pending release',
+      type: 'major' as const,
+      summary: 'A breaking rename across the distribution, module, CLI, configuration, state, environment variables, Skills, host integrations, scripts, CI, documentation, and website, with no legacy-name compatibility layer.',
+      changes: [
+        'The Python distribution, module, and sole terminal entry point use Fundev; installation provides only the fundev command',
+        'Project configuration and current state use Fundev names, and environment variables read only the FUNDEV_* prefix',
+        'Skills, Agent/Command surfaces, plugin manifests, host triggers, and installation directories move together',
+        'Maintenance scripts, CI, containers, and deployment configuration use Fundev paths and names',
+        'README, current docs, knowledge, website, SEO, brand images, QR codes, demo video, and architecture diagrams are updated',
+        'Users manually migrate local configuration, state, environment variables, and host files without automatic cleanup or overwrites',
+        'Existing release notes, historical change receipts, and genuine historical rendering fixtures remain unchanged',
+        'This entry is a pending-release draft and does not imply a tag, Release, merge, or deployment',
+      ],
+    },
     {
       version: '2.6.0',
       date: '2026-09-18',
@@ -578,7 +610,7 @@ export function ChangelogPageContent({ locale = 'zh' }: { locale?: SiteLocale })
                     ? `${localizedPath(locale, '/docs')}/#highlights`
                     : null;
                 return (
-                <article key={release.version} className="relative pl-6 border-l border-border-default">
+                <article key={`${release.version}-${index}`} className="relative pl-6 border-l border-border-default">
                   <div className="absolute -left-1.5 top-1 w-3 h-3 rounded-full bg-accent-blue border-2 border-bg-primary" aria-hidden="true" />
                   <header className="flex items-center gap-3 mb-4">
                     <h2 className="text-lg font-mono font-bold text-text-primary">v{release.version}</h2>
@@ -591,7 +623,7 @@ export function ChangelogPageContent({ locale = 'zh' }: { locale?: SiteLocale })
                     </p>
                   ) : null}
                   <ul className="space-y-2" role="list">
-                    {visibleChanges.map((change) => <li key={change} className="text-sm text-text-secondary flex items-start gap-2"><span className="text-text-muted mt-0.5">-</span>{change}</li>)}
+                    {visibleChanges.map((change) => <li key={change} className="min-w-0 text-sm text-text-secondary flex items-start gap-2 [overflow-wrap:anywhere]"><span className="text-text-muted mt-0.5">-</span>{change}</li>)}
                   </ul>
                   {showExpandedMajorView && 'groups' in release ? (
                     <div className="mt-6 space-y-4">

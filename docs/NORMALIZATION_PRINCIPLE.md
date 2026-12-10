@@ -41,7 +41,7 @@
 
 - **判定问题**：这份内容是否是手抄进多个位置的？如果是，是否存在生成它的唯一模板？
 - **合规例子**：`.claude/`、`.agents/`、`plugins/`、`~/.codex` 各宿主 Skill 副本由唯一模板渲染，运行 `python scripts/sync_fundev_skills.py` 校验一致性。
-- **违规例子（登记待整改）**：`docs/QUICKSTART.md:26` 与 `:34` 两条安装命令字面完全相同，分处“方式 A：uv 安装（推荐）”和“方式 B：安装指定版本（复现/回滚）”两节——同一内容被复制两份，且 B 节未体现“指定版本/回滚”的语义差异。
+- **违规例子（曾在快速开始出现，3.0.0 已整改）**：`docs/QUICKSTART.md` 的“方式 A”和“方式 B”曾使用两条字面值完全相同的安装命令，且 B 节未体现“指定版本/回滚”的语义差异；当前 A 节只展示 3.0.0 待发布命令，B 节使用明确标注的历史版本回滚示例。
 - **发现方式**：副本同步检查（复用 `sync_fundev_skills.py` 的“渲染结果与磁盘内容逐字节比对”模式）+ 文档重复段落扫描。
 
 ## 3. 例外与豁免
@@ -102,7 +102,7 @@
 | --- | --- | --- | --- | --- |
 | NRM-001 | 版本 | `AGENTS.md` 项目概述曾写 v2.6.0，与三处真源 2.7.1 不一致 | `AGENTS.md:11` vs `pyproject.toml:7`/`fundev/__init__.py:9`/`fundev.yaml:82` | 本试点已收敛为引用 `project.version` |
 | NRM-002 | 宿主数量 | 内部蓝图与 README/官网曾分别写死宿主数量并产生漂移 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165`、`README.md:42,231`；当前真源为 `PRIMARY_HOST_TOOL_IDS` | 原则文档已改为引用真源；源文档待就近整改（历史蓝图留痕） |
-| NRM-003 | 文档副本 | 快速开始两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md:26` 与 `:34` | 待整改 |
+| NRM-003 | 文档副本 | 快速开始曾让两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md` 方式 A / B | 3.0.0 已区分当前待发布命令与历史版本回滚示例 |
 | NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `fundev/host_adapters.py`、`fundev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
 | NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 已合入 main；未接入 CI |
 

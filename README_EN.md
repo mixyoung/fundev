@@ -20,10 +20,11 @@
 
 Fundev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-Current version: `2.7.2`. See this release's notes for its publication status and verification boundaries.
+Current version: `3.0.0` (**pending release**). See the draft release notes for publication status and verification boundaries.
 
-- [2.7.2 release notes](docs/releases/2.7.2.md)
-- [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
+- [3.0.0 draft release notes](docs/releases/3.0.0.md)
+- [3.0.0 breaking rename migration guide](docs/MIGRATION_3.0.md)
+- The latest published version remains 2.7.2: [historical release notes](docs/releases/2.7.2.md) / [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [CI and inspection runs](https://github.com/mixyoung/super-dev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
 
@@ -136,18 +137,20 @@ The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requi
 
 ## Install
 
-This project is published only through GitHub Release and is not published to PyPI. The recommended path installs the verified Release wheel with `uv`.
+This project is published only through GitHub Release and is not published to PyPI. Version 3.0.0 is **pending release**. Once published, the recommended path installs the verified Release wheel with `uv`; the pinned-tag command below is also available.
 
 ### First-Time Installation
 
-Python 3.10+ and `uv` are required:
+Python 3.10+ and `uv` are required. Before upgrading from 2.x, read the [breaking rename migration guide](docs/MIGRATION_3.0.md).
+
+**The following 3.0.0 command is pending release; do not run it before the formal release:**
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 fundev --version
 ```
 
-The reported version should be `2.7.2`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
+After publication, the reported version should be `fundev 3.0.0`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
 
 ### Dependency Boundaries and Optional Initialization
 
@@ -267,7 +270,7 @@ Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
 - [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
 - [Product audit](docs/PRODUCT_AUDIT.md)
 - [External reference knowledge board](docs/references/README.md)
-- [2.7.2 release notes](docs/releases/2.7.2.md)
+- [3.0.0 draft release notes](docs/releases/3.0.0.md)
 - [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
 
 ## License

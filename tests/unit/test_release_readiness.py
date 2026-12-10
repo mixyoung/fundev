@@ -562,9 +562,7 @@ def test_release_readiness_fails_when_compliance_closure_detects_spec_gap(
         encoding="utf-8",
     )
     target = resolve_active_change_id(temp_project_dir)
-    (
-        temp_project_dir / ".fundev" / "changes" / target / "specs" / target / "spec.md"
-    ).write_text(
+    (temp_project_dir / ".fundev" / "changes" / target / "specs" / target / "spec.md").write_text(
         "# Spec\n\n## ADDED Requirements\n\n"
         "### Requirement: auditable-delivery\n"
         "The system SHALL support auditable delivery workflows.\n\n"
@@ -1131,9 +1129,7 @@ def test_release_readiness_fails_when_bound_spec_contains_tbd_placeholders(
     _prepare_spec_quality_change(temp_project_dir, change_id="placeholder-change")
 
     spec_file = next(
-        (temp_project_dir / ".fundev" / "changes" / "placeholder-change" / "specs").rglob(
-            "spec.md"
-        )
+        (temp_project_dir / ".fundev" / "changes" / "placeholder-change" / "specs").rglob("spec.md")
     )
     spec_file.write_text(
         "# Placeholder Change\n\n## Requirements\n\n### Requirement: Example\n\nSHALL keep placeholder\n\n#### Scenario 1: TBD\n- DETAIL REQUIRED\n",

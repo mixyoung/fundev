@@ -2,7 +2,7 @@
 name: fundev
 description: Use when the user explicitly enters or resumes the Fundev pipeline in Codex for research-first, commercial-grade delivery.
 metadata:
-  version: "2.7.2"
+  version: "3.0.0"
 ---
 # fundev for Codex CLI
 

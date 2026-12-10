@@ -229,9 +229,7 @@ class ImplementationScaffoldBuilder(ImplementationProjectTemplatesMixin):
             app_file.write_text(self._build_go_app(unique_modules), encoding="utf-8")
             files.append(str(app_file))
         elif backend_kind == "java":
-            app_file = (
-                backend_dir / "src" / "main" / "java" / "com" / "fundev" / "Application.java"
-            )
+            app_file = backend_dir / "src" / "main" / "java" / "com" / "fundev" / "Application.java"
             app_file.parent.mkdir(parents=True, exist_ok=True)
             app_file.write_text(self._build_java_app(), encoding="utf-8")
             files.append(str(app_file))

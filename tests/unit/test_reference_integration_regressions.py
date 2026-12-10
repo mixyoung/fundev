@@ -126,9 +126,9 @@ def test_c03_placeholder_context(tmp_path, text, blocked):
 
 
 def test_c04_pending_controls_and_leak_location():
-    html = (
-        Path(__file__).resolve().parents[2] / "fundev/web/frontend/dist/index.html"
-    ).read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[2] / "fundev/web/frontend/dist/index.html").read_text(
+        encoding="utf-8"
+    )
     assert "item.status === 'pending' || item.resolution_valid === false" in html
     assert "&& parkingLotResolveForms[item.id]" in html
     assert "{{ leak.file }}" in html

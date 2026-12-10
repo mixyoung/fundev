@@ -2,7 +2,7 @@
 name: fundev-seeai
 description: Activate the Fundev SEEAI competition mode inside Codex CLI.
 metadata:
-  version: "2.7.2"
+  version: "3.0.0"
 ---
 # Fundev SEEAI - 赛事极速版 (Codex)
 

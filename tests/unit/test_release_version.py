@@ -142,6 +142,17 @@ def test_generated_skill_versions_match_runtime():
         assert frontmatter["metadata"]["version"] == __version__
 
 
+def test_package_discovery_patterns_exclude_the_website_tree():
+    from fnmatch import fnmatchcase
+
+    root = Path(__file__).resolve().parents[2]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = metadata["tool"]["setuptools"]["packages"]["find"]["include"]
+    assert any(fnmatchcase("fundev", pattern) for pattern in patterns)
+    assert any(fnmatchcase("fundev.creators", pattern) for pattern in patterns)
+    assert all(not fnmatchcase("fundev-website", pattern) for pattern in patterns)
+
+
 def test_package_data_declarations_cover_static_runtime_assets():
     root = Path(__file__).resolve().parents[2]
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))

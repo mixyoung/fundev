@@ -171,13 +171,16 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
             <h2 className="text-2xl font-bold text-text-primary mb-4">
               {locale === 'zh' ? '用 Fundev 开始你的下一个项目' : 'Start your next project with Fundev'}
             </h2>
-            <p className="text-text-secondary mb-8">
+            <p className="text-text-secondary mb-3">
               {locale === 'zh'
-                ? '只需一条命令，即可获得完整的研究、文档、实现、质量和交付流水线。'
-                : 'One command gives you a complete research, documentation, implementation, quality, and delivery pipeline.'}
+                ? '3.0.0 待发布。正式发布后，一条命令即可获得完整的研究、文档、实现、质量和交付流水线。'
+                : 'Version 3.0.0 is pending release. Once published, one command provides the complete research, documentation, implementation, quality, and delivery pipeline.'}
+            </p>
+            <p className="mb-8 text-sm font-medium text-text-muted">
+              {locale === 'zh' ? '以下安装命令在正式发布后执行。' : 'Run the following install command only after the formal release.'}
             </p>
             <code className="inline-block px-4 py-2 rounded-lg bg-bg-tertiary border border-border-default font-mono text-sm text-accent-blue">
-              {'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev'}
+              {'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev'}
             </code>
           </div>
         </section>

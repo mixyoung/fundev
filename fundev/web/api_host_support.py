@@ -187,9 +187,7 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
             else (
                 "App/Desktop: /fundev-seeai | 回退: fundev-seeai: 比赛需求"
                 if host_id == "codex"
-                else (
-                    "/fundev-seeai 比赛需求" if supports_slash else "fundev-seeai: 比赛需求"
-                )
+                else ("/fundev-seeai 比赛需求" if supports_slash else "fundev-seeai: 比赛需求")
             )
         ),
     }

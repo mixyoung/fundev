@@ -20,10 +20,11 @@
 
 Fundev 在 Claude Code、Codex、OpenCode 等宿主内提供研发流程治理：宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-当前版本：`2.7.2`。发布状态与验证边界见本次发布说明。
+当前版本：`3.0.0`（**待发布**）。发布状态与验证边界见本次发布说明。
 
-- [2.7.2 发布说明](docs/releases/2.7.2.md)
-- [GitHub Release：v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
+- [3.0.0 待发布说明](docs/releases/3.0.0.md)
+- [3.0.0 破坏性更名迁移指南](docs/MIGRATION_3.0.md)
+- 最新已发布版本仍为 2.7.2：[历史发布说明](docs/releases/2.7.2.md) / [GitHub Release：v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [流水线与巡检动态](https://github.com/mixyoung/super-dev/actions)
 - 参与本仓库开发前，请阅读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)；这些规则不改变普通用户的使用方式。
 
@@ -136,18 +137,20 @@ fundev: your requirement
 
 ## 安装
 
-本项目仅通过 GitHub Release 发布，未发布到 PyPI。推荐用 `uv` 安装已校验的 Release wheel。
+本项目仅通过 GitHub Release 发布，未发布到 PyPI。3.0.0 当前为**待发布**版本；正式发布后推荐用 `uv` 安装已校验的 Release wheel，也可使用下方固定标签命令。
 
 ### 首次安装
 
-要求 Python 3.10+，并已安装 `uv`：
+要求 Python 3.10+，并已安装 `uv`。从 2.x 升级前必须先阅读[破坏性更名迁移指南](docs/MIGRATION_3.0.md)。
+
+**以下 3.0.0 命令待发布，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 fundev --version
 ```
 
-版本应显示 `2.7.2`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
+正式发布后版本应显示 `fundev 3.0.0`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
 
 ### 依赖边界与可选初始化
 
@@ -267,7 +270,7 @@ DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命
 - [宿主运行时验收矩阵](docs/HOST_RUNTIME_VALIDATION.md)
 - [产品审查](docs/PRODUCT_AUDIT.md)
 - [外部参考知识库看板](docs/references/README.md)
-- [2.7.2 发布说明](docs/releases/2.7.2.md)
+- [3.0.0 待发布说明](docs/releases/3.0.0.md)
 - [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)
 
 ## License

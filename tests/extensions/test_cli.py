@@ -255,9 +255,7 @@ def test_release_readiness_is_the_only_fresh_verification_entry(
     assert check["evidence"]["pytest_summary"]["executed"] == 1
     result_payload = json.loads(Path(check["evidence"]["result_path"]).read_text(encoding="utf-8"))
     assert check["evidence"]["candidate_digest"] == result_payload["candidate"]["candidate_digest"]
-    assert (
-        tmp_path / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl"
-    ).exists()
+    assert (tmp_path / ".fundev" / "extensions" / "metrics" / "verification-pilot.jsonl").exists()
 
 
 def test_enabled_fresh_verification_does_not_repeat_legacy_verify_tests(

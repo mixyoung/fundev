@@ -1,4 +1,4 @@
-# Fundev Workflow Guide (2.7.2)
+# Fundev Workflow Guide (3.0.0)
 
 > End users should start with:
 > - [README.md](../README.md)

@@ -87,10 +87,11 @@ export const STATS = {
 
 export const TERMINAL_LINES = {
   zh: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev' },
+    { type: 'input', text: '# 3.0.0 待发布；以下安装命令在正式发布后执行' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev' },
     { type: 'output', text: 'Collecting fundev' },
     { type: 'output', text: 'Installing collected packages: fundev' },
-    { type: 'success', text: 'Successfully installed fundev-2.7.2' },
+    { type: 'success', text: 'Successfully installed fundev-3.0.0' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
     { type: 'brand', text: 'Fundev 安装器 — 终端只负责接入与升级' },
@@ -109,10 +110,11 @@ export const TERMINAL_LINES = {
     { type: 'success', text: 'Upgrade complete. Reopen your host and continue there.' },
   ],
   en: [
-    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev' },
+    { type: 'input', text: '# Version 3.0.0 is pending release; run the install command only after publication' },
+    { type: 'input', text: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev' },
     { type: 'output', text: 'Collecting fundev' },
     { type: 'output', text: 'Installing collected packages: fundev' },
-    { type: 'success', text: 'Successfully installed fundev-2.7.2' },
+    { type: 'success', text: 'Successfully installed fundev-3.0.0' },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
     { type: 'brand', text: 'Fundev installer — terminal only handles onboarding and upgrade' },

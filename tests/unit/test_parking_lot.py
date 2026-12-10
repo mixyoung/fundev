@@ -864,9 +864,7 @@ def test_integration_manager_host_surfaces_include_parking_lot_contract(tmp_path
         texts = [f.read_text(encoding="utf-8") for f in files if f.exists() and f.is_file()]
         combined = "\n".join(texts)
         assert ".fundev/parking-lot.json" in combined, f"{target} missing parking-lot.json rule"
-        assert (
-            "fundev parking" in combined
-        ), f"{target} missing fundev parking command guidance"
+        assert "fundev parking" in combined, f"{target} missing fundev parking command guidance"
 
 
 def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -> None:

@@ -91,7 +91,7 @@ const zhContent: Content = {
   heroBody:
     '这页不是协议字典，而是把你从安装带到“宿主第一句”和“安装后 5 分钟”的公开主路径。真正重要的是：装完就回宿主，第一轮先 research，再写三文档并等待确认。',
   sections: [
-    { id: 'highlights', label: 'v2.7.2 版本重点', icon: Zap },
+    { id: 'highlights', label: 'v3.0.0 版本重点', icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
     { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
@@ -114,7 +114,7 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    '终端只负责接入、升级和卸载。官网首页默认展示 uv 安装；源码安装和版本锁定安装都留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
+    '3.0.0 待发布，本页安装命令仅供发布前核对，正式发布前不要执行。终端只负责接入、升级和卸载；官网首页默认展示 uv 安装，源码安装和版本锁定安装留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
   installBullets: [
     '首页和主文档默认使用 uv 安装 Fundev。',
     '不会自动安装 Claude、Codex、Grok Build、Trae、Gemini CLI 等宿主本体。',
@@ -122,7 +122,7 @@ const zhContent: Content = {
     '安装完成后会直接显示推荐宿主、标准流第一句、比赛流第一句和接入后自检；Droid CLI 已纳入统一矩阵。',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev\n\n# 打开安装引导\nfundev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nfundev update\nfundev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev\n\n# 打开安装引导\nfundev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nfundev update\nfundev uninstall',
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
     '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
@@ -293,11 +293,11 @@ const zhContent: Content = {
     },
   ],
   commandsTitle: '只需要记住的入口',
-  commandsBody: '公开主路径只需要两个地方：终端里的安装/更新/卸载，和宿主里的第一句 / 继续 / 确认。其余 CLI 仍然存在，但属于维护和高级排障，不是普通用户日常操作面。',
+  commandsBody: '公开主路径只需要两个地方：终端里的安装/更新/卸载，和宿主里的第一句 / 继续 / 确认。3.0.0 安装命令待发布，正式发布前不要执行。其余 CLI 仍然存在，但属于维护和高级排障，不是普通用户日常操作面。',
   commands: [
     {
       title: '终端公开入口',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev\n\nfundev          # 进入宿主安装引导\nfundev update   # 更新到最新版\nfundev uninstall # 清理宿主注入面',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev\n\nfundev          # 进入宿主安装引导\nfundev update   # 更新到最新版\nfundev uninstall # 清理宿主注入面',
       filename: 'Terminal',
     },
     {
@@ -315,15 +315,15 @@ const zhContent: Content = {
     '先用 smoke 触发语句。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
-  highlightsTitle: 'v2.7.2 当前版本重点',
-  highlightsBody: '2.7.2 是补丁版本：修复宿主安装入口与事实口径，并加入归一性原则、可执行检查和发布状态回执。',
+  highlightsTitle: 'v3.0.0 当前版本重点（待发布）',
+  highlightsBody: '3.0.0 是破坏性更名版本：发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面统一为 Fundev，不提供旧名兼容层。',
   highlightsCards: [
-    { title: '真实宿主入口', body: 'DSH、Claude Code、Codex、Codex CLI 按共享顺序置顶；Codex 使用 /fundev，Codex CLI 使用 $fundev，文本回退继续保留。' },
-    { title: '安装交互与失败恢复', body: '非交互终端仍默认 all，检测到的宿主默认全选；卸载需要二次确认，失败原因可见且保留重试，窄屏摘要同步压缩。' },
-    { title: '事实与静态镜像对齐', body: '公开矩阵保持 27 个宿主和 11 位专家，同步 Grok Build 命名与 Copilot CLI 等级；官网静态顺序由测试对照后端真源。' },
-    { title: '归一性原则', body: '登记术语、事实来源、行为实现和模板副本四类规则及豁免，不改变产品方向、确认门或质量阈值。' },
-    { title: '可执行检查与反向样例', body: '提供术语、版本和生成物三条检查，复用 Skill 同步器；覆盖 Git 文件受控状态、三类用户文案和可复现隔离测试。' },
-    { title: '状态与验证边界', body: '终态回执区分实现、验证、合并与发布；检查仍由维护者决定是否接入 CI，NRM-003/NRM-004 继续保留待办。' },
+    { title: '统一产品与包名', body: 'Python 发行包、模块和唯一终端入口统一为 Fundev；安装后只提供 fundev 命令。' },
+    { title: '配置与环境一次性切换', body: '项目配置、当前状态目录和环境变量前缀只使用 Fundev 名称，不回退读取旧名称。' },
+    { title: '宿主与插件同步', body: 'Skill、Agent/Command、插件清单、宿主触发词和安装目录统一为 Fundev。' },
+    { title: '手工迁移边界', body: '本机配置、状态、环境变量和旧宿主文件由用户备份并手工迁移，不自动清理或覆盖。' },
+    { title: '文档与官网同步', body: '维护脚本、CI、部署配置、文档、官网、品牌图片、演示视频和架构图均切换到 Fundev。' },
+    { title: '历史证据保留', body: '既有发布说明、历史 change 回执和真正的历史渲染夹具保持原样；仓库 slug 与 Pages 路径不变。' },
   ],
   smokeTitle: 'Smoke 验收',
   smokeCode:
@@ -336,7 +336,7 @@ const enContent: Content = {
   heroBody:
     'This page is not a protocol dictionary. It exists to move you from install to the host first prompt and the first five minutes. What matters is simple: install, go back to the host, start with research, then generate the three core docs and wait for approval.',
   sections: [
-    { id: 'highlights', label: 'v2.7.2 Release Highlights', icon: Zap },
+    { id: 'highlights', label: 'v3.0.0 Release Highlights', icon: Zap },
     { id: 'governance', label: 'Core path', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
     { id: 'first-minutes', label: 'First 5 Minutes', icon: Sparkles },
@@ -359,15 +359,15 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    'The terminal only handles onboarding, upgrade, and uninstall. The homepage defaults to pip; uv, source installs, and pinned versions stay in the installation docs. This section answers three public questions: which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
+    'Version 3.0.0 is pending release. The install commands on this page are for pre-release review only; do not run them before publication. The terminal handles onboarding, upgrade, and uninstall; the homepage and primary docs use uv, while source installs and pinned versions stay in the installation guide. This section answers which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
   installBullets: [
-    'The homepage and primary docs use pip as the default install path; uv remains supported but stays in the dedicated installation guide.',
+    'The homepage and primary docs use uv as the default install path; source installs and pinned historical versions stay in the dedicated installation guide.',
     'Fundev does not install Claude, Codex, Grok Build, Trae, Gemini CLI, or any other host app for you.',
     'Running fundev opens the installer and writes project-first host files by default; user/global enhancements are explicit opt-ins.',
     'The installer now exposes the recommended host, first prompts, and post-onboard checks. Droid CLI is part of the unified matrix.',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev\n\n# open the installer\nfundev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nfundev update\nfundev uninstall',
+    'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev\n\n# open the installer\nfundev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nfundev update\nfundev uninstall',
   firstMinutesTitle: 'The first 5 minutes after install',
   firstMinutesBody:
     'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
@@ -538,11 +538,11 @@ const enContent: Content = {
     },
   ],
   commandsTitle: 'The only entrypoints to remember',
-  commandsBody: 'The public path only needs two places: install/update/uninstall in the terminal, then first-prompt / continue / approve inside the host. The rest of the CLI remains available for maintenance and advanced troubleshooting.',
+  commandsBody: 'The public path only needs two places: install/update/uninstall in the terminal, then first-prompt / continue / approve inside the host. The 3.0.0 install command is pending release; do not run it before publication. The rest of the CLI remains available for maintenance and advanced troubleshooting.',
   commands: [
     {
       title: 'Public terminal entrypoints',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev\n\nfundev           # open the host installer\nfundev update    # update to the latest version\nfundev uninstall # remove injected host surfaces',
+      code: 'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev\n\nfundev           # open the host installer\nfundev update    # update to the latest version\nfundev uninstall # remove injected host surfaces',
       filename: 'Terminal',
     },
     {
@@ -560,15 +560,15 @@ const enContent: Content = {
     'Use a smoke prompt before trying the real requirement.',
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
-  highlightsTitle: 'v2.7.2 Current Release Highlights',
-  highlightsBody: 'Version 2.7.2 is a patch release: it repairs host onboarding and factual copy, and adds normalization principles, executable checks, and final status receipts.',
+  highlightsTitle: 'v3.0.0 Current Release Highlights (Pending Release)',
+  highlightsBody: 'Version 3.0.0 is a breaking rename: the distribution, module, CLI, configuration, state, environment variables, Skills, and host registrations now use Fundev without a legacy-name compatibility layer.',
   highlightsCards: [
-    { title: 'Real Host Entry Points', body: 'DSH, Claude Code, Codex, and Codex CLI stay pinned in shared order; Codex uses /fundev, Codex CLI uses $fundev, and text fallbacks remain available.' },
-    { title: 'Installer Interaction and Recovery', body: 'Non-interactive terminals still default to all and detected hosts remain selected; uninstall requires confirmation, failures stay visible and retryable, and narrow summaries stay compact.' },
-    { title: 'Facts and Static Mirror Alignment', body: 'The public matrix remains at 27 hosts and 11 experts, with Grok Build naming and the Copilot CLI level corrected; tests compare the static website order with the backend source.' },
-    { title: 'Normalization Principle', body: 'Four rule families and registered exceptions cover terminology, fact sources, behavior implementations, and generated copies without changing product direction, approval gates, or quality thresholds.' },
-    { title: 'Executable Checks and Counterexamples', body: 'Term, version, and generated-surface checks reuse the Skill synchronizer, with coverage for Git file states, three user-copy surfaces, and reproducible isolated tests.' },
-    { title: 'Status and Verification Boundaries', body: 'Final receipts distinguish implementation, verification, merge, and release; maintainers still decide CI adoption, while NRM-003 and NRM-004 remain open.' },
+    { title: 'One Product and Package Name', body: 'The Python distribution, module, and sole terminal entry point use Fundev; installation provides only the fundev command.' },
+    { title: 'One-Way Configuration Migration', body: 'Project configuration, current state, and environment variables use only Fundev names and never fall back to legacy names.' },
+    { title: 'Host and Plugin Alignment', body: 'Skills, Agent/Command surfaces, plugin manifests, host triggers, and installation directories use Fundev.' },
+    { title: 'Manual Migration Boundary', body: 'Users back up and manually migrate local configuration, state, environment variables, and legacy host files without automatic cleanup or overwrites.' },
+    { title: 'Docs and Website Alignment', body: 'Maintenance scripts, CI, deployment configuration, docs, website, brand images, demo video, and architecture diagrams use Fundev.' },
+    { title: 'Historical Evidence Preserved', body: 'Existing release notes, historical change receipts, and genuine historical rendering fixtures remain unchanged; the repository slug and Pages path stay intact.' },
   ],
   smokeTitle: 'Smoke validation',
   smokeCode:
@@ -621,7 +621,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">v2.7.2</Badge>
+                <Badge variant="certified">v3.0.0 · {locale === 'en' ? 'Pending release' : '待发布'}</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -661,14 +661,14 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? 'Install the CLI first. Then run fundev in the terminal to open the host installer and write the required protocol surfaces.'
-                  : '先安装 CLI。然后在终端输入 fundev，进入宿主安装引导并写入所需接入面。'}
+                  ? 'Version 3.0.0 is pending release. Run the install command only after publication, then run fundev in the terminal to open the host installer and write the required protocol surfaces.'
+                  : '3.0.0 待发布，以下安装命令在正式发布后执行。然后在终端输入 fundev，进入宿主安装引导并写入所需接入面。'}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
-                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev' className="w-full" />
+                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev' className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
-                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.7.2" fundev\n\nfundev\nfundev update\nfundev uninstall`}
+                    code={`uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev\n\nfundev\nfundev update\nfundev uninstall`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />

@@ -14,6 +14,7 @@
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
 - [3.0.0 破坏性更名迁移指南（待发布）](./MIGRATION_3.0.md)
+- [3.0.0 发布说明草稿（待发布）](./releases/3.0.0.md)
 - [统一接入宿主矩阵](./HOST_MATRIX.md)
 - [宿主使用指南](./HOST_USAGE_GUIDE.md)
 - [工作流指南（中文）](./WORKFLOW_GUIDE.md)

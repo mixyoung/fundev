@@ -86,7 +86,12 @@ def test_render_markdown_report_structure():
             "old_commit": "94b6727b00c83165",
             "commits_count": 3,
             "commits": [
-                {"sha": "abcdef1", "message": "feat: new prompt schema", "author": "Alice", "date": "2026-11-23"}
+                {
+                    "sha": "abcdef1",
+                    "message": "feat: new prompt schema",
+                    "author": "Alice",
+                    "date": "2026-11-23",
+                }
             ],
             "files_changed": ["docs/plan/new.md"],
             "details": "",

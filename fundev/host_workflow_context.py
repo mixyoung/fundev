@@ -87,9 +87,7 @@ def build_host_workflow_context(
         if not str(recommended_host_action).strip():
             recommended_host_action = "fundev parking check"
         if not str(recommended_host_sentence).strip():
-            recommended_host_sentence = (
-                "fundev: 先清理核心文档未入账占位或修复未决事项账本后再继续"
-            )
+            recommended_host_sentence = "fundev: 先清理核心文档未入账占位或修复未决事项账本后再继续"
     next_action = (
         str(recommended_host_action).strip()
         or str(baseline.get("next_host_action", "")).strip()

@@ -220,9 +220,7 @@ class TestIntegrationManager:
             "# Existing Project Rules\n\n- Keep current behavior.\n", encoding="utf-8"
         )
         project_skill = temp_project_dir / ".agents" / "skills" / "fundev" / "SKILL.md"
-        seeai_project_skill = (
-            temp_project_dir / ".agents" / "skills" / "fundev-seeai" / "SKILL.md"
-        )
+        seeai_project_skill = temp_project_dir / ".agents" / "skills" / "fundev-seeai" / "SKILL.md"
 
         manager = IntegrationManager(temp_project_dir)
         files = manager.setup("codex-cli", force=True)
@@ -253,12 +251,7 @@ class TestIntegrationManager:
         assert project_skill.exists()
         assert seeai_project_skill.exists()
         plugin_seeai_skill = (
-            temp_project_dir
-            / "plugins"
-            / "fundev-codex"
-            / "skills"
-            / "fundev-seeai"
-            / "SKILL.md"
+            temp_project_dir / "plugins" / "fundev-codex" / "skills" / "fundev-seeai" / "SKILL.md"
         )
         assert plugin_seeai_skill.exists()
 
@@ -378,9 +371,7 @@ class TestIntegrationManager:
         )
         assert any(item.endswith("/.claude/commands/fundev.md") for item in claude_optional)
         assert not claude_required_slash
-        assert any(
-            item.endswith("/.claude/commands/fundev.md") for item in claude_optional_slash
-        )
+        assert any(item.endswith("/.claude/commands/fundev.md") for item in claude_optional_slash)
         assert not claude_compat_skill
 
         codex_sets = manager.readiness_surface_sets(target="codex-cli", skill_name="fundev")
@@ -443,9 +434,7 @@ class TestIntegrationManager:
         assert "~/.agents/skills/fundev/SKILL.md" in codex.official_user_surfaces
         assert "~/.codex/AGENTS.md" in codex.optional_user_surfaces
         assert ".agents/plugins/marketplace.json" in codex.optional_project_surfaces
-        assert (
-            "plugins/fundev-codex/.codex-plugin/plugin.json" in codex.optional_project_surfaces
-        )
+        assert "plugins/fundev-codex/.codex-plugin/plugin.json" in codex.optional_project_surfaces
         assert "~/.codex/skills/fundev/SKILL.md" in codex.observed_compatibility_surfaces
         assert "$fundev" in codex.primary_entry
 
@@ -506,12 +495,8 @@ class TestIntegrationManager:
         assert ".codebuddy/agents/fundev.md" in codebuddy_cli.integration_files
         assert ".codebuddy/agents/fundev.md" in codebuddy_cli.official_project_surfaces
         assert ".codebuddy/commands/fundev-seeai.md" in codebuddy_cli.official_project_surfaces
-        assert (
-            ".codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_project_surfaces
-        )
-        assert (
-            "~/.codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_user_surfaces
-        )
+        assert ".codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_project_surfaces
+        assert "~/.codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_user_surfaces
         assert "~/.codebuddy/CODEBUDDY.md" in codebuddy_cli.optional_user_surfaces
         assert "~/.codebuddy/rules/fundev.md" in codebuddy_cli.optional_user_surfaces
         assert "~/.codebuddy/commands/fundev-seeai.md" in codebuddy_cli.optional_user_surfaces
@@ -633,8 +618,7 @@ class TestIntegrationManager:
         assert ".claude/commands/fundev.md" in claude.optional_project_surfaces
         assert ".claude-plugin/marketplace.json" in claude.optional_project_surfaces
         assert (
-            "plugins/fundev-claude/.claude-plugin/plugin.json"
-            in claude.optional_project_surfaces
+            "plugins/fundev-claude/.claude-plugin/plugin.json" in claude.optional_project_surfaces
         )
         assert "~/.claude/commands/fundev.md" in claude.optional_user_surfaces
         assert claude.observed_compatibility_surfaces == []
@@ -853,9 +837,9 @@ class TestIntegrationManager:
         rules_content = (temp_project_dir / ".qoder" / "rules" / "fundev.md").read_text(
             encoding="utf-8"
         )
-        skill_content = (
-            temp_project_dir / ".qoder" / "skills" / "fundev" / "SKILL.md"
-        ).read_text(encoding="utf-8")
+        skill_content = (temp_project_dir / ".qoder" / "skills" / "fundev" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
         qoder_agent_content = (temp_project_dir / ".qoder" / "agents" / "fundev.md").read_text(
             encoding="utf-8"
         )
@@ -873,12 +857,10 @@ class TestIntegrationManager:
         files = manager.setup("cline", force=True)
 
         assert len(files) == 3
-        rules_content = (temp_project_dir / ".clinerules" / "fundev.md").read_text(
+        rules_content = (temp_project_dir / ".clinerules" / "fundev.md").read_text(encoding="utf-8")
+        skill_content = (temp_project_dir / ".cline" / "skills" / "fundev" / "SKILL.md").read_text(
             encoding="utf-8"
         )
-        skill_content = (
-            temp_project_dir / ".cline" / "skills" / "fundev" / "SKILL.md"
-        ).read_text(encoding="utf-8")
         seeai_skill = temp_project_dir / ".cline" / "skills" / "fundev-seeai" / "SKILL.md"
         assert "Fundev" in rules_content
         assert "fundev：" in skill_content
@@ -1004,8 +986,7 @@ class TestIntegrationManager:
 
         expected = temp_project_dir / ".qoder" / "skills" / "fundev-seeai" / "SKILL.md"
         assert (
-            surfaces["project:.qoder/skills/fundev-seeai/SKILL.md"].resolve()
-            == expected.resolve()
+            surfaces["project:.qoder/skills/fundev-seeai/SKILL.md"].resolve() == expected.resolve()
         )
 
     def test_roo_code_rules_and_slash_command_generated(self, temp_project_dir: Path):
@@ -1150,8 +1131,7 @@ class TestIntegrationManager:
             in ide_rules
         )
         assert (
-            "Treat Fundev as the local Python workflow tool plus this host rule file"
-            in ide_rules
+            "Treat Fundev as the local Python workflow tool plus this host rule file" in ide_rules
         )
         assert "First-Response Contract" in ide_rules
         assert (

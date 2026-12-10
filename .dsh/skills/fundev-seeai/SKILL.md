@@ -3,7 +3,7 @@ name: fundev-seeai
 description: Fundev SEEAI competition mode for fast, high-quality showcase delivery under tight time limits
 whenToUse: Use when the user says /fundev-seeai, fundev-seeai:, or fundev-seeai： followed by a requirement. Activate the competition fast mode.
 metadata:
-  version: "2.7.2"
+  version: "3.0.0"
 user-invocable: true
 disable-model-invocation: false
 ---

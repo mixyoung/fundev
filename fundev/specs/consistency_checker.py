@@ -380,8 +380,7 @@ class SpecConsistencyChecker:
                                 spec_reference=(f"fundev.yaml 声明数据库: {db_type}"),
                                 actual_state="docker-compose 中未找到对应数据库服务",
                                 suggestion=(
-                                    f"在 docker-compose 中添加 {db_type} 服务"
-                                    " 或更新 fundev.yaml"
+                                    f"在 docker-compose 中添加 {db_type} 服务" " 或更新 fundev.yaml"
                                 ),
                             )
                         )

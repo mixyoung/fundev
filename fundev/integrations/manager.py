@@ -189,10 +189,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _append_flow_contract(self, *, content: str, relative: str) -> str:
         normalized = content or ""
-        if (
-            "FUNDEV_FLOW_CONTRACT_V1" in normalized
-            or "FUNDEV_SEEAI_FLOW_CONTRACT_V1" in normalized
-        ):
+        if "FUNDEV_FLOW_CONTRACT_V1" in normalized or "FUNDEV_SEEAI_FLOW_CONTRACT_V1" in normalized:
             return normalized
         if str(relative).endswith(".toml"):
             return f"{normalized.rstrip()}\n\n{self._flow_contract_toml_block()}"
@@ -973,9 +970,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if normalized.endswith("GEMINI.md"):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
-        if normalized.endswith("/steering/AGENTS.md") or normalized.endswith(
-            "/steering/fundev.md"
-        ):
+        if normalized.endswith("/steering/AGENTS.md") or normalized.endswith("/steering/fundev.md"):
             return [trigger_group, documents_group, confirmation_group, flow_group]
 
         if (
@@ -1705,7 +1700,9 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             + " 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         )
         if self.supports_slash(target):
-            trigger = "/fundev 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
+            trigger = (
+                "/fundev 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
+            )
             competition_trigger = "/fundev-seeai 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         if target == "codex":
             steps = [
@@ -1753,9 +1750,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "$fundev-seeai"
             if target == "codex-cli"
             else (
-                "/fundev-seeai"
-                if self.supports_slash(target)
-                else self.SEEAI_TEXT_TRIGGER_PREFIX
+                "/fundev-seeai" if self.supports_slash(target) else self.SEEAI_TEXT_TRIGGER_PREFIX
             )
         )
         return {

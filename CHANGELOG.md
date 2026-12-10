@@ -1,6 +1,20 @@
 # Changelog
 
-本文件记录 Super Dev 的所有重要变更。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+本文件记录 Fundev 的所有重要变更。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [3.0.0] - 待发布
+
+### 破坏性更名
+
+- Python 发行包、模块、唯一 CLI、项目配置、当前状态目录、环境变量前缀、Skill、宿主安装目录和插件注册名一次性切换为 Fundev；不保留旧命令别名、旧配置双读、旧环境变量回退或旧 Skill 别名。
+- 维护脚本、CI、容器与部署配置、README、当前文档、知识库、官网、SEO、图片、二维码、演示视频和架构图同步切换；第一方仓库 slug、Pages 路径、上游及第三方外部位置保持不变。
+- 本机配置、状态、环境变量、API 请求头和宿主接入面由用户按[破坏性更名迁移指南](docs/MIGRATION_3.0.md)手工迁移；没有兼容开关或自动清理旧宿主文件的行为。
+- 既有发布说明、旧 CHANGELOG 条目、历史 change 回执和历史渲染夹具保持原样。
+
+### 验证与发布边界
+
+- 阶段提交依次为 `7ee72e7`（包与 CLI）、`6c4c743`（配置与宿主）、`93ca860`（脚本、CI、文档与官网）；第 4 阶段版本与最终验证记录见[重命名验证报告](docs/RENAME_VERIFICATION.md)。
+- 本段是**待发布**草稿；不表示标签、GitHub Release、合并或部署已经完成。发布和合并仍需维护者分别授权。
 
 ## [2.7.2] - 2026-12-08（待发布）
 

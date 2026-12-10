@@ -242,7 +242,7 @@ def test_version_flag():
     with tempfile.TemporaryDirectory() as tmpdir:
         result = _run(["--version"], cwd=tmpdir)
         assert result.returncode == 0
-        assert "2." in result.stdout  # version 2.x.x
+        assert result.stdout.strip() == "fundev 3.0.0"
 
 
 def test_help_flag():

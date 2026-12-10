@@ -243,9 +243,7 @@ def test_spec_propose_without_scaffold_does_not_create_ledger_early(
     )
 
     assert cli._cmd_spec(args) == 0
-    assert not (
-        temp_project_dir / ".fundev" / "changes" / "proposal-only" / "ledger.json"
-    ).exists()
+    assert not (temp_project_dir / ".fundev" / "changes" / "proposal-only" / "ledger.json").exists()
 
 
 def test_spec_propose_never_overwrites_existing_scope_ledger(

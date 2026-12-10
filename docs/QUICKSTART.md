@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> 当前版本为 `2.7.2`。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
+> 当前版本为 `3.0.0`（**待发布**）。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
 
 ## 1. 一句话理解
 
@@ -20,18 +20,22 @@ python3 --version
 
 ## 3. 安装
 
-### 方式 A：uv 安装（推荐）
+### 方式 A：uv 安装当前版本（待发布）
+
+**以下 3.0.0 命令仅供发布前核对，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
-源码安装、指定版本回滚等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
+从 2.x 升级前必须阅读[破坏性更名迁移指南](MIGRATION_3.0.md)；3.0.0 不提供旧命令、旧配置或旧环境变量兼容层。源码安装等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
 
-### 方式 B：安装指定版本（复现/回滚）
+### 方式 B：安装历史指定版本（复现/回滚）
+
+以下是历史版本 2.6.0 的固定标签示例，不是当前版本安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚：
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" fundev
 ```
 
 ## 4. 5 分钟路径

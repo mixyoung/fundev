@@ -904,9 +904,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         description="proof pack spec quality",
     )
     generator.scaffold_change_artifacts(change.id)
-    (
-        project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md"
-    ).write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md").write_text(
         "# 登录和运营看板\n\n## ADDED Requirements\n\n"
         "### Requirement: login-and-dashboard\n"
         "The system SHALL support email password login and an operations dashboard.\n\n"
@@ -3175,9 +3173,7 @@ class TestWebAPI:
         assert codex_host["host_protocol_summary"] == "官方 AGENTS.md + Skills + CLI $skill entry"
         assert "$fundev" in codex_host["primary_entry"]
         assert any(item["entry"] == "$fundev" for item in codex_host["entry_variants"])
-        assert any(
-            item["entry"] == "fundev: <需求描述>" for item in codex_host["entry_variants"]
-        )
+        assert any(item["entry"] == "fundev: <需求描述>" for item in codex_host["entry_variants"])
         assert codex_host["usage_location"]
         assert codex_host["usage_notes"]
         assert codex_host["requires_restart_after_onboard"] is True
@@ -3345,9 +3341,7 @@ class TestWebAPI:
             for item in codebuddy_host["competition_smoke_test_steps"]
         )
         assert len(codebuddy_host["competition_smoke_suite"]) >= 4
-        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith(
-            "/fundev-seeai"
-        )
+        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith("/fundev-seeai")
         assert any("demo slice" in item for item in codebuddy_host["competition_acceptance_gates"])
         assert (
             codebuddy_host["competition_evidence_template"]["runtime_checkpoint"]["required"][0]
@@ -3365,9 +3359,7 @@ class TestWebAPI:
             "droid exec --session-id" in tip for tip in droid_host["competition_mode"]["host_tips"]
         )
         assert "SEEAI_SMOKE_OK" in droid_host["competition_smoke_test_prompt"]
-        assert any(
-            "/fundev-seeai" in item for item in droid_host["competition_smoke_test_steps"]
-        )
+        assert any("/fundev-seeai" in item for item in droid_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in droid_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出首个可见界面" in item
@@ -3600,9 +3592,7 @@ class TestWebAPI:
         manager.setup("claude-code", force=True)
         manager.setup_global_protocol("claude-code", force=True)
         manager.setup_slash_command("claude-code", force=True)
-        SkillManager(temp_project_dir).install(
-            "fundev", "claude-code", name="fundev", force=True
-        )
+        SkillManager(temp_project_dir).install("fundev", "claude-code", name="fundev", force=True)
 
         resp = client.get(
             "/api/hosts/doctor",
@@ -3626,9 +3616,7 @@ class TestWebAPI:
         manager.setup("claude-code", force=True)
         manager.setup_global_protocol("claude-code", force=True)
         manager.setup_slash_command("claude-code", force=True)
-        SkillManager(temp_project_dir).install(
-            "fundev", "claude-code", name="fundev", force=True
-        )
+        SkillManager(temp_project_dir).install("fundev", "claude-code", name="fundev", force=True)
         stale_file = temp_project_dir / ".claude" / "commands" / "fundev.md"
         stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
 
@@ -3872,8 +3860,7 @@ class TestWebAPI:
         assert host["usage_mode"] == "native-slash"
         assert host["primary_entry"]
         assert any(
-            "/fundev-seeai" in item or "fundev-seeai:" in item
-            for item in host["runtime_checklist"]
+            "/fundev-seeai" in item or "fundev-seeai:" in item for item in host["runtime_checklist"]
         )
         assert any("30 分钟比赛链路" in item for item in host["runtime_checklist"])
         assert any(

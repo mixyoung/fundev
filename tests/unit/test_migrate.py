@@ -12,9 +12,7 @@ def test_detect_onboarded_hosts_ignores_shared_surface_only(tmp_path: Path) -> N
 def test_detect_onboarded_hosts_uses_family_specific_markers(tmp_path: Path) -> None:
     (tmp_path / "AGENTS.md").write_text("# shared\n", encoding="utf-8")
     (tmp_path / ".opencode" / "commands").mkdir(parents=True, exist_ok=True)
-    (tmp_path / ".opencode" / "commands" / "fundev.md").write_text(
-        "# command\n", encoding="utf-8"
-    )
+    (tmp_path / ".opencode" / "commands" / "fundev.md").write_text("# command\n", encoding="utf-8")
     detected = _detect_onboarded_hosts(tmp_path)
     assert detected == ["opencode"]
 

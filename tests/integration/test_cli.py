@@ -786,9 +786,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         description="proof pack spec quality",
     )
     generator.scaffold_change_artifacts(change.id)
-    (
-        project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md"
-    ).write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md").write_text(
         "# 登录和运营看板\n\n## ADDED Requirements\n\n"
         "### Requirement: login-and-dashboard\n"
         "The system SHALL support email password login and an operations dashboard.\n\n"
@@ -1500,9 +1498,7 @@ class TestCLIDesignInspiration:
             result = cli.run(["design", "apply", "vercel"])
             assert result == 0
 
-            config = yaml.safe_load(
-                (temp_project_dir / "fundev.yaml").read_text(encoding="utf-8")
-            )
+            config = yaml.safe_load((temp_project_dir / "fundev.yaml").read_text(encoding="utf-8"))
             assert config["design_inspiration_slug"] == "vercel"
 
             output_dir = temp_project_dir / "output"
@@ -1831,9 +1827,7 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (
-                temp_project_dir / ".claude" / "skills" / "fundev-seeai" / "SKILL.md"
-            ).exists()
+            assert (temp_project_dir / ".claude" / "skills" / "fundev-seeai" / "SKILL.md").exists()
             assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
             assert (fake_home / ".claude" / "skills" / "fundev-seeai" / "SKILL.md").exists()
             assert not (fake_home / ".claude" / "CLAUDE.md").exists()
@@ -2838,9 +2832,7 @@ class TestCLISkillAndIntegrate:
                 payload["usage_profiles"]["codex-cli"]["final_trigger"]
                 == "CLI: $fundev | 回退: fundev: 你的需求"
             )
-            assert (
-                payload["usage_profiles"]["codex-cli"]["entry_variants"][0]["entry"] == "$fundev"
-            )
+            assert payload["usage_profiles"]["codex-cli"]["entry_variants"][0]["entry"] == "$fundev"
             assert any(
                 item["entry"] == "fundev: <需求描述>"
                 for item in payload["usage_profiles"]["codex-cli"]["entry_variants"]
@@ -3118,8 +3110,7 @@ class TestCLISkillAndIntegrate:
             assert resume_card["workflow_context"]["baseline_confirmation_status"] == "not_required"
             assert resume_card["workflow_context"]["blocking_gate"] == "waiting_docs_confirmation"
             assert (
-                resume_card["workflow_context"]["recommended_host_action"]
-                == "$fundev 继续当前流程"
+                resume_card["workflow_context"]["recommended_host_action"] == "$fundev 继续当前流程"
             )
             assert (
                 resume_card["workflow_context"]["recommended_host_sentence"]
@@ -3879,8 +3870,7 @@ class TestCLISkillAndIntegrate:
             assert payload["selected_host_official_workflow_checks"]
             assert payload["selected_host_repair_playbook"]
             assert any(
-                "fundev-seeai" in item
-                for item in payload["selected_host_post_onboard_self_check"]
+                "fundev-seeai" in item for item in payload["selected_host_post_onboard_self_check"]
             )
             assert payload["decision_card"]["selected_host"] == "claude-code"
             assert payload["decision_card"]["recommended_reason"]
@@ -4630,9 +4620,7 @@ class TestCLIPipeline:
             assert "如果你是在继续已有流程" in output
             assert "流程状态卡: " in output
             assert "继续规则: 用户继续修改、补充或确认时" in output
-            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             assert ".fundev/SESSION_BRIEF.md" in brief
             assert ".fundev/hook-history.jsonl" in brief
             assert "## 运行验证摘要" in brief
@@ -4692,13 +4680,9 @@ class TestCLIPipeline:
             assert ".fundev/workflow-state.json" in payload["workflow_state_path"]
             assert "修改、补充、重写" in payload["host_continue_prompt"]
             assert "继续围绕 PRD、Architecture、UIUX 修改或确认" in payload["user_next_action"]
-            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             workflow_state = json.loads(
-                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(
-                    encoding="utf-8"
-                )
+                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(encoding="utf-8")
             )
             latest_snapshot = temp_project_dir / ".fundev" / "workflow-history" / "latest.json"
             assert "当前步骤: 等待三文档确认" in brief
@@ -4827,9 +4811,7 @@ class TestCLIPipeline:
             assert payload["recent_snapshots"]
             assert payload["recent_snapshots"][0]["current_step_label"] == "等待前端预览确认"
             workflow_state = json.loads(
-                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(
-                    encoding="utf-8"
-                )
+                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(encoding="utf-8")
             )
             latest_snapshot = temp_project_dir / ".fundev" / "workflow-history" / "latest.json"
             assert workflow_state["status"] == "waiting_preview_confirmation"
@@ -4845,9 +4827,7 @@ class TestCLIPipeline:
             assert event_lines
             last_event = json.loads(event_lines[-1])
             assert last_event["status"] == "waiting_preview_confirmation"
-            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             assert "## 最近流程快照" in brief
             assert "## 最近状态事件" in brief
             assert "等待前端预览确认" in brief
@@ -4902,9 +4882,7 @@ class TestCLIPipeline:
                 )
                 == 0
             )
-            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             assert "动作类型: 返工/补充当前流程" in brief
             assert "当前步骤: 等待三文档确认" in brief
             assert "你现在可以直接说:" in brief

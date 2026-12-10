@@ -569,9 +569,7 @@ class CliHostGuidanceMixin:
             str(item).strip() for item in experience.get("native_resume", []) if str(item).strip()
         ]
         if host_id == "codex":
-            trigger_text = (
-                "App/Desktop 从 `/` 列表选 fundev；自然语言回退是 `fundev: 你的需求`"
-            )
+            trigger_text = "App/Desktop 从 `/` 列表选 fundev；自然语言回退是 `fundev: 你的需求`"
         elif host_id == "codex-cli":
             trigger_text = "App/Desktop 从 `/` 列表选 fundev；CLI 输入 `$fundev`；自然语言回退是 `fundev: 你的需求`"
         elif host_id == "claude-code":
@@ -583,9 +581,7 @@ class CliHostGuidanceMixin:
         elif host_id == "trae-solo":
             trigger_text = "当前工作区优先 `/fundev 你的需求`；文本回退是 `fundev: 你的需求`"
         elif host_id == "trae-solocn":
-            trigger_text = (
-                "当前工作区优先 `fundev: 你的需求`；比赛模式用 `fundev-seeai: 比赛需求`"
-            )
+            trigger_text = "当前工作区优先 `fundev: 你的需求`；比赛模式用 `fundev-seeai: 比赛需求`"
         session_hint = session_hint or {}
         continue_prompt = str(session_hint.get("continue_prompt", "") or "").strip()
         continue_mode = str(session_hint.get("session_mode", "") or "") == "continue_fundev"

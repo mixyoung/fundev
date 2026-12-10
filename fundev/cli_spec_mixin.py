@@ -568,9 +568,7 @@ class CliSpecMixin:
             self.console.print(checklist)
 
             if getattr(args, "save", False):
-                save_path = (
-                    project_dir / ".fundev" / "changes" / args.change_id / "acceptance.md"
-                )
+                save_path = project_dir / ".fundev" / "changes" / args.change_id / "acceptance.md"
                 save_path.write_text(checklist, encoding="utf-8")
                 self.console.print(f"\n[green]已保存:[/green] {save_path.relative_to(project_dir)}")
 

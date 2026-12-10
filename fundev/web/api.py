@@ -313,9 +313,7 @@ class ParkingLotResolveRequest(BaseModel):
 
 # ==================== FastAPI 应用 ====================
 
-app = FastAPI(
-    title="Fundev API", description=f"{__description__} - Web API", version=__version__
-)
+app = FastAPI(title="Fundev API", description=f"{__description__} - Web API", version=__version__)
 
 # CORS 配置
 _CORS_ORIGINS = os.getenv(
