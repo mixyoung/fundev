@@ -1203,7 +1203,7 @@ def test_rework01_shared_update_rejects_changes_and_bad_manifest(tmp_path, monke
     assert bool(mutated) == (change == "race")
 
 
-def test_rework01_unowned_full_file_is_not_claimed_by_update(tmp_path, monkeypatch):
+def test_rework01_exact_official_full_file_is_adopted_by_update(tmp_path, monkeypatch):
     from fundev.integrations.managed_content import ownership
 
     IntegrationManager(tmp_path).setup("codex")
@@ -1220,7 +1220,9 @@ def test_rework01_unowned_full_file_is_not_claimed_by_update(tmp_path, monkeypat
     report = refresh_hosts(tmp_path, snapshot, include_user=False)
     assert not report["issues"]
     assert str(skill) in report["changed"]
-    assert str(skill.absolute()) not in ownership(tmp_path)
+    record = ownership(tmp_path)[str(skill.absolute())]
+    assert record["sha256"] == hashlib.sha256(skill.read_bytes()).hexdigest()
+    assert record["host"] in {"codex", "codex-cli"}
 
 
 def test_rework01_partial_user_install_can_be_uninstalled_without_final_target(
@@ -1478,7 +1480,7 @@ def test_rework02_native_junction_uninstall_preserves_target_and_project(tmp_pat
 
 
 @pytest.mark.skipif(os.name != "nt", reason="原生 Windows 目录连接点机制")
-def test_rework02_native_user_junction_update_is_rejected(tmp_path):
+def test_rework02_native_user_junction_update_is_skipped_without_touching_target(tmp_path):
     project, target, home = tmp_path / "project", tmp_path / "outside", tmp_path / "home"
     for directory in (project, target, home):
         directory.mkdir()
@@ -1488,22 +1490,38 @@ def test_rework02_native_user_junction_update_is_rejected(tmp_path):
         IntegrationManager(project).setup(HOST)
         SkillManager(project).install("fundev", HOST)
         snapshot = snapshot_hosts(project, include_user=True)
+        for name in ("fundev", "fundev-jam"):
+            source = context.dsh_home / "skills" / name / "SKILL.md"
+            destination = target / "skills" / name / "SKILL.md"
+            destination.parent.mkdir(parents=True)
+            destination.write_bytes(source.read_bytes())
         sentinel = target / "sentinel"
         sentinel.write_bytes(b"USER DATA\r\n")
+        before = {
+            str(path.relative_to(target)): path.read_bytes()
+            for path in target.rglob("*")
+            if path.is_file()
+        }
         context.dsh_home.rename(home / "original-owned-dsh")
         link = context.dsh_home
         info = _rework02_junction(link, target)
         try:
-            with pytest.raises(ValueError, match="连接点|符号链接"):
-                refresh_hosts(project, snapshot, include_user=True)
+            report = refresh_hosts(project, snapshot, include_user=True)
+            assert any(
+                "连接点" in issue or "符号链接" in issue for issue in report["issues"]
+            ), report
             assert sentinel.read_bytes() == b"USER DATA\r\n"
-            assert sorted(path.name for path in target.iterdir()) == ["sentinel"]
+            assert {
+                str(path.relative_to(target)): path.read_bytes()
+                for path in target.rglob("*")
+                if path.is_file()
+            } == before
         finally:
             _rework02_unlink_owned_junction(link, info)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="原生 Windows 目录连接点机制")
-def test_rework02_native_junction_update_is_rejected(tmp_path):
+def test_rework02_native_junction_update_is_skipped_without_touching_target(tmp_path):
     project, target = tmp_path / "project", tmp_path / "owned-outside"
     project.mkdir()
     target.mkdir()
@@ -1524,8 +1542,9 @@ def test_rework02_native_junction_update_is_rejected(tmp_path):
     link = project / ".dsh"
     info = _rework02_junction(link, target)
     try:
-        with pytest.raises((ValueError, OSError)):
-            refresh_hosts(project, snapshot, include_user=False)
+        report = refresh_hosts(project, snapshot, include_user=False)
+        assert any("连接点" in issue or "符号链接" in issue for issue in report["issues"])
+        assert report["changed"] == []
         assert {
             str(path.relative_to(target)): path.read_bytes()
             for path in target.rglob("*")

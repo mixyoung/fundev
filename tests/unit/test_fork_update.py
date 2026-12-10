@@ -8,12 +8,20 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 import pytest
+import yaml
 from rich.console import Console
 
+from fundev import __version__, update_hosts, version_check
 from fundev import release_channel as channel
 from fundev import update_runtime as updater
-from fundev import version_check
+from fundev.integrations.managed_content import digest, ownership, save_record
+from fundev.integrations.manager import IntegrationManager
 from fundev.skills.skill_template import SkillTemplate
 from fundev.update_hosts import refresh_hosts, snapshot_hosts
 
@@ -375,3 +383,243 @@ def test_release_gate_accepts_pinned_fork_install_without_weakening_old_checks(
     assert evaluator._check_packaging_entrypoints().passed is expected
     (tmp_path / "install.sh").unlink()
     assert not evaluator._check_packaging_entrypoints().passed
+
+
+@pytest.mark.parametrize(
+    "host,relative",
+    [
+        ("claude-code", ".claude/agents/fundev.md"),
+        ("codebuddy-cn", ".codebuddy/agents/fundev.md"),
+        ("opencode", ".opencode/agents/fundev.md"),
+        ("qoder-cli", ".qoder/agents/fundev.md"),
+        ("qwen-code", ".qwen/agents/fundev.md"),
+        ("copilot-cli", ".github/agents/fundev.md"),
+    ],
+)
+def test_update_agent_surfaces_use_the_installer_renderer(tmp_path, host, relative):
+    project = tmp_path / "project"
+    project.mkdir()
+    manager = IntegrationManager(project)
+    content = manager._append_flow_contract(
+        content=manager._build_file_content(target=host, relative=relative),
+        relative=relative,
+    )
+    surface = next(
+        item
+        for item in manager.managed_user_agent_surfaces(host)
+        if item.endswith("/agents/fundev.md")
+    )
+    path = manager._resolve_surface_declaration(target=host, surface=surface)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+    snapshot = snapshot_hosts(project, include_user=True)
+
+    assert snapshot["issues"] == []
+    assert any(item["path"] == str(path) for item in snapshot["entries"])
+
+
+def test_linked_dsh_path_is_skipped_without_aborting_other_surfaces(tmp_path, monkeypatch):
+    project_skill = _skill(tmp_path)
+    dsh_skill = tmp_path / ".dsh/skills/fundev/SKILL.md"
+    dsh_skill.parent.mkdir(parents=True)
+    dsh_skill.write_text(
+        SkillTemplate.for_builtin("fundev", "deepseek-harness").render("deepseek-harness"),
+        encoding="utf-8",
+    )
+    original_guard = update_hosts._plain_path
+
+    def guard(path):
+        if ".dsh" in Path(path).parts:
+            raise ValueError("simulated junction")
+        return original_guard(path)
+
+    monkeypatch.setattr(update_hosts, "_plain_path", guard)
+    snapshot = snapshot_hosts(tmp_path, include_user=False)
+
+    assert any(item["path"] == str(project_skill) for item in snapshot["entries"])
+    assert any(str(dsh_skill) in issue for issue in snapshot["issues"])
+    report = refresh_hosts(tmp_path, snapshot, include_user=False)
+    assert any(str(dsh_skill) in issue for issue in report["issues"])
+
+
+def _mock_uv_receipt(tmp_path, monkeypatch, requirements):
+    root = tmp_path / "tools"
+    prefix = root / "fundev"
+    prefix.mkdir(parents=True)
+    monkeypatch.setattr(sys, "prefix", str(prefix))
+    monkeypatch.setattr(sys, "base_prefix", str(tmp_path / "base"))
+    monkeypatch.setattr(sys, "executable", str(prefix / "python"))
+    monkeypatch.setattr(updater, "__file__", str(prefix / "lib/fundev/update_runtime.py"))
+    distribution = SimpleNamespace(
+        locate_file=lambda _: str(prefix / "lib/site-packages"),
+        read_text=lambda name: "uv" if name == "INSTALLER" else "{}",
+        metadata=SimpleNamespace(
+            get_all=lambda _: [f"Repository, https://github.com/{channel.REPOSITORY}"]
+        ),
+    )
+    monkeypatch.setattr(updater.metadata, "distribution", lambda _: distribution)
+    monkeypatch.setattr(updater.shutil, "which", lambda _: str(tmp_path / "uv"))
+    monkeypatch.setattr(
+        updater.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=str(root))
+    )
+    (prefix / "uv-receipt.toml").write_text(requirements, encoding="utf-8")
+    return prefix
+
+
+def test_uv_upgrade_preserves_simple_additional_requirements(tmp_path, monkeypatch):
+    _mock_uv_receipt(
+        tmp_path,
+        monkeypatch,
+        "[tool]\nrequirements = [\n"
+        '  {name = "fundev"},\n'
+        '  {name = "pillow", specifier = ">=12.3.0"},\n'
+        "]\n",
+    )
+
+    installation = updater.detect_installation("auto")
+    command = installation.command(tmp_path / "fundev-9.0.0-py3-none-any.whl")
+
+    assert installation.with_requirements == ("pillow>=12.3.0",)
+    assert command[command.index("--with") + 1] == "pillow>=12.3.0"
+
+
+@pytest.mark.parametrize(
+    "additional",
+    [
+        '{name = "pillow", git = "https://example.invalid/pillow.git"}',
+        '{name = "pillow", specifier = " @ https://example.invalid/pillow.whl"}',
+    ],
+)
+def test_uv_upgrade_rejects_additional_requirements_it_cannot_preserve(
+    tmp_path, monkeypatch, additional
+):
+    _mock_uv_receipt(
+        tmp_path,
+        monkeypatch,
+        '[tool]\nrequirements = [\n  {name = "fundev"},\n' f"  {additional},\n]\n",
+    )
+
+    with pytest.raises(ValueError, match="附加依赖"):
+        updater.detect_installation("auto")
+
+
+def test_whole_surface_ownership_supports_later_template_upgrades(tmp_path, monkeypatch):
+    path = _skill(tmp_path)
+    snapshot = snapshot_hosts(tmp_path, include_user=False)
+    report = refresh_hosts(tmp_path, snapshot, include_user=False)
+
+    assert report["issues"] == []
+    key = str(path.absolute())
+    record = ownership(tmp_path)[key]
+    assert record["sha256"] == digest(path.read_bytes())
+    assert record["host"] in {"codex", "codex-cli"}
+    assert record["surface_key"] == "project:.agents/skills/fundev/SKILL.md"
+    assert record["template_version"] == __version__
+
+    render = SkillTemplate.render
+    monkeypatch.setattr(
+        SkillTemplate,
+        "render",
+        lambda self, host: render(self, host) + "\nsecond official template\n",
+    )
+    second_snapshot = snapshot_hosts(tmp_path, include_user=False)
+    assert any(item["path"] == str(path) for item in second_snapshot["entries"])
+    second_report = refresh_hosts(tmp_path, second_snapshot, include_user=False)
+    assert second_report["issues"] == []
+    assert path.read_text(encoding="utf-8").endswith("second official template\n")
+    assert ownership(tmp_path)[key]["sha256"] == digest(path.read_bytes())
+
+    path.write_text(path.read_text(encoding="utf-8") + "user customization\n", encoding="utf-8")
+    modified_snapshot = snapshot_hosts(tmp_path, include_user=False)
+    assert not modified_snapshot["entries"]
+    assert modified_snapshot["issues"]
+
+
+def test_current_managed_block_can_be_adopted_without_legacy_manifest(tmp_path):
+    manager = IntegrationManager(tmp_path)
+    begin, end = manager._managed_agents_markers("codex-cli")
+    body = manager._append_flow_contract(
+        content=manager._build_file_content(target="codex-cli", relative="AGENTS.md"),
+        relative="AGENTS.md",
+    )
+    path = tmp_path / "AGENTS.md"
+    original = f"USER BEFORE\n{begin}\n{body.rstrip()}\n{end}\nUSER AFTER\n"
+    path.write_text(original, encoding="utf-8")
+
+    snapshot = snapshot_hosts(tmp_path, include_user=False)
+    assert snapshot["issues"] == []
+    assert any(item["path"] == str(path) for item in snapshot["entries"])
+    report = refresh_hosts(tmp_path, snapshot, include_user=False)
+
+    assert report["issues"] == []
+    assert path.read_text(encoding="utf-8") == original
+    record = ownership(tmp_path)[f"{path.absolute()}|{begin}"]
+    assert record["sha256"]
+    assert record["host"] in {"codex", "codex-cli"}
+    assert record["template_version"] == __version__
+
+
+def test_refresh_rejects_manifest_changed_after_snapshot(tmp_path):
+    manager = IntegrationManager(tmp_path)
+    begin, end = manager._managed_agents_markers("codex-cli")
+    body = manager._append_flow_contract(
+        content=manager._build_file_content(target="codex-cli", relative="AGENTS.md"),
+        relative="AGENTS.md",
+    )
+    path = tmp_path / "AGENTS.md"
+    original = f"USER BEFORE\n{begin}\n{body.rstrip()}\n{end}\nUSER AFTER\n"
+    path.write_text(original, encoding="utf-8")
+    snapshot = snapshot_hosts(tmp_path, include_user=False)
+    save_record(tmp_path, f"{path.absolute()}|{begin}", {"sha256": "0" * 64})
+
+    report = refresh_hosts(tmp_path, snapshot, include_user=False)
+
+    assert report["issues"]
+    assert report["changed"] == []
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_refresh_preserves_existing_block_recovery_metadata(tmp_path):
+    manager = IntegrationManager(tmp_path)
+    path = tmp_path / "AGENTS.md"
+    path.write_bytes(b"USER WITHOUT TRAILING NEWLINE")
+    manager.setup("codex")
+    key = f"{path.absolute()}|{manager.CODEX_AGENTS_BEGIN}"
+    before = ownership(tmp_path)[key].copy()
+    assert before["prefix_hex"]
+
+    snapshot = snapshot_hosts(tmp_path, include_user=False)
+    report = refresh_hosts(tmp_path, snapshot, include_user=False)
+
+    assert report["issues"] == []
+    after = ownership(tmp_path)[key]
+    assert after["prefix_hex"] == before["prefix_hex"]
+    assert after["original_exists"] == before["original_exists"]
+    assert after["sha256"] == before["sha256"]
+    assert after["template_version"] == __version__
+
+
+def test_all_generated_text_surfaces_have_parseable_frontmatter(tmp_path):
+    IntegrationManager(tmp_path).setup_all(force=True)
+    checked = {"yaml": 0, "toml": 0}
+    errors = []
+    for path in tmp_path.rglob("*"):
+        if not path.is_file() or ".fundev" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        try:
+            if path.suffix == ".toml":
+                tomllib.loads(text)
+                checked["toml"] += 1
+            elif path.suffix in {".md", ".mdc"} and text.startswith("---\n"):
+                end = text.find("\n---", 4)
+                assert end > 0
+                assert isinstance(yaml.safe_load(text[4:end]), dict)
+                checked["yaml"] += 1
+        except Exception as exc:
+            errors.append(f"{path.relative_to(tmp_path)}: {exc}")
+
+    assert checked["yaml"] >= 40
+    assert checked["toml"] >= 1
+    assert errors == []

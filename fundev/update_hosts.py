@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .integrations.managed_content import (
     block_span,
     digest,
     legacy_whole_block_record,
     ownership,
     plain_path,
+    save_record,
     upsert_block,
     verified_block_record,
     verified_legacy_surface,
@@ -50,7 +50,6 @@ def _surfaces(
             path = path.absolute()
             if not include_user and (path in user_paths or not path.is_relative_to(project)):
                 continue
-            _plain_path(path)
             if not path.is_file():
                 continue  # update never introduces a new integration surface
             if path.suffix not in {".md", ".mdc", ".toml"}:
@@ -59,6 +58,10 @@ def _surfaces(
             relative = (
                 path.relative_to(project).as_posix() if path.is_relative_to(project) else path.name
             )
+            if "global-agent:" in key:
+                # Match setup_global_agent_surfaces: agent builders need the full
+                # host-specific suffix, not just the shared "fundev.md" basename.
+                relative = path.as_posix()
             if path.name == "AGENTS.md" or (
                 host == "deepseek-harness" and path.name == "AGENTS.local.md"
             ):
@@ -100,6 +103,46 @@ def _normalized(text: str) -> str:
     return text.replace("\r\n", "\n").strip()
 
 
+def _existing_surface_record(project: Path, key: str) -> dict[str, Any]:
+    record = ownership(project).get(key, {})
+    if not isinstance(record, dict):
+        raise ValueError("安装内容归属记录损坏，保留现场")
+    return record
+
+
+def _save_surface_record(
+    project: Path,
+    surface: str,
+    path: Path,
+    content_hash: str,
+    *,
+    begin: str | None = None,
+) -> None:
+    host, surface_key = surface.split("|", 1)
+    key = f"{path.absolute()}|{begin}" if begin is not None else str(path.absolute())
+    previous = _existing_surface_record(project, key)
+    record = {
+        **previous,
+        "sha256": content_hash,
+        "pending_sha256": "",
+        "host": host,
+        "surface_key": surface_key,
+        "template_version": __version__,
+    }
+    record.pop("pending_delete", None)
+    if begin is not None:
+        record.setdefault("prefix_hex", "")
+        record.setdefault("original_exists", True)
+    save_record(project, key, record)
+
+
+def _whole_record(project: Path, path: Path, actual: bytes) -> dict[str, Any]:
+    record = _existing_surface_record(project, str(path.absolute()))
+    if record and digest(actual) not in {record.get("sha256"), record.get("pending_sha256")}:
+        raise ValueError(f"保留用户修改或归属不明的文件：{path}")
+    return record
+
+
 def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
     entries = []
     issues: dict[str, str] = {}
@@ -111,11 +154,13 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
             continue
         try:
             _plain_path(path)
-            actual = path.read_bytes().decode("utf-8")
+            raw = path.read_bytes()
+            actual = raw.decode("utf-8")
             legacy_whole = False
             verified_legacy = False
+            verified_whole = False
+            adopt_current_block = False
             if markers:
-                raw = actual.encode("utf-8")
                 span = block_span(raw, *markers)
                 if span is None:
                     record = legacy_whole_block_record(project, path, markers[0], raw)
@@ -124,33 +169,59 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                     legacy_whole = True
                     verified_legacy = True
                 else:
-                    record, verified_legacy = verified_block_record(
-                        project, path, markers[0], raw, span
-                    )
+                    current, _, _ = _owned(actual, markers)
+                    record = _existing_surface_record(project, f"{path.absolute()}|{markers[0]}")
+                    if record.get("pending_delete"):
+                        raise ValueError("删除尚未提交，请先重跑原装卸入口")
+                    if _normalized(current) == _normalized(expected) and not record:
+                        # The current official block is self-verifying. Adopt it during
+                        # refresh without requiring a historical receipt or touching
+                        # surrounding user content. An existing but mismatched record
+                        # still fails closed instead of being overwritten.
+                        adopt_current_block = True
+                    else:
+                        record, verified_legacy = verified_block_record(
+                            project, path, markers[0], raw, span
+                        )
                 if record.get("pending_delete"):
                     raise ValueError("删除尚未提交，请先重跑原装卸入口")
             elif key.startswith(("deepseek-harness|", "windsurf|project:")):
-                record = ownership(project).get(str(path.absolute()), {})
-                fragment = actual.encode("utf-8")
+                record = _existing_surface_record(project, str(path.absolute()))
                 if not record and key.startswith("windsurf|"):
                     record = verified_legacy_surface(
-                        project, path, digest(fragment), "whole", host="windsurf"
+                        project, path, digest(raw), "whole", host="windsurf"
                     )
                     verified_legacy = True
-                if digest(fragment) not in {record.get("sha256"), record.get("pending_sha256")}:
+                if digest(raw) not in {record.get("sha256"), record.get("pending_sha256")}:
                     raise ValueError("保留用户修改或归属不明的 DSH 内容")
+                verified_whole = True
+            else:
+                record = _whole_record(project, path, raw)
+                verified_whole = bool(record)
             old, _, _ = _owned(actual, None if legacy_whole else markers)
             # A positively identified old release need not equal today's template.
-            # This flag only comes from the existing exact hash/path/scope checks,
-            # never from a caller-supplied record field or a relaxed hash list.
-            if _normalized(old) != _normalized(expected) and not verified_legacy:
+            # Ownership still requires exact path/scope/hash evidence, never a caller
+            # assertion that an unknown file is safe to replace.
+            if (
+                _normalized(old) != _normalized(expected)
+                and not verified_legacy
+                and not verified_whole
+            ):
                 raise ValueError("内容不等于当前安装版本的模板，保留用户修改并等待手工复核")
         except (OSError, ValueError) as exc:
             issues[str(path)] = str(exc)
             continue
         seen.add(identity)
         owned_paths.add(str(path))
-        entries.append({"key": key, "path": str(path), "old": old, "legacy_whole": legacy_whole})
+        entries.append(
+            {
+                "key": key,
+                "path": str(path),
+                "old": old,
+                "legacy_whole": legacy_whole,
+                "adopt_current_block": adopt_current_block,
+            }
+        )
     return {
         "entries": entries,
         "issues": [f"{p}: {v}" for p, v in issues.items() if p not in owned_paths],
@@ -172,7 +243,12 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
             original = path.read_bytes()
             text = original.decode("utf-8")
             legacy_whole = bool(entry.get("legacy_whole"))
-            owned, start, stop = _owned(text, None if legacy_whole else markers)
+            owned, _, _ = _owned(text, None if legacy_whole else markers)
+            if owned != entry["old"]:
+                raise ValueError("安装期间文件发生变化，保留现场")
+            replacement = f"\n{content.rstrip()}\n" if markers else content
+
+            span = None
             if markers:
                 span = block_span(original, *markers)
                 if span is None:
@@ -182,16 +258,36 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 else:
                     if legacy_whole:
                         raise ValueError("更新前托管布局已变化，保留原文件")
-                    record, _legacy = verified_block_record(
-                        project, path, markers[0], original, span
-                    )
+                    if entry.get("adopt_current_block"):
+                        record = _existing_surface_record(
+                            project, f"{path.absolute()}|{markers[0]}"
+                        )
+                        if record:
+                            record, _legacy = verified_block_record(
+                                project, path, markers[0], original, span
+                            )
+                    else:
+                        record, _legacy = verified_block_record(
+                            project, path, markers[0], original, span
+                        )
                 if record.get("pending_delete"):
                     raise ValueError("删除尚未提交，请先重跑原装卸入口")
-            if owned != entry["old"]:
-                raise ValueError("安装期间文件发生变化，保留现场")
-            replacement = f"\n{content.rstrip()}\n" if markers else content
+            else:
+                _whole_record(project, path, original)
+
             if _normalized(owned) == _normalized(replacement):
+                if markers and span is not None:
+                    _save_surface_record(
+                        project,
+                        key,
+                        path,
+                        digest(original[span[0] : span[1]]),
+                        begin=markers[0],
+                    )
+                elif not markers:
+                    _save_surface_record(project, key, path, digest(original))
                 continue
+
             _plain_path(backup_dir)
             backup_dir.mkdir(parents=True, exist_ok=True)
             # Backup only the owned fragment, not surrounding private user instructions.
@@ -202,10 +298,29 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 encoding="utf-8",
             )
             if markers:
+                if entry.get("adopt_current_block") and span is not None:
+                    _save_surface_record(
+                        project,
+                        key,
+                        path,
+                        digest(original[span[0] : span[1]]),
+                        begin=markers[0],
+                    )
                 upsert_block(project, path, *markers, content, expected_current=original)
-                changed.append(str(path))
-                continue
-            if key.startswith(("deepseek-harness|", "windsurf|project:")):
+                updated = path.read_bytes()
+                updated_span = block_span(updated, *markers)
+                if updated_span is None:
+                    raise ValueError(f"更新后托管块边界缺失：{path}")
+                _save_surface_record(
+                    project,
+                    key,
+                    path,
+                    digest(updated[updated_span[0] : updated_span[1]]),
+                    begin=markers[0],
+                )
+            else:
+                if not _existing_surface_record(project, str(path.absolute())):
+                    _save_surface_record(project, key, path, digest(original))
                 write_owned_file(
                     project,
                     path,
@@ -213,18 +328,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                     legacy_host="windsurf" if key.startswith("windsurf|") else None,
                     expected_current=original,
                 )
-                changed.append(str(path))
-                continue
-            fd, temporary = tempfile.mkstemp(prefix=".fundev-update-", dir=path.parent)
-            try:
-                with os.fdopen(fd, "wb") as stream:
-                    stream.write((text[:start] + replacement + text[stop:]).encode("utf-8"))
-                _plain_path(path)
-                if path.read_bytes() != original:
-                    raise ValueError("写入前文件发生变化，保留现场")
-                os.replace(temporary, path)
-            finally:
-                Path(temporary).unlink(missing_ok=True)
+                _save_surface_record(project, key, path, digest(path.read_bytes()))
             changed.append(str(path))
         except (OSError, ValueError) as exc:
             issues.append(f"{entry['path']}: {exc}")

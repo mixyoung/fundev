@@ -1,6 +1,6 @@
 ---
 name: fundev
-description: Activate the Fundev pipeline for research-first, commercial-grade project delivery. Use when user says /fundev or fundev: followed by a requirement.
+description: "Activate the Fundev pipeline for research-first, commercial-grade project delivery. Use when user says /fundev or fundev: followed by a requirement."
 model: inherit
 ---
 # Fundev Subagent

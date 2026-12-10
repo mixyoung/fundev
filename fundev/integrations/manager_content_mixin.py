@@ -362,13 +362,15 @@ class IntegrationManagerContentMixin:
         ):
             return self._build_codebuddy_agent_content()
 
-        if target == "opencode" and relative.endswith(".opencode/agents/fundev.md"):
+        if target == "opencode" and relative.endswith("opencode/agents/fundev.md"):
             return self._build_opencode_agent_content()
 
         if target in {"qoder", "qoder-cli"} and relative.endswith(".qoder/agents/fundev.md"):
             return self._build_qoder_agent_content()
 
-        if target == "copilot-cli" and relative.endswith(".github/agents/fundev.md"):
+        if target == "copilot-cli" and relative.endswith(
+            (".github/agents/fundev.md", ".copilot/agents/fundev.md")
+        ):
             return self._build_copilot_agent_content()
 
         if target == "qwen-code" and relative.endswith(".qwen/agents/fundev.md"):
@@ -666,7 +668,7 @@ class IntegrationManagerContentMixin:
         return (
             "---\n"
             "name: fundev\n"
-            "description: Activate the Fundev pipeline for research-first, commercial-grade project delivery. Use when user says /fundev or fundev: followed by a requirement.\n"
+            'description: "Activate the Fundev pipeline for research-first, commercial-grade project delivery. Use when user says /fundev or fundev: followed by a requirement."\n'
             "model: inherit\n"
             "---\n"
             "# Fundev Subagent\n\n"
