@@ -6,8 +6,8 @@ import { promisify } from 'node:util';
 export const inject = ['tools', 'workingDirectory'];
 const run = promisify(execFile);
 const MODULE = 'fundev.integrations.dsh_plugin_snapshot';
-const MIGRATE_FLOW = 'migrate_flow_variant';
-const MIGRATION_HINT = '`seeai` 模式已在 Fundev 3.0 退役。请备份后手动将 `.fundev/workflow-state.json` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。';
+const FLOW_VARIANTS = ['standard', 'jam'];
+const FLOW_TOKEN = /^[a-zA-Z0-9_. -]{1,64}$/;
 const NAMES = ['standard', 'jam', 'rules'];
 const CHECKS = {
   valid: '通过（PASS）', missing: '缺失（FAIL）', modified: '内容不符（FAIL）',
@@ -36,14 +36,14 @@ const CLOSED = properties => ({ type: 'object', properties, required: Object.key
 const SCHEMA = CLOSED({
   schema: { type: 'integer' }, outcome: TEXT, reason: TEXT,
   checks: CLOSED({ standard: TEXT, jam: TEXT, rules: TEXT }),
-  workflow: CLOSED({ state: TEXT, flow: TEXT, stage: TEXT, work_item: TEXT, revision: { type: 'integer' }, next: TEXT }),
+  workflow: CLOSED({ state: TEXT, flow: TEXT, stage: TEXT, work_item: TEXT, revision: { type: 'integer' }, next: TEXT, invalid_flow: TEXT }),
 });
 
 function denied(reason) {
   return {
     schema: 1, outcome: 'blocked', reason,
     checks: { standard: 'unchecked', jam: 'unchecked', rules: 'unchecked' },
-    workflow: { state: 'unchecked', flow: '', stage: '', work_item: '', revision: 0, next: '' },
+    workflow: { state: 'unchecked', flow: '', stage: '', work_item: '', revision: 0, next: '', invalid_flow: '' },
   };
 }
 
@@ -93,20 +93,25 @@ export function decodeSnapshot(text) {
   }
   const { checks } = value;
   let { workflow } = value;
-  // Refuse an old producer's mode without forwarding its task data.
+  // Refuse unsupported modes without forwarding any task data.
   if (value.outcome === 'observed' && typeof workflow.flow === 'string'
-      && workflow.flow.trim().toLowerCase() === 'seeai') {
-    workflow = { state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: MIGRATE_FLOW };
+      && workflow.flow !== '' && !FLOW_VARIANTS.includes(workflow.flow)) {
+    workflow = {
+      state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: '',
+      invalid_flow: FLOW_TOKEN.test(workflow.flow) ? workflow.flow : '<invalid>',
+    };
   }
-  const migrationRequired = value.outcome === 'observed' && workflow.state === 'invalid'
-    && workflow.next === MIGRATE_FLOW;
+  const invalidFlow = value.outcome === 'observed' && workflow.state === 'invalid'
+    && typeof workflow.invalid_flow === 'string'
+    && (workflow.invalid_flow === '<invalid>' || FLOW_TOKEN.test(workflow.invalid_flow));
   if (!['observed', 'blocked'].includes(value.outcome)
       || (value.outcome === 'observed' ? value.reason !== '' : !['workspace', 'not_setup'].includes(value.reason))
       || NAMES.some(name => !namedOption(CHECKS, checks[name]))
       || !['recorded', 'not_started', 'invalid', 'unchecked'].includes(workflow.state)
-      || !['', 'standard', 'jam'].includes(workflow.flow)
+      || !(workflow.flow === '' || FLOW_VARIANTS.includes(workflow.flow))
       || !(workflow.stage === '' || namedOption(STAGES, workflow.stage))
-      || !(workflow.next === '' || namedOption(HINTS, workflow.next) || migrationRequired)
+      || !(workflow.next === '' || namedOption(HINTS, workflow.next))
+      || !(workflow.invalid_flow === '' || invalidFlow)
       || typeof workflow.work_item !== 'string'
       || !/^(?:[\p{L}\p{N}](?:[\p{L}\p{N}_.-]{0,126}[\p{L}\p{N}])?)?$/u.test(workflow.work_item)
       || !Number.isSafeInteger(workflow.revision) || workflow.revision < 0) {
@@ -114,7 +119,7 @@ export function decodeSnapshot(text) {
   }
   const recorded = workflow.state === 'recorded';
   if (recorded ? (!workflow.flow || !workflow.stage || !workflow.work_item || !workflow.revision)
-    : (workflow.flow || workflow.stage || workflow.work_item || workflow.revision || (workflow.next && !migrationRequired))) {
+    : (workflow.flow || workflow.stage || workflow.work_item || workflow.revision || workflow.next)) {
     throw new Error('inconsistent workflow snapshot');
   }
   // Never expose arbitrary data from a subprocess, even if the Core changes.
@@ -124,6 +129,7 @@ export function decodeSnapshot(text) {
     workflow: {
       state: workflow.state, flow: workflow.flow, stage: workflow.stage,
       work_item: workflow.work_item, revision: workflow.revision, next: workflow.next,
+      invalid_flow: workflow.invalid_flow,
     },
   };
 }
@@ -143,8 +149,8 @@ function render(value) {
   } else if (task.state === 'not_started') {
     lines.push('当前项目没有已记录的工作项。');
   } else if (task.state === 'invalid') {
-    lines.push(task.next === MIGRATE_FLOW
-      ? `受阻（BLOCKED）：${MIGRATION_HINT}`
+    lines.push(task.invalid_flow
+      ? `受阻（BLOCKED）：不支持的 flow_variant 值：${JSON.stringify(task.invalid_flow)}；允许值：{${FLOW_VARIANTS.join(', ')}}。`
       : '当前任务状态不可核验（BLOCKED）。没有使用历史快照或替你继续。');
   }
   lines.push('只检查项目文件和已落盘任务；不代表规则已进入会话、技能来源已受保护或桌面流程已验收。');

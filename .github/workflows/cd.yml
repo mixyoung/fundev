@@ -32,7 +32,7 @@ jobs:
       (github.ref == 'refs/heads/develop' && vars.ENABLE_DEVELOPMENT_DEPLOY == 'true')
     environment:
       name: development
-      url: https://dev.super-dev.example.com
+      url: https://dev.fundev.example.com
     steps:
       - uses: actions/checkout@v4
 
@@ -60,7 +60,7 @@ jobs:
       (github.ref == 'refs/heads/main' && vars.ENABLE_PRODUCTION_DEPLOY == 'true')
     environment:
       name: production
-      url: https://super-dev.example.com
+      url: https://fundev.example.com
     steps:
       - uses: actions/checkout@v4
 
@@ -86,7 +86,7 @@ jobs:
       - name: Health check
         run: |
           for i in {1..30}; do
-            if curl -f https://super-dev.example.com/api/health; then
+            if curl -f https://fundev.example.com/api/health; then
               echo "Health check passed"
               exit 0
             fi

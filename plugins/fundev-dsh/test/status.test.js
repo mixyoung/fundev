@@ -13,7 +13,7 @@ function definition(get = () => assert.fail('unbound calls must not inspect a di
 const valid = () => ({
   schema: 1, outcome: 'observed', reason: '',
   checks: { standard: 'valid', jam: 'modified', rules: 'valid' },
-  workflow: { state: 'recorded', flow: 'standard', stage: 'docs_confirm', work_item: '测试-work', revision: 2, next: 'review_documents' },
+  workflow: { state: 'recorded', flow: 'standard', stage: 'docs_confirm', work_item: '测试-work', revision: 2, next: 'review_documents', invalid_flow: '' },
 });
 
 test('tool refuses a path argument without using the directory service', async () => {
@@ -51,18 +51,18 @@ test('only approved fields are visible in canonical value and rendered text', ()
   assert.doesNotMatch(output, /OWNED_NOT_FOR_OUTPUT/);
 });
 
-test('retired flow is rejected and renders manual migration instead of a work item', () => {
+test('an unsupported flow is rejected without rendering a work item', () => {
   const input = valid();
-  input.workflow.flow = 'seeai';
+  input.workflow.flow = 'unknown-variant';
   input.workflow.stage = 'build_fullstack';
   input.workflow.next = 'continue_existing';
-  const invalid = { state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: 'migrate_flow_variant' };
+  const invalid = { state: 'invalid', flow: '', stage: '', work_item: '', revision: 0, next: '', invalid_flow: input.workflow.flow };
   const clean = decodeSnapshot(JSON.stringify(input));
   assert.deepEqual(clean.workflow, invalid);
   const coreRejection = decodeSnapshot(JSON.stringify({ ...input, workflow: invalid }));
   assert.deepEqual(clean, coreRejection);
   const output = definition().output.render({}, clean).map(x => x.text).join('\n');
-  assert.match(output, /seeai.*3\.0.*手动.*\.fundev\/workflow-state\.json.*flow_variant.*"jam"/);
+  assert.match(output, /不支持的 flow_variant 值/);
   assert.doesNotMatch(output, /工作项：|全栈实现|继续当前流程/);
 });
 
@@ -79,7 +79,7 @@ test('unknown, invalid or inconsistent Core data is refused', () => {
     x => x.workflow.work_item = '../../not-a-work-item',
     x => x.workflow.stage = 'start_shell',
     x => x.workflow.next = ['/approve'],
-    x => x.workflow.next = 'migrate_flow_variant',
+    x => x.workflow.invalid_flow = 'not-allowed-on-recorded-state',
     x => x.workflow.state = 'invalid',
     x => x.checks.jam = ['valid'],
   ]) {

@@ -169,8 +169,10 @@ export function apply(ctx, config = {}) {
       throw failure;
     }
     if (reply.protocol === PROTOCOL && reply.ok === false && reply.code === 'retired_flow_variant') {
-      const failure = new Error('旧冲刺模式已在 Fundev 3.0 退役。请备份后手动将 `.fundev/workflow-state.json` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。');
-      failure.migrationRequired = true;
+      const value = typeof reply.invalid_flow === 'string' && /^[a-zA-Z0-9_. -]{1,64}$/.test(reply.invalid_flow)
+        ? reply.invalid_flow : '<invalid>';
+      const failure = new Error(`不支持的 flow_variant 值：${JSON.stringify(value)}；允许值：{standard, jam}。`);
+      failure.invalidFlow = true;
       throw failure;
     }
     if (reply.protocol !== PROTOCOL || reply.host_contract !== HOST_CONTRACT || reply.ok !== true) throw new Error('Core 能力、会话或产物版本不匹配，不能退回旧合同。');
@@ -377,7 +379,7 @@ export function apply(ctx, config = {}) {
           agent.followup(message(text));
           return success(`${OWNER}${reply.item}。需求已交给当前 DSH 智能体；实际启动以会话回合为准。`);
         } catch (cause) {
-          if (cause?.migrationRequired) return error(cause.message);
+          if (cause?.invalidFlow) return error(cause.message);
           if (startDispatched && !cause?.bindingUnowned) return error(START_UNCERTAIN);
           return error('无法完整核对当前项目、会话或门禁；未私自继续。');
         } finally {

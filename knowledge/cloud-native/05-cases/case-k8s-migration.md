@@ -470,6 +470,6 @@ spec:
 
 ## 参考资料
 
-- [Kubernetes 迁移指南](https://kubernetes.io/docs/tasks/administer-cluster/migrating-from-docker/)
+- [Kubernetes 容器运行时切换指引](https://kubernetes.io/docs/tasks/administer-cluster/migrating-from-docker/)
 - [绞杀者模式](https://martinfowler.com/bliki/StranglerFigApplication.html)
 - [12-Factor App](https://12factor.net/)

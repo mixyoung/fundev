@@ -7,6 +7,7 @@ Requirement traceability: FLOW-001 preserves user confirmation and lifecycle aut
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 from typing import Any, Literal
@@ -17,22 +18,27 @@ from .jam_design_system import JAM_JUDGE_CHECKLIST, JAM_QUALITY_FLOOR
 FlowVariant = Literal["standard", "jam"]
 StageKind = Literal["work", "gate", "work_gate"]
 WORKFLOW_VARIANT_SOURCE = ".fundev/workflow-state.json"
-RETIRED_FLOW_VARIANT = "seeai"  # Diagnose only; never select a workflow for this value.
+SUPPORTED_FLOW_VARIANTS: tuple[FlowVariant, ...] = ("standard", "jam")
+_FLOW_VARIANT_RULE = f"允许值：{{{', '.join(SUPPORTED_FLOW_VARIANTS)}}}。"
 
 
 class RetiredFlowVariantError(WorkflowError):
-    """A retired workflow value that requires a manual migration before use."""
+    """A workflow value outside the supported mode set."""
 
-    def __init__(self, source: str, field: str = "flow_variant") -> None:
-        message = (
-            f"`{RETIRED_FLOW_VARIANT}` 模式已在 Fundev 3.0 退役。请备份后手动将 "
-            f'`{source}` 的顶层 `flow_variant` 设为 `"jam"`，或在新项目目录创建 JAM 工作项。'
-        )
-        if field != "flow_variant":
-            message += f"检测字段：`{field}`。"
-        super().__init__(message, "retired_flow_variant")
+    def __init__(
+        self, value: object, source: str = WORKFLOW_VARIANT_SOURCE, field: str = "flow_variant"
+    ) -> None:
+        self.value = str(value)[:64]
         self.source = source
         self.field = field
+        # Default rendering and serialization cross boundaries such as HTTP.
+        super().__init__(f"不支持的 flow_variant 值；{_FLOW_VARIANT_RULE}", "retired_flow_variant")
+
+    @property
+    def local_message(self) -> str:
+        """Include the offending value only for a local diagnostic."""
+        actual = json.dumps(self.value).replace("[", "\\u005b").replace("]", "\\u005d")
+        return f"不支持的 flow_variant 值：{actual}；{_FLOW_VARIANT_RULE}"
 
 
 class AuthorityLayer(IntEnum):
@@ -610,11 +616,15 @@ JAM_WORKFLOW_CONTRACT = WorkflowContractSpec(
 )
 
 
-def normalize_flow_variant(value: object, *, source: str = WORKFLOW_VARIANT_SOURCE) -> FlowVariant:
-    normalized = str(value).strip().lower()
-    if normalized == RETIRED_FLOW_VARIANT:
-        raise RetiredFlowVariantError(source)
-    return "jam" if normalized == "jam" else "standard"
+def normalize_flow_variant(
+    value: object, *, source: str = WORKFLOW_VARIANT_SOURCE, field: str = "flow_variant"
+) -> FlowVariant:
+    normalized = "" if value is None else str(value).strip().lower()
+    if normalized in ("", "standard"):
+        return "standard"
+    if normalized == "jam":
+        return "jam"
+    raise RetiredFlowVariantError(value, source, field)
 
 
 def get_workflow_contract(flow_variant: str = "standard") -> WorkflowContractSpec:
