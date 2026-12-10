@@ -173,6 +173,6 @@ fundev quality --type all
 
 ## 获取帮助
 
-- Fundev 文档: https://github.com/shangyankeji/super-dev
+- Fundev 文档: https://github.com/mixyoung/fundev
 - 集成指南: docs/INTEGRATION_GUIDE.md
 - 工作流指南: docs/WORKFLOW_GUIDE.md

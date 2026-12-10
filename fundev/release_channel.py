@@ -17,7 +17,7 @@ import requests
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
-REPOSITORY = "mixyoung/super-dev"
+REPOSITORY = "mixyoung/fundev"
 CHANNEL = f"github:{REPOSITORY}:stable"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 _DOWNLOAD_HOSTS = {

@@ -1,7 +1,7 @@
 # 本 fork 的更新规则
 
 `fundev update --check`、启动更新提示与 `fundev update` 均查询
-`mixyoung/super-dev` 的 GitHub 最新正式 Release，不再查询原版 PyPI。
+`mixyoung/fundev` 的 GitHub 最新正式 Release，不再查询原版 PyPI。
 不接受草稿、预发布、来源不一致、缺校验文件或不兼容当前 Python 的制品。
 SHA256 用于完整性校验，不是独立的发布者签名。
 

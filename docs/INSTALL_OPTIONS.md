@@ -6,7 +6,7 @@
 
 先说结论：
 
-- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev` 为主；**该命令待发布**
+- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev` 为主；**该命令待发布**
 - `uv` 是默认安装方式
 - `fundev` 是跨平台入口：Windows、macOS、Linux 都先装包再直接运行 `fundev`
 - 仓库内的 `install.sh` 只是 macOS/Linux 便捷入口，不是 Windows 的唯一安装方式
@@ -20,7 +20,7 @@
 
 ```bash
 # 3.0.0 待发布；以下命令在正式发布后执行
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 ```
 
 适用：本机命令行工具安装、独立环境、默认官网安装路径。
@@ -36,7 +36,7 @@ fundev update
 下面保留历史版本 2.6.0 作为固定版本示例，不是最新版安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v2.6.0" fundev
 ```
 
 适用：需要稳定复现、灰度回滚。
@@ -107,7 +107,7 @@ fundev
 
 ## 安装后 5 分钟应该完成什么
 
-1. 正式发布后执行 `uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev`（当前待发布）
+1. 正式发布后执行 `uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev`（当前待发布）
 2. 在项目目录运行 `fundev`
 3. 让安装器写入项目级接入面
 4. 打开 `output/maintenance/host-onboard-smoke-*.md`
@@ -121,7 +121,7 @@ fundev
 
 ```bash
 # 3.0.0 待发布；以下命令在正式发布后执行
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 ```
 
 适用：希望直接基于 GitHub Tag 安装。
@@ -129,7 +129,7 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3
 ## 方式 4：源码开发安装
 
 ```bash
-git clone https://github.com/mixyoung/super-dev.git
+git clone https://github.com/mixyoung/fundev.git
 cd fundev
 uv sync
 uv run fundev --help
@@ -200,7 +200,7 @@ fundev update
 2.5.0 或更早版本首次过渡，或需要手动安装固定标签时，**以下 3.0.0 命令待发布，正式发布前不要执行：**
 
 ```powershell
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 ```
 
 升级后建议立刻做两件事：

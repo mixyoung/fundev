@@ -6,14 +6,7 @@
     "name": "Shangyan Technology",
     "email": "11964948@qq.com"
   },
-  "homepage": "https://github.com/shangyankeji/super-dev",
-  "repository": "https://github.com/shangyankeji/super-dev",
+  "homepage": "https://github.com/mixyoung/fundev",
+  "repository": "https://github.com/mixyoung/fundev",
   "license": "MIT"
 }
-
-## Fundev System Flow Contract
-- FUNDEV_FLOW_CONTRACT_V1
-- PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery
-- DOC_CONFIRM_GATE: required
-- PREVIEW_CONFIRM_GATE: required
-- HOST_PARITY: required

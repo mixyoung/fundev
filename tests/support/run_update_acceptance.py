@@ -49,7 +49,7 @@ skill.parent.mkdir(parents=True)
 skill.write_text(SkillTemplate.for_builtin("fundev", "codex-cli").render("codex-cli"), encoding="utf-8")
 original = skill.read_bytes()
 data = wheel.read_bytes()
-base = "https://github.com/mixyoung/super-dev/releases"
+base = "https://github.com/mixyoung/fundev/releases"
 release = {"draft":False, "prerelease":False, "tag_name":"v"+target_version,
            "html_url":base+"/tag/v"+target_version,
            "assets":[{"name":name, "browser_download_url":base+"/download/v"+target_version+"/"+name}

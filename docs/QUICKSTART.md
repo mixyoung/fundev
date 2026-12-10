@@ -25,7 +25,7 @@ python3 --version
 **以下 3.0.0 命令仅供发布前核对，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 ```
 
 源码安装等方式见[安装选项](INSTALL_OPTIONS.md)。
@@ -35,7 +35,7 @@ uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3
 以下是历史版本 2.6.0 的固定标签示例，不是当前版本安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v2.6.0" fundev
 ```
 
 ## 4. 5 分钟路径
