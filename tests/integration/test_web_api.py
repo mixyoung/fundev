@@ -3402,7 +3402,7 @@ class TestWebAPI:
         assert qoder_host["post_onboard_self_check"]
         assert qoder_host["host_start_playbook"]
         assert qoder_host["host_repair_playbook"]
-        assert any("JAM 项目补充面" in item for item in qoder_host["official_workflow_checks"])
+        assert any("冲刺模式项目补充面" in item for item in qoder_host["official_workflow_checks"])
 
         trae_solo_host = next(item for item in payload["host_tools"] if item["id"] == "trae-solo")
         assert (
