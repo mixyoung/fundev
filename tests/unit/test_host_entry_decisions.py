@@ -35,7 +35,7 @@ def test_build_host_repair_action_prefers_droid_slash_for_surface_repair():
         "host": "Droid CLI",
         "trigger_command": "/fundev <需求描述>",
         "experience_profile": {
-            "preferred_entries": ["/fundev 你的需求", "/fundev-seeai 比赛需求"],
+            "preferred_entries": ["/fundev 你的需求", "/fundev-jam 比赛需求"],
             "native_resume": ["droid exec --session-id <id>", "/fundev 继续当前流程"],
         },
     }
@@ -112,8 +112,8 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
             "optional_slash": [],
             "compatibility_slash": [],
         },
-        managed_competition_project_surfaces=lambda _target: [".kimi/skills/fundev-seeai/SKILL.md"],
-        managed_competition_user_surfaces=lambda _target: ["~/.kimi/skills/fundev-seeai/SKILL.md"],
+        managed_competition_project_surfaces=lambda _target: [".kimi/skills/fundev-jam/SKILL.md"],
+        managed_competition_user_surfaces=lambda _target: ["~/.kimi/skills/fundev-jam/SKILL.md"],
         _resolve_surface_declaration=lambda **kwargs: Path(
             str(kwargs["surface"]).replace("~/", "/tmp/home/")
         ),
@@ -133,7 +133,7 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
             "preferred_entries": ["fundev: 你的需求", "/skill:fundev 你的需求"],
             "native_resume": ["kimi --continue", "kimi --resume"],
         },
-        "managed_competition_project_surfaces": [".kimi/skills/fundev-seeai/SKILL.md"],
+        "managed_competition_project_surfaces": [".kimi/skills/fundev-jam/SKILL.md"],
         "host_protocol_mode": "official-agents-entry",
         "official_project_surfaces": ["AGENTS.md"],
         "official_user_surfaces": [],
@@ -158,4 +158,4 @@ def test_build_detected_host_decision_card_mentions_competition_project_suppleme
     )
 
     assert any("官方补充检查" in line for line in card["lines"])
-    assert any("fundev-seeai" in line for line in card["lines"])
+    assert any("fundev-jam" in line for line in card["lines"])

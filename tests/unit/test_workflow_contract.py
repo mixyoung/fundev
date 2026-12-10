@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fundev.workflow_contract import (
-    SEEAI_WORKFLOW_CONTRACT,
+    JAM_WORKFLOW_CONTRACT,
     STANDARD_WORKFLOW_CONTRACT,
     get_agent_team,
     get_gate_config,
@@ -49,13 +49,13 @@ def test_standard_workflow_contract_exposes_full_pipeline_contract():
     assert any("预览确认门必须保留" in item for item in contract.quality_floor)
 
 
-def test_seeai_workflow_contract_exposes_competition_fast_path():
-    contract = get_workflow_contract("seeai")
+def test_jam_workflow_contract_exposes_competition_fast_path():
+    contract = get_workflow_contract("jam")
 
-    assert contract is SEEAI_WORKFLOW_CONTRACT
-    assert contract.flow_variant == "seeai"
+    assert contract is JAM_WORKFLOW_CONTRACT
+    assert contract.flow_variant == "jam"
     assert contract.sprint_horizon_minutes == 30
-    assert get_phase_chain("seeai") == (
+    assert get_phase_chain("jam") == (
         "research",
         "docs",
         "docs_confirm",
@@ -65,12 +65,12 @@ def test_seeai_workflow_contract_exposes_competition_fast_path():
         "quality",
         "delivery",
     )
-    assert get_gate_config("seeai") == {
+    assert get_gate_config("jam") == {
         "docs_confirm": True,
         "preview_confirm": False,
         "quality": True,
     }
-    assert [agent.key for agent in get_agent_team("seeai")] == [
+    assert [agent.key for agent in get_agent_team("jam")] == [
         "rapid_researcher",
         "sprint_pm",
         "fullstack_builder",
@@ -82,6 +82,14 @@ def test_seeai_workflow_contract_exposes_competition_fast_path():
     assert "wow 点" in contract.quality_floor[2]
     assert "3 秒第一印象" in contract.judge_checklist[0]
     assert "30 秒主演示路径" in contract.judge_checklist[1]
+
+
+def test_historical_seeai_flow_variant_reads_as_jam_contract():
+    contract = get_workflow_contract("seeai")
+
+    assert contract is JAM_WORKFLOW_CONTRACT
+    assert contract.flow_variant == "jam"
+    assert get_gate_config("seeai")["preview_confirm"] is False
 
 
 def test_unknown_variant_falls_back_to_standard_contract():

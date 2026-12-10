@@ -37,7 +37,7 @@ def prepare(project, mode="standard", frontend="none"):
     return item
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_explicit_review_does_not_start_or_mutate_work(tmp_path, mode):
     before = snapshot(tmp_path)
     result = request(tmp_path, "review", mode)
@@ -50,7 +50,7 @@ def test_explicit_review_does_not_start_or_mutate_work(tmp_path, mode):
     assert request(tmp_path, "inspect", mode, item=item)["stage"] == "docs_confirm"
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_only_bound_core_revision_record_opens_the_document_gate(tmp_path, mode):
     item = prepare(tmp_path, mode)
     assert request(tmp_path, "inspect", mode, item=item)["policy"] == "wait"

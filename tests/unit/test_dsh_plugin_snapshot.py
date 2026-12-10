@@ -55,6 +55,8 @@ def _state(project: Path, flow: str, stage: str, *, binding: str = "bound") -> N
     [
         ("standard", "docs_confirm", "pre_spec", "review_documents"),
         ("standard", "preview_confirm", "bound", "review_preview"),
+        ("jam", "docs_confirm", "pre_spec", "review_documents"),
+        ("jam", "build_fullstack", "bound", "continue_existing"),
         ("seeai", "docs_confirm", "pre_spec", "review_documents"),
         ("seeai", "build_fullstack", "bound", "continue_existing"),
     ],
@@ -68,7 +70,7 @@ def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, bi
 
     result = collect_snapshot(tmp_path)
 
-    assert result["checks"] == {"standard": "valid", "seeai": "valid", "rules": "valid"}
+    assert result["checks"] == {"standard": "valid", "jam": "valid", "rules": "valid"}
     assert result["workflow"] == {
         "state": "recorded",
         "flow": flow,
@@ -90,8 +92,8 @@ def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
     shared.parent.mkdir(parents=True)
     shared.write_bytes(skill.read_bytes() + b"OWNED_SHARED")
     skill.unlink()
-    seeai = tmp_path / ".dsh/skills/fundev-seeai/SKILL.md"
-    seeai.write_bytes(seeai.read_bytes() + b"OWNED_EDIT")
+    jam = tmp_path / ".dsh/skills/fundev-jam/SKILL.md"
+    jam.write_bytes(jam.read_bytes() + b"OWNED_EDIT")
     rules = tmp_path / "AGENTS.local.md"
     rules.write_bytes(rules.read_bytes().replace(b"END FUNDEV DSH", b"END FUNDEV OTHER"))
     before = _tree(tmp_path)
@@ -99,7 +101,7 @@ def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
     result = collect_snapshot(tmp_path)
 
     assert result["outcome"] == "observed"
-    assert result["checks"] == {"standard": "missing", "seeai": "modified", "rules": "modified"}
+    assert result["checks"] == {"standard": "missing", "jam": "modified", "rules": "modified"}
     assert result["workflow"]["state"] == "not_started"
     assert "OWNED_EDIT" not in json.dumps(result)
     assert "OWNED_SHARED" not in json.dumps(result)
@@ -182,7 +184,7 @@ def test_symlink_or_reparse_failure_is_not_treated_as_ready(tmp_path, monkeypatc
     result = snapshot.collect_snapshot(tmp_path)
 
     assert result["checks"]["standard"] == "unreadable"
-    assert result["checks"]["seeai"] == "valid"
+    assert result["checks"]["jam"] == "valid"
     assert "OWNED_REPARSE_ERROR_NOT_FOR_TOOL_OUTPUT" not in json.dumps(result)
 
 

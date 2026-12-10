@@ -24,7 +24,7 @@ def test_workbuddy_special_adapter_builds_manual_usage_profile():
     assert profile is not None
     assert profile["usage_mode"] == "manual-workbench-skill"
     assert profile["trigger_context"] == "WorkBuddy 当前任务/对话会话"
-    assert profile["entry_variants"][1]["entry"] == "fundev-seeai: <需求描述>"
+    assert profile["entry_variants"][1]["entry"] == "fundev-jam: <需求描述>"
     assert "WorkBuddy" in profile["notes"]
 
 
@@ -45,8 +45,8 @@ def test_codebuddy_special_adapter_exposes_competition_steps_and_surfaces():
     assert any("P0/P1/P2" in step for step in steps)
     assert any("12 分钟内先跑出首个可见界面" in step for step in steps)
     assert surfaces is not None
-    assert ".codebuddy/commands/fundev-seeai.md" in surfaces["optional_project_surfaces"]
-    assert "~/.codebuddy/skills/fundev-seeai/SKILL.md" in surfaces["official_user_surfaces"]
+    assert ".codebuddy/commands/fundev-jam.md" in surfaces["optional_project_surfaces"]
+    assert "~/.codebuddy/skills/fundev-jam/SKILL.md" in surfaces["official_user_surfaces"]
 
 
 def test_workbuddy_adapter_mode_override_is_skill_only():
@@ -80,7 +80,7 @@ def test_kimi_and_trae_solo_special_adapters_expose_official_entry_models():
     assert trae_solo is not None
     assert trae_solo["usage_mode"] == "workspace-rules-slash-skill"
     assert trae_solo["trigger_command"] == "/fundev <需求描述>"
-    assert any(item["entry"] == "/fundev-seeai" for item in trae_solo["entry_variants"])
+    assert any(item["entry"] == "/fundev-jam" for item in trae_solo["entry_variants"])
 
 
 def test_kimi_special_adapter_treats_dot_kimi_agents_as_compatibility_surface():

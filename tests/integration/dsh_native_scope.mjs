@@ -186,7 +186,7 @@ test('native command text neither confirms nor requests document revision', asyn
 
 for (const [commandName, input] of [
   ['fundev', '继续当前流程'],
-  ['fundev-seeai', '修改文档 命令备注不是返工内容'],
+  ['fundev-jam', '修改文档 命令备注不是返工内容'],
 ]) {
   test(`bound Core revision comment reaches the native followup: ${commandName}`, async () => {
     const f = await fixture({ commandName });

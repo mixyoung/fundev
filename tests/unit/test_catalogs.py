@@ -198,7 +198,7 @@ def test_runtime_validation_overrides_prefer_special_host_adapters():
     assert overrides["pass_criteria"]
     assert overrides["resume_checklist"]
     assert any(
-        "比赛入口" in item or "fundev-seeai" in item for item in overrides["runtime_checklist"]
+        "比赛入口" in item or "fundev-jam" in item for item in overrides["runtime_checklist"]
     )
     assert any("droid exec --session-id" in item for item in overrides["resume_checklist"])
 

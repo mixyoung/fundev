@@ -1827,12 +1827,12 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (temp_project_dir / ".claude" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+            assert (temp_project_dir / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
             assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".claude" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+            assert (fake_home / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
             assert not (fake_home / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".claude-plugin" / "marketplace.json").exists()
             assert (
                 temp_project_dir / "plugins" / "fundev-claude" / ".claude-plugin" / "plugin.json"
@@ -2110,12 +2110,12 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["onboard", "--host", "kiro", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / ".kiro" / "steering" / "fundev.md").exists()
-            assert (temp_project_dir / ".kiro" / "steering" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (temp_project_dir / ".kiro" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+            assert (temp_project_dir / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
             assert not (fake_home / ".kiro" / "steering" / "fundev.md").exists()
             assert (fake_home / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".kiro" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+            assert (fake_home / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2276,26 +2276,26 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / "GEMINI.md").exists()
             assert (temp_project_dir / ".agent" / "workflows" / "fundev.md").exists()
             assert (temp_project_dir / ".gemini" / "commands" / "fundev.toml").exists()
-            assert (temp_project_dir / ".gemini" / "commands" / "fundev-seeai.toml").exists()
+            assert (temp_project_dir / ".gemini" / "commands" / "fundev-jam.toml").exists()
             assert (temp_project_dir / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude-plugin" / "marketplace.json").exists()
             assert (temp_project_dir / "AGENTS.md").exists()
             assert (temp_project_dir / ".qoder" / "rules" / "fundev.md").exists()
             assert (temp_project_dir / ".qoder" / "commands" / "fundev.md").exists()
-            assert (temp_project_dir / ".qoder" / "commands" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".qoder" / "commands" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".kiro" / "steering" / "fundev.md").exists()
-            assert (temp_project_dir / ".kiro" / "steering" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev-jam.md").exists()
             assert (temp_project_dir / "CODEBUDDY.md").exists()
             assert (temp_project_dir / ".codebuddy" / "rules" / "fundev" / "RULE.mdc").exists()
             assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".github" / "copilot-instructions.md").exists()
             assert (temp_project_dir / ".cursor" / "rules" / "fundev.mdc").exists()
             assert (temp_project_dir / ".cursor" / "commands" / "fundev.md").exists()
             assert (temp_project_dir / ".windsurf" / "rules" / "fundev.md").exists()
             assert (temp_project_dir / ".windsurf" / "workflows" / "fundev.md").exists()
-            assert (temp_project_dir / ".windsurf" / "workflows" / "fundev-seeai.md").exists()
+            assert (temp_project_dir / ".windsurf" / "workflows" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".opencode" / "commands" / "fundev.md").exists()
             assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
             assert (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
@@ -2874,13 +2874,13 @@ class TestCLISkillAndIntegrate:
             )
             assert "SMOKE_OK" in payload["usage_profiles"]["codex-cli"]["smoke_test_prompt"]
             assert (
-                "SEEAI_SMOKE_OK"
+                "JAM_SMOKE_OK"
                 in payload["usage_profiles"]["codex-cli"]["competition_smoke_test_prompt"]
             )
             assert len(payload["usage_profiles"]["codex-cli"]["competition_smoke_suite"]) >= 4
             assert payload["usage_profiles"]["codex-cli"]["competition_smoke_suite"][0][
                 "trigger"
-            ].startswith("$fundev-seeai")
+            ].startswith("$fundev-jam")
             assert any(
                 "12 分钟内是否出现第一个可见" in item
                 for item in payload["usage_profiles"]["codex-cli"]["competition_acceptance_gates"]
@@ -3426,7 +3426,7 @@ class TestCLISkillAndIntegrate:
         finally:
             os.chdir(original_cwd)
 
-    def test_integrate_validate_codebuddy_exposes_seeai_runtime_validation(
+    def test_integrate_validate_codebuddy_exposes_jam_runtime_validation(
         self,
         temp_project_dir: Path,
         monkeypatch,
@@ -3444,18 +3444,17 @@ class TestCLISkillAndIntegrate:
             assert cli.run(["integrate", "validate", "--target", "codebuddy", "--json"]) == 0
             host = json.loads(capsys.readouterr().out)["hosts"][0]
             assert any(
-                "/fundev-seeai" in item or "fundev-seeai:" in item
-                for item in host["runtime_checklist"]
+                "/fundev-jam" in item or "fundev-jam:" in item for item in host["runtime_checklist"]
             )
             assert any("30 分钟比赛链路" in item for item in host["runtime_checklist"])
             assert any(
                 "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
                 for item in host["runtime_checklist"]
             )
-            assert any("SEEAI" in item for item in host["pass_criteria"])
+            assert any("JAM" in item for item in host["pass_criteria"])
             assert any("回退栈" in item for item in host["pass_criteria"])
             assert host["flow_probe"]["enabled"] is True
-            assert any("/fundev-seeai" in item for item in host["flow_probe"]["steps"])
+            assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
         finally:
             os.chdir(original_cwd)
 
@@ -3704,7 +3703,7 @@ class TestCLISkillAndIntegrate:
             assert host["competition_evidence_ready"] is False
             assert "first_response" in host["competition_evidence_missing"]
             assert host["ready_for_delivery"] is False
-            assert host["blocking_reason"] == "SEEAI 比赛验收证据不完整"
+            assert host["blocking_reason"] == "JAM 比赛验收证据不完整"
             assert (
                 host["runtime_evidence"]["integration_status"]["status"]
                 == "project_and_global_installed"
@@ -3870,7 +3869,7 @@ class TestCLISkillAndIntegrate:
             assert payload["selected_host_official_workflow_checks"]
             assert payload["selected_host_repair_playbook"]
             assert any(
-                "fundev-seeai" in item for item in payload["selected_host_post_onboard_self_check"]
+                "fundev-jam" in item for item in payload["selected_host_post_onboard_self_check"]
             )
             assert payload["decision_card"]["selected_host"] == "claude-code"
             assert payload["decision_card"]["recommended_reason"]
@@ -4651,8 +4650,8 @@ class TestCLIPipeline:
             assert "先做：" in output
             assert "Kimi Code" in output
             assert "接入后先确认入口可用" in output
-            assert "SEEAI 项目补充面已写入" in output
-            assert "fundev-seeai" in output
+            assert "JAM 项目补充面已写入" in output
+            assert "fundev-jam" in output
             assert "/skill:fundev" in output
             assert "再按冒烟验证指南检查" in output
         finally:

@@ -60,7 +60,7 @@ def test_pre_spec_work_item_hides_old_delivery_ready_change(tmp_path: Path) -> N
 
 @pytest.mark.parametrize(
     ("flow_variant", "label"),
-    [("standard", "标准流程"), ("seeai", "SEEAI 赛事极速版")],
+    [("standard", "标准流程"), ("jam", "冲刺模式（jam）")],
 )
 def test_native_start_labels_the_flow_in_the_saved_brief(
     tmp_path: Path, flow_variant: str, label: str
@@ -313,5 +313,5 @@ def test_standard_start_refuses_to_overwrite_active_seeai_state(tmp_path: Path) 
         },
     )
 
-    with pytest.raises(ValueError, match="SEEAI"):
+    with pytest.raises(ValueError, match="JAM"):
         start_standard_work_item(tmp_path, "standard-change")

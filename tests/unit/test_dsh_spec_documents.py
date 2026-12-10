@@ -58,7 +58,7 @@ def files(project):
     }
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_native_spec_has_business_scenarios_references_and_real_dependencies(tmp_path, mode):
     item = prepare(tmp_path, mode)
     assert call(tmp_path, "spec", mode, item=item)["policy"] == "implement"
@@ -111,7 +111,7 @@ def test_new_approved_version_refreshes_only_untouched_generated_spec(tmp_path):
     assert "完成时间" in change.spec_deltas[0].requirements[1].scenarios[0].then
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 @pytest.mark.parametrize("kind", ["uiux", "prd"])
 @pytest.mark.parametrize("progress", ["task", "change"])
 def test_document_refresh_does_not_reset_existing_progress(tmp_path, mode, kind, progress):
@@ -153,7 +153,7 @@ def test_independent_task_edit_is_preserved_and_cannot_substitute_for_current_sp
     assert files(tmp_path) == before
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_core_task_progress_keeps_current_spec_and_next_dependency_bound(tmp_path, mode):
     item = prepare(tmp_path, mode)
     call(tmp_path, "spec", mode, item=item)

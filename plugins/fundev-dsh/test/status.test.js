@@ -12,7 +12,7 @@ function definition(get = () => assert.fail('unbound calls must not inspect a di
 
 const valid = () => ({
   schema: 1, outcome: 'observed', reason: '',
-  checks: { standard: 'valid', seeai: 'modified', rules: 'valid' },
+  checks: { standard: 'valid', jam: 'modified', rules: 'valid' },
   workflow: { state: 'recorded', flow: 'standard', stage: 'docs_confirm', work_item: '测试-work', revision: 2, next: 'review_documents' },
 });
 
@@ -46,9 +46,21 @@ test('only approved fields are visible in canonical value and rendered text', ()
   assert.deepEqual(clean, valid());
   const output = definition().output.render({}, clean).map(x => x.text).join('\n');
   assert.match(output, /文档确认/);
-  assert.match(output, /\/fundev-seeai：内容不符（FAIL）/);
+  assert.match(output, /\/fundev-jam：内容不符（FAIL）/);
   assert.match(output, /不代表规则已进入会话/);
   assert.doesNotMatch(output, /OWNED_NOT_FOR_OUTPUT/);
+});
+
+test('historical seeai flow remains readable without rendering the old mode name', () => {
+  const input = valid();
+  input.workflow.flow = 'seeai';
+  input.workflow.stage = 'build_fullstack';
+  input.workflow.next = 'continue_existing';
+  const clean = decodeSnapshot(JSON.stringify(input));
+  assert.equal(clean.workflow.flow, 'seeai');
+  const output = definition().output.render({}, clean).map(x => x.text).join('\n');
+  assert.match(output, /冲刺模式/);
+  assert.doesNotMatch(output, /SEEAI/);
 });
 
 test('unknown, invalid or inconsistent Core data is refused', () => {
@@ -58,7 +70,7 @@ test('unknown, invalid or inconsistent Core data is refused', () => {
     x => x.workflow.stage = 'start_shell',
     x => x.workflow.next = ['/approve'],
     x => x.workflow.state = 'invalid',
-    x => x.checks.seeai = ['valid'],
+    x => x.checks.jam = ['valid'],
   ]) {
     const input = valid();
     mutation(input);

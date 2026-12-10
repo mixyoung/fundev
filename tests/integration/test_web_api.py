@@ -2622,7 +2622,7 @@ class TestWebAPI:
             assert host["standard_flow_first_prompt"]
             assert "fundev" in host["standard_flow_first_prompt"].lower()
             assert host["competition_flow_first_prompt"]
-            assert "seeai" in host["competition_flow_first_prompt"].lower()
+            assert "jam" in host["competition_flow_first_prompt"].lower()
             assert host["host_start_playbook"]
             assert host["post_onboard_self_check"]
             assert host["official_workflow_checks"]
@@ -2660,8 +2660,8 @@ class TestWebAPI:
         )
         assert claude_host["competition_mode"]["enabled"] is True
         assert claude_host["competition_mode"]["timebox_minutes"] == 30
-        assert claude_host["competition_mode"]["trigger"].startswith("/fundev-seeai")
-        assert "SEEAI_SMOKE_OK" in claude_host["competition_smoke_test_prompt"]
+        assert claude_host["competition_mode"]["trigger"].startswith("/fundev-jam")
+        assert "JAM_SMOKE_OK" in claude_host["competition_smoke_test_prompt"]
         assert any("半小时比赛链路" in item for item in claude_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出第一个可见界面" in item
@@ -2718,7 +2718,7 @@ class TestWebAPI:
         assert payload["decision_card"]["selected_host_official_workflow_checks"]
         assert payload["decision_card"]["selected_host_repair_playbook"]
         assert any(
-            "fundev-seeai" in item
+            "fundev-jam" in item
             for item in payload["decision_card"]["selected_host_post_onboard_self_check"]
         )
         assert isinstance(payload["primary_repair_action"]["secondary_actions"], list)
@@ -3268,7 +3268,7 @@ class TestWebAPI:
 
         codebuddy_host = next(item for item in payload["host_tools"] if item["id"] == "codebuddy")
         assert codebuddy_host["competition_mode"]["enabled"] is True
-        assert codebuddy_host["competition_mode"]["trigger"] == "/fundev-seeai 比赛需求"
+        assert codebuddy_host["competition_mode"]["trigger"] == "/fundev-jam 比赛需求"
         assert codebuddy_host["competition_mode"]["agent_team"][0] == "rapid_researcher"
         assert codebuddy_host["competition_mode"]["research_priorities"][0].startswith(
             "先判断题型和复杂度"
@@ -3329,7 +3329,7 @@ class TestWebAPI:
             "3 秒第一印象" in item for item in codebuddy_host["competition_mode"]["judge_checklist"]
         )
         assert any("P0/P1/P2" in tip for tip in codebuddy_host["competition_mode"]["host_tips"])
-        assert "SEEAI_SMOKE_OK" in codebuddy_host["competition_smoke_test_prompt"]
+        assert "JAM_SMOKE_OK" in codebuddy_host["competition_smoke_test_prompt"]
         assert any("P0/P1/P2" in item for item in codebuddy_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in codebuddy_host["competition_smoke_test_steps"])
         assert any(
@@ -3341,7 +3341,7 @@ class TestWebAPI:
             for item in codebuddy_host["competition_smoke_test_steps"]
         )
         assert len(codebuddy_host["competition_smoke_suite"]) >= 4
-        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith("/fundev-seeai")
+        assert codebuddy_host["competition_smoke_suite"][0]["trigger"].startswith("/fundev-jam")
         assert any("demo slice" in item for item in codebuddy_host["competition_acceptance_gates"])
         assert (
             codebuddy_host["competition_evidence_template"]["runtime_checkpoint"]["required"][0]
@@ -3349,17 +3349,17 @@ class TestWebAPI:
         )
 
         droid_host = next(item for item in payload["host_tools"] if item["id"] == "droid-cli")
-        assert ".factory/commands/fundev-seeai.md" in droid_host["official_project_surfaces"]
-        assert "~/.factory/commands/fundev-seeai.md" in droid_host["optional_user_surfaces"]
+        assert ".factory/commands/fundev-jam.md" in droid_host["official_project_surfaces"]
+        assert "~/.factory/commands/fundev-jam.md" in droid_host["optional_user_surfaces"]
         assert droid_host["adaptation_contract"]["level"] == "elite"
         assert droid_host["adaptation_contract"]["dimensions"]["competition"]["status"] == "ready"
         assert droid_host["competition_mode"]["enabled"] is True
-        assert droid_host["competition_mode"]["trigger"] == "/fundev-seeai 比赛需求"
+        assert droid_host["competition_mode"]["trigger"] == "/fundev-jam 比赛需求"
         assert any(
             "droid exec --session-id" in tip for tip in droid_host["competition_mode"]["host_tips"]
         )
-        assert "SEEAI_SMOKE_OK" in droid_host["competition_smoke_test_prompt"]
-        assert any("/fundev-seeai" in item for item in droid_host["competition_smoke_test_steps"])
+        assert "JAM_SMOKE_OK" in droid_host["competition_smoke_test_prompt"]
+        assert any("/fundev-jam" in item for item in droid_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in droid_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出首个可见界面" in item
@@ -3368,7 +3368,7 @@ class TestWebAPI:
 
         qoder_host = next(item for item in payload["host_tools"] if item["id"] == "qoder")
         assert (
-            ".qoder/skills/fundev-seeai/SKILL.md"
+            ".qoder/skills/fundev-jam/SKILL.md"
             in qoder_host["managed_competition_project_surfaces"]
         )
         assert qoder_host["standard_flow_first_prompt"]
@@ -3376,28 +3376,26 @@ class TestWebAPI:
         assert qoder_host["post_onboard_self_check"]
         assert qoder_host["host_start_playbook"]
         assert qoder_host["host_repair_playbook"]
-        assert any("SEEAI 项目补充面" in item for item in qoder_host["official_workflow_checks"])
+        assert any("JAM 项目补充面" in item for item in qoder_host["official_workflow_checks"])
 
         trae_solo_host = next(item for item in payload["host_tools"] if item["id"] == "trae-solo")
         assert (
-            ".trae/skills/fundev-seeai/SKILL.md"
+            ".trae/skills/fundev-jam/SKILL.md"
             in trae_solo_host["managed_competition_project_surfaces"]
         )
 
         workbuddy_host = next(item for item in payload["host_tools"] if item["id"] == "workbuddy")
         assert workbuddy_host["install_mode"] == "hybrid"
         assert workbuddy_host["competition_mode"]["enabled"] is True
-        assert workbuddy_host["competition_mode"]["trigger"] == "fundev-seeai: 比赛需求"
+        assert workbuddy_host["competition_mode"]["trigger"] == "fundev-jam: 比赛需求"
         assert workbuddy_host["host_protocol_mode"] == "manual-task-workbench-mcp"
         assert "Skills" in workbuddy_host["host_protocol_summary"]
         assert (
-            "~/.workbuddy/skills/fundev-seeai/SKILL.md"
+            "~/.workbuddy/skills/fundev-jam/SKILL.md"
             in workbuddy_host["managed_competition_user_surfaces"]
         )
         assert any("MCP" in item for item in workbuddy_host["official_workflow_checks"])
-        assert any(
-            "fundev-seeai:" in item for item in workbuddy_host["competition_smoke_test_steps"]
-        )
+        assert any("fundev-jam:" in item for item in workbuddy_host["competition_smoke_test_steps"])
         assert any("作品类型" in item for item in workbuddy_host["competition_smoke_test_steps"])
         assert any(
             "12 分钟内先跑出首个可见界面" in item
@@ -3501,7 +3499,7 @@ class TestWebAPI:
         assert host["commands"]["trigger"] == "/fundev 你的需求"
         assert host["final_trigger"] == "/fundev 你的需求"
         assert host["standard_flow_first_prompt"] == "/fundev 你的需求"
-        assert host["competition_flow_first_prompt"] == "/fundev-seeai 比赛需求"
+        assert host["competition_flow_first_prompt"] == "/fundev-jam 比赛需求"
         assert host["requires_restart_after_onboard"] is True
 
     def test_kiro_host_catalog_uses_global_steering_surface(self):
@@ -3831,7 +3829,7 @@ class TestWebAPI:
         assert any("AGENTS.md、commands、skills" in item for item in host["runtime_checklist"])
         assert any("当前 OpenCode 会话真实读取" in item for item in host["pass_criteria"])
 
-    def test_hosts_validate_codebuddy_seeai_runtime_validation(
+    def test_hosts_validate_codebuddy_jam_runtime_validation(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = temp_project_dir / "fake-home"
@@ -3860,26 +3858,26 @@ class TestWebAPI:
         assert host["usage_mode"] == "native-slash"
         assert host["primary_entry"]
         assert any(
-            "/fundev-seeai" in item or "fundev-seeai:" in item for item in host["runtime_checklist"]
+            "/fundev-jam" in item or "fundev-jam:" in item for item in host["runtime_checklist"]
         )
         assert any("30 分钟比赛链路" in item for item in host["runtime_checklist"])
         assert any(
             "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
             for item in host["runtime_checklist"]
         )
-        assert any("SEEAI" in item for item in host["pass_criteria"])
+        assert any("JAM" in item for item in host["pass_criteria"])
         assert any("回退栈" in item for item in host["pass_criteria"])
         assert host["flow_probe"]["enabled"] is True
-        assert any("/fundev-seeai" in item for item in host["flow_probe"]["steps"])
+        assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
 
-    def test_catalog_droid_cli_flow_probe_exposes_seeai_session_validation(self):
+    def test_catalog_droid_cli_flow_probe_exposes_jam_session_validation(self):
         client = _make_client()
         resp = client.get("/api/catalogs")
         assert resp.status_code == 200
         payload = resp.json()
         host = next(item for item in payload["host_tools"] if item["id"] == "droid-cli")
         assert host["flow_probe"]["enabled"] is True
-        assert any("/fundev-seeai" in item for item in host["flow_probe"]["steps"])
+        assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
         assert any("droid exec --session-id" in item for item in host["flow_probe"]["steps"])
 
     def test_hosts_validate_with_workflow_context_exposes_resume_probe_prompt(
@@ -4362,7 +4360,7 @@ class TestWebAPI:
         assert host["repo_probe"]["status"] == "pending"
         assert host["competition_evidence_ready"] is False
         assert host["ready_for_delivery"] is False
-        assert host["blocking_reason"] == "SEEAI 比赛验收证据不完整"
+        assert host["blocking_reason"] == "JAM 比赛验收证据不完整"
         assert "first_response" in host["competition_evidence_missing"]
         assert (
             host["runtime_evidence"]["integration_status"]["status"]

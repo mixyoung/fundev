@@ -44,12 +44,12 @@ def test_build_host_standard_first_prompt_prefers_kimi_skill_entry():
     assert build_host_standard_first_prompt("kimi-code") == "/skill:fundev 你的需求"
 
 
-def test_build_host_competition_first_prompt_prefers_seeai_entry():
-    assert build_host_competition_first_prompt("trae-solocn") == "fundev-seeai: 比赛需求"
+def test_build_host_competition_first_prompt_prefers_jam_entry():
+    assert build_host_competition_first_prompt("trae-solocn") == "fundev-jam: 比赛需求"
 
 
 def test_build_host_competition_first_prompt_prefers_antigravity_slash_entry():
-    assert build_host_competition_first_prompt("antigravity") == "/fundev-seeai 比赛需求"
+    assert build_host_competition_first_prompt("antigravity") == "/fundev-jam 比赛需求"
 
 
 def test_build_host_standard_first_prompt_prefers_qoder_slash_entry():
@@ -168,14 +168,14 @@ def test_build_host_official_workflow_checks_exposes_workbuddy_mcp_contract():
             "official_project_surfaces": [],
             "official_user_surfaces": [],
             "optional_user_surfaces": ["~/.workbuddy/skills/fundev/SKILL.md"],
-            "managed_competition_user_surfaces": ["~/.workbuddy/skills/fundev-seeai/SKILL.md"],
+            "managed_competition_user_surfaces": ["~/.workbuddy/skills/fundev-jam/SKILL.md"],
         },
     )
 
     assert any("manual-task-workbench-mcp" in item for item in lines)
     assert any("WorkBuddy" in item for item in lines)
     assert any("MCP" in item for item in lines)
-    assert any("SEEAI 用户级补充面" in item for item in lines)
+    assert any("JAM 用户级补充面" in item for item in lines)
 
 
 def test_build_host_official_workflow_checks_exposes_qoder_agents_as_enhancement_surface():
@@ -219,15 +219,15 @@ def test_build_host_official_pass_criteria_exposes_droid_factory_contract():
             ],
             "official_user_surfaces": ["~/.factory/AGENTS.md"],
             "managed_competition_project_surfaces": [
-                ".factory/commands/fundev-seeai.md",
-                ".factory/skills/fundev-seeai/SKILL.md",
+                ".factory/commands/fundev-jam.md",
+                ".factory/skills/fundev-jam/SKILL.md",
             ],
         },
     )
 
-    assert any("SEEAI 项目补充面" in item for item in lines)
+    assert any("JAM 项目补充面" in item for item in lines)
     assert any("official-rules-skills" in item for item in lines)
-    assert any("fundev-seeai" in item for item in lines)
+    assert any("fundev-jam" in item for item in lines)
 
 
 def test_build_host_post_onboard_self_check_exposes_kimi_entry_and_resume_chain():
@@ -240,13 +240,13 @@ def test_build_host_post_onboard_self_check_exposes_kimi_entry_and_resume_chain(
             "official_user_surfaces": [],
             "optional_project_surfaces": [".kimi/skills/fundev/SKILL.md"],
             "optional_user_surfaces": ["~/.kimi/skills/fundev/SKILL.md"],
-            "managed_competition_user_surfaces": ["~/.kimi/skills/fundev-seeai/SKILL.md"],
+            "managed_competition_user_surfaces": ["~/.kimi/skills/fundev-jam/SKILL.md"],
         },
     )
 
     assert any("接入后先确认入口可用" in item and "/skill:fundev" in item for item in lines)
     assert any("official-agents-entry" in item for item in lines)
-    assert any("SEEAI 用户级补充面已写入" in item and "fundev-seeai" in item for item in lines)
+    assert any("JAM 用户级补充面已写入" in item and "fundev-jam" in item for item in lines)
 
 
 def test_all_supported_hosts_have_explicit_experience_profiles():
@@ -270,7 +270,7 @@ def test_all_supported_hosts_expose_complete_host_entry_and_resume_contract():
         assert build_host_resume_guidance(host_id)
         assert build_host_repair_guidance(host_id)
         assert "fundev" in build_host_standard_first_prompt(host_id).lower()
-        assert "seeai" in build_host_competition_first_prompt(host_id).lower()
+        assert "jam" in build_host_competition_first_prompt(host_id).lower()
 
 
 def test_all_supported_hosts_usage_profiles_expose_full_workflow_acceptance_layers():

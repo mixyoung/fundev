@@ -4,11 +4,13 @@ from fundev.experts.toolkit import PHASE_EXPERT_MAP
 from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 from fundev.workflow_stage_truth import (
     CANONICAL_WORKFLOW_STAGE_CHAIN,
+    JAM_WORKFLOW_STAGE_CHAIN,
     WORKFLOW_STAGE_EXPERTS,
     active_experts_for_stage,
     canonical_stage_for_engine_phase,
     normalize_stage_key,
     resolve_engine_phase_names,
+    resolve_flow_variant,
     stages_require_docs_confirmation,
     stages_require_preview_confirmation,
 )
@@ -16,6 +18,29 @@ from fundev.workflow_stage_truth import (
 
 def test_stage_truth_uses_the_canonical_nine_stage_roster() -> None:
     assert CANONICAL_WORKFLOW_STAGE_CHAIN == ("baseline", *CANONICAL_NINE_STAGE_IDS)
+
+
+def test_jam_stage_chain_preserves_the_existing_compact_contract() -> None:
+    assert JAM_WORKFLOW_STAGE_CHAIN == (
+        "research",
+        "docs",
+        "docs_confirm",
+        "spec",
+        "build_fullstack",
+        "polish",
+        "quality",
+        "delivery",
+    )
+
+
+def test_flow_variant_resolves_jam_and_historical_seeai_read_compatibility() -> None:
+    assert resolve_flow_variant({"flow_variant": "jam"}) == "jam"
+    assert resolve_flow_variant({"flow_variant": "seeai"}) == "seeai"
+    assert resolve_flow_variant({"entry_variant": "jam"}) == "jam"
+    assert resolve_flow_variant({"pipeline_variant": "seeai"}) == "seeai"
+    assert resolve_flow_variant({"current_step_label": "JAM docs"}) == "jam"
+    assert resolve_flow_variant({"current_step_label": "SEEAI docs"}) == "seeai"
+    assert resolve_flow_variant({"flow_variant": "standard"}) == "standard"
 
 
 def test_normalize_stage_key_maps_legacy_aliases() -> None:

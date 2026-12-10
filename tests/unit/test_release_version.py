@@ -136,7 +136,7 @@ def test_ci_browser_cache_uses_a_job_level_available_context():
 
 def test_generated_skill_versions_match_runtime():
     root = Path(__file__).resolve().parents[2]
-    for name in ("fundev", "fundev-seeai"):
+    for name in ("fundev", "fundev-jam"):
         text = (root / ".agents" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = yaml.safe_load(text.split("---", 2)[1])
         assert frontmatter["metadata"]["version"] == __version__

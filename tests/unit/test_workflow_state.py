@@ -21,7 +21,7 @@ from fundev.workflow_state import (
 from tests.support.ui_evidence_inputs import create_ui_project, publish_browser
 
 
-@pytest.mark.parametrize("variant", ["standard", "seeai"])
+@pytest.mark.parametrize("variant", ["standard", "jam"])
 @pytest.mark.parametrize("changed", ["visual", "source", "raw_visual"])
 def test_current_ui_failure_invalidates_completed_quality(
     tmp_path: Path, variant: str, changed: str
@@ -72,17 +72,17 @@ def test_current_ui_failure_invalidates_completed_quality(
     assert after["artifacts"]["quality_gate_state"]["stale"] is True
 
 
-def test_build_host_entry_prompts_supports_seeai_codex():
+def test_build_host_entry_prompts_supports_jam_codex():
     payload = build_host_entry_prompts(
         target="codex-cli",
         instruction="继续当前比赛项目",
         supports_slash=False,
-        flow_variant="seeai",
+        flow_variant="jam",
     )
 
     prompts = payload["entry_prompts"]
-    assert prompts["cli"].startswith("$fundev-seeai ")
-    assert prompts["fallback"].startswith("fundev-seeai:")
+    assert prompts["cli"].startswith("$fundev-jam ")
+    assert prompts["fallback"].startswith("fundev-jam:")
 
 
 def test_build_host_entry_prompts_supports_kimi_skill_and_flow_entries():
@@ -121,14 +121,14 @@ def test_build_host_flow_probe_uses_adapter_for_codebuddy_and_droid_cli():
 
     assert codebuddy_probe["enabled"] is True
     assert "CodeBuddy" in codebuddy_probe["title"]
-    assert any("fundev-seeai" in step for step in codebuddy_probe["steps"])
-    assert "SEEAI" in codebuddy_probe["success_signal"]
+    assert any("fundev-jam" in step for step in codebuddy_probe["steps"])
+    assert "JAM" in codebuddy_probe["success_signal"]
 
     assert droid_probe["enabled"] is True
     assert "Droid CLI" in droid_probe["title"]
-    assert any("fundev-seeai" in step for step in droid_probe["steps"])
+    assert any("fundev-jam" in step for step in droid_probe["steps"])
     assert any("droid exec --session-id" in step for step in droid_probe["steps"])
-    assert "SEEAI" in droid_probe["success_signal"]
+    assert "JAM" in droid_probe["success_signal"]
 
 
 def test_build_host_flow_probe_preserves_codex_special_probe():
@@ -152,7 +152,10 @@ def test_build_host_flow_probe_generates_generic_probe_for_official_hosts():
     assert any("fundev: <需求描述>" in step for step in workbuddy_probe["steps"])
 
 
-def test_detect_pipeline_summary_seeai_skips_preview_gate(temp_project_dir: Path):
+@pytest.mark.parametrize(("variant", "expected"), [("jam", "jam"), ("seeai", "seeai")])
+def test_detect_pipeline_summary_jam_and_historical_seeai_skip_preview_gate(
+    temp_project_dir: Path, variant: str, expected: str
+):
     from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     evidence = create_ui_project(temp_project_dir)
@@ -164,16 +167,16 @@ def test_detect_pipeline_summary_seeai_skips_preview_gate(temp_project_dir: Path
         encoding="utf-8",
     )
     save_workflow_state(
-        temp_project_dir, {"flow_variant": "seeai", "active_change_id": evidence.prefix}
+        temp_project_dir, {"flow_variant": variant, "active_change_id": evidence.prefix}
     )
     save_bound_docs_confirmation(temp_project_dir, {"status": "confirmed", "actor": "pytest"})
     publish_browser(UIReviewEvidence(temp_project_dir, evidence.prefix))
 
     summary = detect_pipeline_summary(temp_project_dir)
 
-    assert summary["flow_variant"] == "seeai"
+    assert summary["flow_variant"] == expected
     assert summary["workflow_status"] == "missing_backend"
-    assert "SEEAI" in summary["recommended_command"]
+    assert "冲刺模式" in summary["recommended_command"]
     preview = next(stage for stage in summary["stages"] if stage["id"] == "preview_gate")
     assert preview["status"] == "not_applicable"
 

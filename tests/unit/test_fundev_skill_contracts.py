@@ -65,14 +65,14 @@ def test_standard_guidance_preserves_scope_without_weakening_existing_gates() ->
 
 def test_standard_claude_skill_does_not_block_all_emoji_text() -> None:
     standard = SkillTemplate.for_builtin("fundev", "claude-code").render("claude-code")
-    seeai = SkillTemplate.for_builtin("fundev-seeai", "claude-code").render("claude-code")
+    jam = SkillTemplate.for_builtin("fundev-jam", "claude-code").render("claude-code")
 
     assert "禁止用 emoji 代替" in standard
     assert "不因包含 emoji 而被删除或改写" in standard
     assert "PreToolUse:" not in standard
     assert "emoji detected" not in standard
-    assert "PreToolUse:" in seeai
-    assert "emoji detected" in seeai
+    assert "PreToolUse:" in jam
+    assert "emoji detected" in jam
 
 
 def test_tracked_skill_surfaces_match_the_canonical_generator() -> None:

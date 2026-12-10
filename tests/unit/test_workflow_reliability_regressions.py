@@ -194,12 +194,12 @@ def test_run_override_cannot_remove_configured_preview_gate(
     assert (tmp_path / ".fundev/workflow-state.json").read_bytes() == state_before
 
 
-@pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "seeai")])
+@pytest.mark.parametrize("frontend,variant", [("none", "standard"), ("react", "jam")])
 def test_explicit_preview_exemptions_remain_usable(
     tmp_path: Path, frontend: str, variant: str
 ) -> None:
     _prepare_work_item(tmp_path, frontend=frontend)
-    if variant == "seeai":
+    if variant == "jam":
         save_workflow_state(tmp_path, {**load_workflow_state(tmp_path), "flow_variant": variant})
 
     require_preview_confirmation(

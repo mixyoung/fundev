@@ -55,7 +55,7 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
                     "resume_style": "session-first",
                     "market_focus": "global",
                     "strengths": ["长会话稳定性", "slash 触发直接", "文档到交付闭环"],
-                    "preferred_entries": ["/fundev 你的需求", "/fundev-seeai 比赛需求"],
+                    "preferred_entries": ["/fundev 你的需求", "/fundev-jam 比赛需求"],
                     "native_resume": ["/fundev 继续当前流程", "回当前 Claude Code 会话继续"],
                 },
                 "adaptation_contract": _adaptation_contract(),
@@ -72,7 +72,7 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
     assert "Best For: 长流程商业项目开发与高密度连续协作" in markdown
     assert "Market Focus: global" in markdown
     assert "Strengths: 长会话稳定性 / slash 触发直接 / 文档到交付闭环" in markdown
-    assert "Preferred Entries: /fundev 你的需求 / /fundev-seeai 比赛需求" in markdown
+    assert "Preferred Entries: /fundev 你的需求 / /fundev-jam 比赛需求" in markdown
     assert "Native Resume: /fundev 继续当前流程 / 回当前 Claude Code 会话继续" in markdown
     assert "official_protocol: ready" in markdown
     assert "continuity: partial" in markdown
@@ -143,7 +143,7 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
             "framework_focus": "next.js",
             "framework_validation_surfaces": ["SSR", "hydration"],
             "framework_coaching_summary": "当前框架焦点（Framework Coaching Focus）聚焦 next.js，重点盯住 SSR、hydration。这不是低层技术清单，而是在提前拦截首屏、路由切换、运行时稳定性和交付演示阶段的真实风险。",
-            "executive_runtime_summary": "从宿主运行时视角看，当前只有 0/1 个宿主完成完整闭环，还不能把当前状态当成“注入后即可稳定工作”。 标准流可直接开工 1/1，SEEAI 比赛流可直接开工 0/1。 当前主要阻塞：1 个宿主还停在真人 runtime 待验收。 当前 workflow gate=waiting_docs_confirmation。 当前框架焦点（Framework Coaching Focus）聚焦 next.js，重点盯住 SSR、hydration。 这不是低层技术清单，而是在提前拦截首屏、路由切换、运行时稳定性和交付演示阶段的真实风险。 宿主矩阵通过只说明注入、入口和 runtime 链可用；真正的商业级 UI 质感仍要继续看截图级 UI gate、proof-pack 和 release-readiness。",
+            "executive_runtime_summary": "从宿主运行时视角看，当前只有 0/1 个宿主完成完整闭环，还不能把当前状态当成“注入后即可稳定工作”。 标准流可直接开工 1/1，JAM 比赛流可直接开工 0/1。 当前主要阻塞：1 个宿主还停在真人 runtime 待验收。 当前 workflow gate=waiting_docs_confirmation。 当前框架焦点（Framework Coaching Focus）聚焦 next.js，重点盯住 SSR、hydration。 这不是低层技术清单，而是在提前拦截首屏、路由切换、运行时稳定性和交付演示阶段的真实风险。 宿主矩阵通过只说明注入、入口和 runtime 链可用；真正的商业级 UI 质感仍要继续看截图级 UI gate、proof-pack 和 release-readiness。",
         },
         "hosts": [
             {
@@ -162,25 +162,25 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
                     "起手建议: 优先在当前 Claude Code 会话里直接用 /fundev。",
                 ],
                 "standard_flow_first_prompt": "/fundev 你的需求",
-                "competition_flow_first_prompt": "/fundev-seeai 比赛需求",
+                "competition_flow_first_prompt": "/fundev-jam 比赛需求",
                 "post_onboard_self_check": [
-                    "Claude Code 接入后先确认入口可用: /fundev 你的需求 / /fundev-seeai 比赛需求",
+                    "Claude Code 接入后先确认入口可用: /fundev 你的需求 / /fundev-jam 比赛需求",
                 ],
                 "injection_closure": {
                     "scope": "project-first",
                     "label": "项目优先接入已闭环，可按需启用用户级增强面",
                     "summary": "当前宿主已完成项目优先接入；如需跨项目共享统一宿主心智，可再显式启用用户级增强面。",
                     "standard_flow_label": "标准流可直接开工",
-                    "competition_flow_label": "SEEAI 比赛模式待补齐项目与用户级补充面",
+                    "competition_flow_label": "JAM 冲刺模式待补齐项目与用户级补充面",
                     "competition_project_surfaces_ready": False,
                     "competition_user_surfaces_ready": False,
                     "opt_in_flag": "--with-user-surfaces",
                     "missing_optional_user_surfaces": ["~/.claude/CLAUDE.md"],
                     "missing_managed_competition_project_surfaces": [
-                        ".claude/skills/fundev-seeai/SKILL.md"
+                        ".claude/skills/fundev-jam/SKILL.md"
                     ],
                     "missing_managed_competition_user_surfaces": [
-                        "~/.claude/skills/fundev-seeai/SKILL.md"
+                        "~/.claude/skills/fundev-jam/SKILL.md"
                     ],
                     "recommended_opt_in": "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 fundev。",
                 },
@@ -222,22 +222,22 @@ def test_render_host_runtime_validation_markdown_includes_host_playbooks():
     assert "Claude Code 按 official-skills" in markdown
     assert "--with-user-surfaces" in markdown
     assert "Standard Flow Ready: 1/1" in markdown
-    assert "SEEAI Flow Ready: 0/1" in markdown
+    assert "JAM Flow Ready: 0/1" in markdown
     assert "Framework Focus: next.js" in markdown
     assert "Framework Validation Surfaces: SSR；hydration" in markdown
     assert (
         "Framework Coaching Summary: 当前框架焦点（Framework Coaching Focus）聚焦 next.js"
         in markdown
     )
-    assert "SEEAI User Supplements Ready: 0/1" in markdown
-    assert "SEEAI User Supplements Ready: no" in markdown
-    assert "Missing SEEAI User Supplements: ~/.claude/skills/fundev-seeai/SKILL.md" in markdown
+    assert "JAM User Supplements Ready: 0/1" in markdown
+    assert "JAM User Supplements Ready: no" in markdown
+    assert "Missing JAM User Supplements: ~/.claude/skills/fundev-jam/SKILL.md" in markdown
     assert "Standard Flow: /fundev 你的需求" in markdown
-    assert "SEEAI Flow: /fundev-seeai 比赛需求" in markdown
+    assert "JAM Flow: /fundev-jam 比赛需求" in markdown
     assert "Standard Flow: 标准流可直接开工" in markdown
-    assert "SEEAI Flow: SEEAI 比赛模式待补齐项目与用户级补充面" in markdown
+    assert "JAM Flow: JAM 冲刺模式待补齐项目与用户级补充面" in markdown
     assert "Delivery Ready: no" in markdown
     assert "Blocking Reason: 宿主尚未完成真人运行时验收" in markdown
     assert "Management View: 当前仍缺最后一层真人验收" in markdown
-    assert "SEEAI Project Supplements Ready: no" in markdown
-    assert ".claude/skills/fundev-seeai/SKILL.md" in markdown
+    assert "JAM Project Supplements Ready: no" in markdown
+    assert ".claude/skills/fundev-jam/SKILL.md" in markdown

@@ -14,11 +14,11 @@ class TestSkillManager:
     def test_managed_builtin_skill_names_contain_only_current_names(self):
         assert SkillManager.managed_builtin_skill_names("codex-cli") == [
             "fundev",
-            "fundev-seeai",
+            "fundev-jam",
         ]
         assert SkillManager.managed_builtin_skill_names("claude-code") == [
             "fundev",
-            "fundev-seeai",
+            "fundev-jam",
         ]
 
     def test_coverage_gaps_are_empty(self):
@@ -128,47 +128,46 @@ class TestSkillManager:
         assert "$fundev" in metadata_content
         assert "slash skill list" in metadata_content
         assert "allow_implicit_invocation: true" in metadata_content
-        assert {"fundev", "fundev-seeai"} == set(manager.list_installed("codex-cli"))
+        assert {"fundev", "fundev-jam"} == set(manager.list_installed("codex-cli"))
 
         manager.uninstall("fundev", "codex-cli")
         assert not primary_skill.exists()
 
-    def test_codex_builtin_skill_installs_seeai_metadata(self, temp_project_dir: Path, monkeypatch):
+    def test_codex_builtin_skill_installs_jam_metadata(self, temp_project_dir: Path, monkeypatch):
         fake_home = Path.home()
         manager = SkillManager(temp_project_dir)
 
         manager.install(source="fundev", target="codex-cli", name="fundev")
 
-        seeai_skill = fake_home / ".agents" / "skills" / "fundev-seeai" / "SKILL.md"
-        metadata_file = fake_home / ".agents" / "skills" / "fundev-seeai" / "agents" / "openai.yaml"
-        assert seeai_skill.exists()
+        jam_skill = fake_home / ".agents" / "skills" / "fundev-jam" / "SKILL.md"
+        metadata_file = fake_home / ".agents" / "skills" / "fundev-jam" / "agents" / "openai.yaml"
+        assert jam_skill.exists()
         assert metadata_file.exists()
-        seeai_content = seeai_skill.read_text(encoding="utf-8")
-        assert "$fundev-seeai" in seeai_content
-        assert "比赛短文档模板" in seeai_content
-        assert "首轮输出模板（强制）" in seeai_content
-        assert "`P0 主路径`" in seeai_content
-        assert "# 作品目标" in seeai_content
-        assert "官网类" in seeai_content
-        assert "默认技术栈：React/Vite 或 Next.js + Tailwind + Framer Motion" in seeai_content
+        jam_content = jam_skill.read_text(encoding="utf-8")
+        assert "$fundev-jam" in jam_content
+        assert "比赛短文档模板" in jam_content
+        assert "首轮输出模板（强制）" in jam_content
+        assert "`P0 主路径`" in jam_content
+        assert "# 作品目标" in jam_content
+        assert "官网类" in jam_content
+        assert "默认技术栈：React/Vite 或 Next.js + Tailwind + Framer Motion" in jam_content
         assert (
-            "默认 sprint：主循环可玩 -> 积分/胜负反馈 -> 特效/音效 -> 复玩和 polish"
-            in seeai_content
+            "默认 sprint：主循环可玩 -> 积分/胜负反馈 -> 特效/音效 -> 复玩和 polish" in jam_content
         )
-        assert "题型识别提示" in seeai_content
-        assert "品牌、官网、落地页、活动宣传、首屏" in seeai_content
-        assert "时间不够时优先删功能，不要删完成度、动效记忆点和演示闭环" in seeai_content
-        assert "SEEAI 比赛设计系统（强制）" in seeai_content
-        assert "Arena Neon" in seeai_content
-        assert "SEEAI 执行守卫（强制）" in seeai_content
-        assert "12 分钟内必须跑出第一个可见" in seeai_content
-        assert "模块真实生效规则" in seeai_content
-        assert "每个保留下来的模块都必须真实启动" in seeai_content
-        assert "初始化失败一次后，立刻切到更轻的备选栈" in seeai_content
-        assert "评委视角自检" in seeai_content
+        assert "题型识别提示" in jam_content
+        assert "品牌、官网、落地页、活动宣传、首屏" in jam_content
+        assert "时间不够时优先删功能，不要删完成度、动效记忆点和演示闭环" in jam_content
+        assert "JAM 比赛设计系统（强制）" in jam_content
+        assert "Arena Neon" in jam_content
+        assert "JAM 执行守卫（强制）" in jam_content
+        assert "12 分钟内必须跑出第一个可见" in jam_content
+        assert "模块真实生效规则" in jam_content
+        assert "每个保留下来的模块都必须真实启动" in jam_content
+        assert "初始化失败一次后，立刻切到更轻的备选栈" in jam_content
+        assert "评委视角自检" in jam_content
         metadata_content = metadata_file.read_text(encoding="utf-8")
-        assert 'display_name: "Fundev SEEAI"' in metadata_content
-        assert "$fundev-seeai" in metadata_content
+        assert 'display_name: "Fundev JAM"' in metadata_content
+        assert "$fundev-jam" in metadata_content
 
     def test_codex_no_compatibility_mirror_when_codex_home_set(
         self, temp_project_dir: Path, monkeypatch

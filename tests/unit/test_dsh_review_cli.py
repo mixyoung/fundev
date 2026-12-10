@@ -17,7 +17,7 @@ from fundev.review_state import (
 from fundev.workflow_guard import load_stage_ledger
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 @pytest.mark.parametrize("frontend", ["none", "react"])
 def test_cli_docs_revision_is_bound_without_approving_or_implementing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys, mode: str, frontend: str
@@ -124,7 +124,7 @@ def test_session_brief_never_transfers_native_execution_bindings(tmp_path: Path,
     current = load_workflow_state(tmp_path)
     payload = {
         "work_item_id": started["item"],
-        "flow_variant": "seeai" if target == "different-mode" else "standard",
+        "flow_variant": "jam" if target == "different-mode" else "standard",
         "binding_status": "pre_spec",
         "active_change_id": "",
         "artifact_prefix": started["item"],

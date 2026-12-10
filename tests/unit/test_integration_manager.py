@@ -97,7 +97,7 @@ class TestIntegrationManager:
         assert usage["standard_flow_first_prompt"]
         assert "fundev" in usage["standard_flow_first_prompt"].lower()
         assert usage["competition_flow_first_prompt"]
-        assert "seeai" in usage["competition_flow_first_prompt"].lower()
+        assert "jam" in usage["competition_flow_first_prompt"].lower()
         assert usage["host_start_playbook"]
         assert usage["post_onboard_self_check"]
         assert usage["official_workflow_checks"]
@@ -109,12 +109,12 @@ class TestIntegrationManager:
 
         if usage["managed_competition_project_surfaces"]:
             assert any(
-                "SEEAI" in item or "fundev-seeai" in item
+                "JAM" in item or "fundev-jam" in item
                 for item in usage["post_onboard_self_check"] + usage["official_workflow_checks"]
             )
         if usage["managed_competition_user_surfaces"]:
             assert any(
-                "SEEAI" in item or "fundev-seeai" in item
+                "JAM" in item or "fundev-jam" in item
                 for item in usage["post_onboard_self_check"] + usage["official_workflow_checks"]
             )
 
@@ -126,7 +126,7 @@ class TestIntegrationManager:
             if IntegrationManager.managed_competition_project_surfaces(host_id)
         ],
     )
-    def test_primary_hosts_write_all_managed_seeai_project_surfaces(
+    def test_primary_hosts_write_all_managed_jam_project_surfaces(
         self, temp_project_dir: Path, target: str
     ):
         manager = IntegrationManager(temp_project_dir)
@@ -134,9 +134,9 @@ class TestIntegrationManager:
 
         for relative in manager.managed_competition_project_surfaces(target):
             file_path = temp_project_dir / relative
-            assert file_path.exists(), f"{target} missing SEEAI project surface: {relative}"
+            assert file_path.exists(), f"{target} missing JAM project surface: {relative}"
             content = file_path.read_text(encoding="utf-8")
-            assert "SEEAI" in content or "fundev-seeai" in content
+            assert "JAM" in content or "fundev-jam" in content
             missing = manager.audit_surface_contract(
                 target,
                 f"project:{relative}",
@@ -174,13 +174,13 @@ class TestIntegrationManager:
                 assert full_path.exists()
                 assert "Fundev" in full_path.read_text(encoding="utf-8")
 
-    def test_droid_seeai_project_surfaces_pass_contract_audit(self, temp_project_dir: Path):
+    def test_droid_jam_project_surfaces_pass_contract_audit(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
         manager.setup("droid-cli", force=True)
 
         for relative in (
-            ".factory/commands/fundev-seeai.md",
-            ".factory/skills/fundev-seeai/SKILL.md",
+            ".factory/commands/fundev-jam.md",
+            ".factory/skills/fundev-jam/SKILL.md",
         ):
             file_path = temp_project_dir / relative
             content = file_path.read_text(encoding="utf-8")
@@ -200,7 +200,7 @@ class TestIntegrationManager:
             if IntegrationManager.managed_competition_user_surfaces(host_id)
         ],
     )
-    def test_primary_hosts_write_all_managed_seeai_user_surfaces(
+    def test_primary_hosts_write_all_managed_jam_user_surfaces(
         self, temp_project_dir: Path, target: str, monkeypatch
     ):
         manager = IntegrationManager(temp_project_dir)
@@ -208,9 +208,9 @@ class TestIntegrationManager:
 
         for relative in manager.managed_competition_user_surfaces(target):
             file_path = manager._resolve_surface_declaration(target=target, surface=relative)
-            assert file_path.exists(), f"{target} missing SEEAI user surface: {relative}"
+            assert file_path.exists(), f"{target} missing JAM user surface: {relative}"
             content = file_path.read_text(encoding="utf-8")
-            assert "SEEAI" in content or "fundev-seeai" in content
+            assert "JAM" in content or "fundev-jam" in content
 
     def test_codex_setup_upserts_root_agents_without_clobbering_existing_content(
         self, temp_project_dir: Path
@@ -220,7 +220,7 @@ class TestIntegrationManager:
             "# Existing Project Rules\n\n- Keep current behavior.\n", encoding="utf-8"
         )
         project_skill = temp_project_dir / ".agents" / "skills" / "fundev" / "SKILL.md"
-        seeai_project_skill = temp_project_dir / ".agents" / "skills" / "fundev-seeai" / "SKILL.md"
+        jam_project_skill = temp_project_dir / ".agents" / "skills" / "fundev-jam" / "SKILL.md"
 
         manager = IntegrationManager(temp_project_dir)
         files = manager.setup("codex-cli", force=True)
@@ -235,7 +235,7 @@ class TestIntegrationManager:
         assert {
             agents.resolve(),
             project_skill.resolve(),
-            seeai_project_skill.resolve(),
+            jam_project_skill.resolve(),
             plugin_marketplace.resolve(),
             plugin_manifest.resolve(),
             plugin_skill.resolve(),
@@ -249,22 +249,22 @@ class TestIntegrationManager:
         assert "actual project files" in content or "repository workspace" in content
         assert "Do not spend a turn saying you will read the skill first" in content
         assert project_skill.exists()
-        assert seeai_project_skill.exists()
-        plugin_seeai_skill = (
-            temp_project_dir / "plugins" / "fundev-codex" / "skills" / "fundev-seeai" / "SKILL.md"
+        assert jam_project_skill.exists()
+        plugin_jam_skill = (
+            temp_project_dir / "plugins" / "fundev-codex" / "skills" / "fundev-jam" / "SKILL.md"
         )
-        assert plugin_seeai_skill.exists()
+        assert plugin_jam_skill.exists()
 
-    def test_setup_creates_seeai_slash_command_for_slash_hosts(self, temp_project_dir: Path):
+    def test_setup_creates_jam_slash_command_for_slash_hosts(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
 
         files = manager.setup("claude-code", force=True)
 
-        seeai_command = temp_project_dir / ".claude" / "commands" / "fundev-seeai.md"
-        assert seeai_command.resolve() in {item.resolve() for item in files}
-        content = seeai_command.read_text(encoding="utf-8")
-        assert "/fundev-seeai" in content
-        assert "FUNDEV_SEEAI_FLOW_CONTRACT_V1" in content
+        jam_command = temp_project_dir / ".claude" / "commands" / "fundev-jam.md"
+        assert jam_command.resolve() in {item.resolve() for item in files}
+        content = jam_command.read_text(encoding="utf-8")
+        assert "/fundev-jam" in content
+        assert "FUNDEV_JAM_FLOW_CONTRACT_V1" in content
         assert "compact Spec" in content
         assert "full-stack sprint" in content
         assert "比赛短文档模板" in content
@@ -284,7 +284,7 @@ class TestIntegrationManager:
         assert "每个保留下来的模块都必须真实启动" in content
         assert "失败优先回退协议" in content
 
-    def test_setup_creates_host_specific_seeai_surfaces_for_codebuddy_and_droid_cli(
+    def test_setup_creates_host_specific_jam_surfaces_for_codebuddy_and_droid_cli(
         self, temp_project_dir: Path
     ):
         manager = IntegrationManager(temp_project_dir)
@@ -292,19 +292,19 @@ class TestIntegrationManager:
         codebuddy_files = manager.setup("codebuddy", force=True)
         droid_files = manager.setup("droid-cli", force=True)
 
-        codebuddy_seeai = temp_project_dir / ".codebuddy" / "commands" / "fundev-seeai.md"
+        codebuddy_jam = temp_project_dir / ".codebuddy" / "commands" / "fundev-jam.md"
         codebuddy_agent = temp_project_dir / ".codebuddy" / "agents" / "fundev.md"
-        droid_seeai = temp_project_dir / ".factory" / "commands" / "fundev-seeai.md"
+        droid_jam = temp_project_dir / ".factory" / "commands" / "fundev-jam.md"
 
-        assert codebuddy_seeai.resolve() in {item.resolve() for item in codebuddy_files}
-        assert droid_seeai.resolve() in {item.resolve() for item in droid_files}
-        assert "CodeBuddy 比赛专项适配" in codebuddy_seeai.read_text(encoding="utf-8")
-        droid_content = droid_seeai.read_text(encoding="utf-8")
+        assert codebuddy_jam.resolve() in {item.resolve() for item in codebuddy_files}
+        assert droid_jam.resolve() in {item.resolve() for item in droid_files}
+        assert "CodeBuddy 比赛专项适配" in codebuddy_jam.read_text(encoding="utf-8")
+        droid_content = droid_jam.read_text(encoding="utf-8")
         assert "Droid CLI 比赛专项适配" in droid_content
         assert "droid exec --session-id" in droid_content
         agent_content = codebuddy_agent.read_text(encoding="utf-8")
-        assert "/fundev-seeai" in agent_content
-        assert "SEEAI Competition Mode" in agent_content
+        assert "/fundev-jam" in agent_content
+        assert "JAM Competition Mode" in agent_content
 
     def test_codex_setup_global_protocol_writes_global_codex_agents(
         self, temp_project_dir: Path, monkeypatch
@@ -473,12 +473,12 @@ class TestIntegrationManager:
         assert ".codebuddy/rules/fundev/RULE.mdc" in codebuddy.official_project_surfaces
         assert ".codebuddy/agents/fundev.md" in codebuddy.integration_files
         assert "~/.codebuddy/skills/fundev/SKILL.md" in codebuddy.official_user_surfaces
-        assert ".codebuddy/commands/fundev-seeai.md" in codebuddy.optional_project_surfaces
-        assert ".codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy.official_project_surfaces
-        assert "~/.codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy.official_user_surfaces
+        assert ".codebuddy/commands/fundev-jam.md" in codebuddy.optional_project_surfaces
+        assert ".codebuddy/skills/fundev-jam/SKILL.md" in codebuddy.official_project_surfaces
+        assert "~/.codebuddy/skills/fundev-jam/SKILL.md" in codebuddy.official_user_surfaces
         assert "~/.codebuddy/CODEBUDDY.md" in codebuddy.optional_user_surfaces
         assert "~/.codebuddy/agents/fundev.md" in codebuddy.optional_user_surfaces
-        assert "~/.codebuddy/commands/fundev-seeai.md" in codebuddy.optional_user_surfaces
+        assert "~/.codebuddy/commands/fundev-jam.md" in codebuddy.optional_user_surfaces
         assert ".codebuddy/AGENTS.md" in codebuddy.observed_compatibility_surfaces
 
         codebuddy_cli = by_host["codebuddy-cli"]
@@ -494,21 +494,21 @@ class TestIntegrationManager:
         assert ".codebuddy/skills/fundev/SKILL.md" in codebuddy_cli.integration_files
         assert ".codebuddy/agents/fundev.md" in codebuddy_cli.integration_files
         assert ".codebuddy/agents/fundev.md" in codebuddy_cli.official_project_surfaces
-        assert ".codebuddy/commands/fundev-seeai.md" in codebuddy_cli.official_project_surfaces
-        assert ".codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_project_surfaces
-        assert "~/.codebuddy/skills/fundev-seeai/SKILL.md" in codebuddy_cli.official_user_surfaces
+        assert ".codebuddy/commands/fundev-jam.md" in codebuddy_cli.official_project_surfaces
+        assert ".codebuddy/skills/fundev-jam/SKILL.md" in codebuddy_cli.official_project_surfaces
+        assert "~/.codebuddy/skills/fundev-jam/SKILL.md" in codebuddy_cli.official_user_surfaces
         assert "~/.codebuddy/CODEBUDDY.md" in codebuddy_cli.optional_user_surfaces
         assert "~/.codebuddy/rules/fundev.md" in codebuddy_cli.optional_user_surfaces
-        assert "~/.codebuddy/commands/fundev-seeai.md" in codebuddy_cli.optional_user_surfaces
+        assert "~/.codebuddy/commands/fundev-jam.md" in codebuddy_cli.optional_user_surfaces
         assert "~/.codebuddy/agents/fundev.md" in codebuddy_cli.optional_user_surfaces
         assert ".codebuddy/skills/fundev/SKILL.md" in codebuddy_cli.official_project_surfaces
         assert ".codebuddy/AGENTS.md" in codebuddy_cli.observed_compatibility_surfaces
 
         droid = by_host["droid-cli"]
-        assert ".factory/commands/fundev-seeai.md" in droid.official_project_surfaces
+        assert ".factory/commands/fundev-jam.md" in droid.official_project_surfaces
         assert ".factory/skills/fundev/SKILL.md" in droid.official_project_surfaces
         assert "~/.factory/skills/fundev/SKILL.md" in droid.official_user_surfaces
-        assert "~/.factory/commands/fundev-seeai.md" in droid.optional_user_surfaces
+        assert "~/.factory/commands/fundev-jam.md" in droid.optional_user_surfaces
         assert droid.host_protocol_mode == "official-factory"
         assert (
             "AGENTS.md + .factory/rules + skills (+ legacy commands)" in droid.host_protocol_summary
@@ -598,7 +598,7 @@ class TestIntegrationManager:
             workbuddy.host_protocol_summary
             == "当前推荐任务工作台模型: Skills + MCP + task continuity"
         )
-        assert any("fundev-seeai:" in item["entry"] for item in workbuddy.entry_variants)
+        assert any("fundev-jam:" in item["entry"] for item in workbuddy.entry_variants)
         assert "~/.workbuddy/skills/fundev/SKILL.md" in workbuddy.optional_user_surfaces
 
         claude = by_host["claude-code"]
@@ -843,14 +843,14 @@ class TestIntegrationManager:
         qoder_agent_content = (temp_project_dir / ".qoder" / "agents" / "fundev.md").read_text(
             encoding="utf-8"
         )
-        seeai_skill = temp_project_dir / ".qoder" / "skills" / "fundev-seeai" / "SKILL.md"
-        seeai_command = temp_project_dir / ".qoder" / "commands" / "fundev-seeai.md"
+        jam_skill = temp_project_dir / ".qoder" / "skills" / "fundev-jam" / "SKILL.md"
+        jam_command = temp_project_dir / ".qoder" / "commands" / "fundev-jam.md"
         assert "Fundev" in agents_content
         assert "Fundev" in rules_content
         assert "fundev：" in skill_content
         assert "Fundev Subagent" in qoder_agent_content
-        assert seeai_command.exists()
-        assert seeai_skill.exists()
+        assert jam_command.exists()
+        assert jam_skill.exists()
 
     def test_cline_rules_and_project_skill_generated(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
@@ -861,10 +861,10 @@ class TestIntegrationManager:
         skill_content = (temp_project_dir / ".cline" / "skills" / "fundev" / "SKILL.md").read_text(
             encoding="utf-8"
         )
-        seeai_skill = temp_project_dir / ".cline" / "skills" / "fundev-seeai" / "SKILL.md"
+        jam_skill = temp_project_dir / ".cline" / "skills" / "fundev-jam" / "SKILL.md"
         assert "Fundev" in rules_content
         assert "fundev：" in skill_content
-        assert seeai_skill.exists()
+        assert jam_skill.exists()
 
     def test_antigravity_context_and_workflow_generated(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
@@ -876,13 +876,13 @@ class TestIntegrationManager:
         workflow_content = (temp_project_dir / ".agent" / "workflows" / "fundev.md").read_text(
             encoding="utf-8"
         )
-        seeai_command = temp_project_dir / ".gemini" / "commands" / "fundev-seeai.toml"
+        jam_command = temp_project_dir / ".gemini" / "commands" / "fundev-jam.toml"
         assert slash_file is not None
         command_content = slash_file.read_text(encoding="utf-8")
         assert "Fundev" in context_content
         assert "/fundev" in command_content
         assert "必须暂停等待用户确认" in workflow_content
-        assert seeai_command.exists()
+        assert jam_command.exists()
 
     def test_trae_project_and_compatibility_rules_generated(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
@@ -905,9 +905,9 @@ class TestIntegrationManager:
         assert (temp_project_dir / "AGENTS.md").exists()
         assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
         skill_file = temp_project_dir / ".kimi" / "skills" / "fundev" / "SKILL.md"
-        seeai_skill_file = temp_project_dir / ".kimi" / "skills" / "fundev-seeai" / "SKILL.md"
+        jam_skill_file = temp_project_dir / ".kimi" / "skills" / "fundev-jam" / "SKILL.md"
         assert skill_file.exists()
-        assert seeai_skill_file.exists()
+        assert jam_skill_file.exists()
         content = skill_file.read_text(encoding="utf-8")
         assert "Kimi Code" in content or "fundev:" in content
 
@@ -924,7 +924,7 @@ class TestIntegrationManager:
         assert (temp_project_dir / "QWEN.md").exists()
         assert (temp_project_dir / ".qwen" / "commands" / "fundev.md").exists()
         assert (temp_project_dir / ".qwen" / "skills" / "fundev" / "SKILL.md").exists()
-        assert (temp_project_dir / ".qwen" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+        assert (temp_project_dir / ".qwen" / "skills" / "fundev-jam" / "SKILL.md").exists()
         agent_file = temp_project_dir / ".qwen" / "agents" / "fundev.md"
         assert agent_file.exists()
         assert "Qwen Code subagent" in agent_file.read_text(encoding="utf-8")
@@ -939,9 +939,9 @@ class TestIntegrationManager:
         assert len(files) == 6
         assert (temp_project_dir / ".trae" / "rules" / "fundev.md").exists()
         assert (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
-        assert (temp_project_dir / ".trae" / "commands" / "fundev-seeai.md").exists()
+        assert (temp_project_dir / ".trae" / "commands" / "fundev-jam.md").exists()
         assert (temp_project_dir / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
-        assert (temp_project_dir / ".trae" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+        assert (temp_project_dir / ".trae" / "skills" / "fundev-jam" / "SKILL.md").exists()
         assert (
             slash_file.resolve()
             == (temp_project_dir / ".trae" / "commands" / "fundev.md").resolve()
@@ -954,15 +954,15 @@ class TestIntegrationManager:
         assert len(files) == 3
         assert (temp_project_dir / ".trae" / "rules" / "fundev.md").exists()
         assert (temp_project_dir / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
-        assert (temp_project_dir / ".trae" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+        assert (temp_project_dir / ".trae" / "skills" / "fundev-jam" / "SKILL.md").exists()
 
     @pytest.mark.parametrize(
         ("target", "relative"),
         [
-            ("claude-code", ".claude/skills/fundev-seeai/SKILL.md"),
-            ("qoder-cli", ".qoder/skills/fundev-seeai/SKILL.md"),
-            ("kiro-cli", ".kiro/skills/fundev-seeai/SKILL.md"),
-            ("opencode", ".opencode/skills/fundev-seeai/SKILL.md"),
+            ("claude-code", ".claude/skills/fundev-jam/SKILL.md"),
+            ("qoder-cli", ".qoder/skills/fundev-jam/SKILL.md"),
+            ("kiro-cli", ".kiro/skills/fundev-jam/SKILL.md"),
+            ("opencode", ".opencode/skills/fundev-jam/SKILL.md"),
         ],
     )
     def test_setup_generates_managed_competition_project_skills(
@@ -975,7 +975,7 @@ class TestIntegrationManager:
         expected = temp_project_dir / relative
         assert expected.resolve() in {item.resolve() for item in files}
         assert expected.exists()
-        assert "fundev-seeai" in expected.read_text(encoding="utf-8")
+        assert "fundev-jam" in expected.read_text(encoding="utf-8")
 
     def test_collect_managed_surface_paths_includes_managed_competition_project_skill(
         self, temp_project_dir: Path
@@ -984,10 +984,8 @@ class TestIntegrationManager:
 
         surfaces = manager.collect_managed_surface_paths("qoder")
 
-        expected = temp_project_dir / ".qoder" / "skills" / "fundev-seeai" / "SKILL.md"
-        assert (
-            surfaces["project:.qoder/skills/fundev-seeai/SKILL.md"].resolve() == expected.resolve()
-        )
+        expected = temp_project_dir / ".qoder" / "skills" / "fundev-jam" / "SKILL.md"
+        assert surfaces["project:.qoder/skills/fundev-jam/SKILL.md"].resolve() == expected.resolve()
 
     def test_roo_code_rules_and_slash_command_generated(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
@@ -1017,7 +1015,7 @@ class TestIntegrationManager:
         assert "Fundev" in rules_content
         assert "fundev：" in rules_content
         assert (temp_project_dir / ".kilocode" / "skills" / "fundev" / "SKILL.md").exists()
-        assert (temp_project_dir / ".kilocode" / "skills" / "fundev-seeai" / "SKILL.md").exists()
+        assert (temp_project_dir / ".kilocode" / "skills" / "fundev-jam" / "SKILL.md").exists()
 
     def test_slash_content_requires_host_research_first(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)
@@ -1308,17 +1306,17 @@ class TestIntegrationManager:
         skill_content = (
             temp_project_dir / ".windsurf" / "skills" / "fundev" / "SKILL.md"
         ).read_text(encoding="utf-8")
-        seeai_workflow = (
-            temp_project_dir / ".windsurf" / "workflows" / "fundev-seeai.md"
-        ).read_text(encoding="utf-8")
-        seeai_skill = temp_project_dir / ".windsurf" / "skills" / "fundev-seeai" / "SKILL.md"
+        jam_workflow = (temp_project_dir / ".windsurf" / "workflows" / "fundev-jam.md").read_text(
+            encoding="utf-8"
+        )
+        jam_skill = temp_project_dir / ".windsurf" / "skills" / "fundev-jam" / "SKILL.md"
         assert workflow_file is not None
         workflow_content = workflow_file.read_text(encoding="utf-8")
         assert "Fundev" in rules_content
         assert "fundev：" in skill_content
         assert "/fundev" in workflow_content
-        assert "/fundev-seeai" in seeai_workflow
-        assert seeai_skill.exists()
+        assert "/fundev-jam" in jam_workflow
+        assert jam_skill.exists()
 
     def test_remove_opencode_preserves_codex_agents_block(self, temp_project_dir: Path):
         manager = IntegrationManager(temp_project_dir)

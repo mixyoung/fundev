@@ -20,22 +20,24 @@ from fundev.skills.skill_template import SkillTemplate
 from fundev.update_hosts import refresh_hosts, snapshot_hosts
 from fundev.user_directories import UserDirectoryContext
 from tests.fixtures.frozen_skill_template import frozen_skill_template
-from tests.fixtures.historical_imports import ensure_historical_imports
 from tests.fixtures.legacy_names import (
     HISTORICAL_INTEGRATION_FILES,
     HISTORICAL_INTEGRATIONS_FIXTURE_MODULE,
     HISTORICAL_INTEGRATIONS_PACKAGE,
     LEGACY_SKILL_ALIAS,
     current_render_text,
-    historical_render_text,
-    historical_skill_name,
+)
+from tests.support.jam_render_comparison import (
+    ensure_jam_historical_imports,
+    historical_jam_skill_name,
+    jam_comparison_text,
 )
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
 )
 
-ensure_historical_imports()
+ensure_jam_historical_imports()
 
 HOST = "deepseek-harness"
 BEGIN = "<!-- TEST BEGIN -->"
@@ -216,7 +218,7 @@ def test_dsh_identity_and_native_skill_entry(tmp_path):
     assert not (tmp_path / ".dsh/commands").exists()
 
 
-@pytest.mark.parametrize("skill_name", ["fundev", "fundev-seeai"])
+@pytest.mark.parametrize("skill_name", ["fundev", "fundev-jam"])
 def test_dsh_frontmatter_and_host_contract(skill_name):
     rendered = SkillTemplate.for_builtin(skill_name, HOST).render(HOST)
     frontmatter = yaml.safe_load(rendered.split("---", 2)[1])
@@ -301,7 +303,7 @@ def test_dsh_real_setup_remove_preserves_other_host_and_user_bytes(tmp_path):
     first = path.read_bytes()
     manager.setup(HOST)
     assert path.read_bytes() == first
-    for skill_name in ("fundev", "fundev-seeai"):
+    for skill_name in ("fundev", "fundev-jam"):
         skill_path = tmp_path / ".dsh/skills" / skill_name / "SKILL.md"
         assert (
             skill_path.read_bytes()
@@ -312,7 +314,7 @@ def test_dsh_real_setup_remove_preserves_other_host_and_user_bytes(tmp_path):
     assert path.read_bytes() == original
     assert codex_path.read_bytes() == codex_bytes
     assert not (tmp_path / ".dsh/skills/fundev/SKILL.md").exists()
-    assert not (tmp_path / ".dsh/skills/fundev-seeai/SKILL.md").exists()
+    assert not (tmp_path / ".dsh/skills/fundev-jam/SKILL.md").exists()
 
 
 def test_dsh_preserves_modified_and_unowned_skills(tmp_path):
@@ -343,13 +345,13 @@ def test_dsh_partial_failure_reruns_original_entry(tmp_path, monkeypatch):
     rules.write_bytes(original)
     write_bytes = Path.write_bytes
 
-    def fail_seeai(path, data):
-        if path.parent.name == "fundev-seeai":
+    def fail_jam(path, data):
+        if path.parent.name == "fundev-jam":
             raise OSError("injected write failure")
         return write_bytes(path, data)
 
     with monkeypatch.context() as context:
-        context.setattr(Path, "write_bytes", fail_seeai)
+        context.setattr(Path, "write_bytes", fail_jam)
         with pytest.raises(OSError, match="injected"):
             manager.setup(HOST)
     manager.setup(HOST)
@@ -369,14 +371,14 @@ def test_dsh_injected_user_directory_and_legacy_constructor(tmp_path):
     project = tmp_path / "project"
     skills = SkillManager(project, user_directories=directories)
     skills.install("fundev", HOST)
-    for name in ("fundev", "fundev-seeai"):
+    for name in ("fundev", "fundev-jam"):
         path = directories.dsh_home / "skills" / name / "SKILL.md"
         assert path.exists()
     skills.install("fundev", HOST)
     assert not (home / ".codex").exists()
     assert not (project / ".dsh").exists()
     skills.uninstall("fundev", HOST)
-    skills.uninstall("fundev-seeai", HOST)
+    skills.uninstall("fundev-jam", HOST)
 
 
 def test_old_render_bytes_match_preimplementation_evidence():
@@ -385,7 +387,7 @@ def test_old_render_bytes_match_preimplementation_evidence():
             27019,
             "288ee8c15e527b9acc3c5012387da2cfd7c27e3ad9b2189aa01ada81dd2d900b",
         ),
-        "claude-code/fundev-seeai": (
+        "claude-code/fundev-jam": (
             40911,
             "92dba112cf44e482262b1e38a4bbc46e79750dc114491cc9e2639bc65a700696",
         ),
@@ -393,14 +395,14 @@ def test_old_render_bytes_match_preimplementation_evidence():
             27587,
             "3a5aa563e4dd3771dbac601a2eedf876f314a8f442799192fa0e52f3c521bd9c",
         ),
-        "codex/fundev-seeai": (
+        "codex/fundev-jam": (
             41521,
             "059831378ccfd07853d781911012cb383d76ac4d19e406e3f5f7b887e0fd8cd7",
         ),
     }
     for identity, (size, expected_hash) in baseline.items():
         host, current_name = identity.split("/")
-        historical_name = historical_skill_name(current_name)
+        historical_name = historical_jam_skill_name(current_name)
         rendered = (
             frozen_skill_template("26b0cb6")
             .for_builtin(historical_name, host)
@@ -410,15 +412,15 @@ def test_old_render_bytes_match_preimplementation_evidence():
         assert len(rendered) == size
         assert hashlib.sha256(rendered).hexdigest() == expected_hash
         reference_template = frozen_skill_template("56c9e46").for_builtin(historical_name, host)
-        reference = historical_render_text(reference_template.render(host))
+        reference = jam_comparison_text(reference_template.render(host))
         current = SkillTemplate.for_builtin(current_name, host).render(host)
-        comparable = historical_render_text(
+        comparable = jam_comparison_text(
             version_only_comparison(
                 intentional_copy_comparison(current), reference_template.frontmatter.version
             )
         )
         assert comparable == reference
-        unexpected = historical_render_text(
+        unexpected = jam_comparison_text(
             version_only_comparison(
                 intentional_copy_comparison(current + "\nUNRELATED_CHANGE"),
                 reference_template.frontmatter.version,
@@ -506,9 +508,9 @@ def test_dsh_cli_project_default_doctor_and_real_uninstall(tmp_path, monkeypatch
     assert host_report["checks"]["competition_user_surfaces"]["ok"] is False
     assert host_report["checks"]["competition_user_surfaces"]["required"] is False
     assert "competition_user_surfaces" in host_report["optional_missing"]
-    assert any("用户级 SEEAI 接入为可选项" in item for item in host_report["suggestions"])
+    assert any("用户级 JAM 接入为可选项" in item for item in host_report["suggestions"])
     assert not any(
-        "先补齐当前宿主的 Fundev SEEAI 用户级" in item for item in host_report["suggestions"]
+        "先补齐当前宿主的 Fundev JAM 用户级" in item for item in host_report["suggestions"]
     )
     assert not home.exists()
     assert host_report["desktop_validation"]["status"] == "unverified"
@@ -555,7 +557,7 @@ def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatc
     modified_skill = project / ".dsh/skills/fundev/SKILL.md"
     edited = modified_skill.read_bytes() + b"\r\nUser addition.\r\n"
     modified_skill.write_bytes(edited)
-    clean_skill = project / ".dsh/skills/fundev-seeai/SKILL.md"
+    clean_skill = project / ".dsh/skills/fundev-jam/SKILL.md"
     capsys.readouterr()
     cli = FundevCLI()
 
@@ -574,7 +576,7 @@ def test_dsh_cli_partial_uninstall_reports_removed_surfaces(tmp_path, monkeypatc
     assert report["removed_path_count"] == 2
 
 
-@pytest.mark.parametrize("skill_name", ["fundev", "fundev-seeai"])
+@pytest.mark.parametrize("skill_name", ["fundev", "fundev-jam"])
 def test_dsh_doctor_reports_flows_not_ready_when_project_skill_content_is_modified(
     tmp_path, monkeypatch, capsys, skill_name
 ):
@@ -829,7 +831,7 @@ def test_dsh_custom_home_install_manifest_scope_is_accurate(tmp_path, monkeypatc
         )
         target = manifest["targets"][HOST]
         assert target["scopes"]["global"]
-        for name in ("fundev", "fundev-seeai"):
+        for name in ("fundev", "fundev-jam"):
             assert str(custom / "skills" / name / "SKILL.md") in target["paths"]
 
 
@@ -842,7 +844,7 @@ def test_dsh_migration_preserves_installed_user_scope(tmp_path):
     manifest = json.loads((tmp_path / ".fundev/install-manifest.json").read_text(encoding="utf-8"))
     target = manifest["targets"][HOST]
     assert target["scopes"]["global"]
-    for name in ("fundev", "fundev-seeai"):
+    for name in ("fundev", "fundev-jam"):
         expected = UserDirectoryContext.current().dsh_home / "skills" / name / "SKILL.md"
         assert str(expected) in target["paths"]
 
@@ -882,7 +884,7 @@ def test_dsh_partial_scope_removal_keeps_only_remaining_owned_scope(tmp_path, mo
     assert target["scopes"]["global"]
     skills = SkillManager(tmp_path)
     skills.uninstall("fundev", HOST)
-    skills.uninstall("fundev-seeai", HOST)
+    skills.uninstall("fundev-jam", HOST)
     assert HOST not in json.loads(manifest_path.read_text(encoding="utf-8"))["targets"]
 
 
@@ -1035,7 +1037,7 @@ def test_rework01_project_only_uninstall_stays_out_of_other_project_user_scope(
     )
     user_paths = [
         UserDirectoryContext.current().dsh_home / "skills" / name / "SKILL.md"
-        for name in ("fundev", "fundev-seeai")
+        for name in ("fundev", "fundev-jam")
     ]
     before = {path: path.read_bytes() for path in user_paths}
     monkeypatch.chdir(project_b)
@@ -1485,7 +1487,7 @@ def test_rework02_native_junction_update_is_rejected(tmp_path):
     manager = IntegrationManager(project)
     manager.setup(HOST)
     snapshot = snapshot_hosts(project, include_user=False)
-    for name in ("fundev", "fundev-seeai"):
+    for name in ("fundev", "fundev-jam"):
         path = target / "skills" / name / "SKILL.md"
         path.parent.mkdir(parents=True)
         path.write_bytes((project / ".dsh/skills" / name / "SKILL.md").read_bytes())

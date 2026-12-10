@@ -102,7 +102,7 @@ def test_registry_helpers_return_expected_host_metadata():
         == "官方 AGENTS.md + .factory/rules + skills (+ legacy commands)"
     )
     assert supports_slash("droid-cli") is True
-    assert "/fundev-seeai" in get_triggers("droid-cli")
+    assert "/fundev-jam" in get_triggers("droid-cli")
     assert "Project-level `.factory/skills/`" in get_docs("droid-cli")
     assert "Project-level `.factory/commands/` (legacy slash compatibility)" in get_docs(
         "droid-cli"
@@ -224,7 +224,7 @@ def test_registry_helpers_return_expected_host_metadata():
         == "当前推荐任务工作台模型: Skills + MCP + task continuity"
     )
     assert supports_slash("workbuddy") is False
-    assert "fundev-seeai:" in get_triggers("workbuddy")
+    assert "fundev-jam:" in get_triggers("workbuddy")
     assert "WorkBuddy 技能市场 / 技能导入" in get_docs("workbuddy")
 
 

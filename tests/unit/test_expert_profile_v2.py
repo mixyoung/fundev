@@ -178,7 +178,7 @@ def test_missing_applicability_facts_keep_the_conservative_canonical_candidates(
     )
 
 
-def test_seeai_specific_stage_experts_are_not_filtered_by_standard_applicability() -> None:
+def test_jam_specific_stage_experts_are_not_filtered_by_standard_applicability() -> None:
     assert applicable_experts_for_stage(
         "build_fullstack",
         changed_surfaces={"backend"},
