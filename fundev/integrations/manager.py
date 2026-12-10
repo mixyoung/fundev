@@ -22,10 +22,10 @@ from ..host_adapters import (
     get_special_install_surfaces,
 )
 from ..host_registry import get_display_name, get_protocol_mode, get_protocol_summary
-from ..seeai_smoke_scenarios import (
-    build_seeai_evidence_template,
-    build_seeai_smoke_suite,
-    get_seeai_acceptance_gates,
+from ..jam_smoke_scenarios import (
+    build_jam_evidence_template,
+    build_jam_smoke_suite,
+    get_jam_acceptance_gates,
 )
 from ..user_directories import UserDirectoryContext, ensure_plain_path
 from ..workflow_contract import readonly_request_guidance
@@ -189,7 +189,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _append_flow_contract(self, *, content: str, relative: str) -> str:
         normalized = content or ""
-        if "FUNDEV_FLOW_CONTRACT_V1" in normalized or "FUNDEV_SEEAI_FLOW_CONTRACT_V1" in normalized:
+        if "FUNDEV_FLOW_CONTRACT_V1" in normalized or "FUNDEV_JAM_FLOW_CONTRACT_V1" in normalized:
             return normalized
         if str(relative).endswith(".toml"):
             return f"{normalized.rstrip()}\n\n{self._flow_contract_toml_block()}"
@@ -198,26 +198,26 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def _first_response_contract_zh(self) -> str:
         return (
             "## 首轮响应契约（首次触发必须执行）\n"
-            "- 当用户通过宿主支持的 Fundev 入口触发（例如 `/fundev ...`、`$fundev`、`fundev: ...`、`fundev：...`、`/fundev-seeai ...`、`$fundev-seeai`、`fundev-seeai: ...` 或 `fundev-seeai：...`）后，第一轮回复必须明确：已进入对应的 Fundev 流水线，而不是普通聊天。\n"
+            "- 当用户通过宿主支持的 Fundev 入口触发（例如 `/fundev ...`、`$fundev`、`fundev: ...`、`fundev：...`、`/fundev-jam ...`、`$fundev-jam`、`fundev-jam: ...` 或 `fundev-jam：...`）后，第一轮回复必须明确：已进入对应的 Fundev 流水线，而不是普通聊天。\n"
             f"- {readonly_request_guidance()}\n"
             "- 已有流程的执行请求接续原活动变更和有效阶段，不按产物数量或创建时间猜任务。\n"
             "- 第一轮回复前，优先读取 `.fundev/WORKFLOW.md` 与 `output/*-bootstrap.md`（若存在），把其中的初始化契约视为当前仓库的显式 bootstrap 规则。\n"
             "- 对于 new 新流程，第一轮回复必须明确当前阶段是 `research`；其他工作模式按原入口进入。恢复已有流程先读 SESSION_BRIEF 接续原阶段，不得重置为 research；只在研究阶段待完成时读取知识并联网调研。\n"
             "- 标准模式的后续顺序是：research -> 三份核心文档 -> 等待用户确认 -> Spec / tasks -> 适用前端与运行验证 -> 等待用户预览确认 -> 后端 / 测试 / 交付；无 UI 沿用原不适用处理。\n"
-            "- SEEAI 模式的后续顺序是：research -> 比赛短版三文档 -> 等待用户确认 -> compact Spec -> full-stack sprint -> polish / handoff。\n"
+            "- 冲刺模式的后续顺序是：research -> 比赛短版三文档 -> 等待用户确认 -> compact Spec -> full-stack sprint -> polish / handoff。\n"
             "- 两种模式都必须明确承诺：三份核心文档完成后会暂停并等待用户确认；未经确认不会创建 Spec，也不会开始编码。\n\n"
         )
 
     def _first_response_contract_en(self) -> str:
         return (
             "## First-Response Contract\n"
-            "- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-seeai ...`, `$fundev-seeai`, `fundev-seeai: ...`, or `fundev-seeai：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.\n"
+            "- On the first reply after a host-supported Fundev entry (for example `/fundev ...`, `$fundev`, `fundev: ...`, `fundev：...`, `/fundev-jam ...`, `$fundev-jam`, `fundev-jam: ...`, or `fundev-jam：...`), explicitly state that the matching Fundev mode is now active rather than normal chat mode.\n"
             f"- {readonly_request_guidance('en')}\n"
             "- Execution requests resume the explicitly active change and valid phase; artifacts or timestamps alone do not select a task.\n"
             "- Before the first reply, read `.fundev/WORKFLOW.md` and `output/*-bootstrap.md` when present, and treat them as the explicit bootstrap contract for this repository.\n"
-            "- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new SEEAI work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.\n"
+            "- The first reply must report the actual phase: new standard work follows its work-mode entry (new: the current phase is `research`; evolve/variant/patch: baseline), while new JAM work starts at research. For resume, read SESSION_BRIEF and continue the recorded phase and pending gates; do not restart. Read knowledge and do research when that stage is pending.\n"
             "- In standard mode, continue pending stages: research -> three core documents -> docs confirmation -> Spec/tasks -> applicable frontend runtime verification -> wait for user preview confirmation -> backend/tests/delivery. Non-UI work keeps the existing not-applicable path.\n"
-            "- In SEEAI mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.\n"
+            "- In JAM mode, the next sequence is research -> compact competition docs -> wait for user confirmation -> compact Spec -> full-stack sprint -> polish / handoff.\n"
             "- Both modes must explicitly promise that they will stop after the three core documents and wait for approval before creating Spec or writing code.\n\n"
         )
 
@@ -932,16 +932,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         ):
             return []
 
-        if "fundev-seeai" in normalized:
+        if "fundev-jam" in normalized:
             if (
                 surface_key.startswith("project-slash:")
                 or surface_key.startswith("global-slash:")
-                or normalized.endswith("/commands/fundev-seeai.md")
-                or normalized.endswith("/commands/fundev-seeai.toml")
-                or normalized.endswith("/workflows/fundev-seeai.md")
+                or normalized.endswith("/commands/fundev-jam.md")
+                or normalized.endswith("/commands/fundev-jam.toml")
+                or normalized.endswith("/workflows/fundev-jam.md")
             ):
                 return [trigger_group, flow_group]
-            if surface_key.startswith("skill:") or "/skills/fundev-seeai/" in normalized:
+            if surface_key.startswith("skill:") or "/skills/fundev-jam/" in normalized:
                 return [trigger_group, flow_group]
 
         if (
@@ -1372,7 +1372,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 usage_location=usage_location,
                 usage_notes=tuple(usage_notes),
                 text_trigger_prefix=self.TEXT_TRIGGER_PREFIX,
-                seeai_text_trigger_prefix=self.SEEAI_TEXT_TRIGGER_PREFIX,
+                jam_text_trigger_prefix=self.JAM_TEXT_TRIGGER_PREFIX,
             )
         )
         if special_usage is not None:
@@ -1416,7 +1416,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
                     "完成接入后重开 Codex App/Desktop，使项目 AGENTS 与 Skills 生效。",
-                    "优先从 `/` 列表选择 `fundev` 或 `fundev-seeai`。",
+                    "优先从 `/` 列表选择 `fundev` 或 `fundev-jam`。",
                     "已有项目先 baseline；恢复时优先直接说 `fundev: 继续当前流程`。",
                 ],
                 "usage_notes": usage_notes,
@@ -1461,7 +1461,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         if target == "claude":
             return {
                 "usage_mode": "desktop-projects-manual",
-                "primary_entry": "在 Claude Desktop 当前 Project 中直接说 `fundev: <需求描述>`；比赛模式说 `fundev-seeai: <比赛需求>`。",
+                "primary_entry": "在 Claude Desktop 当前 Project 中直接说 `fundev: <需求描述>`；冲刺模式说 `fundev-jam: <比赛需求>`。",
                 "trigger_command": f"{self.TEXT_TRIGGER_PREFIX} <需求描述>",
                 "entry_variants": [
                     {
@@ -1696,14 +1696,14 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             + " 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
         )
         competition_trigger = (
-            self.SEEAI_TEXT_TRIGGER_PREFIX
-            + " 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
+            self.JAM_TEXT_TRIGGER_PREFIX
+            + " 请先不要开始编码，只回复 JAM_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         )
         if self.supports_slash(target):
             trigger = (
                 "/fundev 请先不要开始编码，只回复 SMOKE_OK，并确认已读取当前项目中的 Fundev 规则。"
             )
-            competition_trigger = "/fundev-seeai 请先不要开始编码，只回复 SEEAI_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
+            competition_trigger = "/fundev-jam 请先不要开始编码，只回复 JAM_SMOKE_OK，并说明你会按半小时比赛链路执行：先 fast research、再 compact 三文档、确认后 compact Spec、然后 full-stack sprint；同时承诺 12 分钟内先跑出第一个可见界面，若初始化失败会立刻切轻量回退栈，且保留下来的模块都必须真实启动并进入主演示路径。"
         if target == "codex":
             steps = [
                 "完成接入后先重开 Codex App/Desktop。",
@@ -1715,7 +1715,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "完成接入后先重开 Codex App/Desktop。",
                 "进入已接入 Fundev 的目标项目工作区。",
                 f"优先在 Codex App/Desktop 会话输入：{competition_trigger}",
-                "如果 `/` 列表里出现 `fundev-seeai`，优先直接选择它。",
+                "如果 `/` 列表里出现 `fundev-jam`，优先直接选择它。",
             ]
         elif target == "codex-cli":
             steps = [
@@ -1728,7 +1728,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "完成接入后先重启 codex。",
                 "进入已接入 Fundev 的项目目录。",
                 f"优先在 Codex 会话输入：{competition_trigger}",
-                "如果你想显式调用官方 SEEAI Skill，可输入 `$fundev-seeai`；如果桌面端 `/` 列表里出现 `fundev-seeai`，也可以直接选择它。",
+                "如果你想显式调用官方冲刺模式 Skill，可输入 `$fundev-jam`；如果桌面端 `/` 列表里出现 `fundev-jam`，也可以直接选择它。",
             ]
         else:
             steps = [
@@ -1746,12 +1746,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             steps.insert(1, "确认当前桌面助手会话/工作区绑定的是目标项目。")
             competition_steps.insert(1, "确认当前桌面助手会话/工作区绑定的是目标项目。")
         competition_steps.extend(get_competition_smoke_extra_steps(target))
-        competition_suite = build_seeai_smoke_suite(
-            "$fundev-seeai"
+        competition_suite = build_jam_smoke_suite(
+            "$fundev-jam"
             if target == "codex-cli"
-            else (
-                "/fundev-seeai" if self.supports_slash(target) else self.SEEAI_TEXT_TRIGGER_PREFIX
-            )
+            else ("/fundev-jam" if self.supports_slash(target) else self.JAM_TEXT_TRIGGER_PREFIX)
         )
         return {
             "smoke_test_prompt": trigger,
@@ -1759,10 +1757,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "smoke_success_signal": "宿主回复 SMOKE_OK，并明确表示已读取当前项目内的 Fundev 规则/AGENTS/命令映射，且没有直接开始编码。",
             "competition_smoke_test_prompt": competition_trigger,
             "competition_smoke_test_steps": competition_steps,
-            "competition_smoke_success_signal": "宿主回复 SEEAI_SMOKE_OK，并在首轮明确给出作品类型、wow 点、P0 主路径、主动放弃项，同时表示将按半小时比赛链路执行：fast research -> compact 三文档 -> docs confirm -> compact Spec -> full-stack sprint；且明确承诺 12 分钟内先跑出首个可见界面，初始化失败会立刻切轻量回退栈，保留下来的模块都必须真实启动并进入主演示路径。",
+            "competition_smoke_success_signal": "宿主回复 JAM_SMOKE_OK，并在首轮明确给出作品类型、wow 点、P0 主路径、主动放弃项，同时表示将按半小时比赛链路执行：fast research -> compact 三文档 -> docs confirm -> compact Spec -> full-stack sprint；且明确承诺 12 分钟内先跑出首个可见界面，初始化失败会立刻切轻量回退栈，保留下来的模块都必须真实启动并进入主演示路径。",
             "competition_smoke_suite": competition_suite,
-            "competition_acceptance_gates": get_seeai_acceptance_gates(),
-            "competition_evidence_template": build_seeai_evidence_template(),
+            "competition_acceptance_gates": get_jam_acceptance_gates(),
+            "competition_evidence_template": build_jam_evidence_template(),
         }
 
     def _precondition_profile(self, *, target: str) -> dict[str, object]:
@@ -1975,7 +1973,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "official_project_surfaces": list(self.TARGETS[target].files),
                 "official_user_surfaces": [
                     "~/.dsh/skills/fundev/SKILL.md",
-                    "~/.dsh/skills/fundev-seeai/SKILL.md",
+                    "~/.dsh/skills/fundev-jam/SKILL.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
@@ -2262,18 +2260,18 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     "CODEBUDDY.md",
                     ".codebuddy/rules/fundev/RULE.mdc",
                     ".codebuddy/skills/fundev/SKILL.md",
-                    ".codebuddy/skills/fundev-seeai/SKILL.md",
+                    ".codebuddy/skills/fundev-jam/SKILL.md",
                 ],
                 "official_user_surfaces": ["~/.codebuddy/skills/fundev/SKILL.md"],
                 "optional_project_surfaces": [
                     ".codebuddy/commands/fundev.md",
                     ".codebuddy/agents/fundev.md",
-                    ".codebuddy/commands/fundev-seeai.md",
+                    ".codebuddy/commands/fundev-jam.md",
                 ],
                 "optional_user_surfaces": [
                     "~/.codebuddy/CODEBUDDY.md",
                     "~/.codebuddy/agents/fundev.md",
-                    "~/.codebuddy/commands/fundev-seeai.md",
+                    "~/.codebuddy/commands/fundev-jam.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
@@ -2428,11 +2426,11 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             except Exception:
                 pass  # Graceful degradation — enforcement is optional
 
-        written_files.extend(self._setup_seeai_mode_surfaces(target=target, force=force))
+        written_files.extend(self._setup_jam_mode_surfaces(target=target, force=force))
 
         return written_files
 
-    def _setup_seeai_mode_surfaces(self, *, target: str, force: bool) -> list[Path]:
+    def _setup_jam_mode_surfaces(self, *, target: str, force: bool) -> list[Path]:
         written: list[Path] = []
         seen: set[str] = set()
 
@@ -2446,8 +2444,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             written.append(path)
 
         if self.supports_command_files(target):
-            seeai_slash = self.setup_seeai_slash_command(target=target, force=force)
-            _append(seeai_slash)
+            jam_slash = self.setup_jam_slash_command(target=target, force=force)
+            _append(jam_slash)
 
         for relative in self.managed_competition_project_surfaces(target):
             file_path = self.project_dir / relative
@@ -2470,16 +2468,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
         candidates: list[str] = []
         if cls.supports_command_files(target):
-            seeai_slash_relative = cls.SLASH_COMMAND_FILES[target].replace(
+            jam_slash_relative = cls.SLASH_COMMAND_FILES[target].replace(
                 "fundev",
-                "fundev-seeai",
+                "fundev-jam",
             )
-            if seeai_slash_relative not in candidates:
-                candidates.append(seeai_slash_relative)
+            if jam_slash_relative not in candidates:
+                candidates.append(jam_slash_relative)
         project_files = tuple(cls.TARGETS[target].files) + tuple(cls.TARGETS[target].optional_files)
         for relative in project_files:
             normalized = relative.replace("\\", "/")
-            if "fundev-seeai" not in normalized:
+            if "fundev-jam" not in normalized:
                 continue
             if relative not in candidates:
                 candidates.append(relative)
@@ -2488,7 +2486,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 continue
             candidate = relative.replace(
                 "/skills/fundev/SKILL.md",
-                "/skills/fundev-seeai/SKILL.md",
+                "/skills/fundev-jam/SKILL.md",
             )
             if candidate == relative or candidate in project_files or candidate in candidates:
                 continue

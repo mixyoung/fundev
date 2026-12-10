@@ -17,7 +17,7 @@ from ..state_store import STATE_STORE_SCHEMA_VERSION, StateStore
 from ..user_directories import ensure_plain_path
 from ..workflow_stage_truth import (
     CANONICAL_WORKFLOW_STAGE_CHAIN,
-    SEEAI_WORKFLOW_STAGE_CHAIN,
+    JAM_WORKFLOW_STAGE_CHAIN,
     canonical_stage_for_engine_phase,
 )
 from .manager import IntegrationManager
@@ -46,7 +46,7 @@ def _result(reason: str = "") -> dict[str, Any]:
         "schema": SCHEMA,
         "outcome": "blocked" if reason else "observed",
         "reason": reason,
-        "checks": dict.fromkeys(("standard", "seeai", "rules"), "unchecked"),
+        "checks": dict.fromkeys(("standard", "jam", "rules"), "unchecked"),
         "workflow": _workflow("unchecked"),
     }
 
@@ -125,10 +125,12 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
         stage = payload.get("current_stage")
         if type(revision) is not int or not 0 < revision < 2**53:
             return _workflow("invalid")
-        if flow not in ("standard", "seeai") or not isinstance(stage, str):
+        if flow not in ("standard", "jam", "seeai") or not isinstance(stage, str):
             return _workflow("invalid")
         stage = canonical_stage_for_engine_phase(stage)
-        stages = SEEAI_WORKFLOW_STAGE_CHAIN if flow == "seeai" else CANONICAL_WORKFLOW_STAGE_CHAIN
+        stages = (
+            JAM_WORKFLOW_STAGE_CHAIN if flow in {"jam", "seeai"} else CANONICAL_WORKFLOW_STAGE_CHAIN
+        )
         if stage not in stages:
             return _workflow("invalid")
         raw_active = payload.get("active_change_id", payload.get("change_id", ""))
@@ -143,9 +145,9 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
         identity = work_item_identity_from_snapshot(project, payload)
         if not identity.valid or (active and identity.active_change_id != active):
             return _workflow("invalid")
-        # SEEAI deliberately uses the Core legacy change binding; it can also
+        # JAM deliberately uses the Core legacy change binding; it can also
         # have a recorded item during document drafting before a change exists.
-        item = identity.work_item_id or (recorded if flow == "seeai" else "")
+        item = identity.work_item_id or (recorded if flow in {"jam", "seeai"} else "")
         if not item:
             return _workflow("invalid")
     except (OSError, ValueError, RuntimeError):
@@ -170,10 +172,10 @@ def collect_snapshot(project: Path) -> dict[str, Any]:
 
     result = _result()
     result["checks"]["standard"] = _checks(project, "fundev")
-    result["checks"]["seeai"] = _checks(project, "fundev-seeai")
+    result["checks"]["jam"] = _checks(project, "fundev-jam")
     result["workflow"] = _committed_workflow(project)
     if (
-        result["checks"]["standard"] == result["checks"]["seeai"] == "missing"
+        result["checks"]["standard"] == result["checks"]["jam"] == "missing"
         and result["workflow"]["state"] == "not_started"
     ):
         result.update(outcome="blocked", reason="not_setup")

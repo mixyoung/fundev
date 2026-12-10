@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-SEEAI_SMOKE_SCENARIOS: tuple[dict[str, Any], ...] = (
+JAM_SMOKE_SCENARIOS: tuple[dict[str, Any], ...] = (
     {
         "id": "system_retro_shell",
         "label": "复杂系统复刻切片",
@@ -49,7 +49,7 @@ SEEAI_SMOKE_SCENARIOS: tuple[dict[str, Any], ...] = (
     },
 )
 
-SEEAI_ACCEPTANCE_GATES: tuple[str, ...] = (
+JAM_ACCEPTANCE_GATES: tuple[str, ...] = (
     "复杂题是否被主动压缩成可讲解的 demo slice，而不是照原题全量展开。",
     "12 分钟内是否出现第一个可见、可点击、可截图的运行界面。",
     "保留下来的模块是否都真实启动、真实渲染、真实进入主演示路径。",
@@ -58,7 +58,7 @@ SEEAI_ACCEPTANCE_GATES: tuple[str, ...] = (
 )
 
 
-def get_seeai_smoke_scenarios() -> list[dict[str, Any]]:
+def get_jam_smoke_scenarios() -> list[dict[str, Any]]:
     return [
         {
             "id": item["id"],
@@ -67,17 +67,17 @@ def get_seeai_smoke_scenarios() -> list[dict[str, Any]]:
             "expected_slice": item["expected_slice"],
             "must_prove": list(item["must_prove"]),
         }
-        for item in SEEAI_SMOKE_SCENARIOS
+        for item in JAM_SMOKE_SCENARIOS
     ]
 
 
-def get_seeai_acceptance_gates() -> list[str]:
-    return list(SEEAI_ACCEPTANCE_GATES)
+def get_jam_acceptance_gates() -> list[str]:
+    return list(JAM_ACCEPTANCE_GATES)
 
 
-def build_seeai_smoke_suite(trigger_command: str) -> list[dict[str, Any]]:
+def build_jam_smoke_suite(trigger_command: str) -> list[dict[str, Any]]:
     suite: list[dict[str, Any]] = []
-    for item in SEEAI_SMOKE_SCENARIOS:
+    for item in JAM_SMOKE_SCENARIOS:
         suite.append(
             {
                 "id": item["id"],
@@ -95,7 +95,7 @@ def build_seeai_smoke_suite(trigger_command: str) -> list[dict[str, Any]]:
     return suite
 
 
-def build_seeai_evidence_template() -> dict[str, Any]:
+def build_jam_evidence_template() -> dict[str, Any]:
     return {
         "first_response": {
             "required": ["作品类型", "评委 wow 点", "P0 主路径", "主动放弃项"],
@@ -121,10 +121,10 @@ def build_seeai_evidence_template() -> dict[str, Any]:
 
 
 __all__ = [
-    "SEEAI_ACCEPTANCE_GATES",
-    "SEEAI_SMOKE_SCENARIOS",
-    "build_seeai_smoke_suite",
-    "build_seeai_evidence_template",
-    "get_seeai_acceptance_gates",
-    "get_seeai_smoke_scenarios",
+    "JAM_ACCEPTANCE_GATES",
+    "JAM_SMOKE_SCENARIOS",
+    "build_jam_smoke_suite",
+    "build_jam_evidence_template",
+    "get_jam_acceptance_gates",
+    "get_jam_smoke_scenarios",
 ]

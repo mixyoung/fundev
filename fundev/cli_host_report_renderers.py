@@ -528,8 +528,8 @@ def render_host_runtime_validation_markdown(
                 f"- Repo Probe Pending: {summary.get('repo_probe_pending_count', 0)}",
                 f"- Project-First Ready: {summary.get('project_default_ready_count', 0)}/{summary.get('total_hosts', 0)}",
                 f"- Standard Flow Ready: {summary.get('standard_flow_ready_count', 0)}/{summary.get('total_hosts', 0)}",
-                f"- SEEAI Flow Ready: {summary.get('competition_flow_ready_count', 0)}/{summary.get('total_hosts', 0)}",
-                f"- SEEAI User Supplements Ready: {summary.get('competition_user_surface_ready_count', 0)}/{summary.get('total_hosts', 0)}",
+                f"- JAM Flow Ready: {summary.get('competition_flow_ready_count', 0)}/{summary.get('total_hosts', 0)}",
+                f"- JAM User Supplements Ready: {summary.get('competition_user_surface_ready_count', 0)}/{summary.get('total_hosts', 0)}",
                 f"- Explicit User-Surface Ready: {summary.get('explicit_user_surface_ready_count', 0)}/{summary.get('user_surface_opt_in_available_count', 0)}",
                 f"- Workflow Context: {_workflow_context_line(payload.get('workflow_context', {}))}",
                 f"- Baseline Governance: {_baseline_governance_line(payload.get('baseline_governance', {}))}",
@@ -622,7 +622,7 @@ def render_host_runtime_validation_markdown(
                 "### Delivery Readiness",
                 "",
                 f"- Standard Flow Ready: {'yes' if bool(host.get('ready_for_standard_flow', False)) else 'no'}",
-                f"- SEEAI Flow Ready: {'yes' if bool(host.get('ready_for_competition_flow', False)) else 'no'}",
+                f"- JAM Flow Ready: {'yes' if bool(host.get('ready_for_competition_flow', False)) else 'no'}",
                 f"- Delivery Ready: {'yes' if bool(host.get('ready_for_delivery', False)) else 'no'}",
                 f"- Blocking Reason: {host.get('blocking_reason', '-') or '-'}",
                 f"- Recommended Action: {host.get('recommended_action', '-') or '-'}",
@@ -756,7 +756,7 @@ def render_host_runtime_validation_markdown(
             if standard_first_prompt:
                 lines.append(f"- Standard Flow: {standard_first_prompt}")
             if competition_first_prompt:
-                lines.append(f"- SEEAI Flow: {competition_first_prompt}")
+                lines.append(f"- JAM Flow: {competition_first_prompt}")
         post_onboard_self_check = host.get("post_onboard_self_check", [])
         if isinstance(post_onboard_self_check, list) and post_onboard_self_check:
             lines.extend(["", "### Post-Onboard Self-Check", ""])
@@ -773,12 +773,10 @@ def render_host_runtime_validation_markdown(
                     f"- Standard Flow: {injection_closure.get('standard_flow_label', '-')}"
                 )
             if "competition_flow_label" in injection_closure:
-                lines.append(
-                    f"- SEEAI Flow: {injection_closure.get('competition_flow_label', '-')}"
-                )
+                lines.append(f"- JAM Flow: {injection_closure.get('competition_flow_label', '-')}")
             if "competition_project_surfaces_ready" in injection_closure:
                 lines.append(
-                    "- SEEAI Project Supplements Ready: "
+                    "- JAM Project Supplements Ready: "
                     + (
                         "yes"
                         if bool(injection_closure.get("competition_project_surfaces_ready", False))
@@ -787,7 +785,7 @@ def render_host_runtime_validation_markdown(
                 )
             if "competition_user_surfaces_ready" in injection_closure:
                 lines.append(
-                    "- SEEAI User Supplements Ready: "
+                    "- JAM User Supplements Ready: "
                     + (
                         "yes"
                         if bool(injection_closure.get("competition_user_surfaces_ready", False))
@@ -806,7 +804,7 @@ def render_host_runtime_validation_markdown(
             )
             if isinstance(missing_competition, list) and missing_competition:
                 lines.append(
-                    "- Missing SEEAI Project Supplements: "
+                    "- Missing JAM Project Supplements: "
                     + " / ".join(str(item) for item in missing_competition[:3])
                 )
             missing_competition_user = injection_closure.get(
@@ -814,7 +812,7 @@ def render_host_runtime_validation_markdown(
             )
             if isinstance(missing_competition_user, list) and missing_competition_user:
                 lines.append(
-                    "- Missing SEEAI User Supplements: "
+                    "- Missing JAM User Supplements: "
                     + " / ".join(str(item) for item in missing_competition_user[:3])
                 )
             recommended_opt_in = str(injection_closure.get("recommended_opt_in", "")).strip()

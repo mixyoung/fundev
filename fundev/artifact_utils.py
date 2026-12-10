@@ -161,10 +161,11 @@ def resolve_work_item_identity(project_dir: Path) -> WorkItemIdentity:
 
 
 def has_explicit_work_item_identity(payload: dict[str, Any]) -> bool:
-    """Keep legacy SEEAI separate from the native DSH work-item protocol."""
+    """Keep JAM and historical flow_variant=seeai separate from native DSH identity."""
     if "work_item_id" not in payload:
         return False
-    if str(payload.get("flow_variant", "standard")).strip().lower() != "seeai":
+    variant = str(payload.get("flow_variant", "standard")).strip().lower()
+    if variant not in {"jam", "seeai"}:
         return True
     binding = payload.get("dsh_primary_binding")
     return isinstance(binding, dict) and binding.get("protocol") == "dsh-primary-v1"

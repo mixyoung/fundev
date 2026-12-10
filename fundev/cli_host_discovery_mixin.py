@@ -291,12 +291,12 @@ class CliHostDiscoveryMixin:
             repair_playbook = target_payload["repair_playbook"]
             markdown_lines.append(repair_playbook or "-")
             if target_payload["managed_competition_project_surfaces"]:
-                markdown_lines.extend(["", "### SEEAI Project Supplements"])
+                markdown_lines.extend(["", "### JAM Project Supplements"])
                 markdown_lines.extend(
                     f"- `{line}`" for line in target_payload["managed_competition_project_surfaces"]
                 )
             if target_payload["managed_competition_user_surfaces"]:
-                markdown_lines.extend(["", "### SEEAI User Supplements"])
+                markdown_lines.extend(["", "### JAM User Supplements"])
                 markdown_lines.extend(
                     f"- `{line}`" for line in target_payload["managed_competition_user_surfaces"]
                 )
@@ -1173,7 +1173,7 @@ class CliHostDiscoveryMixin:
         available_targets = self._public_host_targets(integration_manager=integration_manager)
         lines = [
             "[bold]标准流[/bold]  /fundev 你的需求  |  fundev: 你的需求",
-            "[bold]SEEAI 比赛模式[/bold]  /fundev-seeai 你的需求  |  fundev-seeai: 你的需求",
+            "[bold]JAM 冲刺模式[/bold]  /fundev-jam 你的需求  |  fundev-jam: 你的需求",
             "",
             f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
             "默认只写当前项目内接入面；用户级协议面需显式使用 --with-user-surfaces。",
@@ -1724,9 +1724,9 @@ class CliHostDiscoveryMixin:
                 "has_smoke_prompt": "SMOKE_OK" in str(usage.get("smoke_test_prompt", "")),
                 "has_smoke_signal": "SMOKE_OK" in str(usage.get("smoke_success_signal", "")),
                 "has_smoke_steps": isinstance(smoke_steps, list) and len(smoke_steps) > 0,
-                "has_competition_smoke_prompt": "SEEAI_SMOKE_OK"
+                "has_competition_smoke_prompt": "JAM_SMOKE_OK"
                 in str(usage.get("competition_smoke_test_prompt", "")),
-                "has_competition_smoke_signal": "SEEAI_SMOKE_OK"
+                "has_competition_smoke_signal": "JAM_SMOKE_OK"
                 in str(usage.get("competition_smoke_success_signal", "")),
                 "has_competition_smoke_steps": isinstance(competition_smoke_steps, list)
                 and len(competition_smoke_steps) > 0,

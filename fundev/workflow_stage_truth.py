@@ -11,7 +11,7 @@ CANONICAL_WORKFLOW_STAGE_CHAIN: tuple[str, ...] = (
     *CANONICAL_NINE_STAGE_IDS,
 )
 
-SEEAI_WORKFLOW_STAGE_CHAIN: tuple[str, ...] = (
+JAM_WORKFLOW_STAGE_CHAIN: tuple[str, ...] = (
     "research",
     "docs",
     "docs_confirm",
@@ -96,19 +96,24 @@ _WORKFLOW_STAGE_EXPERTS: dict[str, tuple[str, ...]] = {
     "polish": ("PRODUCT", "UI", "UX", "QA"),
 }
 
-# One canonical, immutable stage-to-expert source for standard and existing SEEAI stages.
+# One canonical, immutable stage-to-expert source for standard and existing JAM stages.
 WORKFLOW_STAGE_EXPERTS: Mapping[str, tuple[str, ...]] = MappingProxyType(_WORKFLOW_STAGE_EXPERTS)
 
 
 def resolve_flow_variant(payload: Mapping[str, object]) -> str:
-    """Prefer the explicit mode; retain legacy aliases only when it is absent."""
+    """Resolve JAM and the historical flow_variant=seeai read compatibility."""
     explicit = payload.get("flow_variant")
     if explicit is not None and str(explicit).strip():
-        return "seeai" if str(explicit).strip().lower() == "seeai" else "standard"
+        variant = str(explicit).strip().lower()
+        return variant if variant in {"jam", "seeai"} else "standard"
     for key in ("entry_variant", "pipeline_variant", "mode_variant"):
-        if str(payload.get(key, "")).strip().lower() == "seeai":
-            return "seeai"
-    if "seeai" in str(payload.get("current_step_label", "")).strip().lower():
+        variant = str(payload.get(key, "")).strip().lower()
+        if variant in {"jam", "seeai"}:
+            return variant
+    label = str(payload.get("current_step_label", "")).strip().lower()
+    if "jam" in label:
+        return "jam"
+    if "seeai" in label:
         return "seeai"
     return "standard"
 

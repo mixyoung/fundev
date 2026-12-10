@@ -108,9 +108,9 @@ def build_host_injection_closure(
 
     competition_gap_labels: list[str] = []
     if competition_project_available and not competition_project_surfaces_ready:
-        competition_gap_labels.append("SEEAI 项目补充面")
+        competition_gap_labels.append("JAM 项目补充面")
     if competition_user_required and not competition_user_surfaces_ready:
-        competition_gap_labels.append("SEEAI 用户级补充面")
+        competition_gap_labels.append("JAM 用户级补充面")
 
     if default_ready and competition_gap_labels:
         status = f"{status}_competition_incomplete"
@@ -123,12 +123,12 @@ def build_host_injection_closure(
         summary = f"{summary.rstrip('。')}；{gap_text}还未闭环。"
 
     if competition_flow_ready:
-        competition_flow_label = "SEEAI 比赛模式可直接开工"
+        competition_flow_label = "JAM 冲刺模式可直接开工"
     elif not default_ready:
-        competition_flow_label = "默认接入检查未通过，暂不能确认 SEEAI 比赛模式就绪"
+        competition_flow_label = "默认接入检查未通过，暂不能确认 JAM 冲刺模式就绪"
     else:
-        gap_text = "与".join(item.removeprefix("SEEAI ") for item in competition_gap_labels)
-        competition_flow_label = f"SEEAI 比赛模式待补齐{gap_text}"
+        gap_text = "与".join(item.removeprefix("JAM ") for item in competition_gap_labels)
+        competition_flow_label = f"JAM 冲刺模式待补齐{gap_text}"
 
     recommended_opt_in = (
         "如需跨项目共享统一宿主心智，再显式加 --with-user-surfaces 重新运行 fundev。"
@@ -435,7 +435,7 @@ def collect_host_diagnostics(
             from .skills.skill_template import SkillTemplate
 
             checks: dict[str, bool] = {}
-            for name in ("fundev", "fundev-seeai"):
+            for name in ("fundev", "fundev-jam"):
                 skill_file = project_dir / ".dsh/skills" / name / "SKILL.md"
                 try:
                     checks[name] = skill_file.read_bytes() == SkillTemplate.for_builtin(
@@ -486,7 +486,7 @@ def collect_host_diagnostics(
             if not bool(injection_closure.get("competition_project_surfaces_ready", False)):
                 host_report["optional_missing"].append("competition_project_surfaces")
                 host_report["suggestions"].append(
-                    "如需启用 SEEAI 比赛模式，先重新运行 fundev，补齐当前项目的 SEEAI 补充面。"
+                    "如需启用 JAM 冲刺模式，先重新运行 fundev，补齐当前项目的 JAM 补充面。"
                 )
         if bool(injection_closure.get("managed_competition_user_surfaces")):
             host_report["checks"]["competition_user_surfaces"] = {
@@ -500,11 +500,11 @@ def collect_host_diagnostics(
                     "managed_competition_project_surfaces"
                 ):
                     host_report["suggestions"].append(
-                        "用户级 SEEAI 接入为可选项；仅在需要跨项目使用时才显式启用。"
+                        "用户级 JAM 接入为可选项；仅在需要跨项目使用时才显式启用。"
                     )
                 else:
                     host_report["suggestions"].append(
-                        "如需启用 SEEAI 比赛模式，先补齐当前宿主的 Fundev SEEAI 用户级 Skill 或补充面。"
+                        "如需启用 JAM 冲刺模式，先补齐当前宿主的 Fundev JAM 用户级 Skill 或补充面。"
                     )
 
         host_report["usage_profile"] = build_usage_profile_fn(integration_manager, target)

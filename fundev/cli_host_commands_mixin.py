@@ -340,55 +340,55 @@ class CliHostCommandsMixin:
                                     self.console.print(
                                         "  [green]✓[/green] 全局 /fundev 映射: 已写入"
                                     )
-                        seeai_slash_file = integration_manager.setup_seeai_slash_command(
+                        jam_slash_file = integration_manager.setup_jam_slash_command(
                             target=target,
                             force=args.force,
                         )
-                        if seeai_slash_file is None:
+                        if jam_slash_file is None:
                             self.console.print(
-                                "  [dim]- /fundev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
+                                "  [dim]- /fundev-jam 映射已存在（可加 --force 覆盖）[/dim]"
                             )
                         else:
                             has_project_surface = True
-                            manifest_paths.append(str(seeai_slash_file))
+                            manifest_paths.append(str(jam_slash_file))
                             if detail:
                                 self.console.print(
-                                    f"  [green]✓[/green] /fundev-seeai 映射: {seeai_slash_file}",
+                                    f"  [green]✓[/green] /fundev-jam 映射: {jam_slash_file}",
                                     soft_wrap=True,
                                 )
                             else:
-                                self.console.print("  [green]✓[/green] /fundev-seeai 映射: 已写入")
+                                self.console.print("  [green]✓[/green] /fundev-jam 映射: 已写入")
                         if include_user_surfaces:
-                            global_seeai_slash_file = (
-                                integration_manager.setup_global_seeai_slash_command(
+                            global_jam_slash_file = (
+                                integration_manager.setup_global_jam_slash_command(
                                     target=target,
                                     force=args.force,
                                 )
                             )
-                            if global_seeai_slash_file is None:
+                            if global_jam_slash_file is None:
                                 self.console.print(
-                                    "  [dim]- 全局 /fundev-seeai 映射已存在（可加 --force 覆盖）[/dim]"
+                                    "  [dim]- 全局 /fundev-jam 映射已存在（可加 --force 覆盖）[/dim]"
                                 )
                             elif (
-                                seeai_slash_file is None
-                                or global_seeai_slash_file.resolve() != seeai_slash_file.resolve()
+                                jam_slash_file is None
+                                or global_jam_slash_file.resolve() != jam_slash_file.resolve()
                             ):
                                 has_global_surface = True
-                                manifest_paths.append(str(global_seeai_slash_file))
+                                manifest_paths.append(str(global_jam_slash_file))
                                 if detail:
                                     self.console.print(
-                                        f"  [green]✓[/green] 全局 /fundev-seeai 映射: {global_seeai_slash_file}",
+                                        f"  [green]✓[/green] 全局 /fundev-jam 映射: {global_jam_slash_file}",
                                         soft_wrap=True,
                                     )
                                 else:
                                     self.console.print(
-                                        "  [green]✓[/green] 全局 /fundev-seeai 映射: 已写入"
+                                        "  [green]✓[/green] 全局 /fundev-jam 映射: 已写入"
                                     )
                     else:
                         self.console.print(
                             "  [dim]- DSH 使用原生技能菜单，已跳过自定义命令文件[/dim]"
                             if target == "deepseek-harness"
-                            else "  [dim]- 该宿主不支持 /fundev 或 /fundev-seeai，已跳过 slash 映射[/dim]"
+                            else "  [dim]- 该宿主不支持 /fundev 或 /fundev-jam，已跳过 slash 映射[/dim]"
                         )
                 except Exception as exc:
                     has_error = True

@@ -53,26 +53,26 @@ from fundev.host_session_resume import build_session_resume_card
 from fundev.host_usage_profile import serialize_host_usage_profile
 from fundev.host_workflow_context import build_host_workflow_context
 from fundev.integrations.manager import IntegrationManager
-from fundev.seeai_design_system import (
-    SEEAI_ARCHETYPE_DETECTION_HINTS,
-    SEEAI_COMPACT_DOC_SECTIONS,
-    SEEAI_COMPLEXITY_PATTERNS,
-    SEEAI_COMPLEXITY_REDUCTION_RULES,
-    SEEAI_DEGRADE_RULE,
-    SEEAI_EXECUTION_GUARDRAILS,
-    SEEAI_FAILURE_PROTOCOL,
-    SEEAI_FIRST_RESPONSE_TEMPLATE,
-    SEEAI_MODULE_TRUTH_RULES,
-    SEEAI_RESEARCH_PRIORITIES,
-    SEEAI_SCOPE_RULE,
-    SEEAI_SEARCH_QUERIES,
-    SEEAI_TIMEBOX_BREAKDOWN,
-    get_seeai_archetype_playbook_map,
-    get_seeai_design_pack_map,
+from fundev.jam_design_system import (
+    JAM_ARCHETYPE_DETECTION_HINTS,
+    JAM_COMPACT_DOC_SECTIONS,
+    JAM_COMPLEXITY_PATTERNS,
+    JAM_COMPLEXITY_REDUCTION_RULES,
+    JAM_DEGRADE_RULE,
+    JAM_EXECUTION_GUARDRAILS,
+    JAM_FAILURE_PROTOCOL,
+    JAM_FIRST_RESPONSE_TEMPLATE,
+    JAM_MODULE_TRUTH_RULES,
+    JAM_RESEARCH_PRIORITIES,
+    JAM_SCOPE_RULE,
+    JAM_SEARCH_QUERIES,
+    JAM_TIMEBOX_BREAKDOWN,
+    get_jam_archetype_playbook_map,
+    get_jam_design_pack_map,
 )
-from fundev.seeai_smoke_scenarios import (
-    get_seeai_acceptance_gates,
-    get_seeai_smoke_scenarios,
+from fundev.jam_smoke_scenarios import (
+    get_jam_acceptance_gates,
+    get_jam_smoke_scenarios,
 )
 from fundev.skills import SkillManager
 from fundev.workflow_contract import get_agent_team, get_workflow_contract
@@ -175,19 +175,19 @@ def _default_host_commands(host_id: str, *, supports_slash: bool) -> dict[str, s
         "resume": host_resume_entry,
         "status": host_status_entry,
         "slash": "/fundev 你的需求" if supports_slash else "",
-        "seeai_slash": "/fundev-seeai 比赛需求" if supports_slash else "",
+        "jam_slash": "/fundev-jam 比赛需求" if supports_slash else "",
         "skill_slash": "/fundev" if host_id == "codex" else "",
-        "seeai_skill_slash": "/fundev-seeai" if host_id == "codex" else "",
+        "jam_skill_slash": "/fundev-jam" if host_id == "codex" else "",
         "skill": str(profile.trigger_command) if host_id == "codex-cli" else "",
-        "seeai_skill": "$fundev-seeai" if host_id == "codex-cli" else "",
+        "jam_skill": "$fundev-jam" if host_id == "codex-cli" else "",
         "trigger": trigger,
-        "seeai_trigger": (
-            "CLI: $fundev-seeai | 回退: fundev-seeai: 比赛需求"
+        "jam_trigger": (
+            "CLI: $fundev-jam | 回退: fundev-jam: 比赛需求"
             if host_id == "codex-cli"
             else (
-                "App/Desktop: /fundev-seeai | 回退: fundev-seeai: 比赛需求"
+                "App/Desktop: /fundev-jam | 回退: fundev-jam: 比赛需求"
                 if host_id == "codex"
-                else ("/fundev-seeai 比赛需求" if supports_slash else "fundev-seeai: 比赛需求")
+                else ("/fundev-jam 比赛需求" if supports_slash else "fundev-jam: 比赛需求")
             )
         ),
     }
@@ -210,59 +210,59 @@ def _default_host_maintenance_commands(host_id: str, *, skill_name: str) -> dict
 
 
 def _competition_mode_payload(host_id: str, *, supports_slash: bool) -> dict[str, Any]:
-    contract = get_workflow_contract("seeai")
+    contract = get_workflow_contract("jam")
     if host_id == "codex-cli":
-        trigger = "App/Desktop: /fundev-seeai | CLI: $fundev-seeai | 回退: fundev-seeai: 比赛需求"
+        trigger = "App/Desktop: /fundev-jam | CLI: $fundev-jam | 回退: fundev-jam: 比赛需求"
     elif host_id == "codex":
-        trigger = "App/Desktop: /fundev-seeai | 回退: fundev-seeai: 比赛需求"
+        trigger = "App/Desktop: /fundev-jam | 回退: fundev-jam: 比赛需求"
     elif supports_slash:
-        trigger = "/fundev-seeai 比赛需求"
+        trigger = "/fundev-jam 比赛需求"
     else:
-        trigger = "fundev-seeai: 比赛需求"
+        trigger = "fundev-jam: 比赛需求"
 
     payload: dict[str, Any] = {
         "enabled": True,
-        "name": "SEEAI",
+        "name": "JAM",
         "timebox_minutes": contract.sprint_horizon_minutes,
         "trigger": trigger,
         "phase_chain": [phase.key for phase in contract.phase_chain],
-        "agent_team": [agent.key for agent in get_agent_team("seeai")],
+        "agent_team": [agent.key for agent in get_agent_team("jam")],
         "summary": "比赛快链路：保留 research/三文档/spec，但压缩成半小时内可展示的成品交付。",
-        "scope_rule": SEEAI_SCOPE_RULE,
-        "degrade_rule": SEEAI_DEGRADE_RULE,
-        "research_priorities": list(SEEAI_RESEARCH_PRIORITIES),
-        "default_search_queries": list(SEEAI_SEARCH_QUERIES),
-        "first_response_template": list(SEEAI_FIRST_RESPONSE_TEMPLATE),
-        "timebox_breakdown": list(SEEAI_TIMEBOX_BREAKDOWN),
-        "archetype_detection_hints": list(SEEAI_ARCHETYPE_DETECTION_HINTS),
+        "scope_rule": JAM_SCOPE_RULE,
+        "degrade_rule": JAM_DEGRADE_RULE,
+        "research_priorities": list(JAM_RESEARCH_PRIORITIES),
+        "default_search_queries": list(JAM_SEARCH_QUERIES),
+        "first_response_template": list(JAM_FIRST_RESPONSE_TEMPLATE),
+        "timebox_breakdown": list(JAM_TIMEBOX_BREAKDOWN),
+        "archetype_detection_hints": list(JAM_ARCHETYPE_DETECTION_HINTS),
         "compact_doc_sections": {
-            key: list(value) for key, value in SEEAI_COMPACT_DOC_SECTIONS.items()
+            key: list(value) for key, value in JAM_COMPACT_DOC_SECTIONS.items()
         },
         "quality_floor": list(contract.quality_floor),
         "judge_checklist": list(contract.judge_checklist),
-        "execution_guardrails": list(SEEAI_EXECUTION_GUARDRAILS),
-        "module_truth_rules": list(SEEAI_MODULE_TRUTH_RULES),
-        "complexity_reduction_rules": list(SEEAI_COMPLEXITY_REDUCTION_RULES),
-        "complexity_patterns": list(SEEAI_COMPLEXITY_PATTERNS),
-        "failure_protocol": list(SEEAI_FAILURE_PROTOCOL),
-        "design_packs": get_seeai_design_pack_map(),
-        "archetype_playbooks": get_seeai_archetype_playbook_map(),
+        "execution_guardrails": list(JAM_EXECUTION_GUARDRAILS),
+        "module_truth_rules": list(JAM_MODULE_TRUTH_RULES),
+        "complexity_reduction_rules": list(JAM_COMPLEXITY_REDUCTION_RULES),
+        "complexity_patterns": list(JAM_COMPLEXITY_PATTERNS),
+        "failure_protocol": list(JAM_FAILURE_PROTOCOL),
+        "design_packs": get_jam_design_pack_map(),
+        "archetype_playbooks": get_jam_archetype_playbook_map(),
         "module_activation_gate": "仅保留真实启动、真实交互、真实进入主演示路径的模块；未接入主路径的模块默认删除。",
-        "smoke_scenarios": get_seeai_smoke_scenarios(),
-        "acceptance_gates": get_seeai_acceptance_gates(),
+        "smoke_scenarios": get_jam_smoke_scenarios(),
+        "acceptance_gates": get_jam_acceptance_gates(),
         "host_tips": [],
     }
 
     if host_id in {"codebuddy", "codebuddy-cli"}:
         payload["host_tips"] = [
             "固定在同一个项目上下文会话里完成比赛冲刺，减少子会话切换。",
-            "如果 slash 列表刷新慢，直接回退到 fundev-seeai: 继续。",
+            "如果 slash 列表刷新慢，直接回退到 fundev-jam: 继续。",
             "按 P0/P1/P2 控制范围，先保住主演示路径。",
         ]
     elif host_id == "droid-cli":
         payload["host_tips"] = [
             "优先固定在同一个 Droid session 里完成比赛冲刺，减少重开会话带来的上下文漂移。",
-            "如果 /fundev-seeai 尚未出现在命令面板，直接使用 fundev-seeai:。",
+            "如果 /fundev-jam 尚未出现在命令面板，直接使用 fundev-jam:。",
             '如需 headless 续跑，优先使用 droid exec --session-id <id> "continue with next steps"。',
         ]
     else:

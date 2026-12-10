@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from enum import Enum, IntEnum
 from typing import Any, Literal
 
-from .seeai_design_system import SEEAI_JUDGE_CHECKLIST, SEEAI_QUALITY_FLOOR
+from .jam_design_system import JAM_JUDGE_CHECKLIST, JAM_QUALITY_FLOOR
 
-FlowVariant = Literal["standard", "seeai"]
+FlowVariant = Literal["standard", "jam"]
 StageKind = Literal["work", "gate", "work_gate"]
 
 
@@ -415,7 +415,7 @@ CANONICAL_STAGE_KINDS: dict[str, StageKind] = {
     for stage in CANONICAL_NINE_STAGE_IDS
 }
 
-SEEAI_PHASE_CHAIN: tuple[WorkflowPhase, ...] = (
+JAM_PHASE_CHAIN: tuple[WorkflowPhase, ...] = (
     WorkflowPhase(
         key="research",
         title="比赛研究",
@@ -479,7 +479,7 @@ STANDARD_GATES: tuple[WorkflowGate, ...] = (
     ),
 )
 
-SEEAI_GATES: tuple[WorkflowGate, ...] = (
+JAM_GATES: tuple[WorkflowGate, ...] = (
     WorkflowGate(
         key="docs_confirm",
         title="文档确认门",
@@ -490,7 +490,7 @@ SEEAI_GATES: tuple[WorkflowGate, ...] = (
         key="preview_confirm",
         title="预览确认门",
         required=False,
-        description="比赛模式不等待中途预览确认，直接进入前后端一体化开发。",
+        description="冲刺模式不等待中途预览确认，直接进入前后端一体化开发。",
     ),
     WorkflowGate(
         key="quality",
@@ -533,7 +533,7 @@ STANDARD_AGENT_TEAM: tuple[WorkflowAgent, ...] = (
     ),
 )
 
-SEEAI_AGENT_TEAM: tuple[WorkflowAgent, ...] = (
+JAM_AGENT_TEAM: tuple[WorkflowAgent, ...] = (
     WorkflowAgent(
         key="rapid_researcher",
         title="Rapid Researcher",
@@ -578,31 +578,31 @@ STANDARD_WORKFLOW_CONTRACT = WorkflowContractSpec(
     artifacts=("research.md", "prd.md", "architecture.md", "uiux.md", "proposal.md", "tasks.md"),
 )
 
-SEEAI_WORKFLOW_CONTRACT = WorkflowContractSpec(
-    flow_variant="seeai",
-    name="seeai-workflow-contract",
+JAM_WORKFLOW_CONTRACT = WorkflowContractSpec(
+    flow_variant="jam",
+    name="jam-workflow-contract",
     summary="适用于比赛/黑客松的 30 分钟快速交付流程，保留最小研究、短文档、一次确认和一体化开发。",
     sprint_horizon_minutes=30,
-    phase_chain=SEEAI_PHASE_CHAIN,
-    gates=SEEAI_GATES,
-    agent_team=SEEAI_AGENT_TEAM,
-    quality_floor=SEEAI_QUALITY_FLOOR,
-    judge_checklist=SEEAI_JUDGE_CHECKLIST,
+    phase_chain=JAM_PHASE_CHAIN,
+    gates=JAM_GATES,
+    agent_team=JAM_AGENT_TEAM,
+    quality_floor=JAM_QUALITY_FLOOR,
+    judge_checklist=JAM_JUDGE_CHECKLIST,
     artifacts=("research.md", "prd.md", "architecture.md", "uiux.md", "tasks.md"),
 )
 
 
 def _normalize_flow_variant(flow_variant: str) -> FlowVariant:
     normalized = str(flow_variant).strip().lower()
-    if normalized == "seeai":
-        return "seeai"
+    if normalized in {"jam", "seeai"}:
+        return "jam"
     return "standard"
 
 
 def get_workflow_contract(flow_variant: str = "standard") -> WorkflowContractSpec:
     normalized = _normalize_flow_variant(flow_variant)
-    if normalized == "seeai":
-        return SEEAI_WORKFLOW_CONTRACT
+    if normalized == "jam":
+        return JAM_WORKFLOW_CONTRACT
     return STANDARD_WORKFLOW_CONTRACT
 
 
@@ -699,7 +699,7 @@ __all__ = [
     "WorkflowContractSpec",
     "WorkflowGate",
     "WorkflowPhase",
-    "SEEAI_WORKFLOW_CONTRACT",
+    "JAM_WORKFLOW_CONTRACT",
     "STANDARD_WORKFLOW_CONTRACT",
     "CANONICAL_NINE_STAGE_IDS",
     "CANONICAL_STAGE_KINDS",

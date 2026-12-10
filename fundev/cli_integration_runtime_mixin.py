@@ -931,7 +931,7 @@ class CliIntegrationRuntimeMixin:
                 )
                 if isinstance(missing_competition_sections, list) and missing_competition_sections:
                     self.console.print(
-                        "[yellow]SEEAI 比赛证据仍未补齐[/yellow] "
+                        "[yellow]JAM 比赛证据仍未补齐[/yellow] "
                         + "、".join(str(item) for item in missing_competition_sections)
                     )
                 self.console.print(f"[dim]状态文件: {file_path}[/dim]")

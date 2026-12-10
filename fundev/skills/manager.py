@@ -35,36 +35,36 @@ class SkillManager:
     # Default skill name for hosts not listed in CANONICAL_SKILL_NAMES.
     DEFAULT_SKILL_NAME = "fundev"
     SUPPLEMENTAL_BUILTIN_SKILLS = {
-        "deepseek-harness": ["fundev-seeai"],
-        "codex-cli": ["fundev-seeai"],
-        "codex": ["fundev-seeai"],
-        "claude-code": ["fundev-seeai"],
-        "antigravity": ["fundev-seeai"],
-        "cline": ["fundev-seeai"],
-        "codebuddy-cli": ["fundev-seeai"],
-        "codebuddy": ["fundev-seeai"],
-        "codebuddy-cn": ["fundev-seeai"],
-        "droid-cli": ["fundev-seeai"],
-        "copilot-cli": ["fundev-seeai"],
-        "cursor-cli": ["fundev-seeai"],
-        "cursor": ["fundev-seeai"],
-        "gemini-cli": ["fundev-seeai"],
-        "kimi-code": ["fundev-seeai"],
-        "kiro-cli": ["fundev-seeai"],
-        "kiro": ["fundev-seeai"],
-        "kilo-code": ["fundev-seeai"],
-        "opencode": ["fundev-seeai"],
-        "qwen-code": ["fundev-seeai"],
-        "workbuddy": ["fundev-seeai"],
-        "qoder-cli": ["fundev-seeai"],
-        "qoder": ["fundev-seeai"],
-        "roo-code": ["fundev-seeai"],
-        "trae": ["fundev-seeai"],
-        "trae-cn": ["fundev-seeai"],
-        "trae-solo": ["fundev-seeai"],
-        "trae-solocn": ["fundev-seeai"],
-        "vscode-copilot": ["fundev-seeai"],
-        "windsurf": ["fundev-seeai"],
+        "deepseek-harness": ["fundev-jam"],
+        "codex-cli": ["fundev-jam"],
+        "codex": ["fundev-jam"],
+        "claude-code": ["fundev-jam"],
+        "antigravity": ["fundev-jam"],
+        "cline": ["fundev-jam"],
+        "codebuddy-cli": ["fundev-jam"],
+        "codebuddy": ["fundev-jam"],
+        "codebuddy-cn": ["fundev-jam"],
+        "droid-cli": ["fundev-jam"],
+        "copilot-cli": ["fundev-jam"],
+        "cursor-cli": ["fundev-jam"],
+        "cursor": ["fundev-jam"],
+        "gemini-cli": ["fundev-jam"],
+        "kimi-code": ["fundev-jam"],
+        "kiro-cli": ["fundev-jam"],
+        "kiro": ["fundev-jam"],
+        "kilo-code": ["fundev-jam"],
+        "opencode": ["fundev-jam"],
+        "qwen-code": ["fundev-jam"],
+        "workbuddy": ["fundev-jam"],
+        "qoder-cli": ["fundev-jam"],
+        "qoder": ["fundev-jam"],
+        "roo-code": ["fundev-jam"],
+        "trae": ["fundev-jam"],
+        "trae-cn": ["fundev-jam"],
+        "trae-solo": ["fundev-jam"],
+        "trae-solocn": ["fundev-jam"],
+        "vscode-copilot": ["fundev-jam"],
+        "windsurf": ["fundev-jam"],
     }
 
     # Official user-level skill paths confirmed by vendor docs.
@@ -519,15 +519,15 @@ class SkillManager:
         (target_dir / "SKILL.md").write_text(skill_content, encoding="utf-8")
 
         if target == "codex-cli":
-            display_name = "Fundev SEEAI" if skill_name == "fundev-seeai" else "Fundev"
+            display_name = "Fundev JAM" if skill_name == "fundev-jam" else "Fundev"
             short_description = (
                 "Competition-fast governed delivery mode for Codex."
-                if skill_name == "fundev-seeai"
+                if skill_name == "fundev-jam"
                 else "Research-first governed delivery pipeline for Codex."
             )
             default_prompt = (
-                "In Codex CLI use $fundev-seeai. In Codex app choose fundev-seeai from the slash skill list. Continue the SEEAI competition flow for the current request."
-                if skill_name == "fundev-seeai"
+                "In Codex CLI use $fundev-jam. In Codex app choose fundev-jam from the slash skill list. Continue the JAM competition flow for the current request."
+                if skill_name == "fundev-jam"
                 else "In Codex CLI use $fundev. In Codex app choose fundev from the slash skill list. Continue the Fundev pipeline for the current request."
             )
             metadata_dir = target_dir / "agents"

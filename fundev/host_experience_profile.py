@@ -40,7 +40,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="skill-and-session",
         market_focus="global",
         strengths=("原生技能菜单", "项目 .dsh/skills", "DSH 限定项目规则"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "fundev: 继续当前流程"),
         start_playbook=(
             "在 DSH 当前项目会话选择原生技能；已注入的内容直接复用。",
@@ -55,7 +55,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("GEMINI.md + custom commands", "Agent Chat 连续性", "推荐 workflow 增强"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Antigravity Agent Chat 里直接用 /fundev，保持同一条工作流连续性。",
@@ -70,7 +70,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="task-thread",
         market_focus="global",
         strengths=("Projects", "Project Instructions/Knowledge", "desktop extensions/MCP"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("回当前 Claude Project 会话继续", "fundev: 继续当前流程"),
         start_playbook=(
             "起手建议: 先在当前 Claude Project 里挂好 instructions / knowledge，再直接用 fundev:。",
@@ -85,7 +85,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("长会话稳定性", "slash 触发直接", "文档到交付闭环"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Claude Code 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Claude Code 会话里直接用 /fundev，不要先退回普通聊天交代背景。",
@@ -126,11 +126,11 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
     "droid-cli": _profile(
         tier="flagship",
         label="Flagship",
-        best_for="Factory 模型工作流、skills-first slash 入口与标准流 / SEEAI 双模式冲刺",
+        best_for="Factory 模型工作流、skills-first slash 入口与标准流与冲刺模式双模式",
         resume_style="factory-session",
         market_focus="global",
         strengths=("Factory rules + skills 主面", "标准流与比赛流双栈", "session/headless 双恢复"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("droid exec --session-id <id>", "/fundev 继续当前流程"),
         start_playbook=(
             "起手建议: 优先留在当前 Factory session 里用 /fundev，并确认 `.factory/skills/` 已接住 slash；只有无界面恢复时再走 droid exec --session-id <id>。",
@@ -145,7 +145,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("面板内连续协作", ".clinerules + skills", "文本入口稳定"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Cline 面板继续"),
         start_playbook=(
             "起手建议: 优先在当前 Cline 面板里直接用 fundev:，不要先退回普通聊天。",
@@ -156,11 +156,11 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
     "codebuddy": _profile(
         tier="flagship",
         label="Flagship",
-        best_for="IDE 内全链路开发与比赛模式一体化冲刺",
+        best_for="IDE 内全链路开发与冲刺模式一体化冲刺",
         resume_style="agent-chat-continuity",
         market_focus="global",
-        strengths=("IDE 内连续开发", "SEEAI 快速冲刺", "agents/commands/skills 一体化"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        strengths=("IDE 内连续开发", "冲刺模式快速交付", "agents/commands/skills 一体化"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前会话继续"),
         start_playbook=(
             "起手建议: 直接在当前 IDE Agent Chat 里进入 /fundev，保持同一条会话连续性。",
@@ -171,11 +171,11 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
     "codebuddy-cn": _profile(
         tier="flagship",
         label="Flagship",
-        best_for="中文 IDE 内全链路开发与比赛模式一体化冲刺",
+        best_for="中文 IDE 内全链路开发与冲刺模式一体化冲刺",
         resume_style="agent-chat-continuity",
         market_focus="cn",
-        strengths=("中文 IDE 协作", "SEEAI 快速冲刺", "rules/commands/agents/skills 一体化"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        strengths=("中文 IDE 协作", "冲刺模式快速交付", "rules/commands/agents/skills 一体化"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前会话继续"),
         start_playbook=(
             "起手建议: 直接在当前 CodeBuddyCN IDE Agent Chat 里进入 /fundev，保持同一条会话连续性。",
@@ -186,11 +186,11 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
     "codebuddy-cli": _profile(
         tier="flagship",
         label="Flagship",
-        best_for="CLI 项目流与 SEEAI 快速冲刺",
+        best_for="CLI 项目流与 冲刺模式快速交付",
         resume_style="session-first",
         market_focus="global",
-        strengths=("CLI 节奏快", "比赛模式直达", "命令面强"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        strengths=("CLI 节奏快", "冲刺模式直达", "命令面强"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 CodeBuddy CLI 会话继续"),
         start_playbook=(
             "起手建议: 直接从当前 CLI 会话进入 /fundev，保持同一条项目流。",
@@ -205,7 +205,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("项目上下文清晰", "instructions + agents + skills", "文本入口稳定"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Copilot CLI 会话继续"),
         start_playbook=(
             "起手建议: 优先留在当前 Copilot CLI 项目会话里直接用 fundev:，并让当前会话先读取 AGENTS.md 与 copilot-instructions。",
@@ -220,7 +220,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("项目 rules 协同", "CLI 节奏快", "文本入口直接"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Grok Build TUI 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Grok Build TUI 项目会话里直接用 fundev:。",
@@ -235,7 +235,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("IDE Agent Chat", "beta commands", "项目 rules 协同"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Grok Build Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Grok Build Agent Chat 里直接用 /fundev，保持当前项目上下文。",
@@ -250,7 +250,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("GEMINI.md 协议面", "settings + custom commands", "slash/text 双入口"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Gemini CLI 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Gemini CLI 项目会话里使用注入出来的 /fundev，并确认 GEMINI.md、settings 与 custom commands 已加载。",
@@ -265,7 +265,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("steering 驱动", "slash 入口", "skills 协同"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Kiro CLI 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Kiro CLI 会话里直接用 /fundev，先让 steering 接住流程。",
@@ -280,7 +280,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("Agent Chat 连续性", "steering 驱动", "slash 入口"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Kiro Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Kiro Agent Chat 里直接用 /fundev。",
@@ -295,7 +295,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("规则驱动", "文本入口轻量", "项目级接入简单"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Kilo Code 面板继续"),
         start_playbook=(
             "起手建议: 优先在当前 Kilo Code 面板里直接用 fundev:。",
@@ -329,7 +329,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="session-first",
         market_focus="global",
         strengths=("slash 入口", "AGENTS + commands + skills", "会话内恢复直接"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 OpenCode 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 OpenCode 会话里直接用 /fundev，并让 AGENTS、commands、skills 先接住流程；`.opencode/agents/` 作为增强层再核对。",
@@ -343,8 +343,8 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         best_for="Qoder CLI slash 项目流与 AGENTS/rules/commands/skills 协同",
         resume_style="session-first",
         market_focus="global",
-        strengths=("slash 入口", "AGENTS + rules/commands/skills 协同", "比赛模式直达"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        strengths=("slash 入口", "AGENTS + rules/commands/skills 协同", "冲刺模式直达"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Qoder CLI 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Qoder CLI 会话里直接用 /fundev，并让 AGENTS、rules、commands、skills 先接住流程；`.qoder/agents/` 作为增强层再核对。",
@@ -359,7 +359,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="native-resume",
         market_focus="global",
         strengths=("QWEN.md 协议面", "commands + skills + agents", "/resume 续跑"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/resume",),
         start_playbook=(
             "起手建议: 优先在当前 Qwen Code 会话里直接用 /fundev，让 QWEN.md 和 commands 接住流程。",
@@ -374,7 +374,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("IDE Agent Chat", "slash 入口", "AGENTS + rules/commands/skills 协同"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Qoder Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Qoder Agent Chat 里直接用 /fundev，保持同一条工作流，并让 AGENTS、rules、commands、skills 先接住流程。",
@@ -389,7 +389,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("rules/commands 简洁", "文本入口稳定", "项目级接入直接"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Roo Code 面板继续"),
         start_playbook=(
             "起手建议: 优先在当前 Roo Code 面板里直接用 fundev:。",
@@ -404,7 +404,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("@workspace 上下文", "copilot-instructions", "文本入口稳定"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Copilot Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Copilot Chat 里直接用 fundev:，并保留 @workspace 项目上下文。",
@@ -419,7 +419,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="workspace-continuity",
         market_focus="global",
         strengths=("project rules", "文本入口稳定", "工作区连续性"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Trae Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Trae Agent Chat 里直接用 fundev:，保持同一工作区连续性。",
@@ -434,7 +434,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="workspace-continuity",
         market_focus="cn",
         strengths=("中文工作区协作", "计划流连续性", "项目级 rules/skills"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("回当前 TraeCN 工作区会话继续", "fundev: 继续当前流程"),
         start_playbook=(
             "起手建议: 中文工作区优先直接用 fundev:，保持同一工作区/线程连续性。",
@@ -449,7 +449,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="workspace-continuity",
         market_focus="global",
         strengths=("workspace 级 slash", "rules/commands/skills 一体", "工作区恢复自然"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前工作区会话继续"),
         start_playbook=(
             "起手建议: 优先在当前工作区直接用 /fundev，保持同一工作区连续性。",
@@ -464,7 +464,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="workspace-continuity",
         market_focus="cn",
         strengths=("中文工作区协作", "MTC/Code 双模式", "plan/spec 与治理协同"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("回当前工作区会话继续", "fundev: 继续当前流程"),
         start_playbook=(
             "起手建议: 中文工作区优先用 fundev:，让 MTC / Code 在当前线程里继续协作。",
@@ -479,7 +479,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="agent-chat-continuity",
         market_focus="global",
         strengths=("AGENTS + workflow 驱动", "slash 入口", "skills 协同"),
-        preferred_entries=("/fundev 你的需求", "/fundev-seeai 比赛需求"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "回当前 Windsurf Agent Chat 会话继续"),
         start_playbook=(
             "起手建议: 优先在当前 Windsurf Agent Chat 里直接用 /fundev，沿用当前会话连续性，并确认 AGENTS.md 已被当前工作区读取。",
@@ -494,7 +494,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         resume_style="task-thread",
         market_focus="cn",
         strengths=("任务型工作台", "Skills + MCP", "人工验收闭环清晰"),
-        preferred_entries=("fundev: 你的需求", "fundev-seeai: 比赛需求"),
+        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
         native_resume=("回当前任务线程继续", "fundev: 继续当前流程"),
         start_playbook=(
             "起手建议: 优先在当前任务线程里触发 fundev:，保持任务上下文完整。",
@@ -599,20 +599,20 @@ def build_host_standard_first_prompt(host_id: str) -> str:
 
 def build_host_competition_first_prompt(host_id: str) -> str:
     prompt_map = {
-        "claude": "fundev-seeai: 比赛需求",
-        "claude-code": "/fundev-seeai 比赛需求",
-        "codex": "/fundev-seeai 比赛需求",
-        "codex-cli": "$fundev-seeai",
-        "droid-cli": "/fundev-seeai 比赛需求",
-        "codebuddy": "/fundev-seeai 比赛需求",
-        "codebuddy-cn": "/fundev-seeai 比赛需求",
-        "codebuddy-cli": "/fundev-seeai 比赛需求",
-        "kimi-code": "fundev-seeai: 比赛需求",
-        "qwen-code": "/fundev-seeai 比赛需求",
-        "trae-cn": "fundev-seeai: 比赛需求",
-        "trae-solo": "/fundev-seeai 比赛需求",
-        "trae-solocn": "fundev-seeai: 比赛需求",
-        "workbuddy": "fundev-seeai: 比赛需求",
+        "claude": "fundev-jam: 比赛需求",
+        "claude-code": "/fundev-jam 比赛需求",
+        "codex": "/fundev-jam 比赛需求",
+        "codex-cli": "$fundev-jam",
+        "droid-cli": "/fundev-jam 比赛需求",
+        "codebuddy": "/fundev-jam 比赛需求",
+        "codebuddy-cn": "/fundev-jam 比赛需求",
+        "codebuddy-cli": "/fundev-jam 比赛需求",
+        "kimi-code": "fundev-jam: 比赛需求",
+        "qwen-code": "/fundev-jam 比赛需求",
+        "trae-cn": "fundev-jam: 比赛需求",
+        "trae-solo": "/fundev-jam 比赛需求",
+        "trae-solocn": "fundev-jam: 比赛需求",
+        "workbuddy": "fundev-jam: 比赛需求",
     }
     if host_id in prompt_map:
         return prompt_map[host_id]
@@ -621,17 +621,17 @@ def build_host_competition_first_prompt(host_id: str) -> str:
         str(item).strip() for item in profile.get("preferred_entries", []) if str(item).strip()
     ]
     for item in preferred_entries:
-        if "seeai" in item.lower():
+        if "jam" in item.lower():
             return item
     if preferred_entries:
         primary = preferred_entries[0]
         if primary.startswith("/"):
-            return "/fundev-seeai 比赛需求"
+            return "/fundev-jam 比赛需求"
         if primary.startswith("$fundev"):
-            return "$fundev-seeai"
+            return "$fundev-jam"
         if primary.startswith("fundev:") or primary.startswith("fundev："):
-            return "fundev-seeai: 比赛需求"
-    return "fundev-seeai: 比赛需求"
+            return "fundev-jam: 比赛需求"
+    return "fundev-jam: 比赛需求"
 
 
 def build_host_official_workflow_checks(host_id: str, usage: dict[str, Any]) -> list[str]:
@@ -687,9 +687,9 @@ def build_host_official_workflow_checks(host_id: str, usage: dict[str, Any]) -> 
             joined.append(f"用户侧 {' / '.join(optional_user_surfaces)}")
         lines.append(f"如启用当前增强接入面，再确认: {'；'.join(joined)}")
     if competition_project_surfaces:
-        lines.append(f"确认 SEEAI 项目补充面真实生效: {' / '.join(competition_project_surfaces)}")
+        lines.append(f"确认冲刺模式项目补充面真实生效: {' / '.join(competition_project_surfaces)}")
     if competition_user_surfaces:
-        lines.append(f"确认 SEEAI 用户级补充面真实生效: {' / '.join(competition_user_surfaces)}")
+        lines.append(f"确认冲刺模式用户级补充面真实生效: {' / '.join(competition_user_surfaces)}")
 
     host_specific = {
         "antigravity": "确认当前 Antigravity Agent Chat 真实加载 GEMINI.md、.gemini/commands 与当前推荐 `.agent/workflows/`；skills 只按兼容增强层核对。",
@@ -750,7 +750,7 @@ def build_host_official_pass_criteria(host_id: str, usage: dict[str, Any]) -> li
         first_line = (
             f"{host} {contract_label}、入口链和恢复链均已真人验收通过。"
             if not competition_project_surfaces and not competition_user_surfaces
-            else f"{host} {contract_label}、入口链、恢复链与 SEEAI 补充面均已真人验收通过。"
+            else f"{host} {contract_label}、入口链、恢复链与冲刺模式补充面均已真人验收通过。"
         )
         return [first_line, *checks[:3]]
     fallback_label = "官方工作流面" if protocol_mode.startswith("official") else "当前推荐接入模型"
@@ -786,11 +786,11 @@ def build_host_post_onboard_self_check(host_id: str, usage: dict[str, Any]) -> l
         lines.append(f"{host} 接入后先确认入口可用: {' / '.join(preferred_entries)}")
     if competition_project_surfaces:
         lines.append(
-            f"{host} 接入后再确认 SEEAI 项目补充面已写入: {' / '.join(competition_project_surfaces)}"
+            f"{host} 接入后再确认冲刺模式项目补充面已写入: {' / '.join(competition_project_surfaces)}"
         )
     if competition_user_surfaces:
         lines.append(
-            f"{host} 接入后再确认 SEEAI 用户级补充面已写入: {' / '.join(competition_user_surfaces)}"
+            f"{host} 接入后再确认冲刺模式用户级补充面已写入: {' / '.join(competition_user_surfaces)}"
         )
     if official_checks:
         lines.append(official_checks[0])

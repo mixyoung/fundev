@@ -111,8 +111,8 @@ manager = IntegrationManager(Path.cwd())
 profile = manager.get_adapter_profile(target)
 protocol = profile.host_protocol_summary or profile.host_protocol_mode
 final_trigger = str(profile.trigger_command).replace("<需求描述>", "你的需求")
-seeai_surfaces = manager.managed_competition_project_surfaces(target)
-seeai_user_surfaces = manager.managed_competition_user_surfaces(target)
+jam_surfaces = manager.managed_competition_project_surfaces(target)
+jam_user_surfaces = manager.managed_competition_user_surfaces(target)
 post_checks = build_host_post_onboard_self_check(
     target,
     {
@@ -120,8 +120,8 @@ post_checks = build_host_post_onboard_self_check(
         "host_protocol_mode": profile.host_protocol_mode,
         "official_project_surfaces": list(profile.official_project_surfaces),
         "official_user_surfaces": list(profile.official_user_surfaces),
-        "managed_competition_project_surfaces": seeai_surfaces,
-        "managed_competition_user_surfaces": seeai_user_surfaces,
+        "managed_competition_project_surfaces": jam_surfaces,
+        "managed_competition_user_surfaces": jam_user_surfaces,
     },
 )
 official_checks = build_host_official_workflow_checks(
@@ -131,8 +131,8 @@ official_checks = build_host_official_workflow_checks(
         "host_protocol_mode": profile.host_protocol_mode,
         "official_project_surfaces": list(profile.official_project_surfaces),
         "official_user_surfaces": list(profile.official_user_surfaces),
-        "managed_competition_project_surfaces": seeai_surfaces,
-        "managed_competition_user_surfaces": seeai_user_surfaces,
+        "managed_competition_project_surfaces": jam_surfaces,
+        "managed_competition_user_surfaces": jam_user_surfaces,
     },
 )
 start_playbook = build_host_start_playbook(target)

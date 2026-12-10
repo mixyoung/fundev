@@ -146,7 +146,7 @@ def build_host_adaptation_contract(
                 f"competition smoke steps: {len(profile.competition_smoke_test_steps)}",
                 f"competition evidence sections: {len(profile.competition_evidence_template)}",
             ],
-            gaps=[] if competition_ready else ["SEEAI competition evidence chain is incomplete"],
+            gaps=[] if competition_ready else ["JAM competition evidence chain is incomplete"],
         ),
         "docs": _dimension(
             ready=docs_ready,

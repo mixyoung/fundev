@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 export const inject = ['tools', 'workingDirectory'];
 const run = promisify(execFile);
 const MODULE = 'fundev.integrations.dsh_plugin_snapshot';
-const NAMES = ['standard', 'seeai', 'rules'];
+const NAMES = ['standard', 'jam', 'rules'];
 const CHECKS = {
   valid: '通过（PASS）', missing: '缺失（FAIL）', modified: '内容不符（FAIL）',
   unreadable: '无法安全读取（BLOCKED）', unchecked: '未检查',
@@ -33,14 +33,14 @@ const TEXT = { type: 'string' };
 const CLOSED = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const SCHEMA = CLOSED({
   schema: { type: 'integer' }, outcome: TEXT, reason: TEXT,
-  checks: CLOSED({ standard: TEXT, seeai: TEXT, rules: TEXT }),
+  checks: CLOSED({ standard: TEXT, jam: TEXT, rules: TEXT }),
   workflow: CLOSED({ state: TEXT, flow: TEXT, stage: TEXT, work_item: TEXT, revision: { type: 'integer' }, next: TEXT }),
 });
 
 function denied(reason) {
   return {
     schema: 1, outcome: 'blocked', reason,
-    checks: { standard: 'unchecked', seeai: 'unchecked', rules: 'unchecked' },
+    checks: { standard: 'unchecked', jam: 'unchecked', rules: 'unchecked' },
     workflow: { state: 'unchecked', flow: '', stage: '', work_item: '', revision: 0, next: '' },
   };
 }
@@ -94,7 +94,7 @@ export function decodeSnapshot(text) {
       || (value.outcome === 'observed' ? value.reason !== '' : !['workspace', 'not_setup'].includes(value.reason))
       || NAMES.some(name => !namedOption(CHECKS, checks[name]))
       || !['recorded', 'not_started', 'invalid', 'unchecked'].includes(workflow.state)
-      || !['', 'standard', 'seeai'].includes(workflow.flow)
+      || !['', 'standard', 'jam', 'seeai'].includes(workflow.flow)
       || !(workflow.stage === '' || namedOption(STAGES, workflow.stage))
       || !(workflow.next === '' || namedOption(HINTS, workflow.next))
       || typeof workflow.work_item !== 'string'
@@ -123,12 +123,12 @@ function render(value) {
   if (value.outcome === 'blocked') lines.push(`受阻（BLOCKED）：${REASONS[value.reason]}`);
   if (NAMES.some(name => value.checks[name] !== 'unchecked')) {
     lines.push(`标准入口 /fundev：${CHECKS[value.checks.standard]}`,
-      `赛事入口 /fundev-seeai：${CHECKS[value.checks.seeai]}`,
+      `冲刺入口 /fundev-jam：${CHECKS[value.checks.jam]}`,
       `DSH 项目规则：${CHECKS[value.checks.rules]}`);
   }
   const task = value.workflow;
   if (task.state === 'recorded') {
-    lines.push(`工作项：${task.work_item}｜${task.flow === 'seeai' ? 'SEEAI' : '标准'}｜${STAGES[task.stage]}`);
+    lines.push(`工作项：${task.work_item}｜${['jam', 'seeai'].includes(task.flow) ? '冲刺模式' : '标准'}｜${STAGES[task.stage]}`);
     if (task.next) lines.push(HINTS[task.next]);
   } else if (task.state === 'not_started') {
     lines.push('当前项目没有已记录的工作项。');

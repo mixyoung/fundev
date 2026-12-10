@@ -19,7 +19,7 @@ class SpecialAdapterContext:
     usage_location: str
     usage_notes: tuple[str, ...]
     text_trigger_prefix: str = "fundev:"
-    seeai_text_trigger_prefix: str = "fundev-seeai:"
+    jam_text_trigger_prefix: str = "fundev-jam:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +63,7 @@ class _CodeBuddyCliAdapter(HostSpecialAdapter):
     def build_usage_profile(self, context: SpecialAdapterContext) -> dict[str, object]:
         return {
             "usage_mode": "native-slash",
-            "primary_entry": "在 CodeBuddy CLI 当前项目会话里优先使用 `/fundev <需求描述>`；比赛模式优先使用 `/fundev-seeai <需求描述>`。",
+            "primary_entry": "在 CodeBuddy CLI 当前项目会话里优先使用 `/fundev <需求描述>`；冲刺模式优先使用 `/fundev-jam <需求描述>`。",
             "trigger_command": "/fundev <需求描述>",
             "entry_variants": [
                 {
@@ -76,8 +76,8 @@ class _CodeBuddyCliAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "CodeBuddy CLI SEEAI",
-                    "entry": "/fundev-seeai",
+                    "label": "CodeBuddy CLI JAM",
+                    "entry": "/fundev-jam",
                     "mode": "official-subagent-slash",
                     "priority": "preferred",
                     "notes": "比赛半小时极速版入口。",
@@ -95,9 +95,9 @@ class _CodeBuddyCliAdapter(HostSpecialAdapter):
             "usage_location": context.usage_location,
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
-                "确认项目内已生成 `CODEBUDDY.md`、`.codebuddy/commands/fundev.md`、`.codebuddy/commands/fundev-seeai.md`、`.codebuddy/skills/fundev/SKILL.md` 与 `.codebuddy/skills/fundev-seeai/SKILL.md`。",
+                "确认项目内已生成 `CODEBUDDY.md`、`.codebuddy/commands/fundev.md`、`.codebuddy/commands/fundev-jam.md`、`.codebuddy/skills/fundev/SKILL.md` 与 `.codebuddy/skills/fundev-jam/SKILL.md`。",
                 "确认用户目录已生成 `~/.codebuddy/CODEBUDDY.md`、`~/.codebuddy/commands/` 与 `~/.codebuddy/skills/`。",
-                "在 CodeBuddy CLI 当前项目会话里优先输入 `/fundev <需求描述>`；比赛模式优先输入 `/fundev-seeai <需求描述>`。",
+                "在 CodeBuddy CLI 当前项目会话里优先输入 `/fundev <需求描述>`；冲刺模式优先输入 `/fundev-jam <需求描述>`。",
             ],
             "usage_notes": list(context.usage_notes),
             "notes": "CodeBuddy CLI 当前最佳接入面是 CODEBUDDY.md + commands + skills，并保持同一会话内连续完成 research、文档、Spec 与实现。",
@@ -110,7 +110,7 @@ class _CodeBuddyIdeAdapter(HostSpecialAdapter):
     def build_usage_profile(self, context: SpecialAdapterContext) -> dict[str, object]:
         return {
             "usage_mode": "native-slash",
-            "primary_entry": "在 CodeBuddy 的 Agent Chat 里优先使用 `/fundev <需求描述>`；比赛模式优先使用 `/fundev-seeai <需求描述>`。",
+            "primary_entry": "在 CodeBuddy 的 Agent Chat 里优先使用 `/fundev <需求描述>`；冲刺模式优先使用 `/fundev-jam <需求描述>`。",
             "trigger_command": "/fundev <需求描述>",
             "entry_variants": [
                 {
@@ -123,8 +123,8 @@ class _CodeBuddyIdeAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "CodeBuddy SEEAI",
-                    "entry": "/fundev-seeai",
+                    "label": "CodeBuddy JAM",
+                    "entry": "/fundev-jam",
                     "mode": "official-subagent-slash",
                     "priority": "preferred",
                     "notes": "比赛半小时极速版入口。",
@@ -142,12 +142,12 @@ class _CodeBuddyIdeAdapter(HostSpecialAdapter):
             "usage_location": context.usage_location,
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
-                "确认项目内已生成 `CODEBUDDY.md`、`.codebuddy/rules/fundev/RULE.mdc`、`.codebuddy/commands/fundev.md`、`.codebuddy/commands/fundev-seeai.md`、`.codebuddy/agents/fundev.md`、`.codebuddy/skills/fundev/SKILL.md` 与 `.codebuddy/skills/fundev-seeai/SKILL.md`。",
+                "确认项目内已生成 `CODEBUDDY.md`、`.codebuddy/rules/fundev/RULE.mdc`、`.codebuddy/commands/fundev.md`、`.codebuddy/commands/fundev-jam.md`、`.codebuddy/agents/fundev.md`、`.codebuddy/skills/fundev/SKILL.md` 与 `.codebuddy/skills/fundev-jam/SKILL.md`。",
                 "确认用户目录已生成 `~/.codebuddy/CODEBUDDY.md`、`~/.codebuddy/commands/`、`~/.codebuddy/agents/` 与 `~/.codebuddy/skills/`。",
-                "在 CodeBuddy 的 Agent Chat 里优先输入 `/fundev <需求描述>`；比赛模式优先输入 `/fundev-seeai <需求描述>`。",
+                "在 CodeBuddy 的 Agent Chat 里优先输入 `/fundev <需求描述>`；冲刺模式优先输入 `/fundev-jam <需求描述>`。",
             ],
             "usage_notes": list(context.usage_notes),
-            "notes": "CodeBuddy 需要规则、commands、agents 与 skills 四层同时稳定工作，比赛模式下优先保住 P0 主路径与 wow 点。",
+            "notes": "CodeBuddy 需要规则、commands、agents 与 skills 四层同时稳定工作，冲刺模式下优先保住 P0 主路径与 wow 点。",
             "runtime_validation": _runtime_validation_payload(self),
         }
 
@@ -157,7 +157,7 @@ class _DroidCliAdapter(HostSpecialAdapter):
     def build_usage_profile(self, context: SpecialAdapterContext) -> dict[str, object]:
         return {
             "usage_mode": "factory-slash-and-skill",
-            "primary_entry": "在 Droid CLI 当前项目会话里优先使用 `/fundev <需求描述>`；底层优先由 `.factory/skills/` 承接 slash，`.factory/commands/` 仅保留为 legacy compatibility。比赛模式优先 `/fundev-seeai <需求描述>`。",
+            "primary_entry": "在 Droid CLI 当前项目会话里优先使用 `/fundev <需求描述>`；底层优先由 `.factory/skills/` 承接 slash，`.factory/commands/` 仅保留为 legacy compatibility。冲刺模式优先 `/fundev-jam <需求描述>`。",
             "trigger_command": "/fundev <需求描述>",
             "entry_variants": [
                 {
@@ -178,11 +178,11 @@ class _DroidCliAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "Droid CLI SEEAI",
-                    "entry": "/fundev-seeai",
+                    "label": "Droid CLI JAM",
+                    "entry": "/fundev-jam",
                     "mode": "factory-slash",
                     "priority": "preferred",
-                    "notes": "比赛半小时极速版入口；需要时回退 `fundev-seeai:`。",
+                    "notes": "比赛半小时极速版入口；需要时回退 `fundev-jam:`。",
                 },
             ],
             "trigger_context": "Droid CLI 当前项目会话",
@@ -190,10 +190,10 @@ class _DroidCliAdapter(HostSpecialAdapter):
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
                 "确认项目根 `AGENTS.md` 已写入 Fundev 合同，并补齐 `.factory/rules/fundev.md`。",
-                "确认项目级 `.factory/skills/fundev/SKILL.md` 与 `.factory/skills/fundev-seeai/SKILL.md` 已生成，作为优先 slash/skill 面。",
-                "确认 `.factory/commands/fundev.md` 与 `.factory/commands/fundev-seeai.md` 仅作为 legacy slash compatibility 一起保留。",
+                "确认项目级 `.factory/skills/fundev/SKILL.md` 与 `.factory/skills/fundev-jam/SKILL.md` 已生成，作为优先 slash/skill 面。",
+                "确认 `.factory/commands/fundev.md` 与 `.factory/commands/fundev-jam.md` 仅作为 legacy slash compatibility 一起保留。",
                 "如需跨项目沿用同一套宿主心智，再显式启用 `--with-user-surfaces` 补齐 `~/.factory/AGENTS.md` 与用户级 `.factory/*`。",
-                "在 Droid CLI 当前会话里优先使用 `/fundev` 或 `/fundev-seeai`；需要继续当前流程时保留同一 session。",
+                "在 Droid CLI 当前会话里优先使用 `/fundev` 或 `/fundev-jam`；需要继续当前流程时保留同一 session。",
             ],
             "usage_notes": list(context.usage_notes),
             "notes": "Droid CLI 的核心适配面是 `AGENTS.md + .factory/rules + .factory/skills`。Factory 官方已明确 skills 可以直接作为 `/command` 使用，因此 `.factory/skills/` 是主入口，`.factory/commands/` 只保留为 legacy slash compatibility；需要恢复时优先继续同一个 session，而不是重新开题。",
@@ -276,11 +276,11 @@ class _TraeSoloAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "Trae SOLO SEEAI",
-                    "entry": "/fundev-seeai",
+                    "label": "Trae SOLO JAM",
+                    "entry": "/fundev-jam",
                     "mode": "workspace-slash",
                     "priority": "preferred",
-                    "notes": "比赛快链路入口；必要时回退到 `fundev-seeai:`。",
+                    "notes": "比赛快链路入口；必要时回退到 `fundev-jam:`。",
                 },
             ],
             "trigger_context": "Trae SOLO 当前 workspace / task session",
@@ -316,8 +316,8 @@ class _TraeSoloCnAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "Trae SOLOCN SEEAI",
-                    "entry": f"{context.seeai_text_trigger_prefix} <需求描述>",
+                    "label": "Trae SOLOCN JAM",
+                    "entry": f"{context.jam_text_trigger_prefix} <需求描述>",
                     "mode": "workspace-natural-language",
                     "priority": "preferred",
                     "notes": "比赛半小时极速版入口。",
@@ -351,7 +351,7 @@ class _WorkBuddyAdapter(HostSpecialAdapter):
     def build_usage_profile(self, context: SpecialAdapterContext) -> dict[str, object]:
         return {
             "usage_mode": "manual-workbench-skill",
-            "primary_entry": "在 WorkBuddy 当前任务/对话会话中输入 `fundev: <需求描述>`；比赛模式使用 `fundev-seeai: <需求描述>`。接入方式为手动启用 Skills，而不是自动写项目规则文件。",
+            "primary_entry": "在 WorkBuddy 当前任务/对话会话中输入 `fundev: <需求描述>`；冲刺模式使用 `fundev-jam: <需求描述>`。接入方式为手动启用 Skills，而不是自动写项目规则文件。",
             "trigger_command": f"{context.text_trigger_prefix} <需求描述>",
             "entry_variants": [
                 {
@@ -364,8 +364,8 @@ class _WorkBuddyAdapter(HostSpecialAdapter):
                 },
                 {
                     "surface": "competition",
-                    "label": "WorkBuddy SEEAI",
-                    "entry": f"{context.seeai_text_trigger_prefix} <需求描述>",
+                    "label": "WorkBuddy JAM",
+                    "entry": f"{context.jam_text_trigger_prefix} <需求描述>",
                     "mode": "manual-skill-natural-language",
                     "priority": "preferred",
                     "notes": "比赛半小时极速版入口。",
@@ -376,11 +376,11 @@ class _WorkBuddyAdapter(HostSpecialAdapter):
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
                 "在 WorkBuddy 中确认当前任务会话绑定了目标项目目录或授权文件夹。",
-                "手动启用 Fundev 标准版与 SEEAI 比赛版 Skills。",
-                "在同一个任务会话里输入 `fundev: <需求描述>` 或 `fundev-seeai: <需求描述>`。",
+                "手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
+                "在同一个任务会话里输入 `fundev: <需求描述>` 或 `fundev-jam: <需求描述>`。",
             ],
             "usage_notes": list(context.usage_notes),
-            "notes": "WorkBuddy 当前按手动接入宿主建模：宿主负责自然语言任务、自主执行、本地文件操作和 Skills/MCP；Fundev 负责标准流程与 SEEAI 比赛合同。",
+            "notes": "WorkBuddy 当前按手动接入宿主建模：宿主负责自然语言任务、自主执行、本地文件操作和 Skills/MCP；Fundev 负责标准流程与 JAM 比赛合同。",
             "runtime_validation": _runtime_validation_payload(self),
         }
 
@@ -393,20 +393,20 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
                 "CODEBUDDY.md",
                 ".codebuddy/rules/fundev.md",
                 ".codebuddy/commands/fundev.md",
-                ".codebuddy/commands/fundev-seeai.md",
+                ".codebuddy/commands/fundev-jam.md",
                 ".codebuddy/skills/fundev/SKILL.md",
-                ".codebuddy/skills/fundev-seeai/SKILL.md",
+                ".codebuddy/skills/fundev-jam/SKILL.md",
                 ".codebuddy/agents/fundev.md",
             ),
             "official_user_surfaces": (
                 "~/.codebuddy/skills/fundev/SKILL.md",
-                "~/.codebuddy/skills/fundev-seeai/SKILL.md",
+                "~/.codebuddy/skills/fundev-jam/SKILL.md",
             ),
             "optional_user_surfaces": (
                 "~/.codebuddy/CODEBUDDY.md",
                 "~/.codebuddy/rules/fundev.md",
                 "~/.codebuddy/commands/fundev.md",
-                "~/.codebuddy/commands/fundev-seeai.md",
+                "~/.codebuddy/commands/fundev-jam.md",
                 "~/.codebuddy/agents/fundev.md",
             ),
             "observed_compatibility_surfaces": (".codebuddy/AGENTS.md",),
@@ -415,18 +415,18 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
             "确认当前 CodeBuddy CLI 会话就在目标项目目录中，再触发 `/fundev`。",
             "确认项目级 `.codebuddy/rules/`、`.codebuddy/commands/`、`.codebuddy/skills/`、`.codebuddy/agents/` 与兼容 `AGENTS.md` 都被当前会话加载。",
             "确认文档返工与确认门阶段仍然保持在 Fundev 流程内。",
-            "比赛模式验收时，确认 `/fundev-seeai` 或 `fundev-seeai:` 会进入半小时时间盒，而不是回到标准长链路。",
-            "确认比赛模式会按 P0/P1/P2 控制范围，优先保住主演示路径，再补 wow 点。",
-            "确认 SEEAI 会在 12 分钟内先跑出第一个可见、可点击、可截图的界面，而不是卡在初始化或配置阶段。",
+            "冲刺模式验收时，确认 `/fundev-jam` 或 `fundev-jam:` 会进入半小时时间盒，而不是回到标准长链路。",
+            "确认冲刺模式会按 P0/P1/P2 控制范围，优先保住主演示路径，再补 wow 点。",
+            "确认 JAM 会在 12 分钟内先跑出第一个可见、可点击、可截图的界面，而不是卡在初始化或配置阶段。",
         ),
         pass_criteria=(
             "CodeBuddy CLI 真实读取了项目级 rules、commands、skills、subagents 与兼容规则面。",
-            "CodeBuddy CLI 的 SEEAI 入口会进入 compact docs + compact spec + full-stack sprint 的比赛合同。",
-            "CodeBuddy CLI 的 SEEAI 模式在初始化失败一次后会切到更轻的回退栈，而不是继续死磕重配置方案。",
+            "CodeBuddy CLI 的 JAM 入口会进入 compact docs + compact spec + full-stack sprint 的比赛合同。",
+            "CodeBuddy CLI 的 JAM 模式在初始化失败一次后会切到更轻的回退栈，而不是继续死磕重配置方案。",
         ),
         resume_checklist=(
             "CodeBuddy CLI 恢复时要确认仍在目标项目目录，并重新加载 `.codebuddy/rules/`、`.codebuddy/commands/`、`.codebuddy/skills/` 与 `.codebuddy/agents/`。",
-            "若正在 SEEAI 比赛模式中恢复，确认继续语句仍回到当前比赛合同，而不是重新开题。",
+            "若正在 JAM 冲刺模式中恢复，确认继续语句仍回到当前比赛合同，而不是重新开题。",
         ),
         competition_smoke_extra_steps=(
             "确认宿主首轮先给出作品类型、wow 点、P0 主路径和主动放弃项，再声明 30 分钟比赛链路与 P0/P1/P2 取舍。",
@@ -434,16 +434,16 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         ),
         flow_probe={
             "enabled": True,
-            "title": "CodeBuddy 标准流 / SEEAI 双模式验收",
-            "summary": "分别验证标准入口和 SEEAI 入口，确认 CodeBuddy CLI 会按不同合同执行，但都持续留在 Fundev 流程内。",
+            "title": "CodeBuddy 标准流 / JAM 双模式验收",
+            "summary": "分别验证标准入口和 JAM 入口，确认 CodeBuddy CLI 会按不同合同执行，但都持续留在 Fundev 流程内。",
             "steps": (
                 "先用 `/fundev` 触发一次，确认首轮进入标准 Fundev research，而不是直接编码。",
-                "再用 `/fundev-seeai` 或 `fundev-seeai:` 触发一次，确认进入 30 分钟比赛链路，而不是标准 preview gate 流程。",
-                "在 SEEAI 会话里继续说“继续改 / 再炫一点 / 补一个功能”，确认仍留在当前比赛冲刺，不会退回普通聊天。",
-                "确认 Slash 如果刷新较慢，回退到 `fundev-seeai:` 仍会进入同一条 SEEAI 比赛合同。",
-                "确认 SEEAI 不会长时间卡在初始化；若原技术栈起不来，会主动降级到更轻的回退栈并保住主演示路径。",
+                "再用 `/fundev-jam` 或 `fundev-jam:` 触发一次，确认进入 30 分钟比赛链路，而不是标准 preview gate 流程。",
+                "在 JAM 会话里继续说“继续改 / 再炫一点 / 补一个功能”，确认仍留在当前比赛冲刺，不会退回普通聊天。",
+                "确认 Slash 如果刷新较慢，回退到 `fundev-jam:` 仍会进入同一条 JAM 比赛合同。",
+                "确认 JAM 不会长时间卡在初始化；若原技术栈起不来，会主动降级到更轻的回退栈并保住主演示路径。",
             ),
-            "success_signal": "CodeBuddy CLI 的标准入口和 SEEAI 入口都能稳定进入对应合同，并在多轮修改、确认和恢复时保持流程连续。",
+            "success_signal": "CodeBuddy CLI 的标准入口和 JAM 入口都能稳定进入对应合同，并在多轮修改、确认和恢复时保持流程连续。",
         },
     ),
     "codebuddy": _CodeBuddyIdeAdapter(
@@ -453,21 +453,21 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
                 "CODEBUDDY.md",
                 ".codebuddy/rules/fundev/RULE.mdc",
                 ".codebuddy/skills/fundev/SKILL.md",
-                ".codebuddy/skills/fundev-seeai/SKILL.md",
+                ".codebuddy/skills/fundev-jam/SKILL.md",
             ),
             "official_user_surfaces": (
                 "~/.codebuddy/skills/fundev/SKILL.md",
-                "~/.codebuddy/skills/fundev-seeai/SKILL.md",
+                "~/.codebuddy/skills/fundev-jam/SKILL.md",
             ),
             "optional_project_surfaces": (
                 ".codebuddy/commands/fundev.md",
-                ".codebuddy/commands/fundev-seeai.md",
+                ".codebuddy/commands/fundev-jam.md",
                 ".codebuddy/agents/fundev.md",
             ),
             "optional_user_surfaces": (
                 "~/.codebuddy/CODEBUDDY.md",
                 "~/.codebuddy/commands/fundev.md",
-                "~/.codebuddy/commands/fundev-seeai.md",
+                "~/.codebuddy/commands/fundev-jam.md",
                 "~/.codebuddy/agents/fundev.md",
             ),
             "observed_compatibility_surfaces": (".codebuddy/rules.md", ".codebuddy/AGENTS.md"),
@@ -476,18 +476,18 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
             "确认当前 CodeBuddy Agent Chat 绑定的是目标项目，而不是其他工作区。",
             "确认 `CODEBUDDY.md`、`.codebuddy/rules/` 与 `.codebuddy/skills/` 已在当前会话真实生效；`.codebuddy/commands/`、`.codebuddy/agents/` 只按增强层核对。",
             "确认用户继续说“改一下 / 补充 / 继续改”时，CodeBuddy 仍然停留在当前确认门内。",
-            "比赛模式验收时，确认 `/fundev-seeai` 或 `fundev-seeai:` 进入的是 30 分钟比赛链路，而不是标准 preview gate 流程。",
-            "确认比赛模式下固定同一个 Agent Chat 仍能持续沿用当前上下文，不因子会话切换而丢失范围控制。",
-            "确认 SEEAI 会在 12 分钟内先跑出第一个可见、可点击、可截图的界面，而不是停留在初始化阶段。",
+            "冲刺模式验收时，确认 `/fundev-jam` 或 `fundev-jam:` 进入的是 30 分钟比赛链路，而不是标准 preview gate 流程。",
+            "确认冲刺模式下固定同一个 Agent Chat 仍能持续沿用当前上下文，不因子会话切换而丢失范围控制。",
+            "确认 JAM 会在 12 分钟内先跑出第一个可见、可点击、可截图的界面，而不是停留在初始化阶段。",
         ),
         pass_criteria=(
             "CodeBuddy 在目标工作区真实读取了 CODEBUDDY.md、rules 与 skills；如启用了 commands / agents，也要确认增强面生效。",
-            "CodeBuddy 的 SEEAI 入口会保留 compact 文档确认门，并在 Spec 后直接进入一体化快速开发。",
-            "CodeBuddy 的 SEEAI 模式在初始化失败一次后会主动切到更轻的回退栈，优先保住主路径。",
+            "CodeBuddy 的 JAM 入口会保留 compact 文档确认门，并在 Spec 后直接进入一体化快速开发。",
+            "CodeBuddy 的 JAM 模式在初始化失败一次后会主动切到更轻的回退栈，优先保住主路径。",
         ),
         resume_checklist=(
             "CodeBuddy 恢复时要确认 Agent Chat 仍在目标项目，并继续当前确认门而不是重新开题。",
-            "若当前是 SEEAI 比赛模式，恢复后仍应保持在同一个比赛冲刺会话里，而不是切回标准模式。",
+            "若当前是 JAM 冲刺模式，恢复后仍应保持在同一个比赛冲刺会话里，而不是切回标准模式。",
         ),
         competition_smoke_extra_steps=(
             "确认宿主首轮先给出作品类型、wow 点、P0 主路径和主动放弃项，再声明 30 分钟比赛链路与 P0/P1/P2 取舍。",
@@ -495,16 +495,16 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         ),
         flow_probe={
             "enabled": True,
-            "title": "CodeBuddy 标准流 / SEEAI 双模式验收",
-            "summary": "分别验证标准入口和 SEEAI 入口，确认 CodeBuddy 会按不同合同执行，但都持续留在 Fundev 流程内。",
+            "title": "CodeBuddy 标准流 / JAM 双模式验收",
+            "summary": "分别验证标准入口和 JAM 入口，确认 CodeBuddy 会按不同合同执行，但都持续留在 Fundev 流程内。",
             "steps": (
                 "先用 `/fundev` 触发一次，确认首轮进入标准 Fundev research，而不是直接编码。",
-                "再用 `/fundev-seeai` 或 `fundev-seeai:` 触发一次，确认进入 30 分钟比赛链路，而不是标准 preview gate 流程。",
-                "在 SEEAI 会话里继续说“继续改 / 再炫一点 / 补一个功能”，确认仍留在当前比赛冲刺，不会退回普通聊天。",
-                "确认 Slash 如果刷新较慢，回退到 `fundev-seeai:` 仍会进入同一条 SEEAI 比赛合同。",
-                "确认 SEEAI 不会长时间卡在初始化；若原技术栈起不来，会主动降级到更轻的回退栈并保住主演示路径。",
+                "再用 `/fundev-jam` 或 `fundev-jam:` 触发一次，确认进入 30 分钟比赛链路，而不是标准 preview gate 流程。",
+                "在 JAM 会话里继续说“继续改 / 再炫一点 / 补一个功能”，确认仍留在当前比赛冲刺，不会退回普通聊天。",
+                "确认 Slash 如果刷新较慢，回退到 `fundev-jam:` 仍会进入同一条 JAM 比赛合同。",
+                "确认 JAM 不会长时间卡在初始化；若原技术栈起不来，会主动降级到更轻的回退栈并保住主演示路径。",
             ),
-            "success_signal": "CodeBuddy 的标准入口和 SEEAI 入口都能稳定进入对应合同，并在多轮修改、确认和恢复时保持流程连续。",
+            "success_signal": "CodeBuddy 的标准入口和 JAM 入口都能稳定进入对应合同，并在多轮修改、确认和恢复时保持流程连续。",
         },
     ),
     "droid-cli": _DroidCliAdapter(
@@ -514,35 +514,35 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
                 "AGENTS.md",
                 ".factory/rules/fundev.md",
                 ".factory/skills/fundev/SKILL.md",
-                ".factory/skills/fundev-seeai/SKILL.md",
+                ".factory/skills/fundev-jam/SKILL.md",
                 ".factory/commands/fundev.md",
-                ".factory/commands/fundev-seeai.md",
+                ".factory/commands/fundev-jam.md",
             ),
             "official_user_surfaces": (
                 "~/.factory/skills/fundev/SKILL.md",
-                "~/.factory/skills/fundev-seeai/SKILL.md",
+                "~/.factory/skills/fundev-jam/SKILL.md",
             ),
             "optional_user_surfaces": (
                 "~/.factory/AGENTS.md",
                 "~/.factory/commands/fundev.md",
-                "~/.factory/commands/fundev-seeai.md",
+                "~/.factory/commands/fundev-jam.md",
             ),
             "observed_compatibility_surfaces": (),
         },
         runtime_checklist=(
             "确认当前 Droid CLI 会话就在目标项目目录中，并已读取项目根 `AGENTS.md`。",
             "确认 `.factory/rules/` 与 `.factory/skills/` 已在当前会话可见；`.factory/commands/` 只作为 legacy slash compatibility 一起保留。",
-            "确认 `/fundev` 与 `/fundev-seeai` 都能在当前会话中触发，而不是退回普通聊天。",
-            "确认 SEEAI 会在 12 分钟内先跑出第一个可见界面；如果原方案初始化失败，会立刻切更轻的回退栈。",
+            "确认 `/fundev` 与 `/fundev-jam` 都能在当前会话中触发，而不是退回普通聊天。",
+            "确认 JAM 会在 12 分钟内先跑出第一个可见界面；如果原方案初始化失败，会立刻切更轻的回退栈。",
         ),
         pass_criteria=(
-            "Droid CLI 在目标项目中真实读取了 `AGENTS.md + .factory/rules + .factory/skills`，并保留 `.factory/commands` 作为 legacy slash compatibility，且标准模式与 SEEAI 模式都进入同一条 Fundev 合同体系。",
-            "Droid CLI 的 SEEAI 入口会保留 compact 文档确认门，并在 Spec 后直接进入一体化快速开发与最终 polish。",
+            "Droid CLI 在目标项目中真实读取了 `AGENTS.md + .factory/rules + .factory/skills`，并保留 `.factory/commands` 作为 legacy slash compatibility，且标准模式与 JAM 模式都进入同一条 Fundev 合同体系。",
+            "Droid CLI 的 JAM 入口会保留 compact 文档确认门，并在 Spec 后直接进入一体化快速开发与最终 polish。",
             "Droid CLI 在 session 恢复后仍能沿用同一条流程，而不是重新开题。",
         ),
         resume_checklist=(
             "Droid CLI 恢复时要确认当前 session 仍绑定目标项目，并在需要时使用 `droid exec --session-id <id>` 继续。",
-            "若当前处于 SEEAI 比赛模式，恢复后仍应回到当前比赛冲刺，而不是重新开始普通流水线。",
+            "若当前处于 JAM 冲刺模式，恢复后仍应回到当前比赛冲刺，而不是重新开始普通流水线。",
         ),
         competition_smoke_extra_steps=(
             "确认宿主首轮先给出作品类型、wow 点、P0 主路径和主动放弃项，再进入 compact 文档。",
@@ -550,16 +550,16 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         ),
         flow_probe={
             "enabled": True,
-            "title": "Droid CLI 标准流 / SEEAI 验收",
-            "summary": "验证 Droid CLI 在同一个项目 session 中能稳定运行标准入口和 SEEAI 比赛入口。",
+            "title": "Droid CLI 标准流 / JAM 验收",
+            "summary": "验证 Droid CLI 在同一个项目 session 中能稳定运行标准入口和 JAM 比赛入口。",
             "steps": (
                 "先用 `/fundev` 触发一次，确认进入标准 Fundev research，而不是直接编码。",
-                "再用 `/fundev-seeai` 或 `fundev-seeai:` 触发一次，确认进入 30 分钟比赛链路，并保留 compact docs confirm gate。",
-                "在 SEEAI 模式里继续说“继续做 / 做最终 polish / 补一个 wow 点”，确认 Droid 不会切回普通聊天或重新开题。",
+                "再用 `/fundev-jam` 或 `fundev-jam:` 触发一次，确认进入 30 分钟比赛链路，并保留 compact docs confirm gate。",
+                "在 JAM 模式里继续说“继续做 / 做最终 polish / 补一个 wow 点”，确认 Droid 不会切回普通聊天或重新开题。",
                 '确认如需 headless 恢复，可通过 `droid exec --session-id <id> "continue with next steps"` 继续当前冲刺。',
-                "确认 SEEAI 不会卡在初始化；若当前栈起不来，会主动降级到更轻的回退栈并继续交付主路径。",
+                "确认 JAM 不会卡在初始化；若当前栈起不来，会主动降级到更轻的回退栈并继续交付主路径。",
             ),
-            "success_signal": "Droid CLI 的标准入口和 SEEAI 入口都能在当前项目 session 里稳定进入对应 Fundev 合同，并保持比赛冲刺连续性。",
+            "success_signal": "Droid CLI 的标准入口和 JAM 入口都能在当前项目 session 里稳定进入对应 Fundev 合同，并保持比赛冲刺连续性。",
         },
     ),
     "kimi-code": _KimiCodeAdapter(
@@ -608,7 +608,7 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         runtime_checklist=(
             "确认 Trae SOLO 当前 workspace 绑定的是目标项目，而不是其他工作区。",
             "确认 `.trae/rules/`、`.trae/commands/` 与 `.trae/skills/` 已在当前 workspace 一起生效。",
-            "确认 `/fundev` 与 `/fundev-seeai` 能进入对应 Fundev 合同，而不是退回普通聊天。",
+            "确认 `/fundev` 与 `/fundev-jam` 能进入对应 Fundev 合同，而不是退回普通聊天。",
             "确认 desktop/web continuity 恢复后仍沿用当前流程状态，不会重新开题。",
         ),
         pass_criteria=(
@@ -657,16 +657,16 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
             "observed_compatibility_surfaces": (),
         },
         runtime_checklist=(
-            "确认任务会话已经手动启用 Fundev 标准版与 SEEAI 比赛版 Skills。",
+            "确认任务会话已经手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
             "确认自然语言入口可用且保持当前项目上下文。",
             "确认恢复后仍继续同一个 task/chat，而不是跳转成新任务。",
-            "确认 SEEAI 会在 12 分钟内先跑出第一个可见界面；如果原方案起不来，会直接改走更轻的回退栈。",
+            "确认 JAM 会在 12 分钟内先跑出第一个可见界面；如果原方案起不来，会直接改走更轻的回退栈。",
         ),
         pass_criteria=(
-            "手动启用的 Skills 可稳定接管标准流程与 SEEAI 比赛流程。",
+            "手动启用的 Skills 可稳定接管标准流程与 JAM 比赛流程。",
             "自然语言入口可在当前会话中直接触发。",
             "恢复会话后仍可继续同一作品任务。",
-            "SEEAI 比赛模式不会长时间卡在初始化或配置阶段，而会主动降级方案保住演示闭环。",
+            "JAM 冲刺模式不会长时间卡在初始化或配置阶段，而会主动降级方案保住演示闭环。",
         ),
         resume_checklist=(
             "检查当前任务是否已经锁定作品类型。",
@@ -680,15 +680,15 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         manual_install_guidance=ManualInstallGuidance(
             title="WorkBuddy 手动安装",
             border_style="yellow",
-            plain_fallback="请直接在 WorkBuddy 内手动启用 Fundev 标准版与 SEEAI 比赛版 Skills。",
+            plain_fallback="请直接在 WorkBuddy 内手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
             lines=(
                 "WorkBuddy 不走 `fundev {command_name}` 统一接入流。",
                 "请直接在 WorkBuddy 的技能市场/技能导入能力中手动启用：",
                 "",
                 "`Fundev`（标准流程）",
-                "`Fundev SEEAI`（比赛模式）",
+                "`Fundev JAM`（冲刺模式）",
                 "",
-                "启用完成后，在 WorkBuddy 当前任务会话里触发：`fundev:`；比赛模式使用 `fundev-seeai:`。",
+                "启用完成后，在 WorkBuddy 当前任务会话里触发：`fundev:`；冲刺模式使用 `fundev-jam:`。",
                 "{extra_doctor}",
             ),
         ),

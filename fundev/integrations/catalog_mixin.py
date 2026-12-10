@@ -417,7 +417,7 @@ LEGACY_260_RULE_SURFACES = (
         "windsurf",
         "windsurf",
         "project",
-        ".windsurf/workflows/fundev-seeai.md",
+        ".windsurf/workflows/fundev-jam.md",
         "whole",
         "",
         "",
@@ -434,7 +434,7 @@ LEGACY_260_RULE_SURFACES = (
         "windsurf",
         "windsurf",
         "project",
-        ".windsurf/skills/fundev-seeai/SKILL.md",
+        ".windsurf/skills/fundev-jam/SKILL.md",
         "whole",
         "",
         "",
@@ -455,9 +455,9 @@ class IntegrationCatalogMixin:
 
     TEXT_TRIGGER_PREFIX_FULLWIDTH = "fundev："
 
-    SEEAI_TEXT_TRIGGER_PREFIX = "fundev-seeai:"
+    JAM_TEXT_TRIGGER_PREFIX = "fundev-jam:"
 
-    SEEAI_TEXT_TRIGGER_PREFIX_FULLWIDTH = "fundev-seeai："
+    JAM_TEXT_TRIGGER_PREFIX_FULLWIDTH = "fundev-jam："
 
     CODEX_AGENTS_BEGIN = "<!-- BEGIN FUNDEV CODEX -->"
 
@@ -599,13 +599,13 @@ class IntegrationCatalogMixin:
             "在当前 CLI 会话中直接输入即可。",
             "如果会话早于接入动作启动，建议重开会话后再试。",
             "官方文档已公开 `CODEBUDDY.md`、`.codebuddy/rules/`、`.codebuddy/commands/`、`.codebuddy/skills/`、`.codebuddy/agents/` 与对应用户级目录。",
-            "比赛场景优先使用 `/fundev-seeai` 或 `fundev-seeai:`，让宿主按半小时时间盒压缩 research / 文档 / spec / 一体化开发。",
+            "比赛场景优先使用 `/fundev-jam` 或 `fundev-jam:`，让宿主按半小时时间盒压缩 research / 文档 / spec / 一体化开发。",
         ],
         "codebuddy": [
             "建议在项目级 Agent Chat 中使用，不要脱离项目上下文。",
             "先让宿主完成 research，再继续文档和编码。",
             "官方文档对 IDE 侧更强的是 `CODEBUDDY.md`、rules、skills 与任务/workspace 连续性；commands/agents 保留为当前实现增强面。",
-            "比赛模式下优先固定一个 Agent Chat，使用 `/fundev-seeai` 或 `fundev-seeai:`，减少切换子会话带来的上下文损耗。",
+            "冲刺模式下优先固定一个 Agent Chat，使用 `/fundev-jam` 或 `fundev-jam:`，减少切换子会话带来的上下文损耗。",
         ],
         "codebuddy-cn": [
             "CodeBuddyCN 当前按 `CODEBUDDY.md + rules + skills + 中文任务/workspace continuity` 建模，commands/agents 仅保留为当前实现增强面。",
@@ -731,7 +731,7 @@ class IntegrationCatalogMixin:
         ],
         "workbuddy": [
             "WorkBuddy 当前推荐通过任务工作台 + Skills + MCP 承接 Fundev；若启用文件导入型 Skill，仓库会把它视为当前接入模型的补充面，而不是官方主合同。",
-            "主入口是 `fundev: <需求描述>`；赛事模式使用 `fundev-seeai: <需求描述>`。",
+            "主入口是 `fundev: <需求描述>`；赛事模式使用 `fundev-jam: <需求描述>`。",
             "也可在 WorkBuddy 技能市场搜索 Fundev 手动启用，并确认 MCP 与项目目录授权已经就绪。",
         ],
     }
@@ -805,7 +805,7 @@ class IntegrationCatalogMixin:
         ],
         "codebuddy": [
             "CodeBuddy 触发前确认当前 Agent Chat 位于目标项目上下文。",
-            "比赛模式建议固定同一个 Agent Chat，并优先准备主展示路径需要的素材和上下文。",
+            "冲刺模式建议固定同一个 Agent Chat，并优先准备主展示路径需要的素材和上下文。",
         ],
         "codebuddy-cn": [
             "CodeBuddyCN 触发前确认当前 Agent Chat 位于目标项目上下文。",
@@ -814,7 +814,7 @@ class IntegrationCatalogMixin:
         "codebuddy-cli": [
             "CodeBuddy CLI 触发前确认当前终端已进入目标项目目录。",
             "确认项目级 `.codebuddy/rules/`、`.codebuddy/commands/`、`.codebuddy/skills/` 与 `.codebuddy/agents/` 都已被当前会话加载。",
-            "比赛模式优先使用当前已加载规则的会话，避免重新开多个 CLI 会话打散时间盒。",
+            "冲刺模式优先使用当前已加载规则的会话，避免重新开多个 CLI 会话打散时间盒。",
         ],
         "droid-cli": [
             "Droid CLI 触发前确认当前终端已进入目标项目目录，并让当前会话读取项目根 `AGENTS.md`。",
@@ -848,7 +848,7 @@ class IntegrationCatalogMixin:
         ],
         "workbuddy": [
             "WorkBuddy 触发前确认当前授权目录或工作目录已经指向目标项目。",
-            "确认当前任务会话已启用 Fundev 相关 Skills；比赛模式优先启用 SEEAI 版本。",
+            "确认当前任务会话已启用 Fundev 相关 Skills；冲刺模式优先启用 JAM 版本。",
         ],
     }
 
@@ -910,7 +910,7 @@ class IntegrationCatalogMixin:
             files=[
                 "AGENTS.local.md",
                 ".dsh/skills/fundev/SKILL.md",
-                ".dsh/skills/fundev-seeai/SKILL.md",
+                ".dsh/skills/fundev-jam/SKILL.md",
             ],
         ),
         "antigravity": IntegrationTarget(
@@ -991,9 +991,9 @@ class IntegrationCatalogMixin:
                 "AGENTS.md",
                 ".factory/rules/fundev.md",
                 ".factory/commands/fundev.md",
-                ".factory/commands/fundev-seeai.md",
+                ".factory/commands/fundev-jam.md",
                 ".factory/skills/fundev/SKILL.md",
-                ".factory/skills/fundev-seeai/SKILL.md",
+                ".factory/skills/fundev-jam/SKILL.md",
             ],
         ),
         "codex": IntegrationTarget(
@@ -1624,7 +1624,7 @@ class IntegrationCatalogMixin:
             "evidence": [
                 "官方文档公开 WorkBuddy 支持自然语言任务、Skills 扩展、MCP 与本地文件夹授权执行",
                 "官方文档公开右侧边栏与任务工作台协同查看项目文件和结果",
-                "Fundev 已为 WorkBuddy 建立标准模式、SEEAI 比赛模式、任务线程恢复与 MCP 验收指引",
+                "Fundev 已为 WorkBuddy 建立标准模式、JAM 冲刺模式、任务线程恢复与 MCP 验收指引",
             ],
         },
         "vscode-copilot": {
@@ -1646,14 +1646,14 @@ class IntegrationCatalogMixin:
 
     TEXT_TRIGGER_PREFIXES: tuple[str, str] = (TEXT_TRIGGER_PREFIX, TEXT_TRIGGER_PREFIX_FULLWIDTH)
 
-    SEEAI_TEXT_TRIGGER_PREFIXES: tuple[str, str] = (
-        SEEAI_TEXT_TRIGGER_PREFIX,
-        SEEAI_TEXT_TRIGGER_PREFIX_FULLWIDTH,
+    JAM_TEXT_TRIGGER_PREFIXES: tuple[str, str] = (
+        JAM_TEXT_TRIGGER_PREFIX,
+        JAM_TEXT_TRIGGER_PREFIX_FULLWIDTH,
     )
 
     CONTRACT_TRIGGER_GROUPS: dict[str, tuple[str, ...]] = {
-        "slash": ("/fundev", "/fundev-seeai"),
-        "text": TEXT_TRIGGER_PREFIXES + SEEAI_TEXT_TRIGGER_PREFIXES,
+        "slash": ("/fundev", "/fundev-jam"),
+        "text": TEXT_TRIGGER_PREFIXES + JAM_TEXT_TRIGGER_PREFIXES,
     }
 
     CONTRACT_DOC_GROUP: tuple[str, ...] = (

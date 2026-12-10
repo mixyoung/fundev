@@ -93,8 +93,8 @@ def migrate_project(project_dir: Path) -> list[str]:
                 if mgr.supports_command_files(target):
                     mgr.setup_slash_command(target=target, force=True)
                     mgr.setup_global_slash_command(target=target, force=True)
-                    mgr.setup_seeai_slash_command(target=target, force=True)
-                    mgr.setup_global_seeai_slash_command(target=target, force=True)
+                    mgr.setup_jam_slash_command(target=target, force=True)
+                    mgr.setup_global_jam_slash_command(target=target, force=True)
             except Exception:
                 pass
 

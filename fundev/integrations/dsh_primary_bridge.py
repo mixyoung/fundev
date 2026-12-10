@@ -25,6 +25,7 @@ from ..specs.models import Change, ChangeStatus, TaskStatus
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from ..work_item_identity import bind_dsh_primary_work_item, start_dsh_primary_work_item
+from ..workflow_contract import get_workflow_contract
 from ..workflow_guard import (
     WorkflowGateError,
     collect_baseline_artifact_binding,
@@ -70,6 +71,10 @@ class UnownedSessionError(ValueError):
     """The current task is definitively bound to a different origin."""
 
 
+def _flow_mode(value: object) -> str:
+    return get_workflow_contract(str(value or "standard")).flow_variant
+
+
 def _state(project: Path) -> dict[str, Any] | None:
     store = StateStore(project)
     raw = _read_file(store.workflow_path)
@@ -101,7 +106,7 @@ def _bound(
         raise UnownedSessionError("当前项目的任务不属于这个 DSH 会话；没有替换原任务。")
     if (
         owner.get("work_item_id") != item
-        or state.get("flow_variant") != mode
+        or _flow_mode(state.get("flow_variant")) != _flow_mode(mode)
         or not isinstance(item, str)
         or not re.fullmatch(r"dsh-[0-9a-f]{20}", item)
         or (expected_item and item != expected_item)
@@ -132,7 +137,9 @@ def _summary(project: Path, item: str, mode: str) -> dict[str, Any]:
     ):
         ensure_plain_path(project / ".fundev" / "review-state" / name)
     summary = detect_pipeline_summary(project)
-    if summary.get("artifact_prefix") != item or summary.get("flow_variant") != mode:
+    if summary.get("artifact_prefix") != item or _flow_mode(
+        summary.get("flow_variant")
+    ) != _flow_mode(mode):
         raise ValueError("Core 解析出的工作项或模式不匹配。")
     health = summary.get("workflow_health")
     if not isinstance(health, dict) or health.get("status") != "ok":
@@ -725,7 +732,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
     if (
         not isinstance(op, str)
         or op not in OPS
-        or mode not in ("standard", "seeai")
+        or mode not in ("standard", "jam")
         or not isinstance(session, str)
         or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", session)
         or not isinstance(expected_item, str)
@@ -826,7 +833,7 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
 
     result = _result(project, item, mode, summary)
     if op in {"start", "instructions", "spec"}:
-        name = "fundev-seeai" if mode == "seeai" else "fundev"
+        name = "fundev-jam" if _flow_mode(mode) == "jam" else "fundev"
         result["instructions"] = SkillTemplate.for_builtin(
             name, "deepseek-harness"
         ).content.render_dsh_plugin_body()

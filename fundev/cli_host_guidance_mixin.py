@@ -581,7 +581,7 @@ class CliHostGuidanceMixin:
         elif host_id == "trae-solo":
             trigger_text = "当前工作区优先 `/fundev 你的需求`；文本回退是 `fundev: 你的需求`"
         elif host_id == "trae-solocn":
-            trigger_text = "当前工作区优先 `fundev: 你的需求`；比赛模式用 `fundev-seeai: 比赛需求`"
+            trigger_text = "当前工作区优先 `fundev: 你的需求`；冲刺模式用 `fundev-jam: 比赛需求`"
         session_hint = session_hint or {}
         continue_prompt = str(session_hint.get("continue_prompt", "") or "").strip()
         continue_mode = str(session_hint.get("session_mode", "") or "") == "continue_fundev"

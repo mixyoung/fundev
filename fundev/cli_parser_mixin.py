@@ -41,7 +41,7 @@ class CliParserMixin:
                 "\n"
                 "宿主内主入口:\n"
                 "  /fundev <需求>\n"
-                "  /fundev-seeai <需求>\n"
+                "  /fundev-jam <需求>\n"
                 "  在宿主里说“继续当前流程”\n"
                 "  在宿主里说“现在下一步是什么”\n"
                 "\n"
@@ -301,7 +301,7 @@ class CliParserMixin:
         integrate_parser.add_argument(
             "--competition-evidence-json",
             help=(
-                "用于 validate：写入 SEEAI 比赛验收证据 JSON，"
+                "用于 validate：写入 JAM 比赛验收证据 JSON，"
                 "包含 first_response/runtime_checkpoint/fallback_decision/demo_path"
             ),
         )

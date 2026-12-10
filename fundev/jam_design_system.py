@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-SEEAI_FIRST_RESPONSE_TEMPLATE: tuple[str, ...] = (
+JAM_FIRST_RESPONSE_TEMPLATE: tuple[str, ...] = (
     "作品类型",
     "评委 wow 点",
     "P0 主路径",
@@ -11,7 +11,7 @@ SEEAI_FIRST_RESPONSE_TEMPLATE: tuple[str, ...] = (
     "关键假设",
 )
 
-SEEAI_TIMEBOX_BREAKDOWN: tuple[str, ...] = (
+JAM_TIMEBOX_BREAKDOWN: tuple[str, ...] = (
     "0-4 分钟：fast research",
     "4-8 分钟：compact 文档",
     "8-10 分钟：docs confirm",
@@ -20,16 +20,16 @@ SEEAI_TIMEBOX_BREAKDOWN: tuple[str, ...] = (
     "27-30 分钟：polish/handoff",
 )
 
-SEEAI_SCOPE_RULE = "先保主路径，再做 wow 点，最后才补额外工程深度。"
-SEEAI_DEGRADE_RULE = "后端或外部集成拖慢节奏时，优先 mock / 本地数据 / 高保真演示流。"
+JAM_SCOPE_RULE = "先保主路径，再做 wow 点，最后才补额外工程深度。"
+JAM_DEGRADE_RULE = "后端或外部集成拖慢节奏时，优先 mock / 本地数据 / 高保真演示流。"
 
-SEEAI_ARCHETYPE_DETECTION_HINTS: tuple[str, ...] = (
+JAM_ARCHETYPE_DETECTION_HINTS: tuple[str, ...] = (
     "品牌、官网、落地页、活动宣传、首屏 -> 官网类",
     "玩法、得分、胜负、闯关、点击反馈 -> 小游戏类",
     "生成、分析、查询、输入输出、结果页、效率提升 -> 工具类",
 )
 
-SEEAI_COMPACT_DOC_SECTIONS: dict[str, tuple[str, ...]] = {
+JAM_COMPACT_DOC_SECTIONS: dict[str, tuple[str, ...]] = {
     "research": ("题目理解", "参考风格", "Wow 点", "主动放弃项"),
     "prd": ("作品目标", "P0 主路径", "P1 Wow 点", "P2 可选项", "非目标"),
     "architecture": ("主循环", "技术栈", "数据流", "最小后端", "降级方案"),
@@ -37,7 +37,7 @@ SEEAI_COMPACT_DOC_SECTIONS: dict[str, tuple[str, ...]] = {
     "spec": ("P0", "P1", "Polish"),
 }
 
-SEEAI_QUALITY_FLOOR: tuple[str, ...] = (
+JAM_QUALITY_FLOOR: tuple[str, ...] = (
     "3 秒内必须让评委看懂主题和亮点，首屏不能有普通模板感。",
     "30 秒内必须能完整走完一条主演示路径，不允许关键步骤断掉。",
     "至少保住一个 wow 点，而且 wow 点必须真实可见，不是只写在文案里。",
@@ -45,7 +45,7 @@ SEEAI_QUALITY_FLOOR: tuple[str, ...] = (
     "必须能在比赛现场直接讲解与演示，结果页或结束态要有完成感。",
 )
 
-SEEAI_JUDGE_CHECKLIST: tuple[str, ...] = (
+JAM_JUDGE_CHECKLIST: tuple[str, ...] = (
     "3 秒第一印象够不够强，是否一眼看懂主题。",
     "30 秒主演示路径是否闭环，评委不用猜下一步。",
     "wow 点是否真实出现，而不是停留在计划里。",
@@ -53,7 +53,7 @@ SEEAI_JUDGE_CHECKLIST: tuple[str, ...] = (
     "还能不能再砍一个次要功能，换更强的完成度和视觉统一性。",
 )
 
-SEEAI_EXECUTION_GUARDRAILS: tuple[str, ...] = (
+JAM_EXECUTION_GUARDRAILS: tuple[str, ...] = (
     "先选最稳的已知技术栈，不为了炫技引入初始化重、配置重、调试重的方案。",
     "默认优先零配置或成熟脚手架，依赖数量越少越好，能不用就不用。",
     "12 分钟内必须跑出第一个可见、可点击、可截图的运行界面，不能一直停留在初始化。",
@@ -61,29 +61,29 @@ SEEAI_EXECUTION_GUARDRAILS: tuple[str, ...] = (
     "外部 API、数据库、鉴权、支付、上传不是评审主轴时，一律降级为 mock 或本地状态。",
 )
 
-SEEAI_FAILURE_PROTOCOL: tuple[str, ...] = (
+JAM_FAILURE_PROTOCOL: tuple[str, ...] = (
     "初始化失败一次后，立刻切到更轻的备选栈，不在原栈上死磕。",
     "如果构建链卡住，优先回退到 Vite、CDN、Canvas 或静态数据方案，先把作品跑起来。",
     "任何功能连续两次调试不过，就立刻降级复杂度，保住演示闭环。",
     "最后 5 分钟只允许修阻断演示的问题，不再新增功能。",
 )
 
-SEEAI_MODULE_TRUTH_RULES: tuple[str, ...] = (
-    "比赛模式默认只保留 1 到 3 个真正参与演示的核心模块，模块越少越容易做实。",
+JAM_MODULE_TRUTH_RULES: tuple[str, ...] = (
+    "冲刺模式默认只保留 1 到 3 个真正参与演示的核心模块，模块越少越容易做实。",
     "每个保留下来的模块都必须真实启动、真实渲染、真实可交互，并进入主演示路径。",
     "禁止保留只有壳子、点不开、没有数据、没有调用链的假模块或占位模块。",
     "20 分钟前仍未接入主路径的模块，默认降级或删除，不允许拖到最后阶段。",
     "结果页、结束态、弹窗、排行榜、设置页这类附加模块，只有真实服务主路径时才保留。",
 )
 
-SEEAI_COMPLEXITY_REDUCTION_RULES: tuple[str, ...] = (
+JAM_COMPLEXITY_REDUCTION_RULES: tuple[str, ...] = (
     "如果需求像完整操作系统、完整社交平台、完整电商、完整游戏宇宙，先压成 1 个可讲解的主演示切片，不做全量复刻。",
     "如果用户要复刻老系统或大产品，先做最有记忆点的 1 个主界面 + 1 到 2 个真实可交互核心动作。",
     "如果需求天然跨前端、后端、数据、AI、多终端，先收成单终端单主流程，再决定是否补最小后端。",
-    "比赛模式默认做 demo slice，不做 production scope；范围大的题必须主动写出放弃项。",
+    "冲刺模式默认做 demo slice，不做 production scope；范围大的题必须主动写出放弃项。",
 )
 
-SEEAI_COMPLEXITY_PATTERNS: tuple[dict[str, str], ...] = (
+JAM_COMPLEXITY_PATTERNS: tuple[dict[str, str], ...] = (
     {
         "pattern": "系统/桌面/操作系统/IDE/复杂软件复刻",
         "rewrite_strategy": "压成一个高辨识主界面 + 1 到 2 个真实可交互核心动作 + 一个结束态或彩蛋。",
@@ -106,14 +106,14 @@ SEEAI_COMPLEXITY_PATTERNS: tuple[dict[str, str], ...] = (
     },
 )
 
-SEEAI_RESEARCH_PRIORITIES: tuple[str, ...] = (
+JAM_RESEARCH_PRIORITIES: tuple[str, ...] = (
     "先判断题型和复杂度，不先讨论实现细节。",
     "联网搜索优先找 3 类信息：视觉参考、交互参考、技术风险参考。",
     "研究结论必须收敛到 wow 点、P0 主路径、主动放弃项、回退栈四个决策。",
     "不做长竞品报告；研究的目标是帮助 10 分钟内定方向，而不是堆资料。",
 )
 
-SEEAI_SEARCH_QUERIES: tuple[str, ...] = (
+JAM_SEARCH_QUERIES: tuple[str, ...] = (
     "同类题目的高完成度展示案例",
     "当前题型最容易打动评委的首屏/核心交互",
     "目标技术栈在 30 分钟内最常见的初始化或运行风险",
@@ -121,7 +121,7 @@ SEEAI_SEARCH_QUERIES: tuple[str, ...] = (
 
 
 @dataclass(frozen=True, slots=True)
-class SeeAIDesignPack:
+class JamDesignPack:
     key: str
     label: str
     fit_for: str
@@ -145,7 +145,7 @@ class SeeAIDesignPack:
 
 
 @dataclass(frozen=True, slots=True)
-class SeeAIArchetypePlaybook:
+class JamArchetypePlaybook:
     key: str
     label: str
     default_stack: str
@@ -172,8 +172,8 @@ class SeeAIArchetypePlaybook:
         }
 
 
-SEEAI_DESIGN_PACKS: tuple[SeeAIDesignPack, ...] = (
-    SeeAIDesignPack(
+JAM_DESIGN_PACKS: tuple[JamDesignPack, ...] = (
+    JamDesignPack(
         key="arena_neon",
         label="Arena Neon",
         fit_for="比赛海报气质、强科技展示页、海洋/竞技题、抓眼 Hero",
@@ -183,7 +183,7 @@ SEEAI_DESIGN_PACKS: tuple[SeeAIDesignPack, ...] = (
         component_direction="大 Hero、硬朗卡片、数据 HUD、发光 CTA、清晰分区层级。",
         guardrail="不要把整页都做成霓虹夜店风，只允许 Hero 和关键模块承担高强度效果。",
     ),
-    SeeAIDesignPack(
+    JamDesignPack(
         key="clean_product",
         label="Clean Product",
         fit_for="工具类、企业官网、效率产品、评委需要快速读懂价值的场景",
@@ -193,7 +193,7 @@ SEEAI_DESIGN_PACKS: tuple[SeeAIDesignPack, ...] = (
         component_direction="强网格、留白、结果卡、对比模块、主 CTA 和证据信任区。",
         guardrail="不能退化成普通 SaaS 模板，必须保留一个高辨识 Hero 或结果展示。",
     ),
-    SeeAIDesignPack(
+    JamDesignPack(
         key="playful_motion",
         label="Playful Motion",
         fit_for="小游戏、互动作品、轻娱乐 demo、带反馈的趣味工具",
@@ -205,8 +205,8 @@ SEEAI_DESIGN_PACKS: tuple[SeeAIDesignPack, ...] = (
     ),
 )
 
-SEEAI_ARCHETYPE_PLAYBOOKS: tuple[SeeAIArchetypePlaybook, ...] = (
-    SeeAIArchetypePlaybook(
+JAM_ARCHETYPE_PLAYBOOKS: tuple[JamArchetypePlaybook, ...] = (
+    JamArchetypePlaybook(
         key="landing_page",
         label="官网类",
         default_stack="React/Vite 或 Next.js + Tailwind + Framer Motion",
@@ -218,7 +218,7 @@ SEEAI_ARCHETYPE_PLAYBOOKS: tuple[SeeAIArchetypePlaybook, ...] = (
         runtime_checkpoint="12 分钟内至少跑出可滚动 Hero、一个亮点模块和 CTA。",
         fallback_stack="HTML + Tailwind CDN + GSAP，先做单页强展示，再决定是否补框架。",
     ),
-    SeeAIArchetypePlaybook(
+    JamArchetypePlaybook(
         key="mini_game",
         label="小游戏类",
         default_stack="HTML Canvas + Vanilla JS；复杂玩法再上 Phaser",
@@ -230,7 +230,7 @@ SEEAI_ARCHETYPE_PLAYBOOKS: tuple[SeeAIArchetypePlaybook, ...] = (
         runtime_checkpoint="12 分钟内至少跑出开始态、主循环和结束态，能玩一局。",
         fallback_stack="HTML Canvas + Vanilla JS，先保住玩法闭环，再考虑 Phaser。",
     ),
-    SeeAIArchetypePlaybook(
+    JamArchetypePlaybook(
         key="tool",
         label="工具类",
         default_stack="React + Vite + Tailwind；必要时补最小 Express/Fastify 后端",
@@ -245,44 +245,44 @@ SEEAI_ARCHETYPE_PLAYBOOKS: tuple[SeeAIArchetypePlaybook, ...] = (
 )
 
 
-def get_seeai_design_packs() -> tuple[SeeAIDesignPack, ...]:
-    return SEEAI_DESIGN_PACKS
+def get_jam_design_packs() -> tuple[JamDesignPack, ...]:
+    return JAM_DESIGN_PACKS
 
 
-def get_seeai_design_pack_map() -> dict[str, dict[str, str]]:
-    return {pack.key: pack.to_dict() for pack in SEEAI_DESIGN_PACKS}
+def get_jam_design_pack_map() -> dict[str, dict[str, str]]:
+    return {pack.key: pack.to_dict() for pack in JAM_DESIGN_PACKS}
 
 
-def get_seeai_archetype_playbooks() -> tuple[SeeAIArchetypePlaybook, ...]:
-    return SEEAI_ARCHETYPE_PLAYBOOKS
+def get_jam_archetype_playbooks() -> tuple[JamArchetypePlaybook, ...]:
+    return JAM_ARCHETYPE_PLAYBOOKS
 
 
-def get_seeai_archetype_playbook_map() -> dict[str, dict[str, Any]]:
-    return {playbook.key: playbook.to_dict() for playbook in SEEAI_ARCHETYPE_PLAYBOOKS}
+def get_jam_archetype_playbook_map() -> dict[str, dict[str, Any]]:
+    return {playbook.key: playbook.to_dict() for playbook in JAM_ARCHETYPE_PLAYBOOKS}
 
 
 __all__ = [
-    "SEEAI_ARCHETYPE_DETECTION_HINTS",
-    "SEEAI_ARCHETYPE_PLAYBOOKS",
-    "SEEAI_COMPACT_DOC_SECTIONS",
-    "SEEAI_COMPLEXITY_REDUCTION_RULES",
-    "SEEAI_COMPLEXITY_PATTERNS",
-    "SEEAI_DEGRADE_RULE",
-    "SEEAI_DESIGN_PACKS",
-    "SEEAI_EXECUTION_GUARDRAILS",
-    "SEEAI_FAILURE_PROTOCOL",
-    "SEEAI_FIRST_RESPONSE_TEMPLATE",
-    "SEEAI_JUDGE_CHECKLIST",
-    "SEEAI_MODULE_TRUTH_RULES",
-    "SEEAI_QUALITY_FLOOR",
-    "SEEAI_RESEARCH_PRIORITIES",
-    "SEEAI_SEARCH_QUERIES",
-    "SEEAI_SCOPE_RULE",
-    "SEEAI_TIMEBOX_BREAKDOWN",
-    "SeeAIArchetypePlaybook",
-    "SeeAIDesignPack",
-    "get_seeai_archetype_playbook_map",
-    "get_seeai_archetype_playbooks",
-    "get_seeai_design_pack_map",
-    "get_seeai_design_packs",
+    "JAM_ARCHETYPE_DETECTION_HINTS",
+    "JAM_ARCHETYPE_PLAYBOOKS",
+    "JAM_COMPACT_DOC_SECTIONS",
+    "JAM_COMPLEXITY_REDUCTION_RULES",
+    "JAM_COMPLEXITY_PATTERNS",
+    "JAM_DEGRADE_RULE",
+    "JAM_DESIGN_PACKS",
+    "JAM_EXECUTION_GUARDRAILS",
+    "JAM_FAILURE_PROTOCOL",
+    "JAM_FIRST_RESPONSE_TEMPLATE",
+    "JAM_JUDGE_CHECKLIST",
+    "JAM_MODULE_TRUTH_RULES",
+    "JAM_QUALITY_FLOOR",
+    "JAM_RESEARCH_PRIORITIES",
+    "JAM_SEARCH_QUERIES",
+    "JAM_SCOPE_RULE",
+    "JAM_TIMEBOX_BREAKDOWN",
+    "JamArchetypePlaybook",
+    "JamDesignPack",
+    "get_jam_archetype_playbook_map",
+    "get_jam_archetype_playbooks",
+    "get_jam_design_pack_map",
+    "get_jam_design_packs",
 ]

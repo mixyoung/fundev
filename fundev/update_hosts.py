@@ -43,7 +43,7 @@ def _surfaces(
             for key, path in paths.items()
             if key.startswith(("skill:", "global-", "compatibility-protocol:"))
         }
-        for skill in ("fundev", "fundev-seeai"):
+        for skill in ("fundev", "fundev-jam"):
             for path in manager.expected_skill_paths(host, skill, project_dir=project):
                 paths[f"skill:{path}"] = path
         for key, path in paths.items():
@@ -65,7 +65,7 @@ def _surfaces(
                 markers = manager._managed_agents_markers(host)
             if host == "claude-code" and path.name == "CLAUDE.md":
                 markers = (manager.CLAUDE_RULES_BEGIN, manager.CLAUDE_RULES_END)
-            if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-seeai"}:
+            if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-jam"}:
                 content = SkillTemplate.for_builtin(path.parent.name, host).render(host)
             elif "slash:" in key:
                 builder = (

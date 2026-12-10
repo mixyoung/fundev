@@ -13,7 +13,7 @@ const OWNER = 'Fundev 已绑定 DSH 工作项 ';
 const READ_ONLY = 'Fundev 本轮只读';
 const START_UNCERTAIN = '尚未核对到启动结果。请先查看当前工作项状态，再决定是否重试。';
 const LEGACY_START_UNCERTAIN = 'Core 已收到启动请求，但未核对到完整回执。';
-const MODES = { 'fundev': 'standard', 'fundev-seeai': 'seeai' };
+const MODES = { 'fundev': 'standard', 'fundev-jam': 'jam' };
 const ITEM = /^dsh-[0-9a-f]{20}$/;
 const SESSION = /^[A-Za-z0-9_.:-]{1,128}$/;
 const DIGEST = /^(?:sha256:)?[0-9a-f]{64}$/;
@@ -229,7 +229,7 @@ export function apply(ctx, config = {}) {
   function describe(reply) {
     if (reply.policy === 'read_only') return `${READ_ONLY}。不创建任务、不改文件或流程状态。`;
     const stage = Object.hasOwn(LABELS, reply.stage) ? LABELS[reply.stage] : '待核对阶段';
-    const command = reply.mode === 'seeai' ? '/fundev-seeai' : '/fundev';
+    const command = reply.mode === 'jam' ? '/fundev-jam' : '/fundev';
     const headline = `当前任务 ${reply.item}：${stage}`;
     if (reply.stage === 'baseline' && reply.baseline_digest) {
       return `${headline}。基线摘要 ${reply.baseline_digest}；请通过既有 Core 操作者入口处理，原生命令不写批准。`;

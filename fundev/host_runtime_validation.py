@@ -112,7 +112,7 @@ def _build_runtime_executive_summary(
 
     readiness_text = (
         f" 标准流可直接开工 {standard_flow_ready_count}/{total_hosts}，"
-        f"SEEAI 比赛流可直接开工 {competition_flow_ready_count}/{total_hosts}。"
+        f"JAM 比赛流可直接开工 {competition_flow_ready_count}/{total_hosts}。"
     )
     blocker_parts: list[str] = []
     if runtime_failed_count:
@@ -322,13 +322,13 @@ def build_host_runtime_validation_payload(
             blocker_type = "runtime"
         elif competition_required and runtime_status == "passed" and not competition_evidence_ok:
             if competition_evidence_shallow and not competition_evidence_missing:
-                blocking_reason = "SEEAI 比赛验收证据内容过浅：" + "、".join(
+                blocking_reason = "JAM 比赛验收证据内容过浅：" + "、".join(
                     competition_evidence_shallow
                 )
             else:
-                blocking_reason = "SEEAI 比赛验收证据不完整"
+                blocking_reason = "JAM 比赛验收证据不完整"
             recommended_action = (
-                "先补齐 SEEAI 比赛验收证据：作品类型 / wow 点 / runtime checkpoint / "
+                "先补齐 JAM 比赛验收证据：作品类型 / wow 点 / runtime checkpoint / "
                 "fallback decision / demo path；补齐后再由维护面记录通过结论。"
             )
             blocker_type = "competition_evidence"
