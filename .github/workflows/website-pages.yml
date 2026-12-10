@@ -27,16 +27,16 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: super-dev-website/package-lock.json
+          cache-dependency-path: fundev-website/package-lock.json
       - name: Install dependencies
-        working-directory: super-dev-website
+        working-directory: fundev-website
         run: npm ci
       - name: Build static export
-        working-directory: super-dev-website
+        working-directory: fundev-website
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: super-dev-website/out
+          path: fundev-website/out
 
   deploy:
     name: Deploy to GitHub Pages

@@ -1,4 +1,4 @@
-"""Unit tests for Super Dev 2.3.0 new modules."""
+"""Unit tests for Fundev 2.3.0 new modules."""
 
 from __future__ import annotations
 
@@ -13,15 +13,15 @@ class TestSkillTemplate:
     """SkillFrontmatter creation and render for different hosts."""
 
     def test_frontmatter_defaults(self):
-        from super_dev.skills.skill_template import SkillFrontmatter
+        from fundev.skills.skill_template import SkillFrontmatter
 
         fm = SkillFrontmatter()
-        assert fm.name == "super-dev"
+        assert fm.name == "fundev"
         assert fm.user_invocable is True
         assert "Read" in fm.allowed_tools
 
     def test_render_claude_code(self):
-        from super_dev.skills.skill_template import SkillFrontmatter
+        from fundev.skills.skill_template import SkillFrontmatter
 
         fm = SkillFrontmatter(name="test-skill")
         lines = fm.to_yaml_lines("claude-code")
@@ -31,7 +31,7 @@ class TestSkillTemplate:
         assert "allowed-tools:" in text
 
     def test_render_codex_cli(self):
-        from super_dev.skills.skill_template import SkillFrontmatter
+        from fundev.skills.skill_template import SkillFrontmatter
 
         fm = SkillFrontmatter(name="test-skill")
         lines = fm.to_yaml_lines("codex-cli")
@@ -43,7 +43,7 @@ class TestSkillTemplate:
         assert "allowed-tools:" not in text
 
     def test_render_generic(self):
-        from super_dev.skills.skill_template import SkillFrontmatter
+        from fundev.skills.skill_template import SkillFrontmatter
 
         fm = SkillFrontmatter(name="test-skill")
         lines = fm.to_yaml_lines("cursor")
@@ -52,29 +52,29 @@ class TestSkillTemplate:
         assert "user_invocable: true" in text
 
     def test_skill_template_render(self):
-        from super_dev.skills.skill_template import SkillTemplate
+        from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "claude-code")
+        tpl = SkillTemplate.for_builtin("fundev", "claude-code")
         output = tpl.render("claude-code")
         assert output.startswith("---")
-        assert "super-dev" in output
+        assert "fundev" in output
         assert "PHASE_CHAIN" in output
 
     def test_skill_template_codex(self):
-        from super_dev.skills.skill_template import SkillTemplate
+        from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "codex-cli")
+        tpl = SkillTemplate.for_builtin("fundev", "codex-cli")
         output = tpl.render("codex-cli")
         assert "Codex CLI" in output
         assert "## 沟通与环境适配（强制）" in output
         assert "## 分层编排与工作区所有权（强制）" in output
 
     def test_skill_template_generic(self):
-        from super_dev.skills.skill_template import SkillTemplate
+        from fundev.skills.skill_template import SkillTemplate
 
-        tpl = SkillTemplate.for_builtin("super-dev", "cursor")
+        tpl = SkillTemplate.for_builtin("fundev", "cursor")
         output = tpl.render("cursor")
-        assert "Super Dev" in output
+        assert "Fundev" in output
 
 
 # =====================================================================
@@ -86,7 +86,7 @@ class TestPromptSections:
     """PromptBuilder register/resolve/cache."""
 
     def test_register_and_resolve(self):
-        from super_dev.creators.prompt_sections import PromptBuilder, PromptSection
+        from fundev.creators.prompt_sections import PromptBuilder, PromptSection
 
         builder = PromptBuilder()
         builder.register(PromptSection(name="a", content_fn=lambda **ctx: "hello", priority=10))
@@ -98,7 +98,7 @@ class TestPromptSections:
         assert result.index("hello") < result.index("world")
 
     def test_resolve_skips_empty(self):
-        from super_dev.creators.prompt_sections import PromptBuilder, PromptSection
+        from fundev.creators.prompt_sections import PromptBuilder, PromptSection
 
         builder = PromptBuilder()
         builder.register(PromptSection(name="empty", content_fn=lambda **ctx: "", priority=10))
@@ -107,7 +107,7 @@ class TestPromptSections:
         assert result == "ok"
 
     def test_cache_behavior(self):
-        from super_dev.creators.prompt_sections import PromptBuilder, PromptSection
+        from fundev.creators.prompt_sections import PromptBuilder, PromptSection
 
         call_count = 0
 
@@ -123,7 +123,7 @@ class TestPromptSections:
         assert call_count == 1  # cached on second call
 
     def test_non_cacheable(self):
-        from super_dev.creators.prompt_sections import PromptBuilder, PromptSection
+        from fundev.creators.prompt_sections import PromptBuilder, PromptSection
 
         call_count = 0
 
@@ -139,7 +139,7 @@ class TestPromptSections:
         assert call_count == 2
 
     def test_get_section(self):
-        from super_dev.creators.prompt_sections import PromptBuilder, PromptSection
+        from fundev.creators.prompt_sections import PromptBuilder, PromptSection
 
         builder = PromptBuilder()
         builder.register(PromptSection(name="s1", content_fn=lambda **ctx: "val1"))
@@ -156,7 +156,7 @@ class TestContextCompact:
     """CompactSummary creation, save/load, render markdown, build_context."""
 
     def test_compact_summary_creation(self):
-        from super_dev.orchestrator.context_compact import CompactSummary
+        from fundev.orchestrator.context_compact import CompactSummary
 
         s = CompactSummary(phase="discovery", primary_request="Build a todo app")
         assert s.phase == "discovery"
@@ -164,7 +164,7 @@ class TestContextCompact:
         assert s.timestamp
 
     def test_to_dict_from_dict(self):
-        from super_dev.orchestrator.context_compact import CompactSummary
+        from fundev.orchestrator.context_compact import CompactSummary
 
         s = CompactSummary(
             phase="drafting",
@@ -178,7 +178,7 @@ class TestContextCompact:
         assert s2.pending_tasks == ["Implement auth"]
 
     def test_save_and_load(self, tmp_path):
-        from super_dev.orchestrator.context_compact import CompactEngine, CompactSummary
+        from fundev.orchestrator.context_compact import CompactEngine, CompactSummary
 
         engine = CompactEngine(tmp_path)
         s = CompactSummary(phase="discovery", primary_request="test")
@@ -190,7 +190,7 @@ class TestContextCompact:
         assert loaded.primary_request == "test"
 
     def test_render_markdown(self, tmp_path):
-        from super_dev.orchestrator.context_compact import CompactEngine, CompactSummary
+        from fundev.orchestrator.context_compact import CompactEngine, CompactSummary
 
         engine = CompactEngine(tmp_path)
         s = CompactSummary(
@@ -206,7 +206,7 @@ class TestContextCompact:
         assert "Deploy" in md
 
     def test_build_context(self, tmp_path):
-        from super_dev.orchestrator.context_compact import CompactEngine, CompactSummary
+        from fundev.orchestrator.context_compact import CompactEngine, CompactSummary
 
         engine = CompactEngine(tmp_path)
         engine.save_compact(CompactSummary(phase="discovery", primary_request="Plan it"))
@@ -218,7 +218,7 @@ class TestContextCompact:
         assert "Research it" in ctx
 
     def test_build_context_no_data(self, tmp_path):
-        from super_dev.orchestrator.context_compact import CompactEngine
+        from fundev.orchestrator.context_compact import CompactEngine
 
         engine = CompactEngine(tmp_path)
         ctx = engine.build_context_for_phase("drafting", ["discovery"])
@@ -234,7 +234,7 @@ class TestMemoryStore:
     """MemoryEntry save/load/list/delete, update_index, find_duplicate."""
 
     def test_save_and_load(self, tmp_path):
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         entry = MemoryEntry(
@@ -251,7 +251,7 @@ class TestMemoryStore:
         assert loaded.content == "Hello world"
 
     def test_list_all(self, tmp_path):
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         for i in range(3):
@@ -268,7 +268,7 @@ class TestMemoryStore:
         assert len(entries) == 3
 
     def test_delete(self, tmp_path):
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         store.save(
@@ -285,7 +285,7 @@ class TestMemoryStore:
         assert store.delete("nonexistent.md") is False
 
     def test_update_index(self, tmp_path):
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         store.save(
@@ -303,7 +303,7 @@ class TestMemoryStore:
         assert "Indexed" in text
 
     def test_find_duplicate(self, tmp_path):
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         store.save(
@@ -331,8 +331,8 @@ class TestMemoryExtractor:
     """extract_from_phase for different phases, should_extract."""
 
     def test_should_extract_discovery(self, tmp_path):
-        from super_dev.memory.extractor import MemoryExtractor
-        from super_dev.memory.store import MemoryStore
+        from fundev.memory.extractor import MemoryExtractor
+        from fundev.memory.store import MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         extractor = MemoryExtractor(store)
@@ -340,24 +340,24 @@ class TestMemoryExtractor:
         assert extractor.should_extract("discovery", context) is True
 
     def test_should_not_extract_unknown_phase(self, tmp_path):
-        from super_dev.memory.extractor import MemoryExtractor
-        from super_dev.memory.store import MemoryStore
+        from fundev.memory.extractor import MemoryExtractor
+        from fundev.memory.store import MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         extractor = MemoryExtractor(store)
         assert extractor.should_extract("unknown_phase", {"user_input": {"x": "y"}}) is False
 
     def test_should_not_extract_empty_context(self, tmp_path):
-        from super_dev.memory.extractor import MemoryExtractor
-        from super_dev.memory.store import MemoryStore
+        from fundev.memory.extractor import MemoryExtractor
+        from fundev.memory.store import MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         extractor = MemoryExtractor(store)
         assert extractor.should_extract("discovery", {}) is False
 
     def test_extract_from_discovery(self, tmp_path):
-        from super_dev.memory.extractor import MemoryExtractor
-        from super_dev.memory.store import MemoryStore
+        from fundev.memory.extractor import MemoryExtractor
+        from fundev.memory.store import MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         extractor = MemoryExtractor(store)
@@ -371,8 +371,8 @@ class TestMemoryExtractor:
         assert any("Tech Stack" in n or "Requirements" in n for n in names)
 
     def test_extract_from_intelligence(self, tmp_path):
-        from super_dev.memory.extractor import MemoryExtractor
-        from super_dev.memory.store import MemoryStore
+        from fundev.memory.extractor import MemoryExtractor
+        from fundev.memory.store import MemoryStore
 
         store = MemoryStore(tmp_path / "memory")
         extractor = MemoryExtractor(store)
@@ -396,14 +396,14 @@ class TestMemoryConsolidator:
     """should_consolidate, increment_session_count, consolidate."""
 
     def test_should_consolidate_initially_false(self, tmp_path):
-        from super_dev.memory.consolidator import MemoryConsolidator
+        from fundev.memory.consolidator import MemoryConsolidator
 
         mc = MemoryConsolidator(tmp_path / "memory")
         # No sessions yet, min_sessions=5 by default
         assert mc.should_consolidate() is False
 
     def test_increment_session_count(self, tmp_path):
-        from super_dev.memory.consolidator import MemoryConsolidator
+        from fundev.memory.consolidator import MemoryConsolidator
 
         mc = MemoryConsolidator(tmp_path / "memory")
         mc.increment_session_count()
@@ -412,7 +412,7 @@ class TestMemoryConsolidator:
         assert state["sessions_since_consolidation"] == 2
 
     def test_should_consolidate_after_enough_sessions(self, tmp_path):
-        from super_dev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
+        from fundev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
 
         config = ConsolidationConfig(min_hours=0, min_sessions=2)
         mc = MemoryConsolidator(tmp_path / "memory", config=config)
@@ -421,7 +421,7 @@ class TestMemoryConsolidator:
         assert mc.should_consolidate() is True
 
     def test_consolidate_empty(self, tmp_path):
-        from super_dev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
+        from fundev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
 
         mem_dir = tmp_path / "memory"
         mem_dir.mkdir(parents=True)
@@ -432,8 +432,8 @@ class TestMemoryConsolidator:
         assert result.phase == "prune"
 
     def test_consolidate_deduplicates(self, tmp_path):
-        from super_dev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
-        from super_dev.memory.store import MemoryEntry, MemoryStore
+        from fundev.memory.consolidator import ConsolidationConfig, MemoryConsolidator
+        from fundev.memory.store import MemoryEntry, MemoryStore
 
         mem_dir = tmp_path / "memory"
         store = MemoryStore(mem_dir)
@@ -473,7 +473,7 @@ class TestExpertLoader:
     """parse_frontmatter, parse_expert_from_markdown, load_expert_definitions."""
 
     def test_parse_frontmatter_basic(self):
-        from super_dev.experts.loader import parse_frontmatter
+        from fundev.experts.loader import parse_frontmatter
 
         text = textwrap.dedent("""\
             ---
@@ -492,7 +492,7 @@ class TestExpertLoader:
         assert "Body content" in body
 
     def test_parse_frontmatter_no_frontmatter(self):
-        from super_dev.experts.loader import parse_frontmatter
+        from fundev.experts.loader import parse_frontmatter
 
         text = "Just plain text"
         fm, body = parse_frontmatter(text)
@@ -500,7 +500,7 @@ class TestExpertLoader:
         assert body == text
 
     def test_parse_frontmatter_with_list(self):
-        from super_dev.experts.loader import parse_frontmatter
+        from fundev.experts.loader import parse_frontmatter
 
         text = textwrap.dedent("""\
             ---
@@ -516,7 +516,7 @@ class TestExpertLoader:
         assert "system design" in fm["focus_areas"]
 
     def test_parse_expert_from_markdown(self, tmp_path):
-        from super_dev.experts.loader import parse_expert_from_markdown
+        from fundev.experts.loader import parse_expert_from_markdown
 
         md_file = tmp_path / "pm.md"
         md_file.write_text(
@@ -540,7 +540,7 @@ class TestExpertLoader:
         assert defn.goal == "Convert fuzzy needs into clear specs"
 
     def test_parse_expert_missing_goal(self, tmp_path):
-        from super_dev.experts.loader import parse_expert_from_markdown
+        from fundev.experts.loader import parse_expert_from_markdown
 
         md_file = tmp_path / "bad.md"
         md_file.write_text(
@@ -557,9 +557,9 @@ class TestExpertLoader:
         assert defn is None
 
     def test_load_expert_definitions_project_dir(self, tmp_path):
-        from super_dev.experts.loader import load_expert_definitions
+        from fundev.experts.loader import load_expert_definitions
 
-        experts_dir = tmp_path / ".super-dev" / "experts"
+        experts_dir = tmp_path / ".fundev" / "experts"
         experts_dir.mkdir(parents=True)
         (experts_dir / "custom.md").write_text(
             textwrap.dedent("""\
@@ -588,12 +588,12 @@ class TestBehavioralPrompts:
     """ALL_BEHAVIORAL_PROMPTS contains 6 entries, each is non-empty string."""
 
     def test_all_behavioral_prompts_count(self):
-        from super_dev.experts.behavioral_prompts import ALL_BEHAVIORAL_PROMPTS
+        from fundev.experts.behavioral_prompts import ALL_BEHAVIORAL_PROMPTS
 
         assert len(ALL_BEHAVIORAL_PROMPTS) == 6
 
     def test_all_entries_non_empty(self):
-        from super_dev.experts.behavioral_prompts import ALL_BEHAVIORAL_PROMPTS
+        from fundev.experts.behavioral_prompts import ALL_BEHAVIORAL_PROMPTS
 
         for key, value in ALL_BEHAVIORAL_PROMPTS.items():
             assert value, f"Behavioral prompt '{key}' is empty"
@@ -603,7 +603,7 @@ class TestBehavioralPrompts:
                 assert len(value) > 0, f"Behavioral prompt dict '{key}' is empty"
 
     def test_individual_constants(self):
-        from super_dev.experts.behavioral_prompts import (
+        from fundev.experts.behavioral_prompts import (
             ADVERSARIAL_MINDSET,
             CODE_STYLE_DONTS,
             FALSE_CLAIMS_DEFENSE,
@@ -630,13 +630,13 @@ class TestHooks:
     """HookConfig.from_dict, HookManager.execute with log hook, has_blocking_result."""
 
     def test_hook_config_from_dict_none(self):
-        from super_dev.hooks.models import HookConfig
+        from fundev.hooks.models import HookConfig
 
         config = HookConfig.from_dict(None)
         assert config.hooks == {}
 
     def test_hook_config_from_dict(self):
-        from super_dev.hooks.models import HookConfig
+        from fundev.hooks.models import HookConfig
 
         data = {
             "PostPhase": [
@@ -649,8 +649,8 @@ class TestHooks:
         assert defs[0].description == "Phase done"
 
     def test_hook_manager_execute_log(self, tmp_path):
-        from super_dev.hooks.manager import HookManager
-        from super_dev.hooks.models import HookConfig
+        from fundev.hooks.manager import HookManager
+        from fundev.hooks.models import HookConfig
 
         config = HookConfig.from_dict(
             {
@@ -666,8 +666,8 @@ class TestHooks:
         assert "Logged event" in results[0].output
 
     def test_has_blocking_result(self):
-        from super_dev.hooks.manager import HookManager
-        from super_dev.hooks.models import HookConfig, HookResult
+        from fundev.hooks.manager import HookManager
+        from fundev.hooks.models import HookConfig, HookResult
 
         manager = HookManager(config=HookConfig())
         non_blocking = [
@@ -681,8 +681,8 @@ class TestHooks:
         assert manager.has_blocking_result(blocking) is True
 
     def test_hook_manager_callback(self, tmp_path):
-        from super_dev.hooks.manager import HookEvent, HookManager
-        from super_dev.hooks.models import HookConfig
+        from fundev.hooks.manager import HookEvent, HookManager
+        from fundev.hooks.models import HookConfig
 
         manager = HookManager(config=HookConfig(), project_dir=tmp_path)
 
@@ -695,8 +695,8 @@ class TestHooks:
         assert results[0].success is True
 
     def test_hook_matcher_filtering(self, tmp_path):
-        from super_dev.hooks.manager import HookManager
-        from super_dev.hooks.models import HookConfig
+        from fundev.hooks.manager import HookManager
+        from fundev.hooks.models import HookConfig
 
         config = HookConfig.from_dict(
             {
@@ -723,7 +723,7 @@ class TestReviewAgents:
     """build_parallel_review_prompt returns 4 agents, aggregate_findings."""
 
     def test_build_parallel_review_prompt_returns_4(self):
-        from super_dev.reviewers.review_agents import build_parallel_review_prompt
+        from fundev.reviewers.review_agents import build_parallel_review_prompt
 
         prompts = build_parallel_review_prompt(
             change_description="Add user auth",
@@ -736,7 +736,7 @@ class TestReviewAgents:
             assert len(prompt) > 50, f"Prompt for {key} is too short"
 
     def test_build_prompt_includes_context(self):
-        from super_dev.reviewers.review_agents import build_parallel_review_prompt
+        from fundev.reviewers.review_agents import build_parallel_review_prompt
 
         prompts = build_parallel_review_prompt(
             change_description="Fix login bug",
@@ -747,7 +747,7 @@ class TestReviewAgents:
         assert "login.py" in prompts["quality"]
 
     def test_aggregate_findings_empty(self):
-        from super_dev.reviewers.review_agents import aggregate_findings
+        from fundev.reviewers.review_agents import aggregate_findings
 
         report = aggregate_findings({})
         assert len(report.findings) == 0
@@ -755,7 +755,7 @@ class TestReviewAgents:
         assert report.pass_quality_gate() is True
 
     def test_aggregate_findings_with_data(self):
-        from super_dev.reviewers.review_agents import (
+        from fundev.reviewers.review_agents import (
             ReviewFinding,
             aggregate_findings,
         )
@@ -785,7 +785,7 @@ class TestReviewAgents:
         assert report.pass_quality_gate() is False  # 1 critical > 0 max
 
     def test_review_report_actionable(self):
-        from super_dev.reviewers.review_agents import ReviewFinding, ReviewReport
+        from fundev.reviewers.review_agents import ReviewFinding, ReviewReport
 
         report = ReviewReport(
             findings=[
@@ -807,7 +807,7 @@ class TestReviewAgents:
         assert len(report.actionable_findings) == 1
 
     def test_adversarial_prompt_exists(self):
-        from super_dev.reviewers.review_agents import ADVERSARIAL_VERIFICATION_PROMPT
+        from fundev.reviewers.review_agents import ADVERSARIAL_VERIFICATION_PROMPT
 
         assert "VERDICT" in ADVERSARIAL_VERIFICATION_PROMPT
         assert len(ADVERSARIAL_VERIFICATION_PROMPT) > 100
@@ -822,7 +822,7 @@ class TestSessionBrief:
     """generate_template, save/load, update_section, summarize_for_context."""
 
     def test_generate_template(self):
-        from super_dev.session.brief import SECTION_NAMES, SessionBrief
+        from fundev.session.brief import SECTION_NAMES, SessionBrief
 
         template = SessionBrief.generate_template("MyProject")
         assert "# SESSION BRIEF" in template
@@ -831,7 +831,7 @@ class TestSessionBrief:
             assert f"## {name}" in template
 
     def test_save_and_load(self, tmp_path):
-        from super_dev.session.brief import SessionBrief
+        from fundev.session.brief import SessionBrief
 
         sections = {
             "Session Title": "Test Session",
@@ -844,7 +844,7 @@ class TestSessionBrief:
         assert loaded["Current State"] == "In progress"
 
     def test_update_section(self, tmp_path):
-        from super_dev.session.brief import SessionBrief
+        from fundev.session.brief import SessionBrief
 
         SessionBrief.save(tmp_path, {"Session Title": "Original"})
         SessionBrief.update_section(tmp_path, "Current State", "Updated state")
@@ -853,7 +853,7 @@ class TestSessionBrief:
         assert loaded["Session Title"] == "Original"
 
     def test_summarize_for_context(self, tmp_path):
-        from super_dev.session.brief import SessionBrief
+        from fundev.session.brief import SessionBrief
 
         sections = {
             "Session Title": "My Project",
@@ -867,13 +867,13 @@ class TestSessionBrief:
         assert "3 pages completed" in summary
 
     def test_summarize_for_context_empty(self, tmp_path):
-        from super_dev.session.brief import SessionBrief
+        from fundev.session.brief import SessionBrief
 
         summary = SessionBrief.summarize_for_context(tmp_path)
         assert summary == ""
 
     def test_load_nonexistent(self, tmp_path):
-        from super_dev.session.brief import SessionBrief
+        from fundev.session.brief import SessionBrief
 
         loaded = SessionBrief.load(tmp_path)
         assert loaded == {}

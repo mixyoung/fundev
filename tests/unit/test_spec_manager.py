@@ -4,10 +4,10 @@ Spec 管理器测试
 
 from pathlib import Path
 
-from super_dev.specs.generator import SpecGenerator
-from super_dev.specs.manager import ChangeManager
-from super_dev.specs.models import Task, TaskStatus
-from super_dev.specs.validator import SpecValidator
+from fundev.specs.generator import SpecGenerator
+from fundev.specs.manager import ChangeManager
+from fundev.specs.models import Task, TaskStatus
+from fundev.specs.validator import SpecValidator
 
 
 class TestSpecManager:
@@ -117,10 +117,10 @@ class TestSpecManager:
 
     def test_list_changes_handles_mixed_timezone_created_at(self, temp_project_dir: Path):
         manager = ChangeManager(temp_project_dir)
-        (temp_project_dir / ".super-dev" / "changes" / "naive").mkdir(parents=True, exist_ok=True)
-        (temp_project_dir / ".super-dev" / "changes" / "aware").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "changes" / "naive").mkdir(parents=True, exist_ok=True)
+        (temp_project_dir / ".fundev" / "changes" / "aware").mkdir(parents=True, exist_ok=True)
 
-        (temp_project_dir / ".super-dev" / "changes" / "naive" / "change.yaml").write_text(
+        (temp_project_dir / ".fundev" / "changes" / "naive" / "change.yaml").write_text(
             (
                 "id: naive\n"
                 "title: Naive\n"
@@ -130,7 +130,7 @@ class TestSpecManager:
             ),
             encoding="utf-8",
         )
-        (temp_project_dir / ".super-dev" / "changes" / "aware" / "change.yaml").write_text(
+        (temp_project_dir / ".fundev" / "changes" / "aware" / "change.yaml").write_text(
             (
                 "id: aware\n"
                 "title: Aware\n"
@@ -174,7 +174,7 @@ class TestSpecManager:
             title="Add Batch",
             description="批处理能力",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / change.id
+        change_dir = temp_project_dir / ".fundev" / "changes" / change.id
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n## 1. Group\n- [ ] 1.1 do thing\n",
             encoding="utf-8",
@@ -209,7 +209,7 @@ class TestSpecManager:
             title="Add Weak Spec",
             description="弱规格",
         )
-        change_dir = temp_project_dir / ".super-dev" / "changes" / change.id
+        change_dir = temp_project_dir / ".fundev" / "changes" / change.id
         (change_dir / "tasks.md").write_text("# Tasks\n\n", encoding="utf-8")
         validator = SpecValidator(temp_project_dir)
         report = validator.assess_change_quality(change.id)

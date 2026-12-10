@@ -1,5 +1,5 @@
 """
-Super Dev CLI 集成测试
+Fundev CLI 集成测试
 """
 
 import json
@@ -11,26 +11,26 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from super_dev import __version__ as _super_dev_version
-from super_dev.analyzer import BaselineAuditBuilder
-from super_dev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
-from super_dev.catalogs import PRIMARY_HOST_TOOL_IDS
-from super_dev.cli import SuperDevCLI
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.hooks.manager import HookManager
-from super_dev.integrations import IntegrationManager
-from super_dev.review_state import (
+from fundev import __version__ as _fundev_version
+from fundev.analyzer import BaselineAuditBuilder
+from fundev.artifact_utils import resolve_current_artifact_prefix, sanitize_artifact_name
+from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
+from fundev.cli import FundevCLI
+from fundev.evidence_identity import build_evidence_identity
+from fundev.hooks.manager import HookManager
+from fundev.integrations import IntegrationManager
+from fundev.review_state import (
     save_baseline_confirmation,
     save_docs_confirmation,
     save_host_runtime_validation,
     save_ui_revision,
     save_workflow_state,
 )
-from super_dev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
-from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
-from super_dev.skills import SkillManager
-from super_dev.specs.generator import SpecGenerator
-from super_dev.workflow_guard import (
+from fundev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+from fundev.skills import SkillManager
+from fundev.specs.generator import SpecGenerator
+from fundev.workflow_guard import (
     record_stage_progress,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
@@ -72,11 +72,11 @@ def _write_fake_command(bin_dir: Path, name: str) -> Path:
 def _prepare_workflow_context(project_dir: Path) -> None:
     prefix = sanitize_artifact_name(project_dir.name)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
-    (project_dir / ".super-dev" / "review-state").mkdir(parents=True, exist_ok=True)
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / ".fundev" / "review-state").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev.yaml").write_text(
         f"name: {prefix}\ndescription: 商业级官网\n", encoding="utf-8"
     )
-    (project_dir / ".super-dev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
+    (project_dir / ".fundev" / "WORKFLOW.md").write_text("# workflow\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-prd.md").write_text("# prd\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-architecture.md").write_text("# arch\n", encoding="utf-8")
     (project_dir / "output" / f"{prefix}-uiux.md").write_text("# uiux\n", encoding="utf-8")
@@ -127,7 +127,7 @@ def _prepare_workflow_context(project_dir: Path) -> None:
 
 @pytest.mark.parametrize("surface", ["cli", "web"])
 def test_workflow_context_fixture_binds_normalized_directory_names(tmp_path, surface):
-    from super_dev.framework_harness import FrameworkHarnessBuilder
+    from fundev.framework_harness import FrameworkHarnessBuilder
 
     project = tmp_path / "fixture_with_underscores"
     project.mkdir()
@@ -173,11 +173,11 @@ def _write_baseline_audit(project_dir: Path, *, work_mode: str = "variant") -> N
 def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None = None) -> None:
     write_release_ready_docs(project_dir, change_id=change_id)
     project_name = resolve_current_artifact_prefix(project_dir)
-    (project_dir / "super_dev").mkdir(parents=True, exist_ok=True)
+    (project_dir / "fundev").mkdir(parents=True, exist_ok=True)
     (project_dir / "docs").mkdir(parents=True, exist_ok=True)
     (project_dir / "output").mkdir(parents=True, exist_ok=True)
     (project_dir / "pyproject.toml").write_text(
-        f'[project]\nversion = "{_super_dev_version}"\n[project.scripts]\nsuper-dev = "super_dev.cli:main"\n',
+        f'[project]\nversion = "{_fundev_version}"\n[project.scripts]\nfundev = "fundev.cli:main"\n',
         encoding="utf-8",
     )
     (project_dir / ".gitignore").write_text(
@@ -185,8 +185,8 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
             [
                 "output/",
                 "artifacts/",
-                ".super-dev/runs/",
-                ".super-dev/review-state/",
+                ".fundev/runs/",
+                ".fundev/review-state/",
                 "/.agent/",
                 "/.claude/",
                 "/.codebuddy/",
@@ -206,44 +206,44 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         + "\n",
         encoding="utf-8",
     )
-    (project_dir / "super_dev" / "__init__.py").write_text(
-        f'__version__ = "{_super_dev_version}"\n', encoding="utf-8"
+    (project_dir / "fundev" / "__init__.py").write_text(
+        f'__version__ = "{_fundev_version}"\n', encoding="utf-8"
     )
     (project_dir / "README.md").write_text(
-        f"当前版本：`{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"当前版本：`{_fundev_version}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "README_EN.md").write_text(
-        f"Current version: `{_super_dev_version}`\nuv tool install super-dev\n/super-dev\nsuper-dev:\nsuper-dev update\n",
+        f"Current version: `{_fundev_version}`\nuv tool install fundev\n/fundev\nfundev:\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "INSTALL_OPTIONS.md").write_text(
-        "uv tool install super-dev\nsuper-dev update\n",
+        "uv tool install fundev\nfundev update\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
-        "Smoke\n/super-dev\nsuper-dev:\n", encoding="utf-8"
+        "Smoke\n/fundev\nfundev:\n", encoding="utf-8"
     )
     (project_dir / "docs" / "HOST_CAPABILITY_AUDIT.md").write_text(
         "官方依据\nintegrate smoke / validate\n", encoding="utf-8"
     )
     (project_dir / "docs" / "HOST_RUNTIME_VALIDATION.md").write_text(
-        "host runtime validation\nresearch\nsuper-dev review docs\n",
+        "host runtime validation\nresearch\nfundev review docs\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "HOST_INSTALL_SURFACES.md").write_text(
-        "Codex CLI\nsuper-dev:\n继续当前流程\n",
+        "Codex CLI\nfundev:\n继续当前流程\n",
         encoding="utf-8",
     )
     (project_dir / "docs" / "README.md").write_text("用户文档\n维护者文档\n", encoding="utf-8")
     (project_dir / "docs" / "WORKFLOW_GUIDE.md").write_text(
-        "super-dev review docs\n继续当前流程\n", encoding="utf-8"
+        "fundev review docs\n继续当前流程\n", encoding="utf-8"
     )
     (project_dir / "docs" / "WORKFLOW_GUIDE_EN.md").write_text(
-        "super-dev review docs\ncontinue current workflow\n", encoding="utf-8"
+        "fundev review docs\ncontinue current workflow\n", encoding="utf-8"
     )
     (project_dir / "docs" / "PRODUCT_AUDIT.md").write_text(
-        "super-dev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
+        "fundev product-audit\nproof-pack\nrelease readiness\n", encoding="utf-8"
     )
     (project_dir / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
     (project_dir / "output" / f"{project_name}-redteam.json").write_text(
@@ -317,8 +317,8 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         "# ADR-001: 选择 PostgreSQL\n\n## 决策\n使用 PostgreSQL。\n",
         encoding="utf-8",
     )
-    (project_dir / ".super-dev" / "decisions").mkdir(parents=True, exist_ok=True)
-    (project_dir / ".super-dev" / "decisions" / "ADR-001.md").write_text(
+    (project_dir / ".fundev" / "decisions").mkdir(parents=True, exist_ok=True)
+    (project_dir / ".fundev" / "decisions" / "ADR-001.md").write_text(
         "# ADR-001: Delivery Closure\n\n选择 proof-pack + release readiness 作为发布闭环。\n",
         encoding="utf-8",
     )
@@ -413,8 +413,8 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
     evidence = publish_synthetic_ui_bundle(project_dir, project_name)
     bind_synthetic_quality(evidence)
     # The new actual fixture source also needs current compliance artifacts.
-    from super_dev.reviewers.architecture_drift import run_architecture_drift
-    from super_dev.reviewers.uiux_compliance import run_uiux_compliance
+    from fundev.reviewers.architecture_drift import run_architecture_drift
+    from fundev.reviewers.uiux_compliance import run_uiux_compliance
 
     run_architecture_drift(project_dir)
     run_uiux_compliance(project_dir)
@@ -786,9 +786,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         description="proof pack spec quality",
     )
     generator.scaffold_change_artifacts(change.id)
-    (
-        project_dir / ".super-dev" / "changes" / change.id / "specs" / change.id / "spec.md"
-    ).write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "specs" / change.id / "spec.md").write_text(
         "# 登录和运营看板\n\n## ADDED Requirements\n\n"
         "### Requirement: login-and-dashboard\n"
         "The system SHALL support email password login and an operations dashboard.\n\n"
@@ -796,7 +794,7 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
         "- WHEN authentication succeeds\n- THEN display the operations dashboard\n",
         encoding="utf-8",
     )
-    (project_dir / ".super-dev" / "changes" / change.id / "tasks.md").write_text(
+    (project_dir / ".fundev" / "changes" / change.id / "tasks.md").write_text(
         "# Tasks\n\n- [x] 支持邮箱密码登录\n- [x] 提供运营数据概览\n",
         encoding="utf-8",
     )
@@ -845,13 +843,13 @@ class TestCLIInit:
         os.chdir(temp_project_dir)
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["init", "test-project", "-p", "web", "-f", "next", "-b", "node"])
 
             assert result == 0
-            config_path = temp_project_dir / "super-dev.yaml"
+            config_path = temp_project_dir / "fundev.yaml"
             assert config_path.exists()
-            assert (temp_project_dir / ".super-dev" / "WORKFLOW.md").exists()
+            assert (temp_project_dir / ".fundev" / "WORKFLOW.md").exists()
             assert (temp_project_dir / "output" / "test-project-bootstrap.md").exists()
 
             with open(config_path) as f:
@@ -869,9 +867,9 @@ class TestCLIInit:
 
         try:
             # 创建现有配置
-            (Path.cwd() / "super-dev.yaml").write_text("name: existing")
+            (Path.cwd() / "fundev.yaml").write_text("name: existing")
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["init", "another-project"])
 
             assert result == 0  # 应该优雅处理
@@ -889,18 +887,18 @@ class TestCLIConfig:
         os.chdir(temp_project_dir)
 
         try:
-            # 创建配置文件 (使用当前目录的 super-dev.yaml)
+            # 创建配置文件 (使用当前目录的 fundev.yaml)
             config_data = {
                 "name": sample_config.name,
                 "platform": sample_config.platform,
                 "frontend": sample_config.frontend,
                 "backend": sample_config.backend,
             }
-            config_path = Path.cwd() / "super-dev.yaml"
+            config_path = Path.cwd() / "fundev.yaml"
             with open(config_path, "w") as f:
                 yaml.dump(config_data, f)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["config", "list"])
 
             assert result == 0
@@ -915,11 +913,11 @@ class TestCLIConfig:
 
         try:
             config_data = {"name": sample_config.name, "quality_gate": 85}
-            config_path = Path.cwd() / "super-dev.yaml"
+            config_path = Path.cwd() / "fundev.yaml"
             with open(config_path, "w") as f:
                 yaml.dump(config_data, f)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["config", "get", "quality_gate"])
 
             assert result == 0
@@ -934,11 +932,11 @@ class TestCLIConfig:
 
         try:
             config_data = {"name": "test"}
-            config_path = Path.cwd() / "super-dev.yaml"
+            config_path = Path.cwd() / "fundev.yaml"
             with open(config_path, "w") as f:
                 yaml.dump(config_data, f)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["config", "set", "quality_gate", "90"])
 
             assert result == 0
@@ -955,11 +953,11 @@ class TestCLIConfig:
         os.chdir(temp_project_dir)
 
         try:
-            config_path = Path.cwd() / "super-dev.yaml"
+            config_path = Path.cwd() / "fundev.yaml"
             with open(config_path, "w") as f:
                 yaml.dump({"name": "test"}, f)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["config", "set", "unknown_key", "value"])
             assert result == 1
         finally:
@@ -970,11 +968,11 @@ class TestCLIConfig:
         os.chdir(temp_project_dir)
 
         try:
-            config_path = Path.cwd() / "super-dev.yaml"
+            config_path = Path.cwd() / "fundev.yaml"
             with open(config_path, "w") as f:
                 yaml.dump({"name": "test"}, f)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["config", "set", "host_compatibility_min_score", "120"])
             assert result == 1
         finally:
@@ -986,14 +984,14 @@ class TestCLINextAndAudit:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["next", "--json"])
             payload = json.loads(capsys.readouterr().out)
             assert result == 0
             assert payload["status"] == "not_initialized"
-            assert payload["recommended_command"] == "super-dev"
+            assert payload["recommended_command"] == "fundev"
             assert payload["current_step_label"] == "还没完成宿主接入"
-            assert payload["user_next_action"] == "先把 Super Dev 装进一个宿主，并确认可以触发。"
+            assert payload["user_next_action"] == "先把 Fundev 装进一个宿主，并确认可以触发。"
             assert payload["preferred_host_name"]
             assert payload["host_continue_prompt"]
         finally:
@@ -1005,22 +1003,22 @@ class TestCLINextAndAudit:
         try:
             (temp_project_dir / "docs").mkdir(parents=True, exist_ok=True)
             (temp_project_dir / "docs" / "QUICKSTART.md").write_text(
-                "super-dev update\n/super-dev 你的需求\n继续当前流程\n",
+                "fundev update\n/fundev 你的需求\n继续当前流程\n",
                 encoding="utf-8",
             )
             (temp_project_dir / "docs" / "HOST_USAGE_GUIDE.md").write_text(
-                "/super-dev 你的需求\n继续当前流程\n现在下一步是什么\n",
+                "/fundev 你的需求\n继续当前流程\n现在下一步是什么\n",
                 encoding="utf-8",
             )
             (temp_project_dir / "docs" / "WORKFLOW_GUIDE.md").write_text(
-                "super-dev update\n/super-dev 做一个企业级项目管理系统\nevolve / variant / patch\n",
+                "fundev update\n/fundev 做一个企业级项目管理系统\nevolve / variant / patch\n",
                 encoding="utf-8",
             )
             (temp_project_dir / "docs" / "PRODUCT_AUDIT.md").write_text(
-                "super-dev product-audit\nproof-pack\nrelease readiness\n",
+                "fundev product-audit\nproof-pack\nrelease readiness\n",
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["product-audit"])
             assert result in (0, 1)
             assert any((temp_project_dir / "output").glob("*-product-audit.md"))
@@ -1036,7 +1034,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["review", "docs"])
 
             assert result == 0
@@ -1055,7 +1053,7 @@ class TestCLIReview:
             output_dir.mkdir()
             for suffix in ("prd", "architecture", "uiux"):
                 (output_dir / f"review-{suffix}.md").write_text(suffix, encoding="utf-8")
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "review",
@@ -1081,7 +1079,7 @@ class TestCLIReview:
             assert payload["updated_at"]
 
             state_file = (
-                temp_project_dir / ".super-dev" / "review-state" / "document-confirmation.json"
+                temp_project_dir / ".fundev" / "review-state" / "document-confirmation.json"
             )
             assert state_file.exists()
             persisted = json.loads(state_file.read_text(encoding="utf-8"))
@@ -1096,7 +1094,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["review", "ui"])
 
             assert result == 0
@@ -1111,7 +1109,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "review",
@@ -1137,7 +1135,7 @@ class TestCLIReview:
             assert payload["updated_at"]
 
             state_file = (
-                temp_project_dir / ".super-dev" / "review-state" / "baseline-confirmation.json"
+                temp_project_dir / ".fundev" / "review-state" / "baseline-confirmation.json"
             )
             assert state_file.exists()
             persisted = json.loads(state_file.read_text(encoding="utf-8"))
@@ -1173,7 +1171,7 @@ class TestCLIReview:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["review", "baseline", "--prepare", "--json"])
 
             assert result == 0
@@ -1190,7 +1188,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "review",
@@ -1215,7 +1213,7 @@ class TestCLIReview:
             assert payload["actor"] == "tester"
             assert payload["updated_at"]
 
-            state_file = temp_project_dir / ".super-dev" / "review-state" / "ui-revision.json"
+            state_file = temp_project_dir / ".fundev" / "review-state" / "ui-revision.json"
             assert state_file.exists()
             persisted = json.loads(state_file.read_text(encoding="utf-8"))
             assert persisted["status"] == "revision_requested"
@@ -1226,7 +1224,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["review", "architecture"])
 
             assert result == 0
@@ -1241,7 +1239,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "review",
@@ -1262,7 +1260,7 @@ class TestCLIReview:
             payload = json.loads(capsys.readouterr().out)
             assert payload["status"] == "revision_requested"
             assert payload["comment"] == "质量门禁未通过，需要修复安全和质量问题"
-            state_file = temp_project_dir / ".super-dev" / "review-state" / "quality-revision.json"
+            state_file = temp_project_dir / ".fundev" / "review-state" / "quality-revision.json"
             assert state_file.exists()
         finally:
             os.chdir(original_cwd)
@@ -1271,7 +1269,7 @@ class TestCLIReview:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            (temp_project_dir / "super-dev.yaml").write_text(
+            (temp_project_dir / "fundev.yaml").write_text(
                 yaml.safe_dump(
                     {
                         "name": "demo",
@@ -1283,7 +1281,7 @@ class TestCLIReview:
                 ),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["quality", "--type", "redteam"])
 
             assert result in (0, 1)
@@ -1304,7 +1302,7 @@ class TestCLIQuality:
             output_dir.mkdir(parents=True, exist_ok=True)
             (output_dir / "demo-prd.md").write_text("# PRD", encoding="utf-8")
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["quality", "--type", "prd"])
             assert result == 0
         finally:
@@ -1314,7 +1312,7 @@ class TestCLIQuality:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["quality", "--type", "all"])
             assert result in (0, 1)
             assert any((temp_project_dir / "output").glob("*-quality-gate.md"))
@@ -1324,7 +1322,7 @@ class TestCLIQuality:
             os.chdir(original_cwd)
 
     def test_quality_all_uses_configured_threshold(self, temp_project_dir: Path, monkeypatch):
-        from super_dev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
+        from fundev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
 
         observed: list[int | None] = []
 
@@ -1333,14 +1331,14 @@ class TestCLIQuality:
             return QualityGateResult(passed=True, total_score=100, weighted_score=100.0)
 
         monkeypatch.setattr(QualityGateChecker, "check", fake_check)
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "name: demo\nplatform: cli\nfrontend: none\nbackend: python\nquality_gate: 95\n",
             encoding="utf-8",
         )
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            result = SuperDevCLI().run(["quality", "--type", "all"])
+            result = FundevCLI().run(["quality", "--type", "all"])
         finally:
             os.chdir(original_cwd)
 
@@ -1350,7 +1348,7 @@ class TestCLIQuality:
     def test_quality_passes_explicit_external_review_attestation(
         self, temp_project_dir: Path, monkeypatch
     ):
-        from super_dev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
+        from fundev.reviewers.quality_gate import QualityGateChecker, QualityGateResult
 
         observed: list[tuple[dict[str, str], bool]] = []
 
@@ -1359,14 +1357,14 @@ class TestCLIQuality:
             return QualityGateResult(passed=True, total_score=100, weighted_score=100.0)
 
         monkeypatch.setattr(QualityGateChecker, "check", fake_check)
-        (temp_project_dir / "super-dev.yaml").write_text(
+        (temp_project_dir / "fundev.yaml").write_text(
             "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n",
             encoding="utf-8",
         )
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            result = SuperDevCLI().run(
+            result = FundevCLI().run(
                 [
                     "quality",
                     "--type",
@@ -1386,7 +1384,7 @@ class TestCLIQuality:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            result = SuperDevCLI().run(
+            result = FundevCLI().run(
                 ["quality", "--type", "all", "--attest-review", "not-a-digest"]
             )
         finally:
@@ -1405,7 +1403,7 @@ class TestCLIQuality:
                 encoding="utf-8",
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["quality", "--type", "ui-review"])
             assert result in (0, 1)
             assert any((temp_project_dir / "output").glob("*-ui-review.md"))
@@ -1419,7 +1417,7 @@ class TestCLIDesignInspiration:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["design", "list", "--frontend", "react", "-n", "5"])
             assert result == 0
             output = capsys.readouterr().out
@@ -1432,7 +1430,7 @@ class TestCLIDesignInspiration:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            with open(temp_project_dir / "super-dev.yaml", "w", encoding="utf-8") as f:
+            with open(temp_project_dir / "fundev.yaml", "w", encoding="utf-8") as f:
                 yaml.dump(
                     {
                         "name": "ops-suite",
@@ -1444,7 +1442,7 @@ class TestCLIDesignInspiration:
                     f,
                     allow_unicode=True,
                 )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["design", "recommend"])
             assert result == 0
             output = capsys.readouterr().out
@@ -1459,7 +1457,7 @@ class TestCLIDesignInspiration:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            with open(temp_project_dir / "super-dev.yaml", "w", encoding="utf-8") as f:
+            with open(temp_project_dir / "fundev.yaml", "w", encoding="utf-8") as f:
                 yaml.dump(
                     {
                         "name": "minimal-site",
@@ -1471,7 +1469,7 @@ class TestCLIDesignInspiration:
                     f,
                     allow_unicode=True,
                 )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["design", "recommend"])
             assert result == 0
             output = capsys.readouterr().out
@@ -1484,7 +1482,7 @@ class TestCLIDesignInspiration:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            with open(temp_project_dir / "super-dev.yaml", "w", encoding="utf-8") as f:
+            with open(temp_project_dir / "fundev.yaml", "w", encoding="utf-8") as f:
                 yaml.dump(
                     {
                         "name": "brand-site",
@@ -1496,13 +1494,11 @@ class TestCLIDesignInspiration:
                     f,
                     allow_unicode=True,
                 )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["design", "apply", "vercel"])
             assert result == 0
 
-            config = yaml.safe_load(
-                (temp_project_dir / "super-dev.yaml").read_text(encoding="utf-8")
-            )
+            config = yaml.safe_load((temp_project_dir / "fundev.yaml").read_text(encoding="utf-8"))
             assert config["design_inspiration_slug"] == "vercel"
 
             output_dir = temp_project_dir / "output"
@@ -1528,16 +1524,16 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["--help"])
             assert result == 0
 
             output = capsys.readouterr().out
-            assert "Super Dev Public Help" in output
-            assert "super-dev           打开宿主安装 / 接入引导" in output
-            assert "super-dev update    更新到最新版本" in output
-            assert "super-dev uninstall 完整清理宿主接入面" in output
-            assert "内部维护 / 治理命令请使用: super-dev --help-all" in output
+            assert "Fundev Public Help" in output
+            assert "fundev           打开宿主安装 / 接入引导" in output
+            assert "fundev update    更新到最新版本" in output
+            assert "fundev uninstall 完整清理宿主接入面" in output
+            assert "内部维护 / 治理命令请使用: fundev --help-all" in output
             assert "可用命令:" not in output
             for legacy_entry in ("create", "fix", "workflow", "bootstrap", "generate", "enforce"):
                 assert legacy_entry not in output
@@ -1545,7 +1541,7 @@ class TestCLISkillAndIntegrate:
             os.chdir(original_cwd)
 
     def test_skill_targets(self):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         result = cli.run(["skill", "targets"])
         assert result == 0
 
@@ -1553,18 +1549,18 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["--help-all"])
             assert result == 0
 
             output = capsys.readouterr().out
-            assert "Super Dev Internal Command Index" in output
+            assert "Fundev Internal Command Index" in output
             assert "内部维护命令索引" in output
-            assert "普通用户公开终端入口仍然只有 super-dev / super-dev update / super-dev" in output
+            assert "普通用户公开终端入口仍然只有 fundev / fundev update / fundev" in output
             assert "uninstall" in output
             assert "setup               内部维护：一步接入安装" in output
             assert "detect              内部维护：宿主探测与兼容性报告" in output
-            assert "resume              回到当前仓库的 Super Dev 流程" in output
+            assert "resume              回到当前仓库的 Fundev 流程" in output
             for hidden_entry in (
                 "generate",
                 "enforce",
@@ -1581,12 +1577,12 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "setup", "--target", "qoder", "--force"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (temp_project_dir / ".qoder" / "rules" / "super-dev.md").exists()
-            assert (temp_project_dir / ".qoder" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".qoder" / "rules" / "fundev.md").exists()
+            assert (temp_project_dir / ".qoder" / "skills" / "fundev" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -1594,11 +1590,11 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "setup", "--target", "antigravity", "--force"])
             assert result == 0
             assert (temp_project_dir / "GEMINI.md").exists()
-            assert (temp_project_dir / ".agent" / "workflows" / "super-dev.md").exists()
+            assert (temp_project_dir / ".agent" / "workflows" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -1606,7 +1602,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "matrix", "--target", "codex-cli"])
             assert result == 0
             output = capsys.readouterr().out
@@ -1622,7 +1618,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "matrix", "--target", "qoder", "--json"])
             assert result == 0
             payload = json.loads(capsys.readouterr().out)
@@ -1642,7 +1638,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "harden", "--target", "codex-cli", "--json"])
             assert result == 0
             payload = json.loads(capsys.readouterr().out)
@@ -1671,12 +1667,12 @@ class TestCLISkillAndIntegrate:
             assert runtime_script["passed"] is True
             recovery = payload["host_recovery_summary"]["hosts"]["codex-cli"]
             assert recovery["passed"] is True
-            assert recovery["recommended_commands"][0] == "super-dev"
-            assert "super-dev update" in recovery["recommended_commands"]
+            assert recovery["recommended_commands"][0] == "fundev"
+            assert "fundev update" in recovery["recommended_commands"]
             assert any(
-                cmd.startswith("$super-dev ")
-                or cmd.startswith("/super-dev ")
-                or cmd.startswith("super-dev:")
+                cmd.startswith("$fundev ")
+                or cmd.startswith("/fundev ")
+                or cmd.startswith("fundev:")
                 for cmd in recovery["recommended_commands"]
             )
             assert all(
@@ -1711,7 +1707,7 @@ class TestCLISkillAndIntegrate:
             ).read_text(encoding="utf-8")
             hardening_markdown = Path(report_files["markdown"]).read_text(encoding="utf-8")
             assert "Adaptation Maturity:" in hardening_markdown
-            assert "$super-dev 继续当前流程" in hardening_markdown
+            assert "$fundev 继续当前流程" in hardening_markdown
             assert not (fake_home / ".codex" / "AGENTS.md").exists()
 
             onepage_lines = (
@@ -1742,7 +1738,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "integrate",
@@ -1775,7 +1771,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "setup", "--target", target, "--force"])
             assert result == 0
             assert (temp_project_dir / expected_file).exists()
@@ -1795,16 +1791,16 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             install_result = cli.run(
                 [
                     "skill",
                     "install",
-                    "super-dev",
+                    "fundev",
                     "--target",
                     target,
                     "--name",
-                    "super-dev",
+                    "fundev",
                     "--force",
                 ]
             )
@@ -1813,7 +1809,7 @@ class TestCLISkillAndIntegrate:
             list_result = cli.run(["skill", "list", "--target", target])
             assert list_result == 0
 
-            uninstall_result = cli.run(["skill", "uninstall", "super-dev", "--target", target])
+            uninstall_result = cli.run(["skill", "uninstall", "fundev", "--target", target])
             assert uninstall_result == 0
         finally:
             os.chdir(original_cwd)
@@ -1825,23 +1821,21 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "claude-code", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
-            assert (temp_project_dir / ".claude" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (
-                temp_project_dir / ".claude" / "skills" / "super-dev-seeai" / "SKILL.md"
-            ).exists()
-            assert (fake_home / ".claude" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (fake_home / ".claude" / "skills" / "super-dev-seeai" / "SKILL.md").exists()
+            assert (temp_project_dir / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
+            assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (fake_home / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
             assert not (fake_home / ".claude" / "CLAUDE.md").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev.md").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev-seeai.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".claude-plugin" / "marketplace.json").exists()
             assert (
-                temp_project_dir / "plugins" / "super-dev-claude" / ".claude-plugin" / "plugin.json"
+                temp_project_dir / "plugins" / "fundev-claude" / ".claude-plugin" / "plugin.json"
             ).exists()
         finally:
             os.chdir(original_cwd)
@@ -1855,15 +1849,15 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "claude-code", "--force", "--yes"]) == 0
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev.md").exists()
-            assert (fake_home / ".claude" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
+            assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
 
             result = cli.run(["uninstall", "--host", "claude-code", "--yes"])
             assert result == 0
-            assert not (temp_project_dir / ".claude" / "commands" / "super-dev.md").exists()
-            assert not (fake_home / ".claude" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
+            assert not (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -1876,7 +1870,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "claude-code", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -1886,11 +1880,11 @@ class TestCLISkillAndIntegrate:
             assert payload["status"] == "preview"
             assert payload["dry_run"] is True
             assert Path(payload["report_path"]).exists()
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev.md").exists()
-            assert (fake_home / ".claude" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
+            assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
             target_payload = payload["targets"][0]
             assert target_payload["planned_surface_paths"]
-            assert "super-dev" in target_payload["planned_skill_names"]
+            assert "fundev" in target_payload["planned_skill_names"]
         finally:
             os.chdir(original_cwd)
 
@@ -1903,7 +1897,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "claude-code", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -1930,15 +1924,15 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "antigravity", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "GEMINI.md").exists()
-            assert (temp_project_dir / ".agent" / "workflows" / "super-dev.md").exists()
-            assert (temp_project_dir / ".gemini" / "commands" / "super-dev.toml").exists()
+            assert (temp_project_dir / ".agent" / "workflows" / "fundev.md").exists()
+            assert (temp_project_dir / ".gemini" / "commands" / "fundev.toml").exists()
             assert not (fake_home / ".gemini" / "GEMINI.md").exists()
-            assert not (fake_home / ".gemini" / "commands" / "super-dev.toml").exists()
-            assert (fake_home / ".gemini" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert not (fake_home / ".gemini" / "commands" / "fundev.toml").exists()
+            assert (fake_home / ".gemini" / "skills" / "fundev" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -1954,14 +1948,14 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "opencode", "--force", "--yes"]) == 0
             assert (temp_project_dir / "AGENTS.md").exists()
             assert not (fake_home / ".config" / "opencode" / "AGENTS.md").exists()
             capsys.readouterr()
 
-            stale_file = temp_project_dir / ".opencode" / "commands" / "super-dev.md"
-            stale_file.write_text("# stale\n/super-dev\n", encoding="utf-8")
+            stale_file = temp_project_dir / ".opencode" / "commands" / "fundev.md"
+            stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
 
             result = cli.run(["onboard", "--host", "opencode", "--yes"])
             assert result == 0
@@ -1969,7 +1963,7 @@ class TestCLISkillAndIntegrate:
             output = capsys.readouterr().out
             assert "已自动刷新" in output
             content = stale_file.read_text(encoding="utf-8")
-            assert "SUPER_DEV_FLOW_CONTRACT_V1" in content
+            assert "FUNDEV_FLOW_CONTRACT_V1" in content
             assert "DOC_CONFIRM_GATE: required" in content
         finally:
             os.chdir(original_cwd)
@@ -1985,15 +1979,15 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "trae", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / ".trae" / "project_rules.md").exists()
             assert (temp_project_dir / ".trae" / "rules.md").exists()
             assert not (fake_home / ".trae" / "user_rules.md").exists()
             assert not (fake_home / ".trae" / "rules.md").exists()
-            assert (fake_home / ".trae" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".trae" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2006,14 +2000,14 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "trae", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / ".trae" / "project_rules.md").exists()
             assert (temp_project_dir / ".trae" / "rules.md").exists()
             assert not (fake_home / ".trae" / "user_rules.md").exists()
             assert not (fake_home / ".trae" / "rules.md").exists()
-            assert not (fake_home / ".trae" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert not (fake_home / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
             output = capsys.readouterr().out
             assert "未检测到官方或兼容 Skill 目录" in output
         finally:
@@ -2028,14 +2022,14 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "kimi-code", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
             assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
-            assert (temp_project_dir / ".kimi" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (fake_home / ".kimi" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".kimi" / "commands" / "super-dev.md").exists()
+            assert (temp_project_dir / ".kimi" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (fake_home / ".kimi" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".kimi" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2049,13 +2043,13 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "trae-solo", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (temp_project_dir / ".trae" / "rules" / "super-dev.md").exists()
-            assert (temp_project_dir / ".trae" / "commands" / "super-dev.md").exists()
-            assert (temp_project_dir / ".trae" / "skills" / "super-dev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".trae" / "rules" / "fundev.md").exists()
+            assert (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
+            assert (temp_project_dir / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2064,18 +2058,18 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
             assert (temp_project_dir / ".agents" / "plugins" / "marketplace.json").exists()
             assert (
-                temp_project_dir / "plugins" / "super-dev-codex" / ".codex-plugin" / "plugin.json"
+                temp_project_dir / "plugins" / "fundev-codex" / ".codex-plugin" / "plugin.json"
             ).exists()
             assert not (fake_home / ".codex" / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".codex" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2093,13 +2087,13 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert result == 0
             content = agents.read_text(encoding="utf-8")
             assert "# Existing Project Rules" in content
-            assert "BEGIN SUPER DEV CODEX" in content
-            assert "super-dev:" in content
+            assert "BEGIN FUNDEV CODEX" in content
+            assert "fundev:" in content
         finally:
             os.chdir(original_cwd)
 
@@ -2112,16 +2106,16 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "kiro", "--force", "--yes"])
             assert result == 0
-            assert (temp_project_dir / ".kiro" / "steering" / "super-dev.md").exists()
-            assert (temp_project_dir / ".kiro" / "steering" / "super-dev-seeai.md").exists()
-            assert (temp_project_dir / ".kiro" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (temp_project_dir / ".kiro" / "skills" / "super-dev-seeai" / "SKILL.md").exists()
-            assert not (fake_home / ".kiro" / "steering" / "super-dev.md").exists()
-            assert (fake_home / ".kiro" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert (fake_home / ".kiro" / "skills" / "super-dev-seeai" / "SKILL.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev-jam.md").exists()
+            assert (temp_project_dir / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
+            assert not (fake_home / ".kiro" / "steering" / "fundev.md").exists()
+            assert (fake_home / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (fake_home / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2132,7 +2126,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "onboard",
@@ -2152,14 +2146,14 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "kiro-cli", "--force", "--yes"])
             assert result == 0
 
             output = capsys.readouterr().out
             assert "接下来这样用" in output
             assert "Kiro CLI" in output
-            assert "/super-dev 你的需求" in output
+            assert "/fundev 你的需求" in output
             assert "比赛流第一句" in output
         finally:
             os.chdir(original_cwd)
@@ -2171,7 +2165,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "claude-code", "--force", "--yes"])
             assert result == 0
             output = capsys.readouterr().out
@@ -2188,7 +2182,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "claude-code", "--force", "--yes"])
             assert result == 0
             output = capsys.readouterr().out
@@ -2235,7 +2229,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "claude-code", "--force", "--yes"])
             assert result == 0
             _ = capsys.readouterr().out
@@ -2262,13 +2256,13 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--host", "claude-code", "--force", "--yes", "--detail"])
             assert result == 0
             output = capsys.readouterr().out
             assert "集成规则:" in output
             assert str(temp_project_dir / "CLAUDE.md") in output
-            assert str(temp_project_dir / ".claude" / "skills" / "super-dev" / "SKILL.md") in output
+            assert str(temp_project_dir / ".claude" / "skills" / "fundev" / "SKILL.md") in output
         finally:
             os.chdir(original_cwd)
 
@@ -2276,36 +2270,36 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--yes", "--force", "--skip-skill"])
             assert result == 0
             assert (temp_project_dir / "GEMINI.md").exists()
-            assert (temp_project_dir / ".agent" / "workflows" / "super-dev.md").exists()
-            assert (temp_project_dir / ".gemini" / "commands" / "super-dev.toml").exists()
-            assert (temp_project_dir / ".gemini" / "commands" / "super-dev-seeai.toml").exists()
+            assert (temp_project_dir / ".agent" / "workflows" / "fundev.md").exists()
+            assert (temp_project_dir / ".gemini" / "commands" / "fundev.toml").exists()
+            assert (temp_project_dir / ".gemini" / "commands" / "fundev-jam.toml").exists()
             assert (temp_project_dir / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude-plugin" / "marketplace.json").exists()
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (temp_project_dir / ".qoder" / "rules" / "super-dev.md").exists()
-            assert (temp_project_dir / ".qoder" / "commands" / "super-dev.md").exists()
-            assert (temp_project_dir / ".qoder" / "commands" / "super-dev-seeai.md").exists()
-            assert (temp_project_dir / ".kiro" / "steering" / "super-dev.md").exists()
-            assert (temp_project_dir / ".kiro" / "steering" / "super-dev-seeai.md").exists()
+            assert (temp_project_dir / ".qoder" / "rules" / "fundev.md").exists()
+            assert (temp_project_dir / ".qoder" / "commands" / "fundev.md").exists()
+            assert (temp_project_dir / ".qoder" / "commands" / "fundev-jam.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev.md").exists()
+            assert (temp_project_dir / ".kiro" / "steering" / "fundev-jam.md").exists()
             assert (temp_project_dir / "CODEBUDDY.md").exists()
-            assert (temp_project_dir / ".codebuddy" / "rules" / "super-dev" / "RULE.mdc").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev.md").exists()
-            assert (temp_project_dir / ".claude" / "commands" / "super-dev-seeai.md").exists()
+            assert (temp_project_dir / ".codebuddy" / "rules" / "fundev" / "RULE.mdc").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
+            assert (temp_project_dir / ".claude" / "commands" / "fundev-jam.md").exists()
             assert (temp_project_dir / ".github" / "copilot-instructions.md").exists()
-            assert (temp_project_dir / ".cursor" / "rules" / "super-dev.mdc").exists()
-            assert (temp_project_dir / ".cursor" / "commands" / "super-dev.md").exists()
-            assert (temp_project_dir / ".windsurf" / "rules" / "super-dev.md").exists()
-            assert (temp_project_dir / ".windsurf" / "workflows" / "super-dev.md").exists()
-            assert (temp_project_dir / ".windsurf" / "workflows" / "super-dev-seeai.md").exists()
-            assert (temp_project_dir / ".opencode" / "commands" / "super-dev.md").exists()
+            assert (temp_project_dir / ".cursor" / "rules" / "fundev.mdc").exists()
+            assert (temp_project_dir / ".cursor" / "commands" / "fundev.md").exists()
+            assert (temp_project_dir / ".windsurf" / "rules" / "fundev.md").exists()
+            assert (temp_project_dir / ".windsurf" / "workflows" / "fundev.md").exists()
+            assert (temp_project_dir / ".windsurf" / "workflows" / "fundev-jam.md").exists()
+            assert (temp_project_dir / ".opencode" / "commands" / "fundev.md").exists()
             assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
-            assert (temp_project_dir / ".trae" / "commands" / "super-dev.md").exists()
-            assert not (temp_project_dir / ".kimi" / "commands" / "super-dev.md").exists()
+            assert (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
+            assert not (temp_project_dir / ".kimi" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2318,7 +2312,7 @@ class TestCLISkillAndIntegrate:
         target.write_text("", encoding="utf-8")
         monkeypatch.setenv("LOCALAPPDATA", str(localapp))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         detected, details = cli._detect_host_targets(available_targets=["trae"])
         assert detected == ["trae"]
         assert any(item.startswith("path:") for item in details["trae"])
@@ -2330,9 +2324,9 @@ class TestCLISkillAndIntegrate:
         target = custom_dir / "CodexCustom.exe"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
-        monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(target))
+        monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(target))
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         detected, details = cli._detect_host_targets(available_targets=["codex-cli"])
         assert detected == ["codex-cli"]
         assert any(item.startswith("env:") for item in details["codex-cli"])
@@ -2351,12 +2345,12 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["onboard", "--auto", "--yes", "--force"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".codex" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.environ["PATH"] = original_path
             os.chdir(original_cwd)
@@ -2365,7 +2359,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             before = cli.run(["doctor", "--host", "claude-code"])
             assert before == 1
 
@@ -2387,22 +2381,22 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["doctor", "--host", "codex-cli", "--repair", "--force", "--detail"])
             assert result == 0
 
             output = capsys.readouterr().out
             assert "主入口" in output
-            assert "super-dev: <需求描述>" in output
+            assert "fundev: <需求描述>" in output
             assert "使用模式: agents-and-skill" in output
             assert "触发位置" in output
             assert "接入后重启: 是" in output
             assert "冒烟验证语句" in output
             assert "SMOKE_OK" in output
             assert "系统建议动作:" in output
-            assert "重开后第一句直接复制 $super-dev " in output
+            assert "重开后第一句直接复制 $fundev " in output
             assert "如果你是在继续已有流程" in output
-            assert "宿主第一句: $super-dev " in output
+            assert "宿主第一句: $fundev " in output
             assert "CLI 恢复入口:" in output
             assert "流程状态卡: " in output
             assert (
@@ -2426,7 +2420,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["doctor", "--host", "codex-cli", "--repair", "--force", "--detail"])
             assert result == 0
 
@@ -2452,18 +2446,18 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli,
                 "_collect_runtime_install_health",
                 lambda: {
                     "healthy": False,
                     "current_version": "2.1.6",
-                    "current_module_path": "/tmp/super_dev/__init__.py",
+                    "current_module_path": "/tmp/fundev/__init__.py",
                     "installed_dist_version": "2.1.6",
                     "warnings": ["检测到多个 editable 安装记录并存: 2.0.12, 2.1.6"],
                     "remediation": [
-                        "清理旧的 __editable__.super_dev-*.pth 和 finder 文件后重新安装。"
+                        "清理旧的 __editable__.fundev-*.pth 和 finder 文件后重新安装。"
                     ],
                 },
             )
@@ -2517,7 +2511,7 @@ class TestCLISkillAndIntegrate:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -2550,7 +2544,7 @@ class TestCLISkillAndIntegrate:
                 encoding="utf-8",
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["doctor", "--host", "claude-code", "--json"]) == 1
             payload = json.loads(capsys.readouterr().out)
             compliance_governance = payload["compliance_governance_summary"]
@@ -2574,7 +2568,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = f"{bin_dir}{os.pathsep}{original_path}"
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["doctor", "--auto", "--json"])
             assert result == 1
             payload = json.loads(capsys.readouterr().out)
@@ -2590,7 +2584,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setenv("PATH", str(temp_project_dir / "empty-bin"))
             monkeypatch.setattr(cli, "_detect_host_targets", lambda available_targets: ([], {}))
 
@@ -2623,7 +2617,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["doctor", "--host", "claude-code"])
             assert result == 1
             output = capsys.readouterr().out
@@ -2647,17 +2641,17 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli,
                 "_collect_runtime_install_health",
                 lambda: {
                     "healthy": False,
                     "current_version": "2.1.6",
-                    "current_module_path": "/tmp/super_dev/__init__.py",
+                    "current_module_path": "/tmp/fundev/__init__.py",
                     "installed_dist_version": "2.1.6",
-                    "warnings": ["检测到多个 super-dev dist-info 版本并存: 2.1.2, 2.1.6"],
-                    "remediation": ["清理旧的 super_dev-*.dist-info 残留，只保留当前版本。"],
+                    "warnings": ["检测到多个 fundev dist-info 版本并存: 2.1.2, 2.1.6"],
+                    "remediation": ["清理旧的 fundev-*.dist-info 残留，只保留当前版本。"],
                 },
             )
             result = cli.run(["doctor", "--host", "claude-code"])
@@ -2673,7 +2667,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["doctor", "--host", "claude-code", "--detail"])
             assert result == 1
             output = capsys.readouterr().out
@@ -2695,17 +2689,17 @@ class TestCLISkillAndIntegrate:
             fake_home.mkdir(parents=True, exist_ok=True)
             monkeypatch.setenv("HOME", str(fake_home))
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(
                 ["onboard", "--host", "claude-code", "--force", "--yes", "--with-user-surfaces"]
             )
             assert onboard == 0
 
-            project_slash = temp_project_dir / ".claude" / "commands" / "super-dev.md"
+            project_slash = temp_project_dir / ".claude" / "commands" / "fundev.md"
             assert project_slash.exists()
             project_slash.unlink()
 
-            global_slash = fake_home / ".claude" / "commands" / "super-dev.md"
+            global_slash = fake_home / ".claude" / "commands" / "fundev.md"
             assert global_slash.exists()
 
             result = cli.run(["doctor", "--host", "claude-code"])
@@ -2718,7 +2712,7 @@ class TestCLISkillAndIntegrate:
         temp_project_dir: Path,
         monkeypatch,
     ):
-        from super_dev.user_directories import UserDirectoryContext
+        from fundev.user_directories import UserDirectoryContext
 
         fake_home = temp_project_dir / "fake-home"
         fake_home.mkdir(parents=True, exist_ok=True)
@@ -2728,20 +2722,20 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert onboard == 0
 
-            official_skill = fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md"
+            official_skill = fake_home / ".agents" / "skills" / "fundev" / "SKILL.md"
             assert official_skill.exists()
             # Codex mirror removed — only official path should exist
-            compatibility_skill = fake_home / ".codex" / "skills" / "super-dev" / "SKILL.md"
+            compatibility_skill = fake_home / ".codex" / "skills" / "fundev" / "SKILL.md"
             assert not compatibility_skill.exists()
             official_skill.unlink()
 
             # The user copy is optional when the project has its official Skill.
             assert cli.run(["doctor", "--host", "codex-cli"]) == 0
-            project_skill = temp_project_dir / ".agents" / "skills" / "super-dev" / "SKILL.md"
+            project_skill = temp_project_dir / ".agents" / "skills" / "fundev" / "SKILL.md"
             assert project_skill.exists()
             project_skill.unlink()
             # Missing the required project Skill must still fail.
@@ -2758,7 +2752,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             before = cli.run(["doctor", "--host", "codex-cli"])
             assert before == 1
 
@@ -2766,8 +2760,8 @@ class TestCLISkillAndIntegrate:
             assert repaired == 0
 
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".codex" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2775,12 +2769,12 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "claude-code", "--force", "--yes"])
             assert onboard == 0
 
-            stale_file = temp_project_dir / ".claude" / "commands" / "super-dev.md"
-            stale_file.write_text("# stale\n/super-dev\n", encoding="utf-8")
+            stale_file = temp_project_dir / ".claude" / "commands" / "fundev.md"
+            stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
 
             result = cli.run(["doctor", "--host", "claude-code"])
             assert result == 0
@@ -2797,7 +2791,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--json", "--auto"])
             assert result == 0
 
@@ -2831,18 +2825,16 @@ class TestCLISkillAndIntegrate:
             assert payload["usage_profiles"]["codex-cli"]["certification_label"] == "Certified"
             assert (
                 payload["usage_profiles"]["codex-cli"]["path_override"]["env_key"]
-                == "SUPER_DEV_HOST_PATH_CODEX_CLI"
+                == "FUNDEV_HOST_PATH_CODEX_CLI"
             )
-            assert payload["usage_profiles"]["codex-cli"]["trigger_command"] == "$super-dev"
+            assert payload["usage_profiles"]["codex-cli"]["trigger_command"] == "$fundev"
             assert (
                 payload["usage_profiles"]["codex-cli"]["final_trigger"]
-                == "CLI: $super-dev | 回退: super-dev: 你的需求"
+                == "CLI: $fundev | 回退: fundev: 你的需求"
             )
-            assert (
-                payload["usage_profiles"]["codex-cli"]["entry_variants"][0]["entry"] == "$super-dev"
-            )
+            assert payload["usage_profiles"]["codex-cli"]["entry_variants"][0]["entry"] == "$fundev"
             assert any(
-                item["entry"] == "super-dev: <需求描述>"
+                item["entry"] == "fundev: <需求描述>"
                 for item in payload["usage_profiles"]["codex-cli"]["entry_variants"]
             )
             assert payload["usage_profiles"]["codex-cli"]["host_protocol_mode"] == "official-skill"
@@ -2858,7 +2850,7 @@ class TestCLISkillAndIntegrate:
                 "preferred_entry_order"
             ] == ["cli", "fallback"]
             assert (
-                "同一条 Super Dev 流程"
+                "同一条 Fundev 流程"
                 in payload["usage_profiles"]["codex-cli"]["flow_contract"]["summary"]
             )
             assert payload["usage_profiles"]["codex-cli"]["flow_probe"]["enabled"] is True
@@ -2877,18 +2869,18 @@ class TestCLISkillAndIntegrate:
                 in payload["usage_profiles"]["codex-cli"]["optional_project_surfaces"]
             )
             assert (
-                "plugins/super-dev-codex/.codex-plugin/plugin.json"
+                "plugins/fundev-codex/.codex-plugin/plugin.json"
                 in payload["usage_profiles"]["codex-cli"]["optional_project_surfaces"]
             )
             assert "SMOKE_OK" in payload["usage_profiles"]["codex-cli"]["smoke_test_prompt"]
             assert (
-                "SEEAI_SMOKE_OK"
+                "JAM_SMOKE_OK"
                 in payload["usage_profiles"]["codex-cli"]["competition_smoke_test_prompt"]
             )
             assert len(payload["usage_profiles"]["codex-cli"]["competition_smoke_suite"]) >= 4
             assert payload["usage_profiles"]["codex-cli"]["competition_smoke_suite"][0][
                 "trigger"
-            ].startswith("$super-dev-seeai")
+            ].startswith("$fundev-jam")
             assert any(
                 "12 分钟内是否出现第一个可见" in item
                 for item in payload["usage_profiles"]["codex-cli"]["competition_acceptance_gates"]
@@ -2929,9 +2921,9 @@ class TestCLISkillAndIntegrate:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("", encoding="utf-8")
             monkeypatch.setenv("PATH", str(temp_project_dir / "empty-bin"))
-            monkeypatch.setenv("SUPER_DEV_HOST_PATH_CODEX_CLI", str(target))
+            monkeypatch.setenv("FUNDEV_HOST_PATH_CODEX_CLI", str(target))
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--auto", "--no-save"])
             assert result == 0
 
@@ -2951,7 +2943,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--json", "--no-save"])
             assert result == 0
 
@@ -2962,7 +2954,7 @@ class TestCLISkillAndIntegrate:
             os.environ["PATH"] = original_path
             os.chdir(original_cwd)
 
-    def test_detect_save_profile_updates_super_dev_yaml(self, temp_project_dir: Path, capsys):
+    def test_detect_save_profile_updates_fundev_yaml(self, temp_project_dir: Path, capsys):
         original_cwd = os.getcwd()
         original_path = os.environ.get("PATH", "")
         os.chdir(temp_project_dir)
@@ -2972,14 +2964,14 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--json", "--save-profile", "--auto"])
             assert result == 0
 
             payload = json.loads(capsys.readouterr().out)
             assert payload.get("host_profile_updated") is True
 
-            config_file = temp_project_dir / "super-dev.yaml"
+            config_file = temp_project_dir / "fundev.yaml"
             assert config_file.exists()
             config_data = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
             assert config_data.get("host_profile_enforce_selected") is True
@@ -2998,7 +2990,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--auto", "--no-save"])
             assert result == 0
 
@@ -3008,7 +3000,7 @@ class TestCLISkillAndIntegrate:
             assert "适配成熟度:" in output
             assert "适配维度:" in output
             assert "官方 AGENTS.md + Skills + CLI $skill entry" in output
-            assert "触发命令: $super-dev" in output
+            assert "触发命令: $fundev" in output
             assert "触发位置" in output
             assert "接入后重启: 是" in output
         finally:
@@ -3021,7 +3013,7 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            from super_dev.config import ConfigManager
+            from fundev.config import ConfigManager
 
             ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             bin_dir = temp_project_dir / "bin"
@@ -3029,7 +3021,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "codex")
             os.environ["PATH"] = str(bin_dir)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["detect", "--json", "--auto", "--no-save"])
             assert result == 0
 
@@ -3059,16 +3051,16 @@ class TestCLISkillAndIntegrate:
             assert "这里补一下" in resume_card["user_action_shortcuts"]
             assert resume_card["preferred_entry"] == "cli"
             assert resume_card["preferred_entry_label"] == "CLI"
-            assert resume_card["host_first_sentence"].startswith("$super-dev ")
-            assert resume_card["entry_prompts"]["cli"].startswith("$super-dev ")
-            assert resume_card["entry_prompts"]["fallback"].startswith("super-dev:")
-            assert "super-dev create" not in resume_card["host_first_sentence"]
-            assert "super-dev fix" not in resume_card["host_first_sentence"]
-            assert "super-dev workflow" not in resume_card["host_first_sentence"]
-            assert ".super-dev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
-            assert ".super-dev/workflow-state.json" in resume_card["workflow_state_path"]
-            assert ".super-dev/workflow-events.jsonl" in resume_card["workflow_event_log_path"]
-            assert ".super-dev/hook-history.jsonl" in resume_card["hook_history_path"]
+            assert resume_card["host_first_sentence"].startswith("$fundev ")
+            assert resume_card["entry_prompts"]["cli"].startswith("$fundev ")
+            assert resume_card["entry_prompts"]["fallback"].startswith("fundev:")
+            assert "fundev create" not in resume_card["host_first_sentence"]
+            assert "fundev fix" not in resume_card["host_first_sentence"]
+            assert "fundev workflow" not in resume_card["host_first_sentence"]
+            assert ".fundev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
+            assert ".fundev/workflow-state.json" in resume_card["workflow_state_path"]
+            assert ".fundev/workflow-events.jsonl" in resume_card["workflow_event_log_path"]
+            assert ".fundev/hook-history.jsonl" in resume_card["hook_history_path"]
             assert resume_card["recommended_workflow_command"]
             scenario_ids = [item["id"] for item in resume_card["scenario_cards"]]
             assert scenario_ids[:2] == ["resume_workday", "know_next"]
@@ -3102,9 +3094,9 @@ class TestCLISkillAndIntegrate:
             assert any("工作流连续性:" in line for line in resume_card["lines"])
             assert any("当前治理焦点:" in line for line in resume_card["lines"])
             assert any("建议先做:" in line for line in resume_card["lines"])
-            assert all("super-dev create" not in item for item in resume_card["action_examples"])
-            assert all("super-dev fix" not in item for item in resume_card["action_examples"])
-            assert all("super-dev workflow" not in item for item in resume_card["action_examples"])
+            assert all("fundev create" not in item for item in resume_card["action_examples"])
+            assert all("fundev fix" not in item for item in resume_card["action_examples"])
+            assert all("fundev workflow" not in item for item in resume_card["action_examples"])
             baseline_card = next(
                 item
                 for item in resume_card["scenario_cards"]
@@ -3118,12 +3110,11 @@ class TestCLISkillAndIntegrate:
             assert resume_card["workflow_context"]["baseline_confirmation_status"] == "not_required"
             assert resume_card["workflow_context"]["blocking_gate"] == "waiting_docs_confirmation"
             assert (
-                resume_card["workflow_context"]["recommended_host_action"]
-                == "$super-dev 继续当前流程"
+                resume_card["workflow_context"]["recommended_host_action"] == "$fundev 继续当前流程"
             )
             assert (
                 resume_card["workflow_context"]["recommended_host_sentence"]
-                == "super-dev: 继续当前流程"
+                == "fundev: 继续当前流程"
             )
             assert resume_card["workflow_context"]["can_resume"] is True
             assert resume_card["workflow_context"]["can_progress"] is False
@@ -3153,7 +3144,7 @@ class TestCLISkillAndIntegrate:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -3182,11 +3173,11 @@ class TestCLISkillAndIntegrate:
             assert card["workflow_context"]["blocking_gate"] == "waiting_baseline_confirmation"
             assert (
                 card["workflow_context"]["recommended_host_action"]
-                == "$super-dev baseline 确认，可以继续当前流程"
+                == "$fundev baseline 确认，可以继续当前流程"
             )
             assert (
                 card["workflow_context"]["recommended_host_sentence"]
-                == "super-dev: baseline 确认，可以继续当前流程"
+                == "fundev: baseline 确认，可以继续当前流程"
             )
             assert card["workflow_context"]["can_progress"] is False
         finally:
@@ -3196,17 +3187,17 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["integrate", "smoke", "--target", "codex-cli"])
             assert result == 0
 
             output = capsys.readouterr().out
-            assert "Super Dev 宿主冒烟验证" in output
+            assert "Fundev 宿主冒烟验证" in output
             assert "codex-cli" in output
             assert "SMOKE_OK" in output
             assert "最终输入:" in output
-            assert "CLI: $super-dev" in output
-            assert "$super-dev" in output
+            assert "CLI: $fundev" in output
+            assert "$fundev" in output
         finally:
             os.chdir(original_cwd)
 
@@ -3218,19 +3209,19 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert onboard == 0
             capsys.readouterr()
 
             agents_file = temp_project_dir / "AGENTS.md"
-            agents_file.write_text("# stale\nsuper-dev:\n", encoding="utf-8")
+            agents_file.write_text("# stale\nfundev:\n", encoding="utf-8")
 
             result = cli.run(["integrate", "audit", "--target", "codex-cli"])
             assert result == 1
 
             output = capsys.readouterr().out
-            assert "Super Dev 宿主接入面审计" in output
+            assert "Fundev 宿主接入面审计" in output
             assert "codex-cli" in output
             assert "过期/缺失的接入面" in output
             assert "project:AGENTS.md" in output
@@ -3247,7 +3238,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 ["integrate", "audit", "--target", "codex-cli", "--repair", "--force", "--json"]
             )
@@ -3258,7 +3249,7 @@ class TestCLISkillAndIntegrate:
             assert payload["compatibility"]["hosts"]["codex-cli"]["ready"] is True
             assert (
                 payload["usage_profiles"]["codex-cli"]["final_trigger"]
-                == "CLI: $super-dev | 回退: super-dev: 你的需求"
+                == "CLI: $fundev | 回退: fundev: 你的需求"
             )
             report_files = payload["report_files"]
             assert report_files["json"].endswith("-host-surface-audit.json")
@@ -3288,13 +3279,13 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert onboard == 0
             capsys.readouterr()
 
             agents_file = temp_project_dir / "AGENTS.md"
-            agents_file.write_text("# stale\nsuper-dev:\n", encoding="utf-8")
+            agents_file.write_text("# stale\nfundev:\n", encoding="utf-8")
             modified_bytes = agents_file.read_bytes()
 
             result = cli.run(
@@ -3319,7 +3310,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert onboard == 0
             capsys.readouterr()
@@ -3348,7 +3339,7 @@ class TestCLISkillAndIntegrate:
             host = payload["hosts"][0]
             assert host["host"] == "codex-cli"
             assert host["surface_ready"] is True
-            assert host["final_trigger"] == "CLI: $super-dev | 回退: super-dev: 你的需求"
+            assert host["final_trigger"] == "CLI: $fundev | 回退: fundev: 你的需求"
             assert host["host_protocol_summary"] == "官方 AGENTS.md + Skills + CLI $skill entry"
             assert host["manual_runtime_status"] == "pending"
             assert host["repo_probe"]["status"] == "pending"
@@ -3363,7 +3354,7 @@ class TestCLISkillAndIntegrate:
             assert host["pass_criteria"]
             assert host["checks"]["plugin_enhancement"]["ok"] is True
             assert any("重开 codex" in item for item in host["runtime_checklist"])
-            assert any(".agents/skills/super-dev" in item for item in host["runtime_checklist"])
+            assert any(".agents/skills/fundev" in item for item in host["runtime_checklist"])
             assert any(
                 ".agents/plugins/marketplace.json" in item for item in host["runtime_checklist"]
             )
@@ -3374,13 +3365,13 @@ class TestCLISkillAndIntegrate:
                 "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
                 for item in host["runtime_checklist"]
             )
-            assert any("$super-dev" in item for item in host["runtime_checklist"])
-            assert any(".agents/skills/super-dev" in item for item in host["pass_criteria"])
+            assert any("$fundev" in item for item in host["runtime_checklist"])
+            assert any(".agents/skills/fundev" in item for item in host["pass_criteria"])
             assert any("官方 Skills" in item for item in host["pass_criteria"])
-            assert any("$super-dev" in item for item in host["pass_criteria"])
+            assert any("$fundev" in item for item in host["pass_criteria"])
             assert any("回退栈" in item for item in host["pass_criteria"])
             assert host["flow_probe"]["enabled"] is True
-            assert any("$super-dev" in item for item in host["flow_probe"]["steps"])
+            assert any("$fundev" in item for item in host["flow_probe"]["steps"])
             assert host["resume_probe_prompt"] == ""
             assert host["resume_checklist"]
             assert payload["summary"]["repo_probe_pending_count"] == 1
@@ -3401,17 +3392,17 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"]) == 0
             capsys.readouterr()
 
             assert cli.run(["integrate", "validate", "--target", "codex-cli", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             host = payload["hosts"][0]
-            assert ".super-dev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
-            assert host["resume_probe_prompt"].startswith("$super-dev ")
+            assert ".fundev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
+            assert host["resume_probe_prompt"].startswith("$fundev ")
             assert any("新会话里恢复" in item for item in host["resume_checklist"])
-            assert any("同一条 Super Dev 流程" in item for item in host["resume_checklist"])
+            assert any("同一条 Fundev 流程" in item for item in host["resume_checklist"])
             assert host["framework_playbook"]["framework"] == "uni-app"
             assert any(
                 "provider" in item for item in host["framework_playbook"]["native_capabilities"]
@@ -3429,13 +3420,13 @@ class TestCLISkillAndIntegrate:
             )
             assert (
                 host["repo_probe"]["workflow_context"]["recommended_host_action"]
-                == "$super-dev 继续当前流程"
+                == "$fundev 继续当前流程"
             )
             assert host["repo_probe"]["baseline_governance"]["entry_gate"] == "ready"
         finally:
             os.chdir(original_cwd)
 
-    def test_integrate_validate_codebuddy_exposes_seeai_runtime_validation(
+    def test_integrate_validate_codebuddy_exposes_jam_runtime_validation(
         self,
         temp_project_dir: Path,
         monkeypatch,
@@ -3447,24 +3438,23 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "codebuddy", "--force", "--yes"]) == 0
             capsys.readouterr()
             assert cli.run(["integrate", "validate", "--target", "codebuddy", "--json"]) == 0
             host = json.loads(capsys.readouterr().out)["hosts"][0]
             assert any(
-                "/super-dev-seeai" in item or "super-dev-seeai:" in item
-                for item in host["runtime_checklist"]
+                "/fundev-jam" in item or "fundev-jam:" in item for item in host["runtime_checklist"]
             )
             assert any("30 分钟比赛链路" in item for item in host["runtime_checklist"])
             assert any(
                 "12 分钟内先跑出第一个可见、可点击、可截图的界面" in item
                 for item in host["runtime_checklist"]
             )
-            assert any("SEEAI" in item for item in host["pass_criteria"])
+            assert any("JAM" in item for item in host["pass_criteria"])
             assert any("回退栈" in item for item in host["pass_criteria"])
             assert host["flow_probe"]["enabled"] is True
-            assert any("/super-dev-seeai" in item for item in host["flow_probe"]["steps"])
+            assert any("/fundev-jam" in item for item in host["flow_probe"]["steps"])
         finally:
             os.chdir(original_cwd)
 
@@ -3481,7 +3471,7 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            from super_dev.config import ConfigManager
+            from fundev.config import ConfigManager
 
             ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
             save_workflow_state(
@@ -3493,7 +3483,7 @@ class TestCLISkillAndIntegrate:
                     "recommended_command": "文档确认，可以继续",
                 },
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "opencode", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -3598,14 +3588,14 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", host_id, "--force", "--yes"]) == 0
             capsys.readouterr()
 
             assert cli.run(["integrate", "validate", "--target", host_id, "--json"]) == 0
             host = json.loads(capsys.readouterr().out)["hosts"][0]
             assert any(expected_runtime_hint in item for item in host["runtime_checklist"])
-            assert ".super-dev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
+            assert ".fundev/SESSION_BRIEF.md" in host["resume_probe_prompt"]
             assert any(expected_resume_hint in item for item in host["resume_checklist"])
         finally:
             os.chdir(original_cwd)
@@ -3613,9 +3603,9 @@ class TestCLISkillAndIntegrate:
     @pytest.mark.parametrize(
         ("host_id", "expected_start_line"),
         [
-            ("kimi-code", "起手建议: 中文项目优先用 /skill:super-dev"),
+            ("kimi-code", "起手建议: 中文项目优先用 /skill:fundev"),
             ("droid-cli", "起手建议: 优先留在当前 Factory session"),
-            ("claude-code", "起手建议: 优先在当前 Claude Code 会话里直接用 /super-dev"),
+            ("claude-code", "起手建议: 优先在当前 Claude Code 会话里直接用 /fundev"),
         ],
     )
     def test_integrate_validate_flagship_hosts_expose_host_specific_start_playbook(
@@ -3633,7 +3623,7 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", host_id, "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -3649,7 +3639,7 @@ class TestCLISkillAndIntegrate:
                     == "project_default_ready_with_user_opt_in_available"
                 )
                 assert host["ready_for_competition_flow"] is True
-                assert any("/skill:super-dev" in item for item in host["runtime_checklist"])
+                assert any("/skill:fundev" in item for item in host["runtime_checklist"])
                 assert any("官方工作流面" in item for item in host["pass_criteria"])
             if host_id == "droid-cli":
                 assert (
@@ -3670,7 +3660,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
             assert onboard == 0
             capsys.readouterr()
@@ -3713,14 +3703,14 @@ class TestCLISkillAndIntegrate:
             assert host["competition_evidence_ready"] is False
             assert "first_response" in host["competition_evidence_missing"]
             assert host["ready_for_delivery"] is False
-            assert host["blocking_reason"] == "SEEAI 比赛验收证据不完整"
+            assert host["blocking_reason"] == "JAM 比赛验收证据不完整"
             assert (
                 host["runtime_evidence"]["integration_status"]["status"]
                 == "project_and_global_installed"
             )
             assert host["runtime_evidence"]["runtime_status"]["status"] == "passed"
             assert host["runtime_evidence"]["competition_evidence_ready"] is False
-            assert (temp_project_dir / ".super-dev" / "install-manifest.json").exists()
+            assert (temp_project_dir / ".fundev" / "install-manifest.json").exists()
 
             result = cli.run(
                 [
@@ -3774,7 +3764,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             onboard = cli.run(["onboard", "--host", "trae", "--force", "--yes"])
             assert onboard == 0
             capsys.readouterr()
@@ -3783,7 +3773,7 @@ class TestCLISkillAndIntegrate:
             assert result == 0
 
             output = capsys.readouterr().out
-            assert "Super Dev 宿主运行时验收矩阵" in output
+            assert "Fundev 宿主运行时验收矩阵" in output
             assert "trae" in output
             assert "运行时检查清单" in output
             assert "通过标准" in output
@@ -3808,7 +3798,7 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "opencode", "--force", "--yes"]) == 0
             capsys.readouterr()
 
@@ -3817,7 +3807,7 @@ class TestCLISkillAndIntegrate:
             assert "继续当前流程:" in output
             assert "流程状态卡: " in output
             assert "恢复检查语句:" in output
-            assert ".super-dev/SESSION_BRIEF.md" in output
+            assert ".fundev/SESSION_BRIEF.md" in output
             assert "跨平台框架专项: uni-app" in output
             assert "原生能力面:" in output
             assert "必验场景:" in output
@@ -3847,7 +3837,7 @@ class TestCLISkillAndIntegrate:
                 _write_fake_command(bin_dir, command)
             os.environ["PATH"] = f"{bin_dir}{os.pathsep}{original_path}"
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "start",
@@ -3879,8 +3869,7 @@ class TestCLISkillAndIntegrate:
             assert payload["selected_host_official_workflow_checks"]
             assert payload["selected_host_repair_playbook"]
             assert any(
-                "super-dev-seeai" in item
-                for item in payload["selected_host_post_onboard_self_check"]
+                "fundev-jam" in item for item in payload["selected_host_post_onboard_self_check"]
             )
             assert payload["decision_card"]["selected_host"] == "claude-code"
             assert payload["decision_card"]["recommended_reason"]
@@ -3890,13 +3879,13 @@ class TestCLISkillAndIntegrate:
             assert payload["decision_card"]["selected_host_competition_flow_first_prompt"]
             assert (
                 payload["decision_card"]["selected_path_override"]["env_key"]
-                == "SUPER_DEV_HOST_PATH_CLAUDE_CODE"
+                == "FUNDEV_HOST_PATH_CLAUDE_CODE"
             )
             assert payload["decision_card"]["candidates"][0]["id"] == "claude-code"
             assert payload["decision_card"]["candidates"][0]["recommended"] is True
             assert (
                 payload["decision_card"]["candidates"][0]["path_override"]["env_key"]
-                == "SUPER_DEV_HOST_PATH_CLAUDE_CODE"
+                == "FUNDEV_HOST_PATH_CLAUDE_CODE"
             )
             assert len(payload["decision_card"]["candidates"]) >= 2
             assert payload["usage_profile"]["certification_level"] == "certified"
@@ -3907,11 +3896,11 @@ class TestCLISkillAndIntegrate:
                 payload["usage_profile"]["host_protocol_summary"]
                 == "官方 CLAUDE.md + settings + project/user skills + subagents"
             )
-            assert payload["usage_profile"]["final_trigger"] == "/super-dev 你的需求"
-            assert payload["recommended_trigger"].startswith("/super-dev ")
+            assert payload["usage_profile"]["final_trigger"] == "/fundev 你的需求"
+            assert payload["recommended_trigger"].startswith("/fundev ")
 
             config_data = yaml.safe_load(
-                (temp_project_dir / "super-dev.yaml").read_text(encoding="utf-8")
+                (temp_project_dir / "fundev.yaml").read_text(encoding="utf-8")
             )
             assert config_data["host_profile_targets"] == ["claude-code"]
             assert config_data["host_profile_enforce_selected"] is True
@@ -3946,7 +3935,7 @@ class TestCLISkillAndIntegrate:
             _write_fake_command(bin_dir, "claude")
             os.environ["PATH"] = f"{bin_dir}{os.pathsep}{original_path}"
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["start", "--json", "--skip-onboard", "--idea", "做一个桌面工具"])
             assert result == 0
 
@@ -3964,7 +3953,7 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli,
                 "_detect_host_targets",
@@ -4016,17 +4005,17 @@ class TestCLISkillAndIntegrate:
         try:
             monkeypatch.setenv("PATH", str(temp_project_dir / "empty-bin"))
             monkeypatch.setattr(
-                "super_dev.cli_host_discovery_mixin.host_detection_path_candidates",
+                "fundev.cli_host_discovery_mixin.host_detection_path_candidates",
                 lambda _target: [],
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["start", "--json", "--skip-onboard"])
             assert result == 1
 
             payload = json.loads(capsys.readouterr().out)
             assert payload["status"] == "error"
             assert payload["reason"] == "no-host-detected"
-            assert "SUPER_DEV_HOST_PATH_CODEX_CLI" in payload["path_override_hint"]
+            assert "FUNDEV_HOST_PATH_CODEX_CLI" in payload["path_override_hint"]
             assert payload["decision_card"]["scenario"] == "no-host-detected"
             assert payload["decision_card"]["recommended_reason"]
             assert payload["decision_card"]["first_action"]
@@ -4048,9 +4037,9 @@ class TestCLISkillAndIntegrate:
     def test_update_check_reports_latest_version(self, capsys, monkeypatch):
 
         monkeypatch.setattr(
-            "super_dev.update_runtime.latest_release", lambda: SimpleNamespace(version="9.0.0")
+            "fundev.update_runtime.latest_release", lambda: SimpleNamespace(version="9.0.0")
         )
-        assert SuperDevCLI().run(["update", "--check"]) == 0
+        assert FundevCLI().run(["update", "--check"]) == 0
         output = capsys.readouterr().out
         assert "本 fork 最新版本" in output
         assert "mixyoung/super-dev" in output
@@ -4063,8 +4052,8 @@ class TestCLISkillAndIntegrate:
             calls.append((args.method, args.include_user, args.check))
             return 2  # partial failure must reach the CLI exit code
 
-        monkeypatch.setattr("super_dev.update_runtime.run_update", update)
-        assert SuperDevCLI().run(["update", "--method", method, "--include-user"]) == 2
+        monkeypatch.setattr("fundev.update_runtime.run_update", update)
+        assert FundevCLI().run(["update", "--method", method, "--include-user"]) == 2
         assert calls == [(method, True, False)]
 
     def test_setup_host_runs_onboard_and_doctor(self, temp_project_dir: Path, monkeypatch):
@@ -4075,12 +4064,12 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["setup", "--host", "codex-cli", "--force"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".codex" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -4092,12 +4081,12 @@ class TestCLISkillAndIntegrate:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["install", "--host", "codex-cli", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "super-dev" / "SKILL.md").exists()
-            assert not (temp_project_dir / ".codex" / "commands" / "super-dev.md").exists()
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -4109,7 +4098,7 @@ class TestCLITask:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            changes_dir = temp_project_dir / ".super-dev" / "changes" / "demo-change"
+            changes_dir = temp_project_dir / ".fundev" / "changes" / "demo-change"
             changes_dir.mkdir(parents=True, exist_ok=True)
             (changes_dir / "change.yaml").write_text(
                 (
@@ -4142,7 +4131,7 @@ class TestCLITask:
             save_bound_preview_confirmation(
                 temp_project_dir, {"status": "confirmed", "actor": "pytest"}
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             run_result = cli.run(["task", "run", "demo-change", "--backend", "python"])
             assert run_result == 0
             assert (temp_project_dir / "output" / "demo-change-task-execution.md").exists()
@@ -4163,7 +4152,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             called: dict[str, bool] = {"value": False}
 
             def fake_cmd_install(args):
@@ -4182,10 +4171,10 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            (temp_project_dir / "super-dev.yaml").write_text(
+            (temp_project_dir / "fundev.yaml").write_text(
                 "name: demo\nversion: 2.3.4\n", encoding="utf-8"
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             called: dict[str, bool] = {"value": False}
 
             def fake_cmd_install(args):
@@ -4202,7 +4191,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             called: dict[str, bool] = {"value": False}
 
             def fake_cmd_resume(args):
@@ -4221,7 +4210,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
 
             def fake_cmd_setup(args):
                 return 0
@@ -4230,9 +4219,9 @@ class TestCLIPipeline:
             result = cli.run(["install", "--host", "claude-code", "--yes"])
             assert result == 0
             output = capsys.readouterr().out
-            assert "Super Dev" in output
-            assert "/super-dev 你的需求" in output
-            assert "super-dev:" in output
+            assert "Fundev" in output
+            assert "/fundev 你的需求" in output
+            assert "fundev:" in output
             assert "确认前不会执行安装、清理或刷新" in output
         finally:
             os.chdir(original_cwd)
@@ -4246,7 +4235,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
 
             setup_called: list[bool] = []
 
@@ -4260,8 +4249,8 @@ class TestCLIPipeline:
             assert setup_called, "setup should run for droid-cli"
             output = capsys.readouterr().out
             assert "Droid CLI" in output
-            assert "/super-dev 你的需求" in output
-            assert "super-dev:" in output
+            assert "/fundev 你的需求" in output
+            assert "fundev:" in output
         finally:
             os.chdir(original_cwd)
 
@@ -4274,7 +4263,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
 
             setup_called: list[bool] = []
 
@@ -4299,7 +4288,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             captured: dict[str, list[str]] = {}
 
             def fake_collect_host_diagnostics(
@@ -4342,7 +4331,7 @@ class TestCLIPipeline:
                 lambda: {
                     "healthy": True,
                     "current_version": "2.1.6",
-                    "current_module_path": "/tmp/super_dev/__init__.py",
+                    "current_module_path": "/tmp/fundev/__init__.py",
                     "installed_dist_version": "2.1.6",
                     "warnings": [],
                     "remediation": [],
@@ -4364,7 +4353,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
 
             def fail_auto_fix(_health):
                 pytest.fail("安装介绍不应自动修复运行时残留")
@@ -4381,10 +4370,10 @@ class TestCLIPipeline:
                 lambda: {
                     "healthy": False,
                     "current_version": "2.1.6",
-                    "current_module_path": "/tmp/super_dev/__init__.py",
+                    "current_module_path": "/tmp/fundev/__init__.py",
                     "installed_dist_version": "2.1.6",
-                    "warnings": ["检测到多个 super-dev dist-info 版本并存: 2.1.2, 2.1.6"],
-                    "remediation": ["清理旧的 super_dev-*.dist-info 残留，只保留当前版本。"],
+                    "warnings": ["检测到多个 fundev dist-info 版本并存: 2.1.2, 2.1.6"],
+                    "remediation": ["清理旧的 fundev-*.dist-info 残留，只保留当前版本。"],
                 },
             )
 
@@ -4399,7 +4388,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             seen: list[bool] = []
 
             def fake_cmd_onboard(args):
@@ -4428,7 +4417,7 @@ class TestCLIPipeline:
             _write_fake_command(bin_dir, "claude")
             os.environ["PATH"] = f"{bin_dir}{os.pathsep}{original_path}"
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             called: dict[str, bool] = {"value": False}
 
             def fake_cmd_setup(args):
@@ -4455,14 +4444,14 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "opencode", "--force", "--yes"]) == 0
             assert (temp_project_dir / "AGENTS.md").exists()
             assert not (fake_home / ".config" / "opencode" / "AGENTS.md").exists()
             capsys.readouterr()
 
-            stale_file = temp_project_dir / ".opencode" / "commands" / "super-dev.md"
-            stale_file.write_text("# stale\n/super-dev\n", encoding="utf-8")
+            stale_file = temp_project_dir / ".opencode" / "commands" / "fundev.md"
+            stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
 
             result = cli.run(
                 ["start", "--host", "opencode", "--json", "--idea", "做一个商业级官网"]
@@ -4477,7 +4466,7 @@ class TestCLIPipeline:
             assert "标准流第一句：" in payload["quick_start"]
             assert "比赛流第一句：" in payload["quick_start"]
             content = stale_file.read_text(encoding="utf-8")
-            assert "SUPER_DEV_FLOW_CONTRACT_V1" in content
+            assert "FUNDEV_FLOW_CONTRACT_V1" in content
             assert "DOC_CONFIRM_GATE: required" in content
         finally:
             os.chdir(original_cwd)
@@ -4491,7 +4480,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert (
                 cli.run(["start", "--host", "codex-cli", "--json", "--idea", "做一个商业级官网"])
                 == 0
@@ -4502,7 +4491,7 @@ class TestCLIPipeline:
             assert "Codex CLI 最短路径" in payload["quick_start"]
             assert "标准流第一句：" in payload["quick_start"]
             assert "比赛流第一句：" in payload["quick_start"]
-            assert "$super-dev" in payload["quick_start"]
+            assert "$fundev" in payload["quick_start"]
             assert "CLI" in payload["quick_start"]
         finally:
             os.chdir(original_cwd)
@@ -4516,14 +4505,14 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli,
                 "_collect_runtime_install_health",
                 lambda: {
                     "healthy": True,
                     "current_version": "2.1.6",
-                    "current_module_path": "/tmp/super_dev/__init__.py",
+                    "current_module_path": "/tmp/fundev/__init__.py",
                     "installed_dist_version": "2.1.6",
                     "warnings": [],
                     "remediation": [],
@@ -4548,7 +4537,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["start", "--host", "claude-code", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             report_paths = payload["onboard_smoke_report_paths"]
@@ -4569,14 +4558,14 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["start", "--host", "codex", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             decision_card = payload["decision_card"]
             resume_card = payload["session_resume_card"]
-            assert payload["session_mode"] == "continue_super_dev"
+            assert payload["session_mode"] == "continue_fundev"
             assert "继续当前项目" in payload["continue_prompt"]
-            assert "Super Dev 流程" in payload["continue_prompt"]
+            assert "Fundev 流程" in payload["continue_prompt"]
             assert payload["recommended_workflow_command"]
             assert decision_card["workflow_mode"] == "continue"
             assert decision_card["session_resume_card"]["enabled"] is True
@@ -4593,18 +4582,18 @@ class TestCLIPipeline:
             )
             assert resume_card["enabled"] is True
             assert resume_card["preferred_entry"] == "app_desktop"
-            assert resume_card["host_first_sentence"].startswith("/super-dev ")
-            assert ".super-dev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
-            assert ".super-dev/workflow-state.json" in resume_card["workflow_state_path"]
-            assert ".super-dev/workflow-events.jsonl" in resume_card["workflow_event_log_path"]
+            assert resume_card["host_first_sentence"].startswith("/fundev ")
+            assert ".fundev/SESSION_BRIEF.md" in resume_card["session_brief_path"]
+            assert ".fundev/workflow-state.json" in resume_card["workflow_state_path"]
+            assert ".fundev/workflow-events.jsonl" in resume_card["workflow_event_log_path"]
             assert resume_card["operational_harnesses"]
             assert resume_card["recent_snapshots"]
             assert resume_card["recent_events"]
             assert resume_card["recent_timeline"]
             assert resume_card["scenario_cards"]
             assert resume_card["scenario_cards"][0]["id"] == "resume_workday"
-            assert "继续仓库里已有的 Super Dev 流程" in payload["quick_start"]
-            assert ".super-dev/SESSION_BRIEF.md" in payload["quick_start"]
+            assert "继续仓库里已有的 Fundev 流程" in payload["quick_start"]
+            assert ".fundev/SESSION_BRIEF.md" in payload["quick_start"]
             assert "只有用户明确说取消当前流程" in payload["quick_start"]
         finally:
             os.chdir(original_cwd)
@@ -4622,19 +4611,17 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "codex", "--force", "--yes"]) == 0
             output = capsys.readouterr().out
             assert "接下来这样用" in output
-            assert "重开后第一句直接复制 /super-dev " in output
+            assert "重开后第一句直接复制 /fundev " in output
             assert "如果你是在继续已有流程" in output
             assert "流程状态卡: " in output
             assert "继续规则: 用户继续修改、补充或确认时" in output
-            brief = (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
-            assert ".super-dev/SESSION_BRIEF.md" in brief
-            assert ".super-dev/hook-history.jsonl" in brief
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
+            assert ".fundev/SESSION_BRIEF.md" in brief
+            assert ".fundev/hook-history.jsonl" in brief
             assert "## 运行验证摘要" in brief
             assert "## 最近 Hook 事件" in brief
             assert "## 最近关键时间线" in brief
@@ -4653,7 +4640,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["onboard", "--host", "kimi-code", "--force", "--yes"]) == 0
             output = capsys.readouterr().out
             assert "终端到此为止，真正开发回到宿主里。" in output
@@ -4663,9 +4650,9 @@ class TestCLIPipeline:
             assert "先做：" in output
             assert "Kimi Code" in output
             assert "接入后先确认入口可用" in output
-            assert "SEEAI 项目补充面已写入" in output
-            assert "super-dev-seeai" in output
-            assert "/skill:super-dev" in output
+            assert "冲刺模式项目补充面已写入" in output
+            assert "fundev-jam" in output
+            assert "/skill:fundev" in output
             assert "再按冒烟验证指南检查" in output
         finally:
             os.chdir(original_cwd)
@@ -4677,7 +4664,7 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli, "_preferred_host_target_for_project", lambda project_dir: "codex-cli"
             )
@@ -4686,24 +4673,20 @@ class TestCLIPipeline:
             assert payload["current_step_label"] == "等待三文档确认"
             assert payload["preferred_host"] == "codex-cli"
             assert payload["preferred_host_name"] == "Codex"
-            assert payload["host_continue_prompt"].startswith("$super-dev ")
-            assert ".super-dev/SESSION_BRIEF.md" in payload["host_continue_prompt"]
-            assert ".super-dev/workflow-state.json" in payload["host_continue_prompt"]
-            assert ".super-dev/workflow-state.json" in payload["workflow_state_path"]
+            assert payload["host_continue_prompt"].startswith("$fundev ")
+            assert ".fundev/SESSION_BRIEF.md" in payload["host_continue_prompt"]
+            assert ".fundev/workflow-state.json" in payload["host_continue_prompt"]
+            assert ".fundev/workflow-state.json" in payload["workflow_state_path"]
             assert "修改、补充、重写" in payload["host_continue_prompt"]
             assert "继续围绕 PRD、Architecture、UIUX 修改或确认" in payload["user_next_action"]
-            brief = (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             workflow_state = json.loads(
-                (temp_project_dir / ".super-dev" / "workflow-state.json").read_text(
-                    encoding="utf-8"
-                )
+                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(encoding="utf-8")
             )
-            latest_snapshot = temp_project_dir / ".super-dev" / "workflow-history" / "latest.json"
+            latest_snapshot = temp_project_dir / ".fundev" / "workflow-history" / "latest.json"
             assert "当前步骤: 等待三文档确认" in brief
-            assert ".super-dev/workflow-state.json" in brief
-            assert ".super-dev/workflow-history/latest.json" in brief
+            assert ".fundev/workflow-state.json" in brief
+            assert ".fundev/workflow-history/latest.json" in brief
             assert "会话连续性规则" in brief
             assert "下次回来怎么继续" in brief
             assert "回到宿主后，直接说“继续当前流程”。" in brief
@@ -4723,17 +4706,17 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli, "_preferred_host_target_for_project", lambda project_dir: "kimi-code"
             )
             assert cli.run(["next", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             assert payload["preferred_host"] == "kimi-code"
-            assert payload["host_continue_prompt"].startswith("/skill:super-dev ")
-            assert payload["host_continue_entry_prompts"]["skill"].startswith("/skill:super-dev ")
-            assert payload["host_continue_entry_prompts"]["flow"].startswith("/flow:super-dev ")
-            assert payload["host_continue_entry_prompts"]["fallback"].startswith("super-dev:")
+            assert payload["host_continue_prompt"].startswith("/skill:fundev ")
+            assert payload["host_continue_entry_prompts"]["skill"].startswith("/skill:fundev ")
+            assert payload["host_continue_entry_prompts"]["flow"].startswith("/flow:fundev ")
+            assert payload["host_continue_entry_prompts"]["fallback"].startswith("fundev:")
             assert payload["host_continue_preferred_entry_label"] == "Skill"
         finally:
             os.chdir(original_cwd)
@@ -4745,15 +4728,15 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli, "_preferred_host_target_for_project", lambda project_dir: "droid-cli"
             )
             assert cli.run(["next", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             assert payload["preferred_host"] == "droid-cli"
-            assert payload["host_continue_prompt"].startswith("/super-dev ")
-            assert payload["host_continue_entry_prompts"]["slash"].startswith("/super-dev ")
+            assert payload["host_continue_prompt"].startswith("/fundev ")
+            assert payload["host_continue_entry_prompts"]["slash"].startswith("/fundev ")
             assert "droid exec --session-id" in payload["host_continue_entry_prompts"]["headless"]
             assert payload["host_continue_preferred_entry_label"] == "Slash"
         finally:
@@ -4773,10 +4756,10 @@ class TestCLIPipeline:
         try:
             _prepare_workflow_context(temp_project_dir)
             # The framework contract must belong to the configured current prefix.
-            from super_dev.config import ConfigManager
+            from fundev.config import ConfigManager
 
             ConfigManager(temp_project_dir).update(name=temp_project_dir.name)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["run", "--status", "--json"]) == 0
             payload = json.loads(capsys.readouterr().out)
             assert payload["framework_playbook"]["framework"] == "uni-app"
@@ -4801,12 +4784,12 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             evidence = create_ui_project(temp_project_dir)
-            change_dir = temp_project_dir / ".super-dev" / "changes" / evidence.prefix
+            change_dir = temp_project_dir / ".fundev" / "changes" / evidence.prefix
             (change_dir / "proposal.md").write_text("# proposal\n", encoding="utf-8")
             (change_dir / "tasks.md").write_text("- [ ] frontend\n", encoding="utf-8")
             publish_browser(evidence)
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli, "_preferred_host_target_for_project", lambda project_dir: "codex-cli"
             )
@@ -4827,17 +4810,15 @@ class TestCLIPipeline:
             assert payload["recent_snapshots"]
             assert payload["recent_snapshots"][0]["current_step_label"] == "等待前端预览确认"
             workflow_state = json.loads(
-                (temp_project_dir / ".super-dev" / "workflow-state.json").read_text(
-                    encoding="utf-8"
-                )
+                (temp_project_dir / ".fundev" / "workflow-state.json").read_text(encoding="utf-8")
             )
-            latest_snapshot = temp_project_dir / ".super-dev" / "workflow-history" / "latest.json"
+            latest_snapshot = temp_project_dir / ".fundev" / "workflow-history" / "latest.json"
             assert workflow_state["status"] == "waiting_preview_confirmation"
             assert workflow_state["gates"]["preview_confirmation"]["status"] == "pending_review"
             assert latest_snapshot.exists()
             latest_payload = json.loads(latest_snapshot.read_text(encoding="utf-8"))
             assert latest_payload["status"] == "waiting_preview_confirmation"
-            event_log = temp_project_dir / ".super-dev" / "workflow-events.jsonl"
+            event_log = temp_project_dir / ".fundev" / "workflow-events.jsonl"
             assert event_log.exists()
             event_lines = [
                 line for line in event_log.read_text(encoding="utf-8").splitlines() if line.strip()
@@ -4845,9 +4826,7 @@ class TestCLIPipeline:
             assert event_lines
             last_event = json.loads(event_lines[-1])
             assert last_event["status"] == "waiting_preview_confirmation"
-            brief = (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             assert "## 最近流程快照" in brief
             assert "## 最近状态事件" in brief
             assert "等待前端预览确认" in brief
@@ -4861,17 +4840,17 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             monkeypatch.setattr(
                 cli, "_preferred_host_target_for_project", lambda project_dir: "codex-cli"
             )
             assert cli.run(["continue"]) == 0
             output = capsys.readouterr().out
-            assert "Super Dev Continue" in output
+            assert "Fundev Continue" in output
             assert "动作类型: 返工/补充当前流程" in output
             assert "当前步骤: 等待三文档确认" in output
             assert "你现在可以直接说:" in output
-            assert "宿主第一句 (Codex): $super-dev " in output
+            assert "宿主第一句 (Codex): $fundev " in output
             assert "CLI 恢复入口:" in output
             assert "自然语言示例: 这里补一下" in output
             assert "真实场景: 第二天回来继续开发 -> 回到宿主里说“继续当前流程”" in output
@@ -4888,7 +4867,7 @@ class TestCLIPipeline:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert (
                 cli.run(
                     [
@@ -4902,9 +4881,7 @@ class TestCLIPipeline:
                 )
                 == 0
             )
-            brief = (temp_project_dir / ".super-dev" / "SESSION_BRIEF.md").read_text(
-                encoding="utf-8"
-            )
+            brief = (temp_project_dir / ".fundev" / "SESSION_BRIEF.md").read_text(encoding="utf-8")
             assert "动作类型: 返工/补充当前流程" in brief
             assert "当前步骤: 等待三文档确认" in brief
             assert "你现在可以直接说:" in brief
@@ -4924,7 +4901,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert (
                 cli.run(["start", "--host", "codex", "--json", "--idea", "做一个商业级官网"]) == 0
             )
@@ -4941,7 +4918,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            (temp_project_dir / "super-dev.yaml").write_text(
+            (temp_project_dir / "fundev.yaml").write_text(
                 yaml.safe_dump(
                     {
                         "name": "demo",
@@ -4952,10 +4929,10 @@ class TestCLIPipeline:
                 ),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["spec", "init"])
             assert result == 0
-            assert (temp_project_dir / ".super-dev" / "WORKFLOW.md").exists()
+            assert (temp_project_dir / ".fundev" / "WORKFLOW.md").exists()
             assert (temp_project_dir / "output" / "demo-bootstrap.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -4964,7 +4941,7 @@ class TestCLIPipeline:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             assert cli.run(["help"]) == 0
             assert cli.run(["version"]) == 0
             assert not (temp_project_dir / "output").exists()
@@ -4980,11 +4957,11 @@ class TestCLIPipeline:
         fake_home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HOME", str(fake_home))
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
-        monkeypatch.delenv("SUPER_DEV_ALLOW_NO_HOST", raising=False)
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
+        monkeypatch.delenv("FUNDEV_ALLOW_NO_HOST", raising=False)
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台"])
             assert result == 1
         finally:
@@ -4995,10 +4972,10 @@ class TestCLIPipeline:
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["构建一个支持登录和看板的平台"])
             assert result == 0
 
@@ -5020,7 +4997,7 @@ class TestCLIPipeline:
             assert not (temp_project_dir / "frontend").exists()
             assert not (temp_project_dir / "backend").exists()
 
-            workflow_state_file = temp_project_dir / ".super-dev" / "workflow-state.json"
+            workflow_state_file = temp_project_dir / ".fundev" / "workflow-state.json"
             workflow_state = json.loads(workflow_state_file.read_text(encoding="utf-8"))
             assert workflow_state["status"] == "waiting_docs_confirmation"
             assert workflow_state["current_step_label"] == "等待三文档确认"
@@ -5062,7 +5039,7 @@ class TestCLIPipeline:
             ":root { --color-primary: #0f172a; }\n", encoding="utf-8"
         )
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         payload = cli._write_frontend_source_checks(
             project_dir=temp_project_dir,
             output_dir=output_dir,
@@ -5148,7 +5125,7 @@ class TestCLIPipeline:
             ":root { --color-primary: #0f172a; }\n", encoding="utf-8"
         )
 
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         payload = cli._write_frontend_source_checks(
             project_dir=temp_project_dir,
             output_dir=output_dir,
@@ -5163,11 +5140,11 @@ class TestCLIPipeline:
     def test_direct_requirement_supports_pipeline_flags(self, temp_project_dir: Path, monkeypatch):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "构建一个支持登录和看板的平台",
@@ -5191,11 +5168,11 @@ class TestCLIPipeline:
             assert not (output_dir / "direct-flags-demo-frontend-runtime.json").exists()
 
             config_data = yaml.safe_load(
-                (temp_project_dir / "super-dev.yaml").read_text(encoding="utf-8")
+                (temp_project_dir / "fundev.yaml").read_text(encoding="utf-8")
             )
             assert config_data["domain"] == "saas"
             assert config_data["backend"] == "python"
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5207,10 +5184,10 @@ class TestCLIPipeline:
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台"])
             assert result == 0
 
@@ -5234,7 +5211,7 @@ class TestCLIPipeline:
             assert not (temp_project_dir / "output" / "delivery").exists()
             assert not (temp_project_dir / "output" / "rehearsal").exists()
 
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5245,11 +5222,11 @@ class TestCLIPipeline:
     def test_pipeline_supports_explicit_bugfix_mode(self, temp_project_dir: Path, monkeypatch):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "优化登录体验并补充回归验证", "--mode", "bugfix"])
             assert result == 0
 
@@ -5267,11 +5244,11 @@ class TestCLIPipeline:
     def test_pipeline_skip_rehearsal_verify(self, temp_project_dir: Path, monkeypatch, capsys):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            policy_dir = temp_project_dir / ".super-dev"
+            policy_dir = temp_project_dir / ".fundev"
             policy_dir.mkdir(parents=True, exist_ok=True)
             (policy_dir / "policy.yaml").write_text(
                 yaml.safe_dump(
@@ -5287,7 +5264,7 @@ class TestCLIPipeline:
                 ),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 ["pipeline", "构建一个支持登录和看板的平台", "--skip-rehearsal-verify"]
             )
@@ -5298,7 +5275,7 @@ class TestCLIPipeline:
             rehearsal_dir = temp_project_dir / "output" / "rehearsal"
             assert not any(rehearsal_dir.glob("*-rehearsal-report.md"))
             assert not any(rehearsal_dir.glob("*-rehearsal-report.json"))
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5308,16 +5285,16 @@ class TestCLIPipeline:
     def test_pipeline_supports_saas_domain(self, temp_project_dir: Path, monkeypatch):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台", "--domain", "saas"])
             assert result == 0
             assert any((temp_project_dir / "output").glob("*-prd.md"))
             assert not any((temp_project_dir / "output").glob("*-frontend-runtime.json"))
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5329,13 +5306,13 @@ class TestCLIPipeline:
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
 
-            from super_dev.deployers.delivery import DeliveryPackager
+            from fundev.deployers.delivery import DeliveryPackager
 
             original_package = DeliveryPackager.package
 
@@ -5355,7 +5332,7 @@ class TestCLIPipeline:
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台"])
             assert result == 0
 
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5366,10 +5343,10 @@ class TestCLIPipeline:
     def test_pipeline_pauses_at_docs_confirmation_gate(self, temp_project_dir: Path, monkeypatch):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台"])
             assert result == 0
 
@@ -5378,9 +5355,9 @@ class TestCLIPipeline:
             assert any(output_dir.glob("*-prd.md"))
             assert any(output_dir.glob("*-architecture.md"))
             assert any(output_dir.glob("*-uiux.md"))
-            assert not any((temp_project_dir / ".super-dev" / "changes").glob("*/tasks.md"))
+            assert not any((temp_project_dir / ".fundev" / "changes").glob("*/tasks.md"))
 
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["status"] == "waiting_confirmation"
             assert payload["resume_from_stage"] == "2"
@@ -5394,10 +5371,10 @@ class TestCLIPipeline:
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             args = ["pipeline", "构建一个支持登录和看板的平台", "--offline"]
             if skip_scaffold:
                 args.append("--skip-scaffold")
@@ -5411,7 +5388,7 @@ class TestCLIPipeline:
             evidence = UIReviewEvidence(temp_project_dir, temp_project_dir.name)
             assert not evidence.path(RUNTIME).exists()
             assert not (temp_project_dir / "backend").exists()
-            run_state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+            run_state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
             payload = json.loads(run_state_file.read_text(encoding="utf-8"))
             assert payload["failed_stage"] == "3"
             assert payload["failure_reason"] == "frontend_runtime_blocked"
@@ -5439,14 +5416,14 @@ class TestCLIRunControl:
     """测试 run 控制命令（恢复）"""
 
     def test_write_pipeline_run_state_creates_lock_file(self, temp_project_dir: Path):
-        cli = SuperDevCLI()
+        cli = FundevCLI()
         cli._write_pipeline_run_state(
             temp_project_dir,
             {"status": "running", "project_name": "demo"},
         )
-        lock_file = temp_project_dir / ".super-dev" / "runs" / ".runs.lock"
+        lock_file = temp_project_dir / ".fundev" / "runs" / ".runs.lock"
         assert lock_file.exists()
-        state_file = temp_project_dir / ".super-dev" / "runs" / "last-pipeline.json"
+        state_file = temp_project_dir / ".fundev" / "runs" / "last-pipeline.json"
         payload = json.loads(state_file.read_text(encoding="utf-8"))
         assert payload["status_normalized"] == "running"
 
@@ -5454,11 +5431,11 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             (run_state_dir / "last-pipeline.json").write_text("{invalid-json", encoding="utf-8")
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["run", "--resume"])
             assert result == 1
         finally:
@@ -5468,7 +5445,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             (run_state_dir / "last-pipeline.json").write_text(
                 json.dumps(
@@ -5499,7 +5476,7 @@ class TestCLIRunControl:
                 encoding="utf-8",
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             captured: dict[str, object] = {}
 
             def _fake_pipeline(pipeline_args):
@@ -5526,7 +5503,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             (run_state_dir / "last-pipeline.json").write_text(
                 json.dumps(
@@ -5554,7 +5531,7 @@ class TestCLIRunControl:
                 encoding="utf-8",
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             captured: dict[str, object] = {}
 
             def _fake_pipeline(pipeline_args):
@@ -5577,7 +5554,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             (run_state_dir / "last-pipeline.json").write_text(
                 json.dumps(
@@ -5619,7 +5596,7 @@ class TestCLIRunControl:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             captured: dict[str, object] = {}
 
             def _fake_pipeline(pipeline_args):
@@ -5641,7 +5618,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             output_dir = temp_project_dir / "output"
             output_dir.mkdir(parents=True, exist_ok=True)
@@ -5683,7 +5660,7 @@ class TestCLIRunControl:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             captured: dict[str, object] = {}
 
             def _fake_pipeline(pipeline_args):
@@ -5703,7 +5680,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            run_state_dir = temp_project_dir / ".super-dev" / "runs"
+            run_state_dir = temp_project_dir / ".fundev" / "runs"
             run_state_dir.mkdir(parents=True, exist_ok=True)
             (run_state_dir / "last-pipeline.json").write_text(
                 json.dumps(
@@ -5735,7 +5712,7 @@ class TestCLIRunControl:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["run", "--resume"])
 
             assert result == 1
@@ -5772,7 +5749,7 @@ class TestCLIRunControl:
                 },
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(
                 [
                     "spec",
@@ -5796,7 +5773,7 @@ class TestCLIRunControl:
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["run", "--resume"])
             assert result == 1
         finally:
@@ -5805,11 +5782,11 @@ class TestCLIRunControl:
     def test_pipeline_knowledge_cache_contains_signature(self, temp_project_dir: Path, monkeypatch):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
             _confirm_docs(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台"])
             assert result == 0
 
@@ -5828,10 +5805,10 @@ class TestCLIRunControl:
     ):
         original_cwd = os.getcwd()
         os.chdir(temp_project_dir)
-        monkeypatch.setenv("SUPER_DEV_DISABLE_WEB", "1")
+        monkeypatch.setenv("FUNDEV_DISABLE_WEB", "1")
 
         try:
-            (temp_project_dir / "super-dev.yaml").write_text(
+            (temp_project_dir / "fundev.yaml").write_text(
                 (
                     "name: demo\n"
                     "platform: web\n"
@@ -5845,7 +5822,7 @@ class TestCLIRunControl:
                 encoding="utf-8",
             )
 
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["pipeline", "构建一个支持登录和看板的平台", "--name", "demo"])
             assert result == 0
 
@@ -5876,7 +5853,7 @@ class TestCLIRunControl:
         os.chdir(temp_project_dir)
         try:
             _prepare_release_ready_project(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["release", "readiness"])
 
             assert result in {0, 1}
@@ -5903,7 +5880,7 @@ class TestCLIRunControl:
             save_workflow_state(
                 temp_project_dir, {"active_change_id": "release-hardening-finalization"}
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["release", "readiness", "--json"])
 
             assert result in {0, 1}
@@ -5932,7 +5909,7 @@ class TestCLIRunControl:
         os.chdir(temp_project_dir)
         try:
             _prepare_proof_pack_project(temp_project_dir)
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["release", "proof-pack", "--json"])
 
             assert result in {0, 1}
@@ -5988,7 +5965,7 @@ class TestCLIRunControl:
                 json.dumps({"passed": False, "score": 35}, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["release", "proof-pack", "--json"])
 
             # rehearsal passed=False -> proof-pack 有 blocker，命令可能返回 1
@@ -6014,7 +5991,7 @@ class TestCLIClean:
         original = os.getcwd()
         os.chdir(temp_project_dir)
         try:
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["clean"])
             assert result == 0
         finally:
@@ -6028,7 +6005,7 @@ class TestCLIClean:
             out.mkdir()
             (out / "test-prd.md").write_text("x")
             (out / "test-architecture.md").write_text("x")
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["clean", "--dry-run"])
             assert result == 0
             assert (out / "test-prd.md").exists()
@@ -6044,7 +6021,7 @@ class TestCLIClean:
             out.mkdir()
             (out / "test-prd.md").write_text("x")
             (out / "test-architecture.md").write_text("x")
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["clean", "--all"])
             assert result == 0
             remaining = list(out.glob("*"))
@@ -6064,7 +6041,7 @@ class TestCLIClean:
 
             time.sleep(0.05)
             (out / "test-uiux.md").write_text("y")
-            cli = SuperDevCLI()
+            cli = FundevCLI()
             result = cli.run(["clean"])
             assert result == 0
         finally:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.workflow_guard import save_bound_docs_confirmation, save_bound_preview_confirmation
 from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
 
@@ -20,7 +20,7 @@ def snapshot(project):
 
 
 def prepare(project, mode="standard", frontend="none"):
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: fixture\nplatform: {'cli' if frontend == 'none' else 'web'}\nfrontend: {frontend}\nbackend: python\n",
         encoding="utf-8",
     )
@@ -37,7 +37,7 @@ def prepare(project, mode="standard", frontend="none"):
     return item
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_explicit_review_does_not_start_or_mutate_work(tmp_path, mode):
     before = snapshot(tmp_path)
     result = request(tmp_path, "review", mode)
@@ -50,7 +50,7 @@ def test_explicit_review_does_not_start_or_mutate_work(tmp_path, mode):
     assert request(tmp_path, "inspect", mode, item=item)["stage"] == "docs_confirm"
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_only_bound_core_revision_record_opens_the_document_gate(tmp_path, mode):
     item = prepare(tmp_path, mode)
     assert request(tmp_path, "inspect", mode, item=item)["policy"] == "wait"
@@ -81,13 +81,13 @@ def test_an_unpaired_or_changed_request_is_not_a_core_grant(tmp_path):
     save_bound_docs_confirmation(
         tmp_path, {"status": "revision_requested", "actor": "fixture-operator"}
     )
-    (tmp_path / ".super-dev/review-state/stage-ledger.json").unlink()
+    (tmp_path / ".fundev/review-state/stage-ledger.json").unlink()
     result = request(tmp_path, "inspect", item=item)
     assert result["revision"] is None and result["policy"] == "wait"
 
 
 def test_review_can_explain_corrupt_state_without_recovering_or_replacing_it(tmp_path):
-    state = tmp_path / ".super-dev/workflow-state.json"
+    state = tmp_path / ".fundev/workflow-state.json"
     state.parent.mkdir()
     state.write_text("{broken", encoding="utf-8")
     before = snapshot(tmp_path)
@@ -99,7 +99,7 @@ def test_review_can_explain_corrupt_state_without_recovering_or_replacing_it(tmp
 
 
 def test_preview_revision_keeps_uiux_first_and_requires_new_document_binding(tmp_path):
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
 
     item = prepare(tmp_path, frontend="react")
     dump(

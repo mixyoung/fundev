@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
+from fundev.user_directories import UserDirectoryContext
 
 
 def test_context_expands_current_user_without_using_process_home(tmp_path: Path):
@@ -88,7 +88,7 @@ def test_integration_manager_uses_injected_user_directories(tmp_path: Path):
     )
 
     codex_paths = manager.expected_skill_paths("codex-cli")
-    assert context.home / ".agents" / "skills" / "super-dev" / "SKILL.md" in codex_paths
+    assert context.home / ".agents" / "skills" / "fundev" / "SKILL.md" in codex_paths
 
     surfaces = manager.collect_managed_surface_paths("codex-cli")
     assert any(path == context.codex_home / "AGENTS.md" for path in surfaces.values())

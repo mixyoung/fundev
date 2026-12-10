@@ -1,4 +1,4 @@
--- Super Dev scaffold migration for module: profile
+-- Fundev scaffold migration for module: profile
 CREATE TABLE IF NOT EXISTS profile_items (
   id INTEGER PRIMARY KEY,
   name VARCHAR(255) NOT NULL,

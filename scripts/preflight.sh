@@ -54,9 +54,9 @@ if [[ "$USE_UV" -ne 1 ]] && command -v uv >/dev/null 2>&1 && [[ -f "$ROOT_DIR/uv
 fi
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-VERSION="$("$PYTHON_BIN" -c "from super_dev import __version__; print(__version__)")"
-WHEEL_PATH="dist/super_dev-${VERSION}-py3-none-any.whl"
-SDIST_PATH="dist/super_dev-${VERSION}.tar.gz"
+VERSION="$("$PYTHON_BIN" -c "from fundev import __version__; print(__version__)")"
+WHEEL_PATH="dist/fundev-${VERSION}-py3-none-any.whl"
+SDIST_PATH="dist/fundev-${VERSION}.tar.gz"
 REPORT_DIR="output/release/preflight-$TIMESTAMP"
 mkdir -p "$REPORT_DIR"
 
@@ -136,9 +136,9 @@ require_python_module() {
     fi
 }
 
-run_check "ruff" "$(project_run "ruff check super_dev tests --output-format concise")"
+run_check "ruff" "$(project_run "ruff check fundev tests --output-format concise")"
 run_check "type-gates" "$(project_run "$PYTHON_BIN scripts/check_type_gates.py --project-dir \"$ROOT_DIR\"")"
-run_advisory_check "mypy-full" "$(project_run "mypy super_dev")"
+run_advisory_check "mypy-full" "$(project_run "mypy fundev")"
 run_check "pytest" "$(project_run "pytest -q")"
 run_check "knowledge-audit" "$(project_run "$PYTHON_BIN scripts/audit_development_kb.py")"
 run_check "knowledge-gates" "$(project_run "$PYTHON_BIN scripts/check_knowledge_gates.py --project-dir \"$ROOT_DIR\"")"
@@ -150,18 +150,18 @@ else
 fi
 
 if [[ "$SKIP_HOST_COMPAT_GATE" -ne 1 ]]; then
-    run_check "host-compat-detect" "$(project_run "$PYTHON_BIN -m super_dev.cli detect --auto --json >/dev/null")"
+    run_check "host-compat-detect" "$(project_run "$PYTHON_BIN -m fundev.cli detect --auto --json >/dev/null")"
     run_check "host-compat-gate" "$(project_run "$PYTHON_BIN scripts/check_host_compatibility.py --project-dir \"$ROOT_DIR\" --min-score 80 --min-ready-hosts 1")"
 else
     echo "[WARN] host compatibility gate skipped by --skip-host-compat-gate" | tee -a "$SUMMARY_FILE"
 fi
 
 if [[ "$USE_UV" -eq 1 ]]; then
-    run_check "bandit" "uvx --from bandit bandit -ll -r super_dev -f json -o $REPORT_DIR/bandit.json"
+    run_check "bandit" "uvx --from bandit bandit -ll -r fundev -f json -o $REPORT_DIR/bandit.json"
     run_check "pip-audit" "uv run $PYTHON_BIN -m pip_audit --local -f json -o $REPORT_DIR/pip-audit.json"
 else
     if require_python_module "bandit"; then
-        run_check "bandit" "$(project_run "$PYTHON_BIN -m bandit -ll -r super_dev -f json -o $REPORT_DIR/bandit.json")"
+        run_check "bandit" "$(project_run "$PYTHON_BIN -m bandit -ll -r fundev -f json -o $REPORT_DIR/bandit.json")"
     else
         echo "[FAIL] bandit module not installed (pip install bandit)" | tee -a "$SUMMARY_FILE"
         FAILED=1

@@ -87,7 +87,7 @@ def test_host_compat_gate_script_fails_when_score_below_threshold(temp_project_d
 
 
 def test_host_compat_gate_script_uses_thresholds_from_config(temp_project_dir: Path) -> None:
-    (temp_project_dir / "super-dev.yaml").write_text(
+    (temp_project_dir / "fundev.yaml").write_text(
         (
             "name: demo\n"
             "host_compatibility_min_score: 88\n"

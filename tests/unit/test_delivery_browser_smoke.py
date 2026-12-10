@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from scripts import delivery_smoke_browser as browser_smoke
-from scripts.check_delivery_ready import _run_smoke
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
-from super_dev.workflow_guard import (
+from fundev.evidence_contract import EvidenceStatus
+from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
+from fundev.workflow_guard import (
     WorkflowGateError,
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
+from scripts import delivery_smoke_browser as browser_smoke
+from scripts.check_delivery_ready import _run_smoke
 from tests.support.ui_evidence_inputs import create_ui_project
 
 
@@ -98,7 +98,7 @@ def test_fixture_install_rejects_unmarked_projects(tmp_path):
 
 
 def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path, monkeypatch):
-    from super_dev.user_directories import UserDirectoryContext
+    from fundev.user_directories import UserDirectoryContext
 
     real_browser = browser_smoke.verify_in_browser
 
@@ -113,7 +113,7 @@ def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path
         return result
 
     monkeypatch.setattr(browser_smoke, "verify_in_browser", verify_then_write_user_cache)
-    state = tmp_path / ".super-dev/workflow-state.json"
+    state = tmp_path / ".fundev/workflow-state.json"
     state.parent.mkdir()
     original = b'{"sentinel":"real caller state must remain unchanged"}'
     state.write_bytes(original)
@@ -126,7 +126,7 @@ def test_delivery_smoke_runs_real_browser_without_changing_caller_state(tmp_path
     assert result["status"] == "PASS"
     assert result["browser_runs"]
     for name in ("document-confirmation.json", "preview-confirmation.json"):
-        confirmation = manifest.parent / "fixture/.super-dev/review-state" / name
+        confirmation = manifest.parent / "fixture/.fundev/review-state" / name
         assert (
             json.loads(confirmation.read_text(encoding="utf-8"))["actor"] == "release-smoke-fixture"
         )

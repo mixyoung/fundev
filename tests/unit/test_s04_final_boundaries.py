@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.enforcement.debt_verification import (
+from fundev.enforcement.debt_verification import (
     DebtVerificationOutcome,
     DebtVerificationService,
 )
-from super_dev.extensions import executor as executor_module
-from super_dev.extensions.executor import StructuredExecutor
-from super_dev.extensions.models import CommandSpec, ExtensionStatus
+from fundev.extensions import executor as executor_module
+from fundev.extensions.executor import StructuredExecutor
+from fundev.extensions.models import CommandSpec, ExtensionStatus
 from tests.unit.test_edit_debt_verification import _project
 
 
@@ -57,7 +57,7 @@ def test_capture_directory_alias_is_rejected_before_any_capture(
     outside.mkdir()
     marker = outside / "keep.txt"
     marker.write_bytes(b"unchanged")
-    capture = project / ".super-dev/extensions/command-captures"
+    capture = project / ".fundev/extensions/command-captures"
     capture.parent.mkdir(parents=True, exist_ok=True)
     junction = False
     try:
@@ -167,7 +167,7 @@ def test_keyboard_interrupt_cleans_real_process(tmp_path: Path) -> None:
 def test_cli_sigint_sets_cancellation_and_restores_handler(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     previous = signal.getsignal(signal.SIGINT)
     events = []
@@ -180,7 +180,7 @@ def test_cli_sigint_sets_cancellation_and_restores_handler(
 
     monkeypatch.setattr(DebtVerificationService, "run", run)
     monkeypatch.chdir(tmp_path)
-    assert SuperDevCLI().run(["enforce", "verify-debt", "--json"]) == 1
+    assert FundevCLI().run(["enforce", "verify-debt", "--json"]) == 1
     json.loads(capsys.readouterr().out)
     assert events and events[0] is not None and events[0].is_set()
     assert signal.getsignal(signal.SIGINT) == previous

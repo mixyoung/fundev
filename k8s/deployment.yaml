@@ -1,9 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: super-dev
+  name: fundev
   labels:
-    app: super-dev
+    app: fundev
     version: v1
 spec:
   replicas: 3
@@ -14,16 +14,16 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app: super-dev
+      app: fundev
   template:
     metadata:
       labels:
-        app: super-dev
+        app: fundev
         version: v1
     spec:
       containers:
-      - name: super-dev
-        image: your-registry/super-dev:latest
+      - name: fundev
+        image: your-registry/fundev:latest
         ports:
         - containerPort: 3000
           name: http
@@ -34,12 +34,12 @@ spec:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: super-dev-secret
+              name: fundev-secret
               key: database-url
         - name: REDIS_URL
           valueFrom:
             configMapKeyRef:
-              name: super-dev-config
+              name: fundev-config
               key: redis-url
         resources:
           requests:

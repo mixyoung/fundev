@@ -1,22 +1,22 @@
-# Super Dev 治理能力全景图
+# Fundev 治理能力全景图
 
 > 版本: 2.1.6+ | 最后更新: 2026-03-28
 
 ## 1. 概述
 
-Super Dev 的核心定位是 **AI Coding 治理层** —— 它不拥有模型端点，而是在 AI 编码宿主（Claude Code、Cursor、Windsurf 等）之上提供标准化的工程流水线协议、质量门禁和交付审计。
+Fundev 的核心定位是 **AI Coding 治理层** —— 它不拥有模型端点，而是在 AI 编码宿主（Claude Code、Cursor、Windsurf 等）之上提供标准化的工程流水线协议、质量门禁和交付审计。
 
 2.1.6 版本引入了 5 项治理能力增强，将治理从"阶段性检查"升级为"全链路可编程治理"：
 
 | 能力 | 模块 | 核心价值 |
 |------|------|----------|
-| Validation Rule Engine | `super_dev/reviewers/validation_rules.py` | 可编程质量规则，YAML 定义，pipeline 任意阶段插拔 |
-| Knowledge Tracker | `super_dev/knowledge_tracker.py` | 知识引用透明化，覆盖率可量化 |
-| Prompt Templates | `super_dev/creators/prompt_templates.py` | Prompt 版本化管理，可追溯可回滚 |
-| ADR Generator | `super_dev/creators/adr_generator.py` | 架构决策自动记录，技术选型有据可查 |
-| Pipeline Metrics | `super_dev/metrics/pipeline_metrics.py` | DORA + Rework Rate，效能可度量 |
+| Validation Rule Engine | `fundev/reviewers/validation_rules.py` | 可编程质量规则，YAML 定义，pipeline 任意阶段插拔 |
+| Knowledge Tracker | `fundev/knowledge_tracker.py` | 知识引用透明化，覆盖率可量化 |
+| Prompt Templates | `fundev/creators/prompt_templates.py` | Prompt 版本化管理，可追溯可回滚 |
+| ADR Generator | `fundev/creators/adr_generator.py` | 架构决策自动记录，技术选型有据可查 |
+| Pipeline Metrics | `fundev/metrics/pipeline_metrics.py` | DORA + Rework Rate，效能可度量 |
 
-统一由 **Pipeline Governance** (`super_dev/orchestrator/governance.py`) 集成管理。
+统一由 **Pipeline Governance** (`fundev/orchestrator/governance.py`) 集成管理。
 
 ---
 
@@ -25,7 +25,7 @@ Super Dev 的核心定位是 **AI Coding 治理层** —— 它不拥有模型�
 ### 2.1 可编程优于硬编码
 
 所有治理规则通过 YAML 或 Markdown 文件定义，而非代码内嵌。这意味着：
-- 项目团队可以在不修改 Super Dev 源码的情况下调整治理策略
+- 项目团队可以在不修改 Fundev 源码的情况下调整治理策略
 - 规则变更可以通过 Git 追踪和 Code Review
 - 不同项目可以有不同的治理配置
 
@@ -74,7 +74,7 @@ discovery ──> intelligence ──> drafting ──> redteam ──> qa ─�
 
 ### 3.3 自定义规则编写指南
 
-自定义规则文件位置: `.super-dev/rules/custom_rules.yaml`
+自定义规则文件位置: `.fundev/rules/custom_rules.yaml`
 
 #### 规则结构
 
@@ -131,7 +131,7 @@ rules:
 
 #### 跳过规则
 
-在 `super-dev.yaml` 中配置:
+在 `fundev.yaml` 中配置:
 
 ```yaml
 validation_rules:
@@ -186,13 +186,13 @@ Knowledge Tracker 记录 pipeline 运行过程中引用了哪些知识文件，�
 
 ```bash
 # 生成知识引用报告
-super-dev governance knowledge-report
+fundev governance knowledge-report
 
 # 查看覆盖率摘要
-super-dev governance knowledge-report --summary
+fundev governance knowledge-report --summary
 
 # 检查是否达到最低覆盖率
-super-dev governance knowledge-report --check --min-coverage 0.6
+fundev governance knowledge-report --check --min-coverage 0.6
 ```
 
 ### 4.5 最佳实践
@@ -207,12 +207,12 @@ super-dev governance knowledge-report --check --min-coverage 0.6
 
 ### 5.1 概述
 
-Pipeline 各阶段使用的 Prompt 模板存储为版本化的 Markdown 文件，位于 `super_dev/templates/` 目录。这使得 Prompt 变更可追踪、可回滚、可 A/B 测试。
+Pipeline 各阶段使用的 Prompt 模板存储为版本化的 Markdown 文件，位于 `fundev/templates/` 目录。这使得 Prompt 变更可追踪、可回滚、可 A/B 测试。
 
 ### 5.2 目录结构
 
 ```
-super_dev/templates/
+fundev/templates/
 ├── discovery/
 │   ├── requirement_analysis.v1.md
 │   └── requirement_analysis.v2.md
@@ -238,7 +238,7 @@ super_dev/templates/
 id: prd_generation
 version: 2
 created: 2026-03-15
-author: super-dev
+author: fundev
 variables:
   - name: project_name
     required: true
@@ -287,16 +287,16 @@ variables:
 
 ### 6.1 概述
 
-ADR (Architecture Decision Record) 是记录重要架构决策的轻量级文档。Super Dev 的 ADR Generator 从架构配置（`super-dev.yaml` 和 `output/*-architecture.md`）中自动提取技术选型，生成标准化的 ADR 文档。
+ADR (Architecture Decision Record) 是记录重要架构决策的轻量级文档。Fundev 的 ADR Generator 从架构配置（`fundev.yaml` 和 `output/*-architecture.md`）中自动提取技术选型，生成标准化的 ADR 文档。
 
 ### 6.2 自动提取的决策类型
 
 | 决策类型 | 数据来源 | 示例 |
 |----------|----------|------|
-| 前端框架选择 | `super-dev.yaml: frontend` | ADR-001: 使用 React 作为前端框架 |
-| 后端框架选择 | `super-dev.yaml: backend` | ADR-002: 使用 Node.js + Express |
-| 数据库选择 | `super-dev.yaml: database` | ADR-003: 使用 PostgreSQL |
-| 部署平台 | `super-dev.yaml: platform` | ADR-004: 选择 Web 平台部署 |
+| 前端框架选择 | `fundev.yaml: frontend` | ADR-001: 使用 React 作为前端框架 |
+| 后端框架选择 | `fundev.yaml: backend` | ADR-002: 使用 Node.js + Express |
+| 数据库选择 | `fundev.yaml: database` | ADR-003: 使用 PostgreSQL |
+| 部署平台 | `fundev.yaml: platform` | ADR-004: 选择 Web 平台部署 |
 | 架构模式 | `output/*-architecture.md` | ADR-005: 采用前后端分离架构 |
 | 安全方案 | Red-team 报告 | ADR-006: 实施 OWASP Top 10 防护 |
 
@@ -340,22 +340,22 @@ ADR (Architecture Decision Record) 是记录重要架构决策的轻量级文档
 
 ```bash
 # 从当前项目配置生成所有 ADR
-super-dev governance adr generate
+fundev governance adr generate
 
 # 只生成指定类别
-super-dev governance adr generate --category frontend,database
+fundev governance adr generate --category frontend,database
 
 # 列出已生成的 ADR
-super-dev governance adr list
+fundev governance adr list
 
 # 导出为单一文档
-super-dev governance adr export --format markdown
+fundev governance adr export --format markdown
 ```
 
 ### 6.5 使用场景
 
 1. **新项目启动时**: 自动为技术选型生成 ADR，建立决策追溯基线
-2. **架构变更时**: 在修改 `super-dev.yaml` 或架构文档后重新生成，记录演进历史
+2. **架构变更时**: 在修改 `fundev.yaml` 或架构文档后重新生成，记录演进历史
 3. **交付审计时**: ADR 作为交付证据包的一部分，证明技术决策经过了评估
 4. **团队 onboarding**: 新成员通过 ADR 快速了解项目的技术决策和背后的考量
 
@@ -402,16 +402,16 @@ output/metrics/
 
 ```bash
 # 显示当前项目的效能指标
-super-dev governance metrics show
+fundev governance metrics show
 
 # 显示最近 30 天的趋势
-super-dev governance metrics show --period 30d
+fundev governance metrics show --period 30d
 
 # 导出为 JSON
-super-dev governance metrics export --output metrics-export.json
+fundev governance metrics export --output metrics-export.json
 
 # 生成周报
-super-dev governance metrics weekly-report
+fundev governance metrics weekly-report
 ```
 
 ### 7.5 指标解读
@@ -429,7 +429,7 @@ super-dev governance metrics weekly-report
 
 ### 8.1 概述
 
-`super_dev/orchestrator/governance.py` 是治理集成层，负责：
+`fundev/orchestrator/governance.py` 是治理集成层，负责：
 - 在 pipeline 各阶段自动调用对应的治理能力
 - 汇总所有治理结果生成统一报告
 - 根据配置决定是否阻断 pipeline
@@ -488,14 +488,14 @@ pipeline 完成后，governance 层生成统一报告 (`output/governance-report
 
 ## 9. Agent Checklist
 
-以下清单供 AI Agent（Claude Code、Cursor 等）在执行 Super Dev pipeline 时参考：
+以下清单供 AI Agent（Claude Code、Cursor 等）在执行 Fundev pipeline 时参考：
 
 ### 9.1 Pipeline 启动前
 
-- [ ] 确认 `super-dev.yaml` 中治理配置已正确设置
-- [ ] 确认 `.super-dev/rules/custom_rules.yaml` 存在（如有自定义规则）
+- [ ] 确认 `fundev.yaml` 中治理配置已正确设置
+- [ ] 确认 `.fundev/rules/custom_rules.yaml` 存在（如有自定义规则）
 - [ ] 确认 `knowledge/` 目录内容为最新版本
-- [ ] 确认 `super_dev/templates/` 中模板版本正确
+- [ ] 确认 `fundev/templates/` 中模板版本正确
 
 ### 9.2 各阶段检查
 
@@ -519,11 +519,11 @@ pipeline 完成后，governance 层生成统一报告 (`output/governance-report
 
 | 问题 | 检查项 | 解决方案 |
 |------|--------|----------|
-| 验证规则未执行 | `validation_rules.enabled` | 检查 `super-dev.yaml` 配置 |
+| 验证规则未执行 | `validation_rules.enabled` | 检查 `fundev.yaml` 配置 |
 | 知识覆盖率为 0 | Knowledge Tracker 启动 | 确认 `knowledge/` 目录非空 |
-| ADR 生成为空 | 架构配置 | 确认 `super-dev.yaml` 有 frontend/backend/database 配置 |
+| ADR 生成为空 | 架构配置 | 确认 `fundev.yaml` 有 frontend/backend/database 配置 |
 | 度量数据缺失 | metrics 目录权限 | 确认 `output/metrics/` 目录可写 |
-| 自定义规则不生效 | YAML 语法 | 使用 `super-dev governance rules validate` 检查 |
+| 自定义规则不生效 | YAML 语法 | 使用 `fundev governance rules validate` 检查 |
 
 ### 9.5 治理能力启用矩阵
 
@@ -542,6 +542,6 @@ pipeline 完成后，governance 层生成统一报告 (`output/governance-report
 - [DORA Metrics](https://dora.dev/) — DevOps Research and Assessment
 - [MADR](https://adr.github.io/madr/) — Markdown Architectural Decision Records
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/) — Web 应用安全风险
-- Super Dev 源码: `super_dev/orchestrator/governance.py`
-- Super Dev 配置: `super-dev.yaml`
-- Super Dev 自定义规则示例: `.super-dev/rules/custom_rules.yaml`
+- Fundev 源码: `fundev/orchestrator/governance.py`
+- Fundev 配置: `fundev.yaml`
+- Fundev 自定义规则示例: `.fundev/rules/custom_rules.yaml`

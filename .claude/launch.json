@@ -4,7 +4,7 @@
     {
       "name": "website-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "super-dev-website", "run", "dev", "--", "-p", "3210"],
+      "runtimeArgs": ["--prefix", "fundev-website", "run", "dev", "--", "-p", "3210"],
       "port": 3210
     },
     {

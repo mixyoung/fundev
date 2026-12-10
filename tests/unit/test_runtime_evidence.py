@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from super_dev.runtime_evidence import (
+from fundev.runtime_evidence import (
     COMPETITION_EVIDENCE_SECTIONS,
     HostRuntimeEvidence,
     IntegrationStatus,

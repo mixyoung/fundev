@@ -1,1 +1,1 @@
-"""Repository-only development tools; excluded from the Super Dev package."""
+"""Repository-only development tools; excluded from the Fundev package."""

@@ -1,8 +1,8 @@
-# Super Dev
+# Fundev
 
 <div align="center">
 
-<img src="docs/assets/super-dev-logo.png" alt="Super Dev - AI PIPELINE ORCHESTRATOR" width="100%">
+<img src="docs/assets/fundev-logo.png" alt="Fundev features, supported hosts, and nine-stage delivery workflow" width="100%">
 
 ### Host Coaching System for Commercial-Grade Delivery
 
@@ -18,21 +18,22 @@
 
 ## Introduction and Version
 
-Super Dev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Super Dev supplies documents, stage gates, quality checks, and delivery evidence.
+Fundev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-Current version: `2.7.2`. See this release's notes for its publication status and verification boundaries.
+Current version: `3.0.0` (**pending release**). See the draft release notes for publication status and verification boundaries.
 
-- [2.7.2 release notes](docs/releases/2.7.2.md)
-- [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
+- [3.0.0 draft release notes](docs/releases/3.0.0.md)
+- [3.0.0 breaking rename migration guide](docs/MIGRATION_3.0.md)
+- The latest published version remains 2.7.2: [historical release notes](docs/releases/2.7.2.md) / [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
 - [CI and inspection runs](https://github.com/mixyoung/super-dev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
 
-## What Is Super Dev
+## What Is Fundev
 
-Super Dev is not another command collection, scaffolding shell, or standalone model service. It turns a host's existing reasoning, research, and coding capabilities into a consistent, transparent, and auditable delivery process for commercial software.
+Fundev is not another command collection, scaffolding shell, or standalone model service. It turns a host's existing reasoning, research, and coding capabilities into a consistent, transparent, and auditable delivery process for commercial software.
 
 - **The host executes**: model inference, web research, code generation, terminal commands, and file edits.
-- **Super Dev governs**: PRD, architecture, and UI/UX blueprints; workflow and approval gates; design constraints; quality gates; audit artifacts; and delivery standards.
+- **Fundev governs**: PRD, architecture, and UI/UX blueprints; workflow and approval gates; design constraints; quality gates; audit artifacts; and delivery standards.
 
 It addresses the gap between writing code and delivering reliably:
 
@@ -48,8 +49,8 @@ It addresses the gap between writing code and delivering reliably:
 - New work: `research -> docs -> docs_confirm -> spec -> frontend -> preview_confirm -> backend -> quality -> delivery`.
 - Existing projects: complete `baseline -> baseline_confirm` before delta research, the three core documents, and later stages.
 - Document and frontend-preview approvals are explicit gates. Document changes, preview changes, UI redesign, architecture rework, and quality remediation stay in one state machine.
-- `new / evolve / variant / patch / resume` cover greenfield work, iteration, derivatives, fixes, and recovery. `.super-dev/SESSION_BRIEF.md` and the workflow state provide the recovery context.
-- SEEAI competition mode retains research, the three core documents, document approval, and Spec, then moves into an integrated full-stack sprint without a separate preview gate.
+- `new / evolve / variant / patch / resume` cover greenfield work, iteration, derivatives, fixes, and recovery. `.fundev/SESSION_BRIEF.md` and the workflow state provide the recovery context.
+- JAM competition mode retains research, the three core documents, document approval, and Spec, then moves into an integrated full-stack sprint without a separate preview gate.
 
 ### 2. Core Documents, Spec, and Expert Collaboration
 
@@ -117,7 +118,7 @@ Complete the installation below, then start onboarding from the target project r
 
 ```bash
 cd /your/projects/folder
-super-dev
+fundev
 ```
 
 1. Select the target hosts in the installer. Project-level surfaces are the default; add user-level or global surfaces only when you explicitly want them shared across projects.
@@ -125,43 +126,45 @@ super-dev
 3. Trigger that prompt in the host. Common entries are shown below, but the generated smoke guide is authoritative:
 
 ```text
-/super-dev your requirement
-super-dev: your requirement
-/super-dev-seeai your competition brief
+/fundev your requirement
+fundev: your requirement
+/fundev-jam your competition brief
 ```
 
 4. Confirm that the first response enters `research -> three core documents -> wait for approval`. Existing projects must complete baseline approval first. To resume, ask the host to continue the current flow.
 
-The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requirements, documents, approvals, coding, and delivery stay in the host. Run `super-dev uninstall --dry-run` to preview cleanup before removing anything.
+The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requirements, documents, approvals, coding, and delivery stay in the host. Run `fundev uninstall --dry-run` to preview cleanup before removing anything.
 
 ## Install
 
-This project is published only through GitHub Release and is not published to PyPI. The recommended path installs the verified Release wheel with `uv`.
+This project is published only through GitHub Release and is not published to PyPI. Version 3.0.0 is **pending release**. Once published, the recommended path installs the verified Release wheel with `uv`; the pinned-tag command below is also available.
 
 ### First-Time Installation
 
-Python 3.10+ and `uv` are required:
+Python 3.10+ and `uv` are required. Before upgrading from 2.x, read the [breaking rename migration guide](docs/MIGRATION_3.0.md).
+
+**The following 3.0.0 command is pending release; do not run it before the formal release:**
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" super-dev
-super-dev --version
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+fundev --version
 ```
 
-The reported version should be `2.7.2`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `super-dev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
+After publication, the reported version should be `fundev 3.0.0`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
 
 ### Dependency Boundaries and Optional Initialization
 
-`uv` installs Super Dev's own Python dependencies, including `rich`, `pyyaml`, `ddgs`, `requests`, `fastapi`, and `uvicorn`.
+`uv` installs Fundev's own Python dependencies, including `rich`, `pyyaml`, `ddgs`, `requests`, `fastapi`, and `uvicorn`.
 
 It does not install host applications, Node.js, Docker, databases, or project-specific dependencies. It also does not provide host accounts, sign-in state, network permission, or browser capabilities.
 
 To initialize the project contract explicitly before onboarding:
 
 ```bash
-super-dev init my-project --platform web --frontend next --backend node
+fundev init my-project --platform web --frontend next --backend node
 ```
 
-This generates `.super-dev/WORKFLOW.md` and `output/*-bootstrap.md`, fixing the initialization rules, trigger method, and stage order.
+This generates `.fundev/WORKFLOW.md` and `output/*-bootstrap.md`, fixing the initialization rules, trigger method, and stage order.
 
 See [installation options](docs/INSTALL_OPTIONS.md) for full installation, version-pinning, and source-development paths. See [update boundaries and recovery](docs/FORK_UPDATES.md) for refresh scope, backups, and recovery.
 
@@ -170,17 +173,17 @@ See [installation options](docs/INSTALL_OPTIONS.md) for full installation, versi
 Run this command from the project root:
 
 ```bash
-super-dev web
+fundev web
 ```
 
 The default address is `http://127.0.0.1:7890`; occupied ports are incremented automatically. The service runs in the foreground, so keep the terminal open while using it. Pressing `Ctrl+C` or closing the window stops the service.
 
 ```bash
 # Use explicit command-line options
-super-dev web --host 127.0.0.1 --port 8080
+fundev web --host 127.0.0.1 --port 8080
 
 # Or set the port for this command
-SUPER_DEV_API_PORT=8080 super-dev web
+FUNDEV_API_PORT=8080 fundev web
 ```
 
 The Dashboard brings together:
@@ -191,16 +194,16 @@ The Dashboard brings together:
 
 ## How It Works
 
-1. The user runs `super-dev` in the project directory. The onboarding wizard writes rules, Skills, and applicable command mappings to the selected hosts.
-2. The user submits a requirement through the host's supported `/super-dev`, `super-dev:`, or Skill entry.
-3. The host enters the Super Dev flow, reads relevant knowledge, and receives stage-specific constraints from the 11 experts.
-4. The host handles research, reasoning, coding, and execution. Super Dev Core remains the sole owner of lifecycle state, approval gates, and recovery boundaries.
+1. The user runs `fundev` in the project directory. The onboarding wizard writes rules, Skills, and applicable command mappings to the selected hosts.
+2. The user submits a requirement through the host's supported `/fundev`, `fundev:`, or Skill entry.
+3. The host enters the Fundev flow, reads relevant knowledge, and receives stage-specific constraints from the 11 experts.
+4. The host handles research, reasoning, coding, and execution. Fundev Core remains the sole owner of lifecycle state, approval gates, and recovery boundaries.
 5. Spec and tasks are created only after document approval. Backend work, testing, and delivery follow frontend runtime verification and preview approval.
-6. Project state and evidence live in `.super-dev/` and `output/`; the local CLI can generate or refresh quality reports and delivery artifacts.
+6. Project state and evidence live in `.fundev/` and `output/`; the local CLI can generate or refresh quality reports and delivery artifacts.
 
 ## Architecture Overview
 
-Super Dev has five cooperating responsibility areas: host onboarding, contracts and orchestration, knowledge and expert injection, generation and implementation guidance, and verification and delivery audit.
+Fundev has five cooperating responsibility areas: host onboarding, contracts and orchestration, knowledge and expert injection, generation and implementation guidance, and verification and delivery audit.
 
 ### System Flow Architecture
 
@@ -220,7 +223,7 @@ Shows stage progression, approval gates, and recovery after each host trigger.
 
 ### Core Module Topology
 
-Shows the responsibility boundaries and call relationships among the core source directories under `super_dev`.
+Shows the responsibility boundaries and call relationships among the core source directories under `fundev`.
 
 [Interactive diagram](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.html) · [Archify source](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.archify.json)
 
@@ -248,9 +251,9 @@ The full inventory, per-host triggers, restart requirements, and integration sur
 
 <div align="center">
 
-<img src="docs/assets/superdev-community-qr.jpg" alt="QR codes for the SuperDev AI technical community on WeChat and Feishu" width="420">
+<img src="docs/assets/fundev-community-qr.jpg" alt="QR codes for the Fundev AI technical community on WeChat and Feishu" width="420">
 
-Scan a QR code to join the SuperDev AI technical community on WeChat or Feishu.
+Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
 
 </div>
 
@@ -259,6 +262,7 @@ Scan a QR code to join the SuperDev AI technical community on WeChat or Feishu.
 - [Documentation overview](docs/README.md)
 - [Quick start](docs/QUICKSTART.md)
 - [Installation options](docs/INSTALL_OPTIONS.md)
+- [3.0.0 breaking rename migration guide (pending release)](docs/MIGRATION_3.0.md)
 - [Workflow guide](docs/WORKFLOW_GUIDE_EN.md)
 - [Integration guide](docs/INTEGRATION_GUIDE.md)
 - [Host usage guide](docs/HOST_USAGE_GUIDE.md)
@@ -266,7 +270,7 @@ Scan a QR code to join the SuperDev AI technical community on WeChat or Feishu.
 - [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
 - [Product audit](docs/PRODUCT_AUDIT.md)
 - [External reference knowledge board](docs/references/README.md)
-- [2.7.2 release notes](docs/releases/2.7.2.md)
+- [3.0.0 draft release notes](docs/releases/3.0.0.md)
 - [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
 
 ## License

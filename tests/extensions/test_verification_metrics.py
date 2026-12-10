@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.extensions.verification_metrics import (
+from fundev.extensions.verification_metrics import (
     REPLAY_MEASUREMENT_SCOPE,
     summarize_verification_metrics,
 )

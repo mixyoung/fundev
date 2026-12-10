@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.review_state import load_docs_confirmation, save_docs_confirmation
-from super_dev.workflow_guard import (
+from fundev.review_state import load_docs_confirmation, save_docs_confirmation
+from fundev.workflow_guard import (
     WorkflowGateError,
     collect_docs_artifact_binding,
     collect_preview_artifact_binding,
@@ -16,7 +16,7 @@ from super_dev.workflow_guard import (
 
 
 def _write_active_change(project_dir: Path, change_id: str) -> None:
-    state_file = project_dir / ".super-dev" / "workflow-state.json"
+    state_file = project_dir / ".fundev" / "workflow-state.json"
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps({"active_change_id": change_id}), encoding="utf-8")
 
@@ -27,7 +27,7 @@ def test_docs_and_preview_bindings_include_only_active_change_artifacts(
     output_dir = temp_project_dir / "output"
     output_dir.mkdir()
     for change_id in ("first-change", "active-change", "third-change"):
-        (temp_project_dir / ".super-dev" / "changes" / change_id).mkdir(
+        (temp_project_dir / ".fundev" / "changes" / change_id).mkdir(
             parents=True,
             exist_ok=True,
         )
@@ -79,7 +79,7 @@ def test_docs_and_preview_bindings_include_only_active_change_artifacts(
 
 def test_active_docs_gate_requires_all_three_core_documents(temp_project_dir: Path) -> None:
     change_id = "active-change"
-    (temp_project_dir / ".super-dev" / "changes" / change_id).mkdir(
+    (temp_project_dir / ".fundev" / "changes" / change_id).mkdir(
         parents=True,
         exist_ok=True,
     )

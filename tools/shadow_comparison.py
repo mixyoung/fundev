@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from super_dev.agent_contract import AgentAssignment, AgentLevel
-from super_dev.change_ledger import EvidenceReference
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.agent_contract import AgentAssignment, AgentLevel
+from fundev.change_ledger import EvidenceReference
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 from tests.fixtures.shadow_scenarios import (
     ShadowValidationScenario,
     representative_shadow_scenarios,
@@ -105,7 +105,7 @@ def main() -> int:
         agent_level=AgentLevel.COORDINATOR,
         role="shadow-evaluator",
         workspace=str(Path.cwd().resolve()),
-        write_scope=(".super-dev/changes/**",),
+        write_scope=(".fundev/changes/**",),
         forbidden_actions=("advance-stage", "merge", "push"),
         placement_owner="root",
         result_owner="root",

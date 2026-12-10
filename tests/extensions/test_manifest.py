@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from super_dev.extensions.manifest import ManifestValidationError, parse_manifest
+from fundev.extensions.manifest import ManifestValidationError, parse_manifest
 
 from .helpers import manifest_payload
 

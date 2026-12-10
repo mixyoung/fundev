@@ -1,4 +1,4 @@
-# Super Dev direct dependency pins and release security constraints
+# Fundev direct dependency pins and release security constraints
 # Synchronized with pyproject.toml and uv.lock for 2.7.0 preparation, 2026-12-01.
 # Runtime remains Python >=3.10. Full security/release tooling uses Python >=3.11.
 # This legacy container input pins direct dependencies and selected development

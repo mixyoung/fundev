@@ -487,5 +487,5 @@ async def update_account(account_id: int, update: AccountUpdate):
 **类型**: standards  
 **难度**: advanced  
 **质量分**: 93  
-**维护者**: fintech-team@superdev.com  
+**维护者**: fintech-team@fundev.com
 **最后更新**: 2026-03-28

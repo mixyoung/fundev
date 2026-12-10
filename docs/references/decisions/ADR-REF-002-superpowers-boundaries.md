@@ -11,7 +11,7 @@
 
 ## 1. 决策结论
 
-我们决定**全面吸收其“系统化假设调试（Systematic Debugging）”、“完成前强制绑定新鲜证据（Verification before Completion）”与“TDD 核心闭环”等工作方法**；**坚决不整套安装其全部外部技能，不引入与 Super Dev 重叠的第二套开发流程**。
+我们决定**全面吸收其“系统化假设调试（Systematic Debugging）”、“完成前强制绑定新鲜证据（Verification before Completion）”与“TDD 核心闭环”等工作方法**；**坚决不整套安装其全部外部技能，不引入与 Fundev 重叠的第二套开发流程**。
 
 ---
 

@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from super_dev.cli import SuperDevCLI
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService
-from super_dev.extensions.source_lock import SourceVerification
+from fundev.cli import FundevCLI
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService
+from fundev.extensions.source_lock import SourceVerification
 from tests.extensions.test_cli import _candidate_project
 
 
@@ -30,7 +30,7 @@ def test_preflight_block_has_core_receipt_and_metric(tmp_path, monkeypatch, fail
             ),
         )
     monkeypatch.setattr(
-        "super_dev.extensions.service.StructuredExecutor.run",
+        "fundev.extensions.service.StructuredExecutor.run",
         lambda *a, **k: pytest.fail("preflight must not execute"),
     )
     outcome = service.run_fresh_verification(stage="quality" if failure == "stage" else "delivery")
@@ -75,7 +75,7 @@ def test_cli_announces_before_execution_and_keeps_default_short(
     tests = project / "tests"
     tests.mkdir()
     (tests / "test_ok.py").write_text("def test_ok(): assert True\n", encoding="utf-8")
-    from super_dev.extensions.executor import StructuredExecutor
+    from fundev.extensions.executor import StructuredExecutor
 
     original = StructuredExecutor.run
     before = []
@@ -87,7 +87,7 @@ def test_cli_announces_before_execution_and_keeps_default_short(
         return original(self, spec)
 
     monkeypatch.setattr(StructuredExecutor, "run", execute)
-    assert SuperDevCLI().run(["release", "readiness", *(["--verbose"] if detail else [])]) == 1
+    assert FundevCLI().run(["release", "readiness", *(["--verbose"] if detail else [])]) == 1
     assert "测试计划：candidate-test" in before[0]
     assert "不会执行：" in before[0]
     output = capsys.readouterr().out
@@ -104,7 +104,7 @@ def test_cli_announces_before_execution_and_keeps_default_short(
 def test_json_has_no_progress_text(tmp_path, monkeypatch, capsys):
     project = _candidate_project(tmp_path, fresh_verification=True)
     monkeypatch.chdir(project)
-    assert SuperDevCLI().run(["release", "readiness", "--json"]) == 1
+    assert FundevCLI().run(["release", "readiness", "--json"]) == 1
     payload = json.loads(capsys.readouterr().out)
     assert "checks" in payload
 

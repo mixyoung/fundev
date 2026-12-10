@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from super_dev.host_adaptation_contract import build_host_adaptation_contract
-from super_dev.host_usage_profile import serialize_host_usage_profile
-from super_dev.integrations.manager import IntegrationManager
+from fundev.host_adaptation_contract import build_host_adaptation_contract
+from fundev.host_usage_profile import serialize_host_usage_profile
+from fundev.integrations.manager import IntegrationManager
 
 
 def test_codex_skill_entry_is_not_reported_as_slash_entry():
@@ -110,7 +110,7 @@ def test_usage_profile_serialization_embeds_adaptation_contract():
     payload = serialize_host_usage_profile(
         profile=profile,
         target="trae",
-        final_trigger="super-dev: 你的需求",
+        final_trigger="fundev: 你的需求",
         flow_host_id="trae",
     )
 

@@ -42,12 +42,12 @@ tags: ["interview", "grill", "clarification", "spec"]
 
 ---
 
-## 3. ⚡ Super Dev 流水线全自动注入路径 (Automatic Pipeline Injection)
+## 3. ⚡ Fundev 流水线全自动注入路径 (Automatic Pipeline Injection)
 
-本方法是 Super Dev 核心文档门禁（`DOC_CONFIRM_GATE`）的前置硬性审查逻辑，**默认全自动触发**：
+本方法是 Fundev 核心文档门禁（`DOC_CONFIRM_GATE`）的前置硬性审查逻辑，**默认全自动触发**：
 
 - **触发阶段**：`docs`（文档冻结前）阶段。
-- **生效角色**：`ARCHITECT`（架构师专家，见 `super_dev/experts/builtin/ARCHITECT.md`）与 `PLANNER`。
+- **生效角色**：`ARCHITECT`（架构师专家，见 `fundev/experts/builtin/ARCHITECT.md`）与 `PLANNER`。
 - **底层机制**：
   - 架构师产出 `output/*-architecture.md` 时，底层思考框架自动扫描模糊词汇（“高并发”、“优雅降级”等）并展开极端场景推演；
   - 遇到架构分歧或双轨冲突时，主动暂停并列出单选题，促成用户决断；
@@ -55,10 +55,10 @@ tags: ["interview", "grill", "clarification", "spec"]
 
 ## 4. 💡 为什么必须在本项目吸纳，而不是让用户外部安装？
 
-| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Super Dev 核心库 |
+| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Fundev 核心库 |
 | :--- | :--- | :--- |
 | **调用体验** | 必须由人工主动敲命令触发，容易因忘记而漏掉关键盘问 | **门禁卡扣**：作为冻结 PRD/架构前的强制自检环节，不盘问清边界不予放行 |
-| **上下文干扰** | 外部 Grill Skill 包含大量与本项目无关的提问模板和提示词噪音 | **聚焦定制**：精准针对 Super Dev 的三份核心文档做架构与边界追问 |
+| **上下文干扰** | 外部 Grill Skill 包含大量与本项目无关的提问模板和提示词噪音 | **聚焦定制**：精准针对 Fundev 的三份核心文档做架构与边界追问 |
 | **文档一致性** | 外部工具盘问完后通常仅留在对话框，缺乏写回能力 | **闭环写回**：强制将裁决原地写回 `output/*-prd.md` 和 `architecture.md` |
 | **负向决策留存** | 外部调用无法沉淀为团队规范 | **ADR 护航**：在 `ADR-REF-012` 中固化了“原地写回与反向盘问”的技术裁决 |
 

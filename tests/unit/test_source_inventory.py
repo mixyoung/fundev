@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.reviewers import architecture_drift, spec_compliance, uiux_compliance
-from super_dev.reviewers.source_inventory import (
+from fundev.reviewers import architecture_drift, spec_compliance, uiux_compliance
+from fundev.reviewers.source_inventory import (
     SourceInventory,
     SourceScanError,
     inventory_for,
@@ -20,7 +20,7 @@ from super_dev.reviewers.source_inventory import (
     source_scan_scope,
     write_scan_report,
 )
-from super_dev.reviewers.validation_rules import _is_path_ignored_for_scan
+from fundev.reviewers.validation_rules import _is_path_ignored_for_scan
 
 
 def put(root: Path, name: str, text: str = "value = 1\n") -> Path:
@@ -47,7 +47,7 @@ def test_selection_equals_original_full_walk(tmp_path, kind):
         "node_modules/deep/vendor.py",
         ".venv/lib/tool.py",
         "output/old.py",
-        ".super-dev/changes/task/old.py",
+        ".fundev/changes/task/old.py",
         "sample.EGG-INFO/ignored.py",
         "src/build/ignored.py",
         "src/web.html",
@@ -248,11 +248,11 @@ def test_explicit_document_is_read_even_when_source_excludes_output(tmp_path):
 
 def test_explicit_document_directory_preserves_hidden_and_recursive_inputs(tmp_path):
     document = put(tmp_path, "output/.hidden-prd.md", "# Requirements")
-    spec = put(tmp_path, ".super-dev/changes/current/specs/.hidden/core/spec.md", "# Spec")
+    spec = put(tmp_path, ".fundev/changes/current/specs/.hidden/core/spec.md", "# Spec")
     inventory = SourceInventory(tmp_path)
     assert inventory.document_paths(tmp_path / "output", "*prd*.md") == [document]
     assert inventory.document_paths(
-        tmp_path / ".super-dev/changes/current/specs", "spec.md", recursive=True
+        tmp_path / ".fundev/changes/current/specs", "spec.md", recursive=True
     ) == [spec]
     assert inventory.document_paths(tmp_path / "absent", "*.md") == []
 
@@ -364,13 +364,13 @@ def test_native_path_forms_share_canonical_inputs_and_reports(native_path_pair, 
 @pytest.mark.parametrize("with_specs", [False, True])
 def test_dependency_consumers_accept_native_short_roots(native_path_pair, module, with_specs):
     root, short = native_path_pair
-    put(root, "super-dev.yaml", "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n")
-    put(root, ".super-dev/workflow-state.json", '{"active_change_id": "current-change"}')
-    (root / ".super-dev/changes/current-change").mkdir(parents=True)
+    put(root, "fundev.yaml", "name: demo\nplatform: cli\nfrontend: none\nbackend: python\n")
+    put(root, ".fundev/workflow-state.json", '{"active_change_id": "current-change"}')
+    (root / ".fundev/changes/current-change").mkdir(parents=True)
     for suffix in ("prd", "architecture", "uiux"):
         put(root, f"output/current-change-{suffix}.md", "# Current document\n")
     if with_specs:
-        put(root, ".super-dev/changes/current-change/specs/core/spec.md", "# Current spec\n")
+        put(root, ".fundev/changes/current-change/specs/core/spec.md", "# Current spec\n")
     put(root, "app.py")
     expected = module._report_dependencies(root, root / "output")
     with source_scan_scope(root):

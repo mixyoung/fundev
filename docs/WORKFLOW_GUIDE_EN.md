@@ -1,4 +1,4 @@
-# Super Dev Workflow Guide (2.7.2)
+# Fundev Workflow Guide (3.0.0)
 
 > End users should start with:
 > - [README.md](../README.md)
@@ -7,7 +7,7 @@
 >
 > This guide also contains maintainer workflow controls, Spec/Task loops, and release boundaries. It is not the first document most end users should read.
 
-This is the practical handbook for running Super Dev in real projects. It covers:
+This is the practical handbook for running Fundev in real projects. It covers:
 
 - command usage and operator flow
 - greenfield delivery (0 to 1)
@@ -23,25 +23,25 @@ This is the practical handbook for running Super Dev in real projects. It covers
 End users should only remember 3 terminal commands:
 
 ```bash
-super-dev
-super-dev update
-super-dev uninstall
+fundev
+fundev update
+fundev uninstall
 ```
 
-The preferred path is to trigger Super Dev inside the host session:
+The preferred path is to trigger Fundev inside the host session:
 
 ```text
-Native slash hosts: /super-dev Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
-Codex App/Desktop: choose super-dev from the / list
-Codex CLI: $super-dev
-Natural-language fallback: super-dev: Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
+Native slash hosts: /fundev Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
+Codex App/Desktop: choose fundev from the / list
+Codex CLI: $fundev
+Natural-language fallback: fundev: Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
 ```
 
 Regular users should primarily remember these host-side prompts:
 
 ```text
-/super-dev <goal>
-/super-dev-seeai <goal>
+/fundev <goal>
+/fundev-jam <goal>
 continue the current flow
 what is the next step
 ```
@@ -63,7 +63,7 @@ Hard rules:
 If you are unsure which host to use on the current machine, run:
 
 ```bash
-super-dev
+fundev
 ```
 
 Host hard gate is enabled by default. If no `ready` host is available, pipeline execution is blocked until onboarding is complete.
@@ -71,10 +71,10 @@ Host hard gate is enabled by default. If no `ready` host is available, pipeline 
 Typical host-side examples:
 
 ```text
-/super-dev Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
-/super-dev Add a billing center to the current CRM
-/super-dev continue the current flow
-/super-dev docs confirmed, continue the current flow
+/fundev Build an enterprise project management platform with auth, RBAC, projects, tasks, and analytics
+/fundev Add a billing center to the current CRM
+/fundev continue the current flow
+/fundev docs confirmed, continue the current flow
 ```
 
 That host-side entry triggers the governed pipeline:
@@ -95,26 +95,26 @@ If the project is already in a later stage, you do not need to restart from zero
 End users should first rely on host-side recovery phrases:
 
 ```text
-/super-dev continue the current workflow
-/super-dev what is the next step
-/super-dev resume frontend implementation and runtime validation
+/fundev continue the current workflow
+/fundev what is the next step
+/fundev resume frontend implementation and runtime validation
 ```
 
 Resume truth sources:
 
-- `.super-dev/SESSION_BRIEF.md`
-- `.super-dev/workflow-state.json`
-- `.super-dev/workflow-history/latest.json`
-- `.super-dev/review-state/*`
+- `.fundev/SESSION_BRIEF.md`
+- `.fundev/workflow-state.json`
+- `.fundev/workflow-history/latest.json`
+- `.fundev/review-state/*`
 - `output/*`
 
 Maintainers should use lower-level CLI controls only when the reports explicitly require them:
 
 ```bash
-super-dev status
-super-dev run --resume
-super-dev review docs
-super-dev review preview
+fundev status
+fundev run --resume
+fundev review docs
+fundev review preview
 ```
 
 Usage:
@@ -126,15 +126,15 @@ Usage:
 Document confirmation should normally happen inside the host. Maintainers should enter the terminal gate flow only when they need to sync state:
 
 ```bash
-super-dev review docs
+fundev review docs
 ```
 
 If the frontend visual quality is unsatisfactory, start a formal UI revision loop instead of making ad hoc CSS edits:
 
 ```bash
-super-dev review ui
-super-dev review ui --status revision_requested --comment "Hero feels empty and lacks brand presence; redesign the first screen"
-super-dev review ui --status confirmed --comment "UI revision approved"
+fundev review ui
+fundev review ui --status revision_requested --comment "Hero feels empty and lacks brand presence; redesign the first screen"
+fundev review ui --status confirmed --comment "UI revision approved"
 ```
 
 The required order for UI revision is:
@@ -147,9 +147,9 @@ The required order for UI revision is:
 If the user says the technical plan, module boundaries, or API design are wrong, start a formal architecture revision loop:
 
 ```bash
-super-dev review architecture
-super-dev review architecture --status revision_requested --comment "Service boundaries are too coarse and the API contract must be redesigned"
-super-dev review architecture --status confirmed --comment "Architecture revision approved"
+fundev review architecture
+fundev review architecture --status revision_requested --comment "Service boundaries are too coarse and the API contract must be redesigned"
+fundev review architecture --status confirmed --comment "Architecture revision approved"
 ```
 
 The required order for architecture revision is:
@@ -161,9 +161,9 @@ The required order for architecture revision is:
 If the user says quality, security, or delivery evidence is still unacceptable, start a formal quality revision loop:
 
 ```bash
-super-dev review quality
-super-dev review quality --status revision_requested --comment "Quality gate still fails and security issues remain"
-super-dev review quality --status confirmed --comment "Quality revision approved"
+fundev review quality
+fundev review quality --status revision_requested --comment "Quality gate still fails and security issues remain"
+fundev review quality --status confirmed --comment "Quality revision approved"
 ```
 
 The required order for quality revision is:
@@ -177,15 +177,15 @@ The required order for quality revision is:
 Only specify the mode manually when auto-detection is not enough:
 
 ```text
-/super-dev-work new <goal>
-/super-dev-work evolve <goal>
-/super-dev-work patch <bug>
-/super-dev-work variant <goal>
+/fundev-work new <goal>
+/fundev-work evolve <goal>
+/fundev-work patch <bug>
+/fundev-work variant <goal>
 ```
 
 These explicit modes are advanced maintainer-facing prompts. Regular users should still prefer plain host-side requirements, "continue the current flow", or "what is the next step".
 
-Optional: set enterprise knowledge controls in `super-dev.yaml`:
+Optional: set enterprise knowledge controls in `fundev.yaml`:
 
 ```yaml
 knowledge_allowed_domains:
@@ -212,56 +212,56 @@ host_profile_enforce_selected: true
 ### Core orchestration
 
 ```text
-Native slash hosts: /super-dev <requirement>
-Codex App/Desktop: choose super-dev from the / list
-Codex CLI: $super-dev
-Natural-language fallback: super-dev: <requirement>
+Native slash hosts: /fundev <requirement>
+Codex App/Desktop: choose fundev from the / list
+Codex CLI: $fundev
+Natural-language fallback: fundev: <requirement>
 ```
 
 ```text
-Slash-native host: /super-dev <requirement>
-Codex App/Desktop: choose super-dev from the / list
-Codex CLI: $super-dev
-Natural-language fallback: super-dev: <requirement>
-Preferred recovery: /super-dev continue the current flow
-Maintainer controls: /super-dev-work / /super-dev-run / /super-dev-review
+Slash-native host: /fundev <requirement>
+Codex App/Desktop: choose fundev from the / list
+Codex CLI: $fundev
+Natural-language fallback: fundev: <requirement>
+Preferred recovery: /fundev continue the current flow
+Maintainer controls: /fundev-work / /fundev-run / /fundev-review
 ```
 
 ### Maintainer loop: spec and task execution
 
-The `spec / task` commands below are maintenance-facing workflow controls. Regular users should still stay inside the host and continue through `/super-dev`, `super-dev:`, or plain-language recovery prompts.
+The `spec / task` commands below are maintenance-facing workflow controls. Regular users should still stay inside the host and continue through `/fundev`, `fundev:`, or plain-language recovery prompts.
 
 ```bash
-super-dev spec init
-super-dev spec show <change_id>
-super-dev spec propose <change_id> --title "<title>" --description "<description>"
-super-dev spec propose <change_id> --title "<title>" --description "<description>" --no-scaffold
-super-dev spec add-req <change_id> <spec_name> <req_name> "<requirement text>"
-super-dev spec scaffold <change_id>
-super-dev spec validate
-super-dev spec quality <change_id>
-super-dev spec quality <change_id> --json
-super-dev spec archive <change_id>
+fundev spec init
+fundev spec show <change_id>
+fundev spec propose <change_id> --title "<title>" --description "<description>"
+fundev spec propose <change_id> --title "<title>" --description "<description>" --no-scaffold
+fundev spec add-req <change_id> <spec_name> <req_name> "<requirement text>"
+fundev spec scaffold <change_id>
+fundev spec validate
+fundev spec quality <change_id>
+fundev spec quality <change_id> --json
+fundev spec archive <change_id>
 
-super-dev task list
-super-dev task status <change_id>
+fundev task list
+fundev task status <change_id>
 ```
 
-These `spec / task` commands are maintainer-only. Regular users should continue inside the host through `/super-dev`, `/super-dev-work`, and `/super-dev-review`.
+These `spec / task` commands are maintainer-only. Regular users should continue inside the host through `/fundev`, `/fundev-work`, and `/fundev-review`.
 
 #### Spec quality score and remediation plan
 
 `spec quality` evaluates six dimensions (proposal/spec/plan/tasks/checklist/validation) and returns an `action_plan` with priority and executable commands.
 
 ```bash
-super-dev spec quality add-billing
-super-dev spec quality add-billing --json > output/add-billing-spec-quality.json
+fundev spec quality add-billing
+fundev spec quality add-billing --json > output/add-billing-spec-quality.json
 ```
 
 Recommended CI gate:
 
 ```bash
-super-dev spec quality add-billing --json > /tmp/spec-quality.json
+fundev spec quality add-billing --json > /tmp/spec-quality.json
 python - <<'PY'
 import json,sys
 p=json.load(open('/tmp/spec-quality.json'))
@@ -278,9 +278,9 @@ PY
 ### Design tooling
 
 ```bash
-super-dev design list
-super-dev design recommend
-super-dev design apply <slug>
+fundev design list
+fundev design recommend
+fundev design apply <slug>
 ```
 
 Notes:
@@ -301,13 +301,13 @@ Use this path when you have requirements but no production codebase yet.
 
 ```bash
 mkdir new-product && cd new-product
-super-dev
+fundev
 ```
 
 Then return to the host and say:
 
 ```text
-/super-dev Build a B2B CRM with leads, accounts, opportunities, role-based access, and audit trail
+/fundev Build a B2B CRM with leads, accounts, opportunities, role-based access, and audit trail
 ```
 
 ### What to inspect after generation
@@ -316,7 +316,7 @@ Then return to the host and say:
 - `output/*-prd.md` (product contract)
 - `output/*-architecture.md` (technical contract)
 - `output/*-uiux.md` (design contract)
-- `.super-dev/changes/*/tasks.md` (implementation queue)
+- `.fundev/changes/*/tasks.md` (implementation queue)
 - `output/*-task-execution.md` (execution and auto-repair trace)
 - `output/*-redteam.md` (security/performance/architecture risk report)
 - `output/*-quality-gate.md` (delivery score and blockers)
@@ -342,11 +342,11 @@ This includes the common `1-to-1+N` pattern: one established product, multiple s
 
 ```bash
 cd existing-project
-super-dev spec init
-super-dev spec propose add-billing --title "Introduce Billing Center" --description "Plans, subscriptions, invoices, callbacks"
-super-dev spec add-req add-billing billing subscription "The system SHALL support subscription lifecycle management"
-super-dev spec add-req add-billing billing webhook "The system SHALL process payment callbacks idempotently"
-super-dev task status add-billing
+fundev spec init
+fundev spec propose add-billing --title "Introduce Billing Center" --description "Plans, subscriptions, invoices, callbacks"
+fundev spec add-req add-billing billing subscription "The system SHALL support subscription lifecycle management"
+fundev spec add-req add-billing billing webhook "The system SHALL process payment callbacks idempotently"
+fundev task status add-billing
 ```
 
 ### Increment strategy that scales
@@ -407,10 +407,10 @@ Recommended auto-detect flow:
 This is maintainer-only onboarding/repair flow, not the regular daily development path.
 
 ```bash
-super-dev detect --json
-super-dev detect --auto --save-profile
-super-dev onboard --auto --yes --force
-super-dev doctor --auto --repair --force
+fundev detect --json
+fundev detect --auto --save-profile
+fundev onboard --auto --yes --force
+fundev doctor --auto --repair --force
 ```
 
 `detect` generates by default:
@@ -420,7 +420,7 @@ super-dev doctor --auto --repair --force
 - `output/host-compatibility-history/*.json`
 - `output/host-compatibility-history/*.md`
 
-With `--save-profile`, Super Dev also updates `super-dev.yaml`:
+With `--save-profile`, Fundev also updates `fundev.yaml`:
 
 - `host_profile_targets`
 - `host_profile_enforce_selected=true`
@@ -432,7 +432,7 @@ Each pipeline run emits contract-audit artifacts:
 
 Recommended enterprise flow:
 
-2. Run `super-dev detect --auto --save-profile` before pipeline execution.
+2. Run `fundev detect --auto --save-profile` before pipeline execution.
 3. Populate `required_hosts` with the hosts your team actually uses.
 4. Enable `enforce_required_hosts_ready=true` only when you want hard host readiness enforcement, then set `min_required_host_score`.
 
@@ -440,7 +440,7 @@ Interactive installer (default, multi-select hosts):
 
 ```bash
 ./install.sh
-super-dev install
+fundev install
 ```
 
 Non-interactive all-target setup:
@@ -462,15 +462,15 @@ Read `output/*-redteam.md`, fix critical/high findings first, then rerun.
 Read `output/*-quality-gate.md`, then rerun task closure and quality checks:
 
 ```bash
-super-dev task status <change_id>
-super-dev quality --type all
+fundev task status <change_id>
+fundev quality --type all
 ```
 
 ### Need to inspect current execution state
 
 ```bash
-super-dev task status <change_id>
-super-dev run --resume
+fundev task status <change_id>
+fundev run --resume
 ```
 
 ---
@@ -480,13 +480,13 @@ super-dev run --resume
 ### Greenfield quick playbook
 
 ```bash
-super-dev
+fundev
 ```
 
 Then continue inside the host:
 
 ```text
-/super-dev <requirement>
+/fundev <requirement>
 continue current workflow
 what is the next step now
 ```
@@ -494,8 +494,8 @@ what is the next step now
 ### Iteration quick playbook
 
 ```bash
-/super-dev add a new capability to the current project
-/super-dev baseline confirmed, continue current flow
+/fundev add a new capability to the current project
+/fundev baseline confirmed, continue current flow
 continue current workflow
 ```
 

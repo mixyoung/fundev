@@ -17,20 +17,20 @@ from unittest import mock
 
 import yaml
 
-from super_dev.cli_release_quality_mixin import CliReleaseQualityMixin
-from super_dev.evidence_identity import build_evidence_identity
-from super_dev.extensions.evidence import EvidenceStore, build_candidate_identity
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.extensions.service import ExtensionService, ProbeOutcome
-from super_dev.extensions.verification_metrics import (
+from fundev.cli_release_quality_mixin import CliReleaseQualityMixin
+from fundev.evidence_identity import build_evidence_identity
+from fundev.extensions.evidence import EvidenceStore, build_candidate_identity
+from fundev.extensions.models import ExtensionStatus
+from fundev.extensions.service import ExtensionService, ProbeOutcome
+from fundev.extensions.verification_metrics import (
     REPLAY_MEASUREMENT_SCOPE,
     VerificationMetricsSummary,
     summarize_verification_metrics,
 )
-from super_dev.release_readiness import ReleaseReadinessEvaluator, ReleaseReadinessReport
-from super_dev.review_state import save_workflow_state
-from super_dev.reviewers.quality_gate import quality_evidence_dependency_paths
-from super_dev.user_directories import UserDirectoryContext
+from fundev.release_readiness import ReleaseReadinessEvaluator, ReleaseReadinessReport
+from fundev.review_state import save_workflow_state
+from fundev.reviewers.quality_gate import quality_evidence_dependency_paths
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     assert_safe_isolated_home,
     capture_user_surfaces,
@@ -46,9 +46,7 @@ from tests.unit.test_release_readiness import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REPLAY_CONTRACT_PATH = (
-    PROJECT_ROOT / ".super-dev" / "changes" / "completion-verification" / "replay-scenarios.yaml"
-)
+REPLAY_CONTRACT_PATH = PROJECT_ROOT / "tests" / "fixtures" / "replay-scenarios.yaml"
 EXPECTED_SCENARIO_IDS = (
     "current-pass-clean",
     "current-pass-partial-skip",
@@ -231,7 +229,7 @@ def _write_config(project_dir: Path, *, args: list[str], timeout_seconds: int) -
             },
         },
     }
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         yaml.safe_dump(payload, sort_keys=False),
         encoding="utf-8",
     )
@@ -405,7 +403,7 @@ def _comparison_file_snapshot(project_dir: Path) -> dict[str, bytes]:
         if not path.is_file():
             continue
         relative = path.relative_to(project_dir)
-        if relative.parts[:2] == (".super-dev", "extensions"):
+        if relative.parts[:2] == (".fundev", "extensions"):
             continue
         if any(
             part in {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -646,7 +644,7 @@ def _run_scenario(
     clock: Callable[[], float] | None = None,
 ) -> ScenarioExecution:
     real_directories = UserDirectoryContext.current()
-    with _safe_scenario_temporary_root(prefix=f"super-dev-replay-{scenario.scenario_id}-") as (
+    with _safe_scenario_temporary_root(prefix=f"fundev-replay-{scenario.scenario_id}-") as (
         temporary_root,
         temporary_parent,
     ):

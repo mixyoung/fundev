@@ -1,1 +1,1 @@
-"""Test-only harnesses for Super Dev governance validation."""
+"""Test-only harnesses for Fundev governance validation."""

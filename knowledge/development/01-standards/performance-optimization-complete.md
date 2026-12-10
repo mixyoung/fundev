@@ -275,5 +275,5 @@ SELECT * FROM users WHERE LOWER(email) = 'alice@example.com';
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 94  
-**维护者**: dev-team@superdev.com  
+**维护者**: dev-team@fundev.com
 **最后更新**: 2026-03-28

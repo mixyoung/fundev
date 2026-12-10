@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from super_dev.orchestrator.experts import ExpertDispatcher
+from fundev.orchestrator.experts import ExpertDispatcher
 
 
 def test_async_document_generation_keeps_expert_context_and_quality_checks(
@@ -29,7 +29,7 @@ def test_async_document_generation_keeps_expert_context_and_quality_checks(
             return "# 设计系统\n# 色彩\n# 组件"
 
     monkeypatch.setattr(
-        "super_dev.creators.document_generator.DocumentGenerator",
+        "fundev.creators.document_generator.DocumentGenerator",
         FakeDocumentGenerator,
     )
     monkeypatch.setattr(

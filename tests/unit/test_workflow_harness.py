@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 
-from super_dev.harness_registry import derive_operational_focus
-from super_dev.review_state import save_workflow_state, workflow_event_log_file
-from super_dev.workflow_harness import WorkflowHarnessBuilder
+from fundev.harness_registry import derive_operational_focus
+from fundev.review_state import save_workflow_state, workflow_event_log_file
+from fundev.workflow_harness import WorkflowHarnessBuilder
 
 
 def test_workflow_harness_disabled_without_any_trail(tmp_path: Path) -> None:

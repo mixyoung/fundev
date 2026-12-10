@@ -8,7 +8,7 @@ import re
 
 import yaml
 
-from super_dev import __version__
+from fundev import __version__
 
 # Current-to-historical comparison only. Never use this to render a historical install.
 # Both names are intentional current-product copy changes; every other byte still matters.

@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 import pytest
 
-from super_dev.host_diagnostics import collect_host_diagnostics
-from super_dev.integrations.manager import IntegrationManager
-from super_dev.orchestrator.governance import PipelineGovernance
-from super_dev.reviewers import validation_rules
+from fundev.host_diagnostics import collect_host_diagnostics
+from fundev.integrations.manager import IntegrationManager
+from fundev.orchestrator.governance import PipelineGovernance
+from fundev.reviewers import validation_rules
 
 
 @pytest.mark.parametrize("script", ["check_delivery_ready.py", "check_host_compatibility.py"])
@@ -93,7 +93,7 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     report = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,
@@ -104,12 +104,12 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     assert all(path.is_relative_to(tmp_path) for path in groups["official_skill"])
     assert report["injection_closure"]["standard_flow_ready"] is True
     assert report["injection_closure"]["explicit_user_surfaces_ready"] is False
-    skill = tmp_path / ".claude/skills/super-dev/SKILL.md"
+    skill = tmp_path / ".claude/skills/fundev/SKILL.md"
     skill.unlink()
     broken = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,
@@ -117,11 +117,11 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
     )["hosts"]["claude-code"]
     assert broken["ready"] is False
     assert broken["checks"]["skill"]["ok"] is False
-    skill.write_text("not the Super Dev contract", encoding="utf-8")
+    skill.write_text("not the Fundev contract", encoding="utf-8")
     invalid = collect_host_diagnostics(
         project_dir=tmp_path,
         targets=["claude-code"],
-        skill_name="super-dev",
+        skill_name="fundev",
         check_integrate=True,
         check_skill=True,
         check_slash=True,
@@ -132,7 +132,7 @@ def test_project_only_host_is_ready_without_optional_user_skill(tmp_path):
 
 
 def test_windows_bash_resolution_prefers_git_and_rejects_wsl_shim(tmp_path, monkeypatch):
-    from super_dev.utils import shell
+    from fundev.utils import shell
 
     monkeypatch.setattr(shell, "sys", SimpleNamespace(platform="win32"))
     git = tmp_path / "Git/cmd/git.exe"

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.user_directories import UserDirectoryContext
+from fundev.user_directories import UserDirectoryContext
 from tests.support.user_surface_snapshot import (
     assert_safe_isolated_home,
     canonical_path,
@@ -160,6 +160,6 @@ def test_complete_surface_collection_includes_agents_and_external_codex(tmp_path
     keys = {canonical_path(path) for path in paths}
 
     assert canonical_path(context.codex_home / "AGENTS.md") in keys
-    assert canonical_path(context.home / ".qoder" / "agents" / "super-dev.md") in keys
-    assert canonical_path(context.home / "Documents" / "Cline" / "Rules" / "super-dev.md") in keys
+    assert canonical_path(context.home / ".qoder" / "agents" / "fundev.md") in keys
+    assert canonical_path(context.home / "Documents" / "Cline" / "Rules" / "fundev.md") in keys
     assert all(not path_is_within(path, project) for path in paths)

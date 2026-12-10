@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from super_dev.config import ConfigManager
-from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.config import ConfigManager
+from fundev.work_item_identity import bind_standard_work_item, start_standard_work_item
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 
 def prepare_work_item(
@@ -24,7 +24,7 @@ def prepare_work_item(
     for suffix in ("research", "prd", "architecture", "uiux"):
         (output / f"{work_item_id}-{suffix}.md").write_text(suffix, encoding="utf-8")
     save_bound_docs_confirmation(project_dir, {"status": "confirmed", "actor": "user"})
-    change_dir = project_dir / ".super-dev" / "changes" / work_item_id
+    change_dir = project_dir / ".fundev" / "changes" / work_item_id
     change_dir.mkdir(parents=True)
     (change_dir / "change.yaml").write_text(
         f"id: {work_item_id}\ntitle: Workflow boundary regression\nstatus: proposed\n"

@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from super_dev.workflow_contract import (
-    SEEAI_WORKFLOW_CONTRACT,
+import pytest
+
+from fundev.workflow_contract import (
+    JAM_WORKFLOW_CONTRACT,
     STANDARD_WORKFLOW_CONTRACT,
+    RetiredFlowVariantError,
     get_agent_team,
     get_gate_config,
     get_phase_chain,
@@ -49,13 +52,13 @@ def test_standard_workflow_contract_exposes_full_pipeline_contract():
     assert any("预览确认门必须保留" in item for item in contract.quality_floor)
 
 
-def test_seeai_workflow_contract_exposes_competition_fast_path():
-    contract = get_workflow_contract("seeai")
+def test_jam_workflow_contract_exposes_competition_fast_path():
+    contract = get_workflow_contract("jam")
 
-    assert contract is SEEAI_WORKFLOW_CONTRACT
-    assert contract.flow_variant == "seeai"
+    assert contract is JAM_WORKFLOW_CONTRACT
+    assert contract.flow_variant == "jam"
     assert contract.sprint_horizon_minutes == 30
-    assert get_phase_chain("seeai") == (
+    assert get_phase_chain("jam") == (
         "research",
         "docs",
         "docs_confirm",
@@ -65,12 +68,12 @@ def test_seeai_workflow_contract_exposes_competition_fast_path():
         "quality",
         "delivery",
     )
-    assert get_gate_config("seeai") == {
+    assert get_gate_config("jam") == {
         "docs_confirm": True,
         "preview_confirm": False,
         "quality": True,
     }
-    assert [agent.key for agent in get_agent_team("seeai")] == [
+    assert [agent.key for agent in get_agent_team("jam")] == [
         "rapid_researcher",
         "sprint_pm",
         "fullstack_builder",
@@ -82,6 +85,17 @@ def test_seeai_workflow_contract_exposes_competition_fast_path():
     assert "wow 点" in contract.quality_floor[2]
     assert "3 秒第一印象" in contract.judge_checklist[0]
     assert "30 秒主演示路径" in contract.judge_checklist[1]
+
+
+@pytest.mark.parametrize("retired", ["seeai", " SEEAI "])
+def test_retired_flow_is_rejected_instead_of_selecting_a_contract(retired):
+    for resolve in (get_workflow_contract, get_gate_config):
+        with pytest.raises(RetiredFlowVariantError) as caught:
+            resolve(retired)
+        assert caught.value.code == "retired_flow_variant"
+        assert caught.value.source == ".fundev/workflow-state.json"
+        assert caught.value.field == "flow_variant"
+        assert '设为 `"jam"`' in caught.value.message
 
 
 def test_unknown_variant_falls_back_to_standard_contract():

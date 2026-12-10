@@ -11,7 +11,7 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from super_dev.utils import get_logger, log_with_extra
+from fundev.utils import get_logger, log_with_extra
 
 
 class TestLogger:
@@ -45,7 +45,7 @@ class TestLogger:
 
     def test_colored_formatter(self):
         """测试彩色格式化器"""
-        from super_dev.utils.logger import ColoredFormatter
+        from fundev.utils.logger import ColoredFormatter
 
         formatter = ColoredFormatter(fmt="%(levelname)s - %(message)s")
 
@@ -64,7 +64,7 @@ class TestLogger:
 
     def test_structured_formatter(self):
         """测试结构化格式化器"""
-        from super_dev.utils.logger import StructuredFormatter
+        from fundev.utils.logger import StructuredFormatter
 
         formatter = StructuredFormatter()
 

@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from super_dev.hook_harness import HookHarnessBuilder
-from super_dev.hooks.manager import HookManager
+from fundev.hook_harness import HookHarnessBuilder
+from fundev.hooks.manager import HookManager
 
 
 def test_hook_harness_disabled_without_history(tmp_path: Path) -> None:

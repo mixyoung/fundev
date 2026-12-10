@@ -3,3 +3,6 @@
 
 # DSH installation checks bind exact generated Skill bytes on Windows too.
 .dsh/skills/**/SKILL.md text eol=lf
+
+# Preserve Archify template bytes so generated HTML stays bound to its provenance.
+docs/assets/architecture/*.html whitespace=-blank-at-eol

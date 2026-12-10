@@ -8,19 +8,19 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.utils.shell import resolve_bash
+from fundev.utils.shell import resolve_bash
 
 
 @pytest.fixture()
 def project_dir(tmp_path: Path) -> Path:
     """Create a minimal project directory."""
-    (tmp_path / ".super-dev").mkdir()
+    (tmp_path / ".fundev").mkdir()
     return tmp_path
 
 
 class TestHostHooksConfigurator:
     def test_generate_hooks_config_claude_code(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         hooks = cfg.generate_hooks_config(host="claude-code")
@@ -42,13 +42,13 @@ class TestHostHooksConfigurator:
         assert "id_rsa" in bash_entry["hooks"][0]["command"]
 
     def test_generate_hooks_config_unknown_host(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         assert cfg.generate_hooks_config(host="unknown") == {}
 
     def test_install_hooks_creates_settings_file(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         path = cfg.install_hooks(host="claude-code")
@@ -60,7 +60,7 @@ class TestHostHooksConfigurator:
         assert "PostToolUse" in data["hooks"]
 
     def test_install_hooks_merges_existing(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         claude_dir = project_dir / ".claude"
         claude_dir.mkdir(parents=True, exist_ok=True)
@@ -92,7 +92,7 @@ class TestHostHooksConfigurator:
         assert any("echo hi" == h["command"] for h in bash_entry["hooks"])
 
     def test_install_hooks_does_not_duplicate(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         cfg.install_hooks(host="claude-code")
@@ -106,14 +106,14 @@ class TestHostHooksConfigurator:
         assert pre_matchers.count("Bash") == 1
 
     def test_install_hooks_unsupported_host_raises(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         with pytest.raises(ValueError, match="Unsupported host"):
             cfg.install_hooks(host="unknown")
 
     def test_sensitive_read_guard_blocks_secret_paths_but_not_examples(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         pre_tool_use = cfg.generate_hooks_config(host="claude-code")["PreToolUse"]
@@ -141,7 +141,7 @@ class TestHostHooksConfigurator:
         assert allowed.stdout.strip() == "{}"
 
     def test_bash_guard_blocks_secret_file_reads_and_env_prints(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
         pre_tool_use = cfg.generate_hooks_config(host="claude-code")["PreToolUse"]
@@ -198,7 +198,7 @@ class TestHostHooksConfigurator:
         assert safe.stdout.strip() == "{}"
 
     def test_get_status(self, project_dir: Path):
-        from super_dev.enforcement.host_hooks import HostHooksConfigurator
+        from fundev.enforcement.host_hooks import HostHooksConfigurator
 
         cfg = HostHooksConfigurator(project_dir)
 
@@ -221,20 +221,20 @@ class TestHostHooksConfigurator:
 
 class TestValidationScriptGenerator:
     def test_generate_creates_executable_script(self, project_dir: Path):
-        from super_dev.enforcement.validation import ValidationScriptGenerator
+        from fundev.enforcement.validation import ValidationScriptGenerator
 
         gen = ValidationScriptGenerator()
         path = gen.generate(project_dir)
 
         assert path.exists()
-        assert path.name == "validate-superdev.sh"
+        assert path.name == "validate-fundev.sh"
         content = path.read_text(encoding="utf-8")
         assert content.startswith("#!/bin/bash")
         assert "ERRORS=0" in content
         assert "emoji" in content.lower()
 
     def test_generate_nextjs_check(self, project_dir: Path):
-        from super_dev.enforcement.validation import ValidationScriptGenerator
+        from fundev.enforcement.validation import ValidationScriptGenerator
 
         gen = ValidationScriptGenerator()
         path = gen.generate(project_dir, frontend="next")
@@ -242,7 +242,7 @@ class TestValidationScriptGenerator:
         assert "App Router" in content or "route" in content.lower()
 
     def test_generate_eslint_rules(self, project_dir: Path):
-        from super_dev.enforcement.validation import ValidationScriptGenerator
+        from fundev.enforcement.validation import ValidationScriptGenerator
 
         gen = ValidationScriptGenerator()
         path = gen.generate_eslint_rules(project_dir, icon_library="lucide")
@@ -253,7 +253,7 @@ class TestValidationScriptGenerator:
         assert "lucide-react" in json.dumps(data)
 
     def test_icon_package_mapping(self):
-        from super_dev.enforcement.validation import ValidationScriptGenerator
+        from fundev.enforcement.validation import ValidationScriptGenerator
 
         gen = ValidationScriptGenerator()
         assert gen._icon_package("lucide") == "lucide-react"
@@ -263,7 +263,7 @@ class TestValidationScriptGenerator:
 
 class TestPreCodeGate:
     def test_generate_checklist(self, project_dir: Path):
-        from super_dev.enforcement.pre_code_gate import PreCodeGate
+        from fundev.enforcement.pre_code_gate import PreCodeGate
 
         gate = PreCodeGate()
         path = gate.generate_checklist(project_dir, frontend="next", backend="node")
@@ -275,7 +275,7 @@ class TestPreCodeGate:
         assert "node" in content
 
     def test_check_completion_not_exists(self, project_dir: Path):
-        from super_dev.enforcement.pre_code_gate import PreCodeGate
+        from fundev.enforcement.pre_code_gate import PreCodeGate
 
         gate = PreCodeGate()
         ok, items = gate.check_completion(project_dir)
@@ -283,7 +283,7 @@ class TestPreCodeGate:
         assert "does not exist" in items[0]
 
     def test_check_completion_incomplete(self, project_dir: Path):
-        from super_dev.enforcement.pre_code_gate import PreCodeGate
+        from fundev.enforcement.pre_code_gate import PreCodeGate
 
         gate = PreCodeGate()
         gate.generate_checklist(project_dir)
@@ -293,7 +293,7 @@ class TestPreCodeGate:
         assert len(items) > 0
 
     def test_check_completion_all_done(self, project_dir: Path):
-        from super_dev.enforcement.pre_code_gate import PreCodeGate
+        from fundev.enforcement.pre_code_gate import PreCodeGate
 
         gate = PreCodeGate()
         path = gate.generate_checklist(project_dir)
@@ -310,7 +310,7 @@ class TestPreCodeGate:
 
 class TestEnforcementBridge:
     def test_auto_install_enforcement(self, project_dir: Path):
-        from super_dev._enforcement_bridge import auto_install_enforcement
+        from fundev._enforcement_bridge import auto_install_enforcement
 
         files = auto_install_enforcement(project_dir)
         # Only hooks config is installed during auto-setup;

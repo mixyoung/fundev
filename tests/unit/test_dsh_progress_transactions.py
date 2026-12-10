@@ -2,11 +2,11 @@
 
 import pytest
 
-from super_dev.integrations import dsh_primary_bridge as bridge
-from super_dev.review_state import load_workflow_state, save_workflow_state
-from super_dev.specs import ChangeManager, SpecManager
-from super_dev.specs import manager as manager_module
-from super_dev.specs.models import (
+from fundev.integrations import dsh_primary_bridge as bridge
+from fundev.review_state import load_workflow_state, save_workflow_state
+from fundev.specs import ChangeManager, SpecManager
+from fundev.specs import manager as manager_module
+from fundev.specs.models import (
     Change,
     ChangeStatus,
     DeltaType,
@@ -15,8 +15,8 @@ from super_dev.specs.models import (
     SpecDelta,
     TaskStatus,
 )
-from super_dev.state_store import StateConflictError
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.state_store import StateConflictError
+from fundev.workflow_guard import save_bound_docs_confirmation
 from tests.unit.test_dsh_spec_documents import call, files, prepare
 
 
@@ -129,7 +129,7 @@ def test_failed_initial_state_cas_does_not_write_progress_files(current, monkeyp
 def test_unreadable_workflow_does_not_fall_back_to_an_unbound_save(current, failure):
     project, item, manager = current
     change = pending(manager, item)
-    state = project / ".super-dev/workflow-state.json"
+    state = project / ".fundev/workflow-state.json"
     if failure == "unreadable":
         state.write_bytes(b"{incomplete fixture state")
     elif failure == "empty":
@@ -339,7 +339,7 @@ def test_archive_rollback_preserves_later_edit_retains_backups_and_blocks_retry(
         with pytest.raises(RuntimeError, match="备份保留"):
             manager.archive_change(item, specs)
     assert spec_file.read_bytes() == b"# Later writer content\n"
-    backups = list((project / ".super-dev/archive").glob(".archive-rollback-*"))
+    backups = list((project / ".fundev/archive").glob(".archive-rollback-*"))
     assert len(backups) == 1 and list(backups[0].rglob("spec.md"))
     before = files(project)
     with pytest.raises(ValueError, match="回退尚未完成"):
@@ -363,7 +363,7 @@ def test_current_bound_archive_preflights_before_merging(current, rejected):
         assert archived.status == ChangeStatus.ARCHIVED
         assert len(specs.load_spec(item).requirements) == 2
         assert not manager.get_change_path(item).exists()
-        assert (project / ".super-dev/archive" / item / "plan.md").is_file()
+        assert (project / ".fundev/archive" / item / "plan.md").is_file()
         # An archived change is not an executable current Spec or a phase approval.
         before = files(project)
         with pytest.raises(ValueError, match="绑定无效"):

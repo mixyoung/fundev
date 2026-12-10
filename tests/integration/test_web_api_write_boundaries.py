@@ -3,7 +3,7 @@
 覆盖三类边界：
 1. 写操作（doctor repair、readiness/proof-pack 的 verify_tests/persist）必须走鉴权 POST；
 2. GET 只读：评估不落盘（persist_artifacts=False）、不执行测试；
-3. project_dir 限定在获准工作区（服务器启动目录 + SUPER_DEV_API_PROJECT_ROOTS）。
+3. project_dir 限定在获准工作区（服务器启动目录 + FUNDEV_API_PROJECT_ROOTS）。
 """
 
 import tempfile
@@ -13,19 +13,19 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-import super_dev.web.api as web_api
-from super_dev.web.api_host_support import _validate_project_dir
+import fundev.web.api as web_api
+from fundev.web.api_host_support import _validate_project_dir
 
-_TEST_API_KEY = "test-write-boundary-key-super-dev"
-_TEST_HEADERS = {"X-Super-Dev-Key": _TEST_API_KEY}
+_TEST_API_KEY = "test-write-boundary-key-fundev"
+_TEST_HEADERS = {"X-Fundev-Key": _TEST_API_KEY}
 
 
 @pytest.fixture(autouse=True)
 def _api_env(monkeypatch):
     """已知 API Key、关闭限流、放行 pytest 临时目录作为获准工作区。"""
-    monkeypatch.setenv("SUPER_DEV_API_KEY", _TEST_API_KEY)
-    monkeypatch.setenv("SUPER_DEV_RATE_LIMIT", "0")
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
+    monkeypatch.setenv("FUNDEV_API_KEY", _TEST_API_KEY)
+    monkeypatch.setenv("FUNDEV_RATE_LIMIT", "0")
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(Path(tempfile.gettempdir()).resolve()))
     yield
 
 
@@ -217,14 +217,14 @@ def test_release_readiness_post_executes_and_persists_with_key(fake_evaluator):
 
 
 def test_validate_project_dir_rejects_outside_workspace(tmp_path, monkeypatch):
-    monkeypatch.delenv("SUPER_DEV_API_PROJECT_ROOTS", raising=False)
+    monkeypatch.delenv("FUNDEV_API_PROJECT_ROOTS", raising=False)
     with pytest.raises(HTTPException) as exc_info:
         _validate_project_dir(str(tmp_path))
     assert exc_info.value.status_code == 400
 
 
 def test_validate_project_dir_allows_configured_root(tmp_path, monkeypatch):
-    monkeypatch.setenv("SUPER_DEV_API_PROJECT_ROOTS", str(tmp_path))
+    monkeypatch.setenv("FUNDEV_API_PROJECT_ROOTS", str(tmp_path))
     resolved = _validate_project_dir(str(tmp_path / "sub"))
     assert resolved == (tmp_path / "sub").resolve()
 
@@ -236,7 +236,7 @@ def test_validate_project_dir_rejects_traversal():
 
 
 def test_doctor_rejects_project_dir_outside_workspace(tmp_path, monkeypatch):
-    monkeypatch.delenv("SUPER_DEV_API_PROJECT_ROOTS", raising=False)
+    monkeypatch.delenv("FUNDEV_API_PROJECT_ROOTS", raising=False)
     response = _client().get("/api/hosts/doctor", params={"project_dir": str(tmp_path)})
     assert response.status_code == 400
     assert "获准工作区" in response.json()["detail"]

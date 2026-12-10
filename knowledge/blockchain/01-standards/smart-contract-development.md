@@ -1301,5 +1301,5 @@ forge build --sizes
 **类型**: standards
 **难度**: advanced
 **质量分**: 93
-**维护者**: blockchain-team@superdev.com
+**维护者**: blockchain-team@fundev.com
 **最后更新**: 2026-03-28

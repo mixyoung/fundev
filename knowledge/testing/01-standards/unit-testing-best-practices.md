@@ -6,7 +6,7 @@ category: 01-standards
 difficulty: intermediate
 tags: [testing, unit-test, tdd, best-practices]
 quality_score: 92
-maintainer: testing-team@superdev.com
+maintainer: testing-team@fundev.com
 last_updated: 2026-03-29
 ---
 

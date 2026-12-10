@@ -543,5 +543,5 @@ contract Safe {
 **类型**: standards  
 **难度**: beginner  
 **质量分**: 88  
-**维护者**: blockchain-team@superdev.com  
+**维护者**: blockchain-team@fundev.com
 **最后更新**: 2026-03-28

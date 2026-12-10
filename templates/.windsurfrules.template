@@ -1,20 +1,20 @@
-# Super Dev Windsurf 规范模板
+# Fundev Windsurf 规范模板
 
 ## 项目信息
 
-此项目使用 **Super Dev** 进行规范驱动开发 (SDD)。
+此项目使用 **Fundev** 进行规范驱动开发 (SDD)。
 
 **核心文档**:
 - `output/*-prd.md` - 产品需求文档
 - `output/*-architecture.md` - 技术架构设计
 - `output/*-uiux.md` - UI/UX 设计文档
-- `.super-dev/specs/` - OpenSpec 规范定义
+- `.fundev/specs/` - OpenSpec 规范定义
 
 ## 代码实现原则
 
 ### ✅ 必须遵守
 
-1. **严格遵循文档**: 所有代码实现必须基于 Super Dev 生成的文档
+1. **严格遵循文档**: 所有代码实现必须基于 Fundev 生成的文档
 2. **功能完整性**: 实现 PRD 中定义的所有功能需求
 3. **技术一致性**: 使用架构文档中指定的技术栈和设计模式
 4. **设计规范**: 使用 UI/UX 文档中的设计系统和 tokens
@@ -49,13 +49,13 @@
 - 模块化设计
 - 错误处理完善
 
-## 使用 Super Dev 文档
+## 使用 Fundev 文档
 
 ### 在 Windsurf AI Chat 中
 
 **步骤 1**: 设置上下文
 ```
-我使用 Super Dev 生成了项目文档。
+我使用 Fundev 生成了项目文档。
 文档位于 output/ 目录。
 ```
 
@@ -82,7 +82,7 @@
 ### 示例对话
 
 ```
-用户: 我使用 Super Dev 生成了项目文档，需要实现用户认证功能
+用户: 我使用 Fundev 生成了项目文档，需要实现用户认证功能
 
 Windsurf: 好的，请提供更多细节
 
@@ -147,8 +147,8 @@ src/
 ## 快速开始
 
 ```bash
-# 1. 生成 Super Dev 项目
-super-dev pipeline "功能描述" \
+# 1. 生成 Fundev 项目
+fundev pipeline "功能描述" \
   --platform web \
   --frontend react \
   --backend node
@@ -160,19 +160,19 @@ super-dev pipeline "功能描述" \
 # 3. 审查并优化生成的代码
 
 # 4. 运行质量检查
-super-dev quality --type all
+fundev quality --type all
 ```
 
 ## 团队协作
 
 当多人协作时:
 1. **文档是唯一事实源**: 所有决策记录在文档中
-2. **变更先更新文档**: 使用 `super-dev spec propose`
+2. **变更先更新文档**: 使用 `fundev spec propose`
 3. **代码遵循文档**: 不符合文档的代码应该被拒绝
-4. **定期质量检查**: 每个迭代运行 `super-dev quality`
+4. **定期质量检查**: 每个迭代运行 `fundev quality`
 
 ## 获取帮助
 
-- Super Dev 文档: https://github.com/shangyankeji/super-dev
+- Fundev 文档: https://github.com/shangyankeji/super-dev
 - 集成指南: docs/INTEGRATION_GUIDE.md
 - 工作流指南: docs/WORKFLOW_GUIDE.md

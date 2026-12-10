@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.creators.document_generator import DocumentGenerator
-from super_dev.orchestrator.knowledge_pusher import KnowledgePusher
-from super_dev.skills import SkillManager
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.user_directories import UserDirectoryContext
+from fundev.creators.document_generator import DocumentGenerator
+from fundev.orchestrator.knowledge_pusher import KnowledgePusher
+from fundev.skills import SkillManager
+from fundev.skills.skill_template import SkillTemplate
+from fundev.user_directories import UserDirectoryContext
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,10 +51,10 @@ def test_builtin_install_uses_current_template_in_isolated_home(tmp_path: Path, 
     project = tmp_path / "project"
     project.mkdir()
     context = UserDirectoryContext.from_home(tmp_path / "home")
-    result = SkillManager(project, user_directories=context).install("super-dev", host)
+    result = SkillManager(project, user_directories=context).install("fundev", host)
     assert result.path.is_dir()
     assert result.path.is_relative_to(context.home)
     base = context.home / (".agents" if host == "codex-cli" else ".claude") / "skills"
-    installed = (base / "super-dev" / "SKILL.md").read_text(encoding="utf-8")
-    assert installed == SkillTemplate.for_builtin("super-dev", host).render(host)
-    assert not (project / ".super-dev/workflow-state.json").exists()
+    installed = (base / "fundev" / "SKILL.md").read_text(encoding="utf-8")
+    assert installed == SkillTemplate.for_builtin("fundev", host).render(host)
+    assert not (project / ".fundev/workflow-state.json").exists()

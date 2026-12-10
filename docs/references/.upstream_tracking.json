@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Super Dev 外部参考源上游跟踪基线清单。用于周期性巡检与差异捕获。",
+  "description": "Fundev 外部参考源上游跟踪基线清单。用于周期性巡检与差异捕获。",
   "last_check_time": "2026-11-23T22:30:00Z",
   "sources": {
     "REF-001": {
