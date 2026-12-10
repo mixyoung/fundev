@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.reviewers import architecture_drift, spec_compliance, uiux_compliance
-from super_dev.reviewers.validation_rules import ValidationRule, ValidationRuleEngine
+from fundev.reviewers import architecture_drift, spec_compliance, uiux_compliance
+from fundev.reviewers.validation_rules import ValidationRule, ValidationRuleEngine
 
 
 @pytest.mark.parametrize(

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.specs.consistency_checker import (
+from fundev.specs.consistency_checker import (
     ConsistencyIssue,
     ConsistencyReport,
     SpecConsistencyChecker,
@@ -18,15 +18,15 @@ from super_dev.specs.consistency_checker import (
 
 @pytest.fixture
 def project_dir(tmp_path: Path) -> Path:
-    """创建带有 super-dev 目录结构的临时项目"""
-    (tmp_path / "super-dev.yaml").write_text(
+    """创建带有 fundev 目录结构的临时项目"""
+    (tmp_path / "fundev.yaml").write_text(
         "name: test-project\nversion: 1.0.0\n"
         "frontend:\n  framework: react\n"
         "backend:\n  framework: express\n"
         "database:\n  type: postgresql\n",
         encoding="utf-8",
     )
-    changes_dir = tmp_path / ".super-dev" / "changes" / "test-change"
+    changes_dir = tmp_path / ".fundev" / "changes" / "test-change"
     changes_dir.mkdir(parents=True)
     return tmp_path
 
@@ -161,7 +161,7 @@ class TestSpecConsistencyChecker:
 
     def test_api_consistency_detects_missing_endpoint(self, project_dir: Path):
         """spec 中声明了 API 但代码中没有对应路由"""
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "proposal.md").write_text(
             "# API Design\n\n"
             "- GET /api/users - 获取用户列表\n"
@@ -178,7 +178,7 @@ class TestSpecConsistencyChecker:
 
     def test_api_consistency_passes_when_route_exists(self, project_dir: Path):
         """代码中有对应路由时通过"""
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "proposal.md").write_text(
             "# API Design\n\nGET /api/health - 健康检查\n",
             encoding="utf-8",
@@ -202,8 +202,8 @@ class TestSpecConsistencyChecker:
         assert len(missing_health) == 0
 
     def test_config_consistency_detects_framework_mismatch(self, project_dir: Path):
-        """检测 super-dev.yaml 中声明的框架与 package.json 不匹配"""
-        # super-dev.yaml 声明 react，但 package.json 中是 vue
+        """检测 fundev.yaml 中声明的框架与 package.json 不匹配"""
+        # fundev.yaml 声明 react，但 package.json 中是 vue
         (project_dir / "package.json").write_text(
             json.dumps({"dependencies": {"vue": "^3.0.0"}}),
             encoding="utf-8",
@@ -233,7 +233,7 @@ class TestSpecConsistencyChecker:
 
     def test_task_completion_detects_drift(self, project_dir: Path):
         """标记为完成但没有代码的任务应被检测到"""
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n"
             "- [x] Implement user authentication module with JWT tokens\n"
@@ -249,7 +249,7 @@ class TestSpecConsistencyChecker:
 
     def test_task_completion_passes_with_code(self, project_dir: Path):
         """标记为完成且有对应代码的任务应通过"""
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n- [x] Implement authentication module with JWT tokens\n",
             encoding="utf-8",
@@ -271,7 +271,7 @@ class TestSpecConsistencyChecker:
         assert len(task_drifts) == 0
 
     def test_task_completion_ignores_review_and_negative_scope_items(self, project_dir: Path):
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n"
             "- [x] A3. Grok Build 最终复审为 `VERDICT=ACCEPT`。\n"
@@ -284,7 +284,7 @@ class TestSpecConsistencyChecker:
         assert checker._check_task_completion("test-change") == []
 
     def test_task_identifier_is_not_treated_as_code_evidence(self, project_dir: Path):
-        change_dir = project_dir / ".super-dev" / "changes" / "test-change"
+        change_dir = project_dir / ".fundev" / "changes" / "test-change"
         (change_dir / "tasks.md").write_text(
             "# Tasks\n\n- [x] J10. Fix compliance command routing\n",
             encoding="utf-8",

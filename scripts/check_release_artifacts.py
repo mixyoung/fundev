@@ -101,7 +101,7 @@ def _metadata(raw: bytes, version: str, project_metadata: dict[str, Any]) -> Non
     if any(len(metadata.get_all(key, [])) > 1 for key in ("Name", "Version", "Requires-Python")):
         raise ValueError("制品存在重复的关键元数据字段")
     expected_name = canonicalize_name(project_metadata.get("name", ""))
-    if expected_name != "super-dev" or canonicalize_name(metadata.get("Name", "")) != expected_name:
+    if expected_name != "fundev" or canonicalize_name(metadata.get("Name", "")) != expected_name:
         raise ValueError("制品包名与当前项目不一致")
     if metadata.get("Version") != version:
         raise ValueError("制品版本与当前版本不一致")
@@ -167,7 +167,7 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
     metadata = tomllib.loads(_read(project, "pyproject.toml").decode("utf-8"))
     if metadata["project"]["version"] != version:
         raise ValueError("pyproject.toml 与发布版本不一致")
-    tree = ast.parse(_read(project, "super_dev/__init__.py").decode("utf-8"))
+    tree = ast.parse(_read(project, "fundev/__init__.py").decode("utf-8"))
     runtime_versions = [
         ast.literal_eval(node.value)
         for node in tree.body
@@ -180,7 +180,7 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
         raise ValueError("运行时版本与发布版本不一致")
 
     tracked = set(filter(None, _git(project, "ls-files", "-z").split("\0")))
-    expected = {name for name in tracked if name.startswith("super_dev/") and name.endswith(".py")}
+    expected = {name for name in tracked if name.startswith("fundev/") and name.endswith(".py")}
     for package, patterns in metadata["tool"]["setuptools"]["package-data"].items():
         for pattern in patterns:
             for path in (project / package.replace(".", "/")).glob(pattern):
@@ -192,8 +192,8 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
     if not expected:
         raise ValueError("没有找到当前包的构建输入")
     inputs = {name: _read(project, name) for name in sorted(expected)}
-    wheel = dist / f"super_dev-{version}-py3-none-any.whl"
-    source = dist / f"super_dev-{version}.tar.gz"
+    wheel = dist / f"fundev-{version}-py3-none-any.whl"
+    source = dist / f"fundev-{version}.tar.gz"
     for artifact in (wheel, source):
         if not artifact.is_file() or artifact.is_symlink():
             raise ValueError(f"缺少普通制品文件：{artifact.name}")
@@ -201,15 +201,13 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         _members(names)
-        actual = {
-            name for name in names if name.startswith("super_dev/") and not name.endswith("/")
-        }
+        actual = {name for name in names if name.startswith("fundev/") and not name.endswith("/")}
         if actual != expected:
             raise ValueError("wheel 包成员与当前声明的运行时文件不一致")
         for name, raw in inputs.items():
             if archive.read(name) != raw:
                 raise ValueError(f"wheel 内容不属于当前构建输入：{name}")
-        metadata_prefix = f"super_dev-{version}.dist-info/"
+        metadata_prefix = f"fundev-{version}.dist-info/"
         metadata_files = {"METADATA", "WHEEL", "RECORD", "entry_points.txt", "top_level.txt"}
         license_inputs = {
             path.relative_to(project).as_posix()
@@ -247,19 +245,19 @@ def inspect_artifacts(project: Path, dist: Path, version: str, commit: str) -> d
     with tarfile.open(source, "r:gz") as archive:
         members = archive.getmembers()
         _members([member.name for member in members])
-        prefix = f"super_dev-{version}/"
+        prefix = f"fundev-{version}/"
         if any(not (member.isfile() or member.isdir()) for member in members):
             raise ValueError("源码制品包含链接或特殊文件")
         files = {member.name: member for member in members if member.isfile()}
         actual = {
-            name.removeprefix(prefix) for name in files if name.startswith(prefix + "super_dev/")
+            name.removeprefix(prefix) for name in files if name.startswith(prefix + "fundev/")
         }
         if actual != expected:
             raise ValueError("源码包成员与当前声明的运行时文件不一致")
         generated = {
             "PKG-INFO",
             *(
-                "super_dev.egg-info/" + name
+                "fundev.egg-info/" + name
                 for name in (
                     "PKG-INFO",
                     "SOURCES.txt",

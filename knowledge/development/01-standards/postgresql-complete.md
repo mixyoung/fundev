@@ -442,5 +442,5 @@ SELECT * FROM users WHERE username = 'alice';
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 94  
-**维护者**: dba-team@superdev.com  
+**维护者**: dba-team@fundev.com
 **最后更新**: 2026-03-28

@@ -459,5 +459,5 @@ client.publish('sensors', encrypted)
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 92  
-**维护者**: iot-team@superdev.com  
+**维护者**: iot-team@fundev.com
 **最后更新**: 2026-03-28

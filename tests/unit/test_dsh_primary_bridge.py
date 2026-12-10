@@ -1,28 +1,42 @@
 from __future__ import annotations
 
+import json
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
-from super_dev.integrations.dsh_primary_bridge import apply_request
-from super_dev.review_state import (
+from fundev.integrations.dsh_primary_bridge import apply_request
+from fundev.review_state import (
     load_docs_confirmation,
     load_workflow_state,
     save_baseline_confirmation,
 )
-from super_dev.skills.skill_template import SkillTemplate
-from super_dev.workflow_guard import WorkflowGateError
-from tests.support.frozen_skill_template import frozen_skill_template
+from fundev.skills.skill_template import SkillTemplate
+from fundev.workflow_contract import RetiredFlowVariantError
+from fundev.workflow_guard import WorkflowGateError
+from tests.fixtures.frozen_skill_template import (
+    DSH_RENDER_COMMIT,
+    UI_EVIDENCE_RENDER_COMMIT,
+    frozen_skill_template,
+)
+from tests.fixtures.legacy_names import historical_skill_name
+from tests.support.jam_render_comparison import (
+    dsh_skill_before_jam,
+    ensure_jam_historical_imports,
+    jam_comparison_text,
+)
 from tests.support.skill_version_comparison import (
     intentional_copy_comparison,
     version_only_comparison,
 )
 
+ensure_jam_historical_imports()
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: native-fixture\nplatform: cli\nfrontend: none\nbackend: python\n", encoding="utf-8"
     )
     return tmp_path
@@ -41,7 +55,7 @@ def call(project: Path, op: str, *, mode: str = "standard", **fields):
 
 
 def snapshots(project: Path) -> dict[str, bytes]:
-    root = project / ".super-dev"
+    root = project / ".fundev"
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
@@ -57,7 +71,7 @@ def docs(project: Path, item: str) -> None:
         (output / f"{item}-{suffix}.md").write_text(body, encoding="utf-8")
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     started = call(project, "start", mode=mode)
     item = started["item"]
@@ -71,7 +85,7 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     assert state["flow_variant"] == mode and state["work_item_id"] == item
     with pytest.raises(ValueError, match="未要求创建 Spec"):
         call(project, "spec", mode=mode, item=item)
-    assert not (project / ".super-dev" / "changes" / item).exists()
+    assert not (project / ".fundev" / "changes" / item).exists()
 
     docs(project, item)
     before = snapshots(project)
@@ -85,9 +99,9 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
 
     approved = call(project, "confirm-docs", mode=mode, item=item, digest=waiting["docs_digest"])
     assert approved["stage"] == "spec"
-    assert not (project / ".super-dev" / "changes" / item).exists()
+    assert not (project / ".fundev" / "changes" / item).exists()
     done = call(project, "spec", mode=mode, item=item)
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     assert (change / "proposal.md").is_file() and (change / "tasks.md").is_file()
     state = load_workflow_state(project)
     assert state["active_change_id"] == item and state["flow_variant"] == mode
@@ -100,11 +114,29 @@ def test_native_work_item_and_confirmed_spec_stay_bound(project, mode):
     assert call(project, "inspect", mode=mode, item=item)["policy"] == "wait"
 
 
+def test_native_jam_entry_rejects_retired_state_until_manual_migration(project):
+    started = call(project, "start", mode="jam")
+    item = started["item"]
+    state = load_workflow_state(project)
+    source = project / ".fundev/workflow-state.json"
+    source.write_text(json.dumps({**state, "flow_variant": "seeai"}), encoding="utf-8")
+    before = snapshots(project)
+
+    for op in ("start", "inspect", "review"):
+        with pytest.raises(RetiredFlowVariantError, match=r"workflow-state\.json.*flow_variant"):
+            call(project, op, mode="jam", item=item)
+    assert snapshots(project) == before
+
+    source.write_text(json.dumps({**state, "flow_variant": "jam"}), encoding="utf-8")
+    observed = call(project, "inspect", mode="jam", item=item)
+    assert observed["item"] == item and observed["mode"] == "jam"
+
+
 def test_conflicting_project_owner_and_mode_do_not_replace_work(project):
     first = call(project, "start")
     before = snapshots(project)
     with pytest.raises(ValueError, match="不属于"):
-        call(project, "start", mode="seeai")
+        call(project, "start", mode="jam")
     with pytest.raises(ValueError, match="不属于"):
         apply_request(
             {
@@ -124,10 +156,10 @@ def test_conflicting_project_owner_and_mode_do_not_replace_work(project):
 def test_status_no_task_is_read_only(project):
     with pytest.raises(ValueError, match="没有已绑定"):
         call(project, "inspect")
-    assert not (project / ".super-dev").exists()
+    assert not (project / ".fundev").exists()
 
 
-@pytest.mark.parametrize("mode", ["standard", "seeai"])
+@pytest.mark.parametrize("mode", ["standard", "jam"])
 def test_existing_projects_require_the_current_bound_baseline(project, mode):
     (project / "backend").mkdir()
     output = project / "output"
@@ -158,10 +190,10 @@ def test_existing_projects_require_the_current_bound_baseline(project, mode):
 
 
 def test_standard_frontend_requires_operator_evidence_and_bound_preview(project):
-    from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
+    from fundev.reviewers.ui_review_evidence import UIReviewEvidence
     from tests.support.ui_evidence_inputs import dump, publish_browser, synthetic_runtime_targets
 
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         "name: native-fixture\nplatform: web\nfrontend: react\nbackend: python\n", encoding="utf-8"
     )
     item = call(project, "start")["item"]
@@ -200,13 +232,13 @@ def test_standard_frontend_requires_operator_evidence_and_bound_preview(project)
 
 
 def test_same_approved_spec_attempt_can_resume_without_overwriting(project, monkeypatch):
-    import super_dev.integrations.dsh_primary_bridge as bridge
+    import fundev.integrations.dsh_primary_bridge as bridge
 
     item = call(project, "start")["item"]
     docs(project, item)
     digest = call(project, "inspect", item=item)["docs_digest"]
     call(project, "confirm-docs", item=item, digest=digest)
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     original = bridge._write_spec_file
 
     def stop_after_proposal(path, data, previous):
@@ -238,7 +270,7 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
         item=item,
         digest=call(project, "inspect", item=item)["docs_digest"],
     )
-    change = project / ".super-dev" / "changes" / item
+    change = project / ".fundev" / "changes" / item
     change.mkdir(parents=True)
     (change / "proposal.md").write_text("# user-owned proposal", encoding="utf-8")
     before = snapshots(project)
@@ -248,7 +280,7 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
 
 
 @pytest.mark.parametrize(
-    ("host", "standard", "seeai"),
+    ("host", "standard", "jam"),
     [
         (
             "claude-code",
@@ -272,24 +304,28 @@ def test_existing_spec_without_native_generation_receipt_is_not_adopted(project)
         ),
     ],
 )
-def test_existing_skill_templates_are_byte_stable(host, standard, seeai):
-    combined_standard = {
-        "claude-code": "62cac3a026de37a36fc2c3d64fb108d786babaeb4ebc5e55b8dd0ffb5a7bd36d",
-        "codex": "247e31e1be3148aa5abc7fc2186ea48915b64a523c69f16a9631983a61a800c1",
-        "codex-cli": "247e31e1be3148aa5abc7fc2186ea48915b64a523c69f16a9631983a61a800c1",
-        "deepseek-harness": "c43f97a997a660d3cdd4a5302a048f1616406c5128a6bbee29dfb922b750250c",
-    }
-    for name, expected in (("super-dev", standard), ("super-dev-seeai", seeai)):
-        historical_template = frozen_skill_template("3565e92").for_builtin(name, host)
+def test_existing_skill_templates_are_byte_stable(host, standard, jam):
+    for current_name, expected in (("fundev", standard), ("fundev-jam", jam)):
+        historical_name = historical_skill_name(current_name)
+        historical_template = frozen_skill_template(DSH_RENDER_COMMIT).for_builtin(
+            historical_name, host
+        )
         historical = historical_template.render(host)
         assert sha256(historical.encode("utf-8")).hexdigest() == expected
-        text = SkillTemplate.for_builtin(name, host).render(host)
-        comparable = version_only_comparison(
-            intentional_copy_comparison(text), historical_template.frontmatter.version
-        )
-        combined = combined_standard[host] if name == "super-dev" else expected
-        assert sha256(comparable.encode("utf-8")).hexdigest() == combined
-        if host != "deepseek-harness":
-            assert comparable == frozen_skill_template("56c9e46").for_builtin(name, host).render(
-                host
+
+        if host == "deepseek-harness":
+            # Keep the original historical hash above; compare current prose with
+            # the last tracked DSH copy before JAM, which already includes UI evidence.
+            reference = dsh_skill_before_jam(current_name)
+            reference_version = "3.0.0"
+        else:
+            reference_template = frozen_skill_template(UI_EVIDENCE_RENDER_COMMIT).for_builtin(
+                historical_name, host
             )
+            reference = reference_template.render(host)
+            reference_version = reference_template.frontmatter.version
+        text = SkillTemplate.for_builtin(current_name, host).render(host)
+        comparable = jam_comparison_text(
+            version_only_comparison(intentional_copy_comparison(text), reference_version)
+        )
+        assert comparable == jam_comparison_text(intentional_copy_comparison(reference))

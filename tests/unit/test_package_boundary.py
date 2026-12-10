@@ -9,20 +9,20 @@ from setuptools import find_packages
 
 def test_published_package_excludes_comparison_fixtures_and_tools() -> None:
     project_dir = Path(__file__).resolve().parents[2]
-    published = set(find_packages(where=str(project_dir), include=["super_dev*"]))
+    published = set(find_packages(where=str(project_dir), include=["fundev*"]))
 
-    assert "super_dev" in published
+    assert "fundev" in published
     assert "tools" not in published
     assert not any(name == "tests" or name.startswith("tests.") for name in published)
 
 
 def test_removed_shadow_validation_module_is_not_importable() -> None:
-    assert importlib.util.find_spec("super_dev.shadow_validation") is None
+    assert importlib.util.find_spec("fundev.shadow_validation") is None
 
 
 def test_production_modules_do_not_import_test_or_tool_packages() -> None:
     project_dir = Path(__file__).resolve().parents[2]
-    source_files = sorted((project_dir / "super_dev").rglob("*.py"))
+    source_files = sorted((project_dir / "fundev").rglob("*.py"))
 
     offenders: list[str] = []
     for path in source_files:

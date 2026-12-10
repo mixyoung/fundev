@@ -1513,5 +1513,5 @@ r.set("key", "new_value", keepttl=True)  # ✅ 保留 TTL (Redis 6.0+)
 **类型**: standards
 **难度**: intermediate-advanced
 **质量分**: 95
-**维护者**: data-team@superdev.com
+**维护者**: data-team@fundev.com
 **最后更新**: 2026-03-28

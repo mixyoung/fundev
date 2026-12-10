@@ -5,20 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from super_dev.agent_contract import AgentAssignment
-from super_dev.change_ledger import (
+from fundev.agent_contract import AgentAssignment
+from fundev.change_ledger import (
     ArtifactDepth,
     ChangeLedger,
     EvidenceReference,
     StageResolution,
 )
-from super_dev.stage_policy import (
+from fundev.stage_policy import (
     StagePolicyContext,
     apply_stage_resolution,
     evidence_is_reusable,
 )
-from super_dev.stage_scope import required_stages_for
-from super_dev.workflow_contract import CANONICAL_NINE_STAGE_IDS
+from fundev.stage_scope import required_stages_for
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS
 from tests.fixtures.shadow_scenarios import ShadowValidationScenario
 
 

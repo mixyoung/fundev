@@ -1,12 +1,12 @@
 """
 代码审查生成器增强测试 - 覆盖技术栈差异化审查、代码复杂度、命名规范
 
-测试对象: super_dev.reviewers.code_review.CodeReviewGenerator
+测试对象: fundev.reviewers.code_review.CodeReviewGenerator
 """
 
 import pytest
 
-from super_dev.reviewers.code_review import CodeReviewGenerator
+from fundev.reviewers.code_review import CodeReviewGenerator
 
 # ---------------------------------------------------------------------------
 # Fixtures

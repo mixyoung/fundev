@@ -888,5 +888,5 @@ async def fetch_urls(urls: List[str]) -> List[str]:
 
 **文档版本**: v1.0  
 **最后更新**: 2026-03-28  
-**维护者**: Super Dev 团队  
+**维护者**: Fundev 团队
 **质量评分**: 92/100

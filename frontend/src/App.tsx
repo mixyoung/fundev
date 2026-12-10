@@ -34,7 +34,7 @@ export default function App() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
       <nav style={{ width: 200, padding: 16, borderRight: '1px solid #e5e7eb' }}>
-        <h2 style={{ margin: '0 0 16px' }}>Super Dev</h2>
+        <h2 style={{ margin: '0 0 16px' }}>Fundev</h2>
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {Object.keys(modules).map((key) => (
             <li key={key} style={{ marginBottom: 8 }}>

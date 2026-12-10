@@ -10,15 +10,15 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from super_dev.evidence_contract import EvidenceStatus
-from super_dev.reviewers.ui_review_evidence import (
+from fundev.evidence_contract import EvidenceStatus
+from fundev.reviewers.ui_review_evidence import (
     DIMENSIONS,
     RUNTIME,
     VISUAL,
     UIReviewEvidence,
 )
-from super_dev.work_item_identity import bind_standard_work_item, start_standard_work_item
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.work_item_identity import bind_standard_work_item, start_standard_work_item
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQEpUAAAB8AECFvjD9AAAAAElFTkSuQmCC"
@@ -72,7 +72,7 @@ def synthetic_runtime_targets() -> list[dict[str, Any]]:
 def create_ui_project(project: Path, prefix: str = FIXTURE) -> UIReviewEvidence:
     output = project / "output"
     output.mkdir(parents=True, exist_ok=True)
-    (project / "super-dev.yaml").write_text(
+    (project / "fundev.yaml").write_text(
         f"name: {prefix}\nplatform: web\nfrontend: react\nbackend: none\n", encoding="utf-8"
     )
     for doc in ("research", "prd", "architecture", "uiux"):
@@ -92,7 +92,7 @@ def create_ui_project(project: Path, prefix: str = FIXTURE) -> UIReviewEvidence:
     )
     start_standard_work_item(project, prefix)
     save_bound_docs_confirmation(project, {"status": "confirmed", "actor": "pytest"})
-    (project / ".super-dev" / "changes" / prefix).mkdir(parents=True, exist_ok=True)
+    (project / ".fundev" / "changes" / prefix).mkdir(parents=True, exist_ok=True)
     bind_standard_work_item(project, prefix)
     return UIReviewEvidence(project, prefix)
 
@@ -165,7 +165,7 @@ def browser_record(
             }
         )
     raw = {
-        "format": "super-dev-browser-run/v1",
+        "format": "fundev-browser-run/v1",
         "producer": {"kind": "browser", "host": "pytest", "id": "synthetic-browser"},
         "run_id": "synthetic-browser-run",
         "observed_at": TIME,
@@ -224,7 +224,7 @@ def vision_record(
     inputs = dump(
         store / "image-input.json",
         {
-            "format": "super-dev-host-image-input/v1",
+            "format": "fundev-host-image-input/v1",
             "producer": producer,
             "run_id": run_id,
             "observed_at": TIME,
@@ -233,7 +233,7 @@ def vision_record(
         },
     )
     raw = {
-        "format": "super-dev-image-review/v1",
+        "format": "fundev-image-review/v1",
         "producer": producer,
         "run_id": run_id,
         "observed_at": TIME,
@@ -276,8 +276,8 @@ def vision_record(
 
 def publish_synthetic_ui_bundle(project: Path, prefix: str) -> UIReviewEvidence:
     """Migrate integration fixtures after their final inputs, not real acceptance."""
-    from super_dev.reviewers.ui_review_models import UIReviewReport
-    from super_dev.reviewers.ui_review_output import write_ui_review_artifacts
+    from fundev.reviewers.ui_review_models import UIReviewReport
+    from fundev.reviewers.ui_review_output import write_ui_review_artifacts
 
     evidence = UIReviewEvidence(project, prefix)
     contract = evidence._json(evidence.contract)
@@ -316,8 +316,8 @@ def publish_synthetic_ui_bundle(project: Path, prefix: str) -> UIReviewEvidence:
 
 
 def bind_synthetic_quality(evidence: UIReviewEvidence) -> None:
-    from super_dev.evidence_identity import attach_evidence_identity
-    from super_dev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+    from fundev.evidence_identity import attach_evidence_identity
+    from fundev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
 
     path = evidence.output / f"{evidence.prefix}-quality-gate.json"
     payload = evidence._json(path) if path.exists() else {"passed": True, "total_score": 98}

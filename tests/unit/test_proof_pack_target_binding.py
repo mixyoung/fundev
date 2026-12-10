@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.proof_pack import ProofPackArtifact, ProofPackBuilder, ProofPackReport
-from super_dev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessEvaluator
-from super_dev.specs import SpecValidator
+from fundev.proof_pack import ProofPackArtifact, ProofPackBuilder, ProofPackReport
+from fundev.release_readiness import ReleaseReadinessCheck, ReleaseReadinessEvaluator
+from fundev.specs import SpecValidator
 from tests.unit.test_release_readiness_target_binding import _bind, _quality_change, _snapshot
 
 

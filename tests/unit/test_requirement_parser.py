@@ -5,9 +5,9 @@
 import json
 from pathlib import Path
 
-from super_dev.creators.document_generator import DocumentGenerator
-from super_dev.creators.frontend_builder import FrontendScaffoldBuilder
-from super_dev.creators.requirement_parser import RequirementParser
+from fundev.creators.document_generator import DocumentGenerator
+from fundev.creators.frontend_builder import FrontendScaffoldBuilder
+from fundev.creators.requirement_parser import RequirementParser
 
 
 class TestRequirementParser:

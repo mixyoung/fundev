@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.user_directories import UserDirectoryContext
+from fundev.user_directories import UserDirectoryContext
 from tests.support import run_update_acceptance as runner
 
 
@@ -25,7 +25,7 @@ def test_isolated_upgrade_uses_wheels_and_preserves_failures(
     )
     wheel_dir = tmp_path / "wheels"
     wheel_dir.mkdir()
-    wheel = wheel_dir / f"super_dev-{runner.__version__}-py3-none-any.whl"
+    wheel = wheel_dir / f"fundev-{runner.__version__}-py3-none-any.whl"
     wheel.write_bytes(b"unit-test wheel placeholder; never installed")
     monkeypatch.setattr(runner, "_old_fixture", lambda wheel, root: root / "old.whl")
     output = tmp_path / "evidence"

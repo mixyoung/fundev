@@ -14,15 +14,15 @@ from threading import Event, Timer
 import pytest
 import yaml
 
-from super_dev.creators.spec_builder import SpecBuilder
-from super_dev.enforcement import debt_verification as module
-from super_dev.enforcement.debt_verification import DebtVerificationService
-from super_dev.enforcement.edit_debt import EditDebtTracker
-from super_dev.extensions.models import ExtensionStatus
-from super_dev.review_state import load_workflow_state, save_workflow_state
-from super_dev.specs import SpecValidator
-from super_dev.work_item_identity import start_standard_work_item
-from super_dev.workflow_guard import save_bound_docs_confirmation
+from fundev.creators.spec_builder import SpecBuilder
+from fundev.enforcement import debt_verification as module
+from fundev.enforcement.debt_verification import DebtVerificationService
+from fundev.enforcement.edit_debt import EditDebtTracker
+from fundev.extensions.models import ExtensionStatus
+from fundev.review_state import load_workflow_state, save_workflow_state
+from fundev.specs import SpecValidator
+from fundev.work_item_identity import start_standard_work_item
+from fundev.workflow_guard import save_bound_docs_confirmation
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +60,7 @@ def _project(
     timeout: int = 30,
 ) -> EditDebtTracker:
     root.mkdir(parents=True, exist_ok=True)
-    (root / "super-dev.yaml").write_text(
+    (root / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "name": "debt-check",
@@ -120,7 +120,7 @@ def _project(
         scenario="1-N+1",
         changed_surfaces={"backend"},
     )
-    (root / ".super-dev/changes/debt-check/plan.md").write_text(
+    (root / ".fundev/changes/debt-check/plan.md").write_text(
         "# Plan\n## Context\nExercise only this synthetic CLI fixture and its fixed test plan.\n",
         encoding="utf-8",
     )
@@ -140,7 +140,7 @@ def _stage(root: Path, stage: str) -> None:
 
 
 def _config(root: Path, **plan_values: object) -> None:
-    path = root / "super-dev.yaml"
+    path = root / "fundev.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["extensions"]["fresh_verification"].update(plan_values)
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
@@ -149,7 +149,7 @@ def _config(root: Path, **plan_values: object) -> None:
 def test_real_run_clears_only_directly_covered_file(tmp_path: Path) -> None:
     tracker = _project(tmp_path)
     before = tracker.load()
-    workflow = (tmp_path / ".super-dev/workflow-state.json").read_bytes()
+    workflow = (tmp_path / ".fundev/workflow-state.json").read_bytes()
     outcome = DebtVerificationService(tmp_path).run()
     assert outcome.status == ExtensionStatus.PASS, outcome.to_dict()
     assert outcome.test_status == ExtensionStatus.PASS
@@ -162,8 +162,8 @@ def test_real_run_clears_only_directly_covered_file(tmp_path: Path) -> None:
     assert current.last_verification["full_project"] is False
     assert current.last_verification["run_id"] == outcome.run_id
     assert current.last_verification["kind"] == "development"
-    assert (tmp_path / ".super-dev/workflow-state.json").read_bytes() == workflow
-    assert not (tmp_path / ".super-dev/extensions/history.jsonl").exists()
+    assert (tmp_path / ".fundev/workflow-state.json").read_bytes() == workflow
+    assert not (tmp_path / ".fundev/extensions/history.jsonl").exists()
     report = json.loads((tmp_path / outcome.report).read_text(encoding="utf-8"))
     assert report["formal_evidence"] is False
     assert report["summary"]["executed"] == 1
@@ -275,13 +275,13 @@ def test_missing_preconditions_do_not_start(tmp_path: Path, missing: str) -> Non
                 "# Revised requirement\n", encoding="utf-8"
             )
         elif missing == "spec":
-            (tmp_path / ".super-dev/changes/debt-check/tasks.md").write_text(
+            (tmp_path / ".fundev/changes/debt-check/tasks.md").write_text(
                 "# Tasks\n", encoding="utf-8"
             )
         elif missing == "ledger":
             tracker.debt_file.write_text("{", encoding="utf-8")
         else:
-            path = tmp_path / "super-dev.yaml"
+            path = tmp_path / "fundev.yaml"
             config = yaml.safe_load(path.read_text(encoding="utf-8"))
             if missing == "plan":
                 del config["extensions"]["fresh_verification"]
@@ -347,7 +347,7 @@ def test_real_run_does_not_overwrite_later_changes(
                 "# New requirements\n", encoding="utf-8"
             )
         else:
-            path = tmp_path / ".super-dev/changes/debt-check/plan.md"
+            path = tmp_path / ".fundev/changes/debt-check/plan.md"
             path.write_text(
                 path.read_text(encoding="utf-8") + "\nUpdated task context.\n", encoding="utf-8"
             )
@@ -461,7 +461,7 @@ def test_save_errors_reconcile_actual_commit(
 
 
 def test_clean_development_result_does_not_grant_project_label(tmp_path: Path) -> None:
-    from super_dev.orchestrator.standards_context import resolve_verification_status
+    from fundev.orchestrator.standards_context import resolve_verification_status
 
     _project(tmp_path, pending=("test_first.py",))
     result = DebtVerificationService(tmp_path).run()
@@ -480,11 +480,11 @@ def test_cli_json_and_readonly_query(
 ) -> None:
     from rich.console import Console
 
-    from super_dev.cli import SuperDevCLI
+    from fundev.cli import FundevCLI
 
     tracker = _project(tmp_path)
     monkeypatch.chdir(tmp_path)
-    cli = SuperDevCLI()
+    cli = FundevCLI()
     cli.console = Console(width=width, force_terminal=False)
     assert cli.run(["enforce", "verify-debt", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)

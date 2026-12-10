@@ -2,21 +2,22 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Super Dev 系统高阶流转架构",
+    "title": "Fundev 系统高阶流转架构",
     "locale": "zh-CN",
     "quality_profile": "showcase",
+    "output": "docs/assets/architecture/system-overview.html",
     "repository": {
       "url": "https://github.com/mixyoung/super-dev",
       "provider": "github",
       "link_mode": "web",
-      "revision": "1ce44a6e83534b3ed7021c27c0a57c60b0236cf1"
+      "revision": "6c4c7436334804f4e654eafe8fd77e8b291f7baa"
     },
     "views": [
       {
         "id": "host-path",
         "label": "宿主主路径",
         "focus": ["user", "host", "integration", "orchestrator", "creators", "artifacts"],
-        "note": "宿主负责模型、工具和实际编码；Super Dev 负责治理与证据。"
+        "note": "宿主负责模型、工具和实际编码；Fundev 负责治理与证据。"
       },
       {
         "id": "governance-path",
@@ -70,8 +71,8 @@
       "col": 2,
       "size": [220, 74],
       "sources": [
-        {"path": "super_dev/integrations/manager.py", "line": 31, "label": "IntegrationManager"},
-        {"path": "super_dev/host_registry.py", "line": 1, "label": "Host registry"}
+        {"path": "fundev/integrations/manager.py", "line": 31, "label": "IntegrationManager"},
+        {"path": "fundev/host_registry.py", "line": 1, "label": "Host registry"}
       ]
     },
     {
@@ -84,24 +85,24 @@
       "col": 3,
       "size": [226, 82],
       "sources": [
-        {"path": "super_dev/workflow_contract.py", "line": 354, "label": "Nine-stage contract"},
-        {"path": "super_dev/orchestrator/knowledge_pusher.py", "line": 27, "label": "KnowledgePusher"},
-        {"path": "super_dev/workflow_stage_truth.py", "line": 84, "label": "Stage experts"}
+        {"path": "fundev/workflow_contract.py", "line": 354, "label": "Nine-stage contract"},
+        {"path": "fundev/orchestrator/knowledge_pusher.py", "line": 27, "label": "KnowledgePusher"},
+        {"path": "fundev/workflow_stage_truth.py", "line": 84, "label": "Stage experts"}
       ]
     },
     {
       "id": "orchestrator",
       "type": "backend",
-      "label": "Super Dev Core",
+      "label": "Fundev Core",
       "sublabel": "工作项 · 编排 · 恢复 · 状态推进",
       "tag": "唯一生命周期所有者",
       "row": 1,
       "col": 3,
       "size": [230, 84],
       "sources": [
-        {"path": "super_dev/cli_pipeline_runtime_mixin.py", "line": 34, "label": "Pipeline runtime"},
-        {"path": "super_dev/orchestrator/engine.py", "line": 128, "label": "WorkflowEngine"},
-        {"path": "super_dev/work_item_identity.py", "line": 24, "label": "Work item identity"}
+        {"path": "fundev/cli_pipeline_runtime_mixin.py", "line": 34, "label": "Pipeline runtime"},
+        {"path": "fundev/orchestrator/engine.py", "line": 128, "label": "WorkflowEngine"},
+        {"path": "fundev/work_item_identity.py", "line": 24, "label": "Work item identity"}
       ]
     },
     {
@@ -113,9 +114,9 @@
       "col": 2,
       "size": [220, 76],
       "sources": [
-        {"path": "super_dev/creators/document_generator.py", "line": 23, "label": "Documents"},
-        {"path": "super_dev/creators/spec_builder.py", "line": 32, "label": "Spec"},
-        {"path": "super_dev/creators/implementation_builder.py", "line": 1, "label": "Implementation"}
+        {"path": "fundev/creators/document_generator.py", "line": 23, "label": "Documents"},
+        {"path": "fundev/creators/spec_builder.py", "line": 32, "label": "Spec"},
+        {"path": "fundev/creators/implementation_builder.py", "line": 1, "label": "Implementation"}
       ]
     },
     {
@@ -127,24 +128,24 @@
       "col": 4,
       "size": [230, 76],
       "sources": [
-        {"path": "super_dev/reviewers/quality_gate.py", "line": 432, "label": "QualityGateChecker"},
-        {"path": "super_dev/proof_pack.py", "line": 799, "label": "ProofPackBuilder"},
-        {"path": "super_dev/release_readiness.py", "line": 500, "label": "Release readiness"}
+        {"path": "fundev/reviewers/quality_gate.py", "line": 432, "label": "QualityGateChecker"},
+        {"path": "fundev/proof_pack.py", "line": 799, "label": "ProofPackBuilder"},
+        {"path": "fundev/release_readiness.py", "line": 500, "label": "Release readiness"}
       ]
     },
     {
       "id": "artifacts",
       "type": "cloud",
       "label": "项目工件与审计状态",
-      "sublabel": "output/ · .super-dev/ · delivery manifest",
+      "sublabel": "output/ · .fundev/ · delivery manifest",
       "tag": "可恢复 · 可绑定 · 可审计",
       "row": 3,
       "col": 3,
       "size": [230, 84],
       "sources": [
-        {"path": "super_dev/review_state.py", "line": 119, "label": "Review state"},
-        {"path": "super_dev/workflow_state.py", "line": 841, "label": "Artifact detection"},
-        {"path": "super_dev/deployers/delivery.py", "line": 46, "label": "DeliveryPackager"}
+        {"path": "fundev/review_state.py", "line": 119, "label": "Review state"},
+        {"path": "fundev/workflow_state.py", "line": 841, "label": "Artifact detection"},
+        {"path": "fundev/deployers/delivery.py", "line": 46, "label": "DeliveryPackager"}
       ]
     }
   ],
@@ -156,7 +157,7 @@
     },
     {
       "kind": "region",
-      "label": "Super Dev 治理核心",
+      "label": "Fundev 治理核心",
       "wraps": ["integration", "governance_inputs", "orchestrator", "creators", "verification"]
     },
     {
@@ -179,7 +180,7 @@
     {
       "dot": "cyan",
       "title": "执行边界",
-      "items": ["宿主保留模型、搜索、终端与代码写入", "Super Dev 不提供独立模型推理"]
+      "items": ["宿主保留模型、搜索、终端与代码写入", "Fundev 不提供独立模型推理"]
     },
     {
       "dot": "violet",

@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = "your-registry/super-dev"
+        DOCKER_IMAGE = "your-registry/fundev"
         DOCKER_TAG = "${sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()}"
         KUBECONFIG_DEV = credentials('kubeconfig-dev')
         KUBECONFIG_PROD = credentials('kubeconfig-prod')
@@ -50,8 +50,8 @@ pipeline {
                     if (fileExists('backend/package.json')) {
                         sh 'npm --prefix backend run lint --if-present'
                     }
-                    if (fileExists('super_dev')) {
-                        sh 'ruff check super_dev tests'
+                    if (fileExists('fundev')) {
+                        sh 'ruff check fundev tests'
                     }
                 }
             }
@@ -66,8 +66,8 @@ pipeline {
                     if (fileExists('backend/package.json')) {
                         sh 'npm --prefix backend run type-check --if-present'
                     }
-                    if (fileExists('super_dev')) {
-                        sh 'mypy super_dev'
+                    if (fileExists('fundev')) {
+                        sh 'mypy fundev'
                     }
                 }
             }
@@ -127,8 +127,8 @@ pipeline {
                 sh '''
                     echo ${KUBECONFIG_DEV} > kubeconfig
                     kubectl --kubeconfig=kubeconfig apply -f k8s/ -n dev
-                    kubectl --kubeconfig=kubeconfig set image deployment/super-dev super-dev=${DOCKER_IMAGE}:${DOCKER_TAG} -n dev
-                    kubectl --kubeconfig=kubeconfig rollout status deployment/super-dev -n dev
+                    kubectl --kubeconfig=kubeconfig set image deployment/fundev fundev=${DOCKER_IMAGE}:${DOCKER_TAG} -n dev
+                    kubectl --kubeconfig=kubeconfig rollout status deployment/fundev -n dev
                 '''
             }
         }
@@ -142,8 +142,8 @@ pipeline {
                 sh '''
                     echo ${KUBECONFIG_PROD} > kubeconfig
                     kubectl --kubeconfig=kubeconfig apply -f k8s/ -n prod
-                    kubectl --kubeconfig=kubeconfig set image deployment/super-dev super-dev=${DOCKER_IMAGE}:${DOCKER_TAG} -n prod
-                    kubectl --kubeconfig=kubeconfig rollout status deployment/super-dev -n prod
+                    kubectl --kubeconfig=kubeconfig set image deployment/fundev fundev=${DOCKER_IMAGE}:${DOCKER_TAG} -n prod
+                    kubectl --kubeconfig=kubeconfig rollout status deployment/fundev -n prod
                 '''
             }
         }

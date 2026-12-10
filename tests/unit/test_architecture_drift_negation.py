@@ -6,7 +6,7 @@ Declared Tech Stack 缺失（NOT FOUND）。修复后否定命中的技术名单
 
 from pathlib import Path
 
-from super_dev.reviewers.architecture_drift import (
+from fundev.reviewers.architecture_drift import (
     DriftReport,
     _parse_architecture_doc,
 )

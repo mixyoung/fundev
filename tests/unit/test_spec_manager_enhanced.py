@@ -2,15 +2,15 @@
 """
 Spec 管理器增强测试 - 覆盖模板差异化、时间估算、变更影响分析
 
-测试对象: super_dev.specs.manager (SpecManager + ChangeManager)
+测试对象: fundev.specs.manager (SpecManager + ChangeManager)
 """
 
 import textwrap
 
 import pytest
 import yaml
-from super_dev.specs.manager import ChangeManager, SpecManager
-from super_dev.specs.models import (
+from fundev.specs.manager import ChangeManager, SpecManager
+from fundev.specs.models import (
     Change,
     ChangeStatus,
     DeltaType,
@@ -54,7 +54,7 @@ def change_manager(project_dir):
 
 class TestSpecManagerBasics:
     def test_init_creates_specs_dir(self, spec_manager, project_dir):
-        specs_dir = project_dir / ".super-dev" / "specs"
+        specs_dir = project_dir / ".fundev" / "specs"
         assert specs_dir.exists()
         assert (specs_dir / ".gitkeep").exists()
 
@@ -181,7 +181,7 @@ class TestSpecTemplateDifferentiation:
 
 class TestChangeManagerBasics:
     def test_init_creates_changes_dir(self, change_manager, project_dir):
-        assert (project_dir / ".super-dev" / "changes").exists()
+        assert (project_dir / ".fundev" / "changes").exists()
 
     def test_get_change_path_rejects_traversal(self, change_manager):
         with pytest.raises(ValueError):
@@ -288,7 +288,7 @@ class TestChangeImpactAnalysis:
     def test_archive_moves_to_archive_dir(self, change_manager, spec_manager, project_dir):
         change_manager.save_change(Change(id="archivable", title="Archivable"))
         change_manager.archive_change("archivable", spec_manager)
-        assert (project_dir / ".super-dev" / "archive" / "archivable").exists()
+        assert (project_dir / ".fundev" / "archive" / "archivable").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -409,7 +409,7 @@ class TestProposalParsing:
 
 class TestSpecDeltaParsing:
     def test_parse_added_delta(self, change_manager, project_dir):
-        specs_dir = project_dir / ".super-dev" / "changes" / "test" / "specs" / "auth"
+        specs_dir = project_dir / ".fundev" / "changes" / "test" / "specs" / "auth"
         specs_dir.mkdir(parents=True)
         (specs_dir / "spec.md").write_text(
             "## ADDED\n\n### Requirement: Login\nSHALL support login\n"
@@ -419,7 +419,7 @@ class TestSpecDeltaParsing:
         assert deltas[0].delta_type == DeltaType.ADDED
 
     def test_parse_modified_delta(self, change_manager, project_dir):
-        specs_dir = project_dir / ".super-dev" / "changes" / "t2" / "specs" / "auth"
+        specs_dir = project_dir / ".fundev" / "changes" / "t2" / "specs" / "auth"
         specs_dir.mkdir(parents=True)
         (specs_dir / "spec.md").write_text(
             "## MODIFIED\n\n### Requirement: Login\nMUST support login with MFA\n"
@@ -428,7 +428,7 @@ class TestSpecDeltaParsing:
         assert deltas[0].delta_type == DeltaType.MODIFIED
 
     def test_parse_removed_delta(self, change_manager, project_dir):
-        specs_dir = project_dir / ".super-dev" / "changes" / "t3" / "specs" / "auth"
+        specs_dir = project_dir / ".fundev" / "changes" / "t3" / "specs" / "auth"
         specs_dir.mkdir(parents=True)
         (specs_dir / "spec.md").write_text("## REMOVED\n\n### Requirement: Legacy\nSHALL legacy\n")
         deltas = change_manager._parse_spec_deltas(specs_dir.parent)
@@ -445,7 +445,7 @@ class TestChangeMetadata:
         change_manager.save_change(
             Change(id="meta-test", title="Meta", status=ChangeStatus.PROPOSED)
         )
-        meta_path = project_dir / ".super-dev" / "changes" / "meta-test" / "change.yaml"
+        meta_path = project_dir / ".fundev" / "changes" / "meta-test" / "change.yaml"
         data = yaml.safe_load(meta_path.read_text())
         assert data["status"] == "proposed"
 
@@ -456,7 +456,7 @@ class TestChangeMetadata:
 
     def test_invalid_status_no_crash(self, change_manager, project_dir):
         change_manager.save_change(Change(id="bad-status", title="Bad"))
-        meta_path = project_dir / ".super-dev" / "changes" / "bad-status" / "change.yaml"
+        meta_path = project_dir / ".fundev" / "changes" / "bad-status" / "change.yaml"
         data = yaml.safe_load(meta_path.read_text())
         data["status"] = "invalid_status"
         meta_path.write_text(yaml.dump(data))

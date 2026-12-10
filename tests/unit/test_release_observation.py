@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.release_observation import ReleaseObservationError, record_release_observation
-from super_dev.review_state import load_workflow_state, save_workflow_state
+from fundev.release_observation import ReleaseObservationError, record_release_observation
+from fundev.review_state import load_workflow_state, save_workflow_state
 
 
 def test_release_observation_updates_only_released_fact(tmp_path: Path) -> None:
     dist = tmp_path / "dist"
     dist.mkdir()
-    wheel = dist / "super_dev-2.6.0-py3-none-any.whl"
+    wheel = dist / "fundev-2.6.0-py3-none-any.whl"
     wheel.write_bytes(b"wheel")
     save_workflow_state(
         tmp_path,

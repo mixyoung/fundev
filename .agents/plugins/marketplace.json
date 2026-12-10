@@ -1,14 +1,14 @@
 {
-  "name": "super-dev-local",
+  "name": "fundev-local",
   "interface": {
-    "displayName": "Super Dev Local Plugins"
+    "displayName": "Fundev Local Plugins"
   },
   "plugins": [
     {
-      "name": "super-dev-codex",
+      "name": "fundev-codex",
       "source": {
         "source": "local",
-        "path": "./plugins/super-dev-codex"
+        "path": "./plugins/fundev-codex"
       },
       "policy": {
         "installation": "AVAILABLE",

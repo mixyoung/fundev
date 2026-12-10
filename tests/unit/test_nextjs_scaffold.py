@@ -5,7 +5,7 @@ Next.js App Router 脚手架生成器测试
 import json
 from pathlib import Path
 
-from super_dev.creators.nextjs_scaffold import NextjsScaffoldGenerator
+from fundev.creators.nextjs_scaffold import NextjsScaffoldGenerator
 
 
 class TestNextjsScaffoldGenerator:

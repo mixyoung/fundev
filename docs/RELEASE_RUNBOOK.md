@@ -87,8 +87,8 @@ bash ./scripts/release.sh --repository github --push-tag --github-release --note
 
 正式附件为：
 
-- `super_dev-<version>-py3-none-any.whl`
-- `super_dev-<version>.tar.gz`
+- `fundev-<version>-py3-none-any.whl`
+- `fundev-<version>.tar.gz`
 - `SHA256SUMS.txt`
 - `release-artifacts.json`：提交、版本、源码输入摘要及制品摘要的本地构建检查回执
 

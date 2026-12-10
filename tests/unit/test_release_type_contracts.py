@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.change_ledger import EvidenceReference
-from super_dev.creators.frontend_builder import FrontendScaffoldBuilder
-from super_dev.creators.nextjs_scaffold import NextjsScaffoldGenerator
+from fundev.change_ledger import EvidenceReference
+from fundev.creators.frontend_builder import FrontendScaffoldBuilder
+from fundev.creators.nextjs_scaffold import NextjsScaffoldGenerator
 
 
 def test_evidence_reference_keeps_list_payload_and_round_trip() -> None:

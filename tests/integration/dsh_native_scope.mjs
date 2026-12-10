@@ -8,11 +8,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { apply } from '../../super_dev/integrations/dsh_primary_bundle/index.js';
+import { apply } from '../../fundev/integrations/dsh_primary_bundle/index.js';
 
-const python = process.env.SUPER_DEV_DSH_TEST_PYTHON;
-const frozen = process.env.SUPER_DEV_DSH_TEST_RUNTIME;
-const base = process.env.SUPER_DEV_DSH_TEST_ROOT;
+const python = process.env.FUNDEV_DSH_TEST_PYTHON;
+const frozen = process.env.FUNDEV_DSH_TEST_RUNTIME;
+const base = process.env.FUNDEV_DSH_TEST_ROOT;
 assert.ok(python && frozen && base, 'Explicit isolated runtime inputs are required');
 assert.equal(JSON.parse(await readFile(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8')).version, '0.2.2-rc.3');
 const require = createRequire(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'));
@@ -31,7 +31,7 @@ async function snapshot(root, prefix = '') {
   return result;
 }
 
-async function fixture({ commandName = 'super-dev', pythonExecutable = python } = {}) {
+async function fixture({ commandName = 'fundev', pythonExecutable = python } = {}) {
   await mkdir(base, { recursive: true });
   const root = await mkdtemp(path.join(base, 'project-'));
   const events = [];
@@ -68,11 +68,11 @@ async function fixture({ commandName = 'super-dev', pythonExecutable = python } 
   }
   const host = adapter();
   async function operator(status) {
-    const script = 'import sys; from super_dev.workflow_guard import save_bound_docs_confirmation; save_bound_docs_confirmation(__import__("pathlib").Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator","comment":"补充失败路径"})';
+    const script = 'import sys; from fundev.workflow_guard import save_bound_docs_confirmation; save_bound_docs_confirmation(__import__("pathlib").Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator","comment":"补充失败路径"})';
     await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
   async function documents() {
-    const state = JSON.parse(await readFile(path.join(root, '.super-dev/workflow-state.json'), 'utf8'));
+    const state = JSON.parse(await readFile(path.join(root, '.fundev/workflow-state.json'), 'utf8'));
     const item = state.work_item_id;
     await mkdir(path.join(root, 'output'), { recursive: true });
     for (const suffix of ['research', 'prd', 'architecture', 'uiux']) {
@@ -86,10 +86,10 @@ async function fixture({ commandName = 'super-dev', pythonExecutable = python } 
   async function ui(operation) {
     const helper = fileURLToPath(new URL('../support/ui_evidence_inputs.py', import.meta.url));
     const script = `import importlib.util,json,pathlib,sys
-from super_dev.reviewers.ui_review_evidence import UIReviewEvidence
-from super_dev.workflow_guard import save_bound_preview_confirmation
+from fundev.reviewers.ui_review_evidence import UIReviewEvidence
+from fundev.workflow_guard import save_bound_preview_confirmation
 p=pathlib.Path(sys.argv[1]); action=sys.argv[2]
-item=json.loads((p/'.super-dev/workflow-state.json').read_text())['work_item_id']
+item=json.loads((p/'.fundev/workflow-state.json').read_text())['work_item_id']
 spec=importlib.util.spec_from_file_location('synthetic_ui',sys.argv[3]); helper=importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
 if action=='contract':
  helper.dump(p/'output'/f'{item}-ui-contract.json',{'screen_recipes':[{'id':'home','required_states':['saved']}],'verification_handoff':{'runtime_targets':helper.synthetic_runtime_targets()}})
@@ -100,23 +100,23 @@ else:
     await run(python, ['-I', '-B', '-c', script, root, operation, helper], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
   async function inspect() {
-    const state = JSON.parse(await readFile(path.join(root, '.super-dev/workflow-state.json'), 'utf8'));
+    const state = JSON.parse(await readFile(path.join(root, '.fundev/workflow-state.json'), 'utf8'));
     const request = { op: 'inspect', project: root, session: id, mode: 'standard', item: state.work_item_id };
-    const result = await run(python, ['-I', '-B', '-m', 'super_dev.integrations.dsh_primary_bridge', JSON.stringify(request)], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
+    const result = await run(python, ['-I', '-B', '-m', 'fundev.integrations.dsh_primary_bridge', JSON.stringify(request)], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
     return JSON.parse(result.stdout);
   }
   async function previewStatus(status) {
-    const script = 'import sys; from pathlib import Path; from super_dev.workflow_guard import save_bound_preview_confirmation; save_bound_preview_confirmation(Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator"})';
+    const script = 'import sys; from pathlib import Path; from fundev.workflow_guard import save_bound_preview_confirmation; save_bound_preview_confirmation(Path(sys.argv[1]), {"status":sys.argv[2],"actor":"synthetic-Core-operator"})';
     await run(python, ['-I', '-B', '-c', script, root, status], { cwd: root, env: process.env, windowsHide: true, timeout: 15000 });
   }
   return { root, agent, host, adapter, operator, documents, ui, inspect, previewStatus };
 }
 
 test('start configuration failure reports an unverified result and cold resume stays blocked', async () => {
-  const missing = path.join(base, 'not-installed-super-dev-python.exe');
+  const missing = path.join(base, 'not-installed-fundev-python.exe');
   await assert.rejects(readFile(missing), { code: 'ENOENT' });
   const f = await fixture({ pythonExecutable: missing });
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
   const before = await snapshot(f.root);
   const result = await f.host.command('开发合成任务清单');
   assert.equal(result.kind, 'error');
@@ -138,10 +138,10 @@ test('start configuration failure reports an unverified result and cold resume s
 
 test('normal start success and cold resume verify the existing Core work item', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
   const started = await f.host.command('开发合成任务清单');
   assert.equal(started.kind, 'success');
-  const state = JSON.parse(await readFile(path.join(f.root, '.super-dev/workflow-state.json'), 'utf8'));
+  const state = JSON.parse(await readFile(path.join(f.root, '.fundev/workflow-state.json'), 'utf8'));
   assert.equal(state.dsh_primary_binding.session_id, f.agent.id);
   assert.ok(f.host.instructions().includes(state.work_item_id));
   assert.equal(f.agent.messages.length, 1);
@@ -175,7 +175,7 @@ test('native explicit review keeps an empty project unchanged and only permits r
 
 test('native command text neither confirms nor requests document revision', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
   assert.equal((await f.host.command('开发合成任务清单')).kind, 'success');
   await f.documents();
   const before = await snapshot(f.root);
@@ -185,12 +185,12 @@ test('native command text neither confirms nor requests document revision', asyn
 });
 
 for (const [commandName, input] of [
-  ['super-dev', '继续当前流程'],
-  ['super-dev-seeai', '修改文档 命令备注不是返工内容'],
+  ['fundev', '继续当前流程'],
+  ['fundev-jam', '修改文档 命令备注不是返工内容'],
 ]) {
   test(`bound Core revision comment reaches the native followup: ${commandName}`, async () => {
     const f = await fixture({ commandName });
-    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
     assert.equal((await f.host.command('开发合成任务清单')).kind, 'success');
     await f.documents();
     const initial = f.agent.messages.length;
@@ -211,16 +211,16 @@ for (const [commandName, input] of [
 
 test('only a current Core grant permits bounded edits; cancellation and cold recovery close it', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
   await f.host.command('开发合成任务清单');
   const item = await f.documents();
   await f.operator('revision_requested');
   assert.equal((await f.host.command('继续当前流程')).kind, 'success');
-  const stateBeforeEdits = await snapshot(path.join(f.root, '.super-dev'));
+  const stateBeforeEdits = await snapshot(path.join(f.root, '.fundev'));
   assert.equal((await f.host.tool('write', `output/${item}-prd.md`, '# Revised requirement')).executed, true);
   assert.equal((await f.host.tool('write', `output/${item}-architecture.md`, '# Revised architecture')).executed, true);
   assert.equal((await f.host.tool('write', 'source.py', 'must not write')).executed, false);
-  assert.deepEqual(await snapshot(path.join(f.root, '.super-dev')), stateBeforeEdits);
+  assert.deepEqual(await snapshot(path.join(f.root, '.fundev')), stateBeforeEdits);
   f.host.hooks.get('agent/status')({ agent: f.agent, status: 'idle' });
   assert.equal((await f.host.tool('write', `output/${item}-uiux.md`, 'must wait after the turn')).executed, false);
   const resumed = f.adapter();
@@ -234,7 +234,7 @@ test('only a current Core grant permits bounded edits; cancellation and cold rec
 
 test('preview rework updates UIUX first, keeps document approval separate and returns to the preview gate', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
   await f.host.command('开发合成任务清单');
   const item = await f.documents();
   await f.ui('contract');
@@ -254,8 +254,8 @@ test('preview rework updates UIUX first, keeps document approval separate and re
   assert.equal(await readFile(path.join(f.root, 'frontend/index.html'), 'utf8'), beforeSpec);
   await f.host.command('继续当前流程');
   assert.equal((await f.inspect()).spec_ready, true);
-  const binding = JSON.parse(await readFile(path.join(f.root, '.super-dev/workflow-state.json'), 'utf8')).dsh_primary_spec_binding;
-  const docs = JSON.parse(await readFile(path.join(f.root, '.super-dev/review-state/document-confirmation.json'), 'utf8'));
+  const binding = JSON.parse(await readFile(path.join(f.root, '.fundev/workflow-state.json'), 'utf8')).dsh_primary_spec_binding;
+  const docs = JSON.parse(await readFile(path.join(f.root, '.fundev/review-state/document-confirmation.json'), 'utf8'));
   assert.equal(binding.docs_digest, docs.artifact_binding.digest);
   assert.equal((await f.host.tool('write', 'frontend/index.html', '<title>Revised fixture</title>')).executed, true);
   await f.ui('pending_review');
@@ -268,7 +268,7 @@ test('preview rework updates UIUX first, keeps document approval separate and re
 for (const timing of ['before-query', 'during-query']) {
   test(`normal cancellation closes the actual revision scope: ${timing}`, async () => {
     const f = await fixture();
-    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
     await f.host.command('开发合成任务清单');
     const item = await f.documents();
     await f.operator('revision_requested');
@@ -292,7 +292,7 @@ for (const timing of ['before-query', 'during-query']) {
 for (const input of ['', '继续当前流程']) {
   test(`normal command cancellation revokes the cached range without a new followup: ${input || 'status'}`, async () => {
     const f = await fixture();
-    await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+    await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
     await f.host.command('开发合成任务清单');
     const item = await f.documents();
     await f.operator('revision_requested');
@@ -315,7 +315,7 @@ for (const input of ['', '继续当前流程']) {
 
 test('partial document revision resumes only after the existing Core entry rebinds its current version', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
   await f.host.command('开发合成任务清单');
   const item = await f.documents();
   await f.operator('revision_requested');
@@ -334,7 +334,7 @@ test('partial document revision resumes only after the existing Core entry rebin
 
 test('remaining preview work across idle uses current Core documents/spec and pending review without reusing the old range', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
   await f.host.command('开发合成任务清单');
   const item = await f.documents();
   await f.ui('contract');
@@ -362,7 +362,7 @@ test('remaining preview work across idle uses current Core documents/spec and pe
 
 test('a missing current specification never executes the remaining frontend write', async () => {
   const f = await fixture();
-  await writeFile(path.join(f.root, 'super-dev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
+  await writeFile(path.join(f.root, 'fundev.yaml'), 'name: fixture\nplatform: web\nfrontend: react\nbackend: python\n');
   await f.host.command('开发合成任务清单');
   const item = await f.documents();
   await f.ui('contract');
@@ -377,7 +377,7 @@ test('a missing current specification never executes the remaining frontend writ
   await f.host.command('继续当前流程');
   assert.equal((await f.inspect()).spec_ready, true);
   const { unlink } = await import('node:fs/promises');
-  await unlink(path.join(f.root, `.super-dev/changes/${item}/plan.md`));
+  await unlink(path.join(f.root, `.fundev/changes/${item}/plan.md`));
   const current = await f.inspect();
   assert.equal(current.spec_ready, false);
   assert.equal(current.needs_spec, false);

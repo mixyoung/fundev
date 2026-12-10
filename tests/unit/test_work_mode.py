@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.work_mode import (
+from fundev.work_mode import (
     detect_work_mode,
     governance_depth_label,
     governance_depth_rank,
     normalize_governance_depth,
     work_mode_requires_baseline,
 )
-from super_dev.workflow_state import detect_pipeline_summary
+from fundev.workflow_state import detect_pipeline_summary
 
 
 def test_governance_depth_is_strict_and_ordered() -> None:
@@ -71,9 +71,9 @@ def test_detect_pipeline_summary_blocks_existing_project_without_baseline(
 ):
     output_dir = temp_project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
-    superdev_dir = temp_project_dir / ".super-dev"
-    superdev_dir.mkdir(parents=True, exist_ok=True)
-    (superdev_dir / "workflow-state.json").write_text(
+    fundev_dir = temp_project_dir / ".fundev"
+    fundev_dir.mkdir(parents=True, exist_ok=True)
+    (fundev_dir / "workflow-state.json").write_text(
         json.dumps({"work_mode": work_mode}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )

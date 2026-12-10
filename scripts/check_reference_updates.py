@@ -2,7 +2,7 @@
 """
 check_reference_updates.py
 
-Super Dev 外部参考源周期性巡检与差异捕获脚本。
+Fundev 外部参考源周期性巡检与差异捕获脚本。
 读取 docs/references/.upstream_tracking.json，检查 GitHub 仓库最新 Commit 与 Release，
 基于路径白名单与关键字进行智能初筛，生成结构化 Markdown 巡检报告。
 
@@ -23,7 +23,7 @@ from typing import Any
 
 def get_headers(token: str | None = None) -> dict[str, str]:
     headers = {
-        "User-Agent": "SuperDev-ReferenceWatcher/1.0",
+        "User-Agent": "Fundev-ReferenceWatcher/1.0",
         "Accept": "application/vnd.github.v3+json",
     }
     if token:
@@ -212,7 +212,7 @@ def render_markdown_report(results: list[dict[str, Any]], check_time: str) -> st
     others = [r for r in results if r["status"] in ("unconfirmed", "web_document", "error")]
 
     lines = []
-    lines.append("# 🔍 Super Dev 外部参考源上游巡检报告")
+    lines.append("# 🔍 Fundev 外部参考源上游巡检报告")
     lines.append(f"\n> **巡检时间**：`{check_time}` | **检查来源总数**：{total} 个")
     lines.append(f"> **状态概览**：🟢 建议跟进 `{len(actionable)}` 个 | 🟡 观察挂起 `{len(watch)}` 个 | ⚪ 忽略更新 `{len(ignored)}` 个 | ✅ 已是最新 `{len(up_to_date)}` 个 | ⚠️ 其他/待核 `{len(others)}` 个\n")
 
@@ -262,7 +262,7 @@ def render_markdown_report(results: list[dict[str, Any]], check_time: str) -> st
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Super Dev 外部参考源更新检查器")
+    parser = argparse.ArgumentParser(description="Fundev 外部参考源更新检查器")
     parser.add_argument(
         "--config",
         default="docs/references/.upstream_tracking.json",

@@ -1,5 +1,5 @@
 """
-Super Dev 性能基准测试
+Fundev 性能基准测试
 用于测量 CLI 命令和工作流的执行性能
 """
 
@@ -17,8 +17,8 @@ try:
 except ImportError:
     RICH_AVAILABLE = False
 
-from super_dev.config import ConfigManager, ProjectConfig
-from super_dev.orchestrator import Phase, WorkflowContext, WorkflowEngine
+from fundev.config import ConfigManager, ProjectConfig
+from fundev.orchestrator import Phase, WorkflowContext, WorkflowEngine
 
 
 class PerformanceBenchmark:
@@ -150,7 +150,7 @@ class BenchmarkSuite:
     def run_all(self):
         """运行所有基准测试"""
         if self.benchmark.console:
-            self.benchmark.console.print("\n[bold cyan]Super Dev 性能基准测试[/bold cyan]\n")
+            self.benchmark.console.print("\n[bold cyan]Fundev 性能基准测试[/bold cyan]\n")
 
         self.benchmark_config_load()
         self.benchmark_config_save()
@@ -173,7 +173,7 @@ class BenchmarkSuite:
 
     def benchmark_config_load(self):
         """测试配置加载"""
-        config_path = self.temp_dir / "super-dev.yaml"
+        config_path = self.temp_dir / "fundev.yaml"
 
         def setup():
             import yaml

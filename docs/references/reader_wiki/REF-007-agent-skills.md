@@ -37,4 +37,4 @@ tags: ["specification", "skills", "progressive-loading"]
    - Level 1：宿主仅读取 `name` 和 `description`，几乎零 Token 消耗；
    - Level 2：触发特定意图时，才读取 `SKILL.md` 正文；
    - Level 3：明确执行指令时，才调用 `scripts/` 中的代码。
-2. **Super Dev 的应用**：Super Dev 的各宿主适配器及内置技能均严格参考该规范设计，确保在 Claude Code、Gemini CLI 与 Codex 间保持最大兼容性。
+2. **Fundev 的应用**：Fundev 的各宿主适配器及内置技能均严格参考该规范设计，确保在 Claude Code、Gemini CLI 与 Codex 间保持最大兼容性。

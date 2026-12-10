@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.orchestrator.knowledge_pusher import PHASE_KNOWLEDGE_MAP, KnowledgePusher
+from fundev.orchestrator.knowledge_pusher import PHASE_KNOWLEDGE_MAP, KnowledgePusher
 
 ROOT = Path(__file__).resolve().parents[2]
 ADR_DOC = "adr-template-and-examples.md"
@@ -84,11 +84,11 @@ def test_engineering_contracts_embedded_in_generators_and_reviewers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    from super_dev.creators.adr_generator import ADRGenerator
-    from super_dev.creators.document_generator import DocumentGenerator
-    from super_dev.creators.prompt_generator import AIPromptGenerator
-    from super_dev.orchestrator.experts import ExpertRole, get_expert_prompt_section
-    from super_dev.reviewers.code_review import CodeReviewGenerator
+    from fundev.creators.adr_generator import ADRGenerator
+    from fundev.creators.document_generator import DocumentGenerator
+    from fundev.creators.prompt_generator import AIPromptGenerator
+    from fundev.orchestrator.experts import ExpertRole, get_expert_prompt_section
+    from fundev.reviewers.code_review import CodeReviewGenerator
 
     # 1. PRD 术语表契约
     doc_gen = DocumentGenerator(
@@ -125,7 +125,7 @@ def test_engineering_contracts_embedded_in_generators_and_reviewers(
     assert "测试完整性反作弊红线" in review_md
 
     # 4. AI 提示词与专家画像契约对齐
-    (tmp_path / "super-dev.yaml").write_text(
+    (tmp_path / "fundev.yaml").write_text(
         "name: demo\ndescription: 构建SaaS平台\nplatform: web\nfrontend: react\nbackend: python\n",
         encoding="utf-8",
     )

@@ -9,9 +9,9 @@ import stat as stat_module
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from super_dev.integrations import IntegrationManager
-from super_dev.skills import SkillManager
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.skills import SkillManager
+from fundev.user_directories import UserDirectoryContext
 
 MAX_DIGEST_BYTES = 1024 * 1024
 SENSITIVE_NAME_PARTS = ("credential", "secret", "token", "auth.json", "api_key")
@@ -89,11 +89,7 @@ def collect_user_surface_paths(
         paths.setdefault(canonical_path(candidate, follow_links=False), candidate)
 
     def add_skill_targets(target: str, root: Path) -> None:
-        names = {
-            *SkillManager.managed_builtin_skill_names(target),
-            *SkillManager.legacy_cleanup_skill_names(),
-        }
-        for name in names:
+        for name in SkillManager.managed_builtin_skill_names(target):
             add(root / name)
 
     for target, raw in SkillManager.OFFICIAL_TARGET_PATHS.items():

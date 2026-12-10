@@ -38,11 +38,11 @@ tags: ["verification", "blind-testing", "skill-evaluation"]
 
 ---
 
-## 3. ⚡ Super Dev 流水线全自动注入路径 (Automatic Pipeline Injection)
+## 3. ⚡ Fundev 流水线全自动注入路径 (Automatic Pipeline Injection)
 
-盲测验证法是 Super Dev 质量守门（`quality`）、CI 预检与贡献者准入的核心机制，**由测试框架与预检脚本自动执行**：
+盲测验证法是 Fundev 质量守门（`quality`）、CI 预检与贡献者准入的核心机制，**由测试框架与预检脚本自动执行**：
 
-- **生效位置**：`scripts/preflight.sh`、`pytest` 单元/集成测试套件以及 `super-dev quality` 质量门禁。
+- **生效位置**：`scripts/preflight.sh`、`pytest` 单元/集成测试套件以及 `fundev quality` 质量门禁。
 - **底层机制**：
   - 在验证任何技能吸纳或规则更新时，测试用例（例如 `tests/unit/test_oil_tone_adoption.py`）采用独立上下文沙箱执行断言；
   - 严禁通过人工直接询问“这个生成得好不好”作为质量证据；
@@ -50,7 +50,7 @@ tags: ["verification", "blind-testing", "skill-evaluation"]
 
 ## 4. 💡 为什么必须在本项目吸纳，而不是让用户外部安装？
 
-| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Super Dev 核心库 |
+| 比较维度 | ❌ 用户自行安装外部 Skill / 插件 | ✅ 吸纳进 Fundev 核心库 |
 | :--- | :--- | :--- |
 | **可信度与防作弊** | 人工对话测试极其容易被大模型的“自吹自擂”蒙蔽 | **确定性防作弊**：断言脚本无先验偏见，自动化前向测试不给模型放水空间 |
 | **CI/CD 原生兼容** | 外部评测工具难以接入本项目的自动化持续集成管线 | **本地测试闭环**：与 `pytest` 和 Git Hook 深度整合，每次代码提交自动盲测验证 |

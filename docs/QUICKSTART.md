@@ -1,10 +1,10 @@
-# Super Dev 快速开始
+# Fundev 快速开始
 
-> 当前版本为 `2.7.2`。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
+> 当前版本为 `3.0.0`（**待发布**）。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
 
 ## 1. 一句话理解
 
-`Super Dev` 不是给宿主再塞一堆脚手架命令，而是把宿主训练成当前项目的交付教练系统。
+`Fundev` 不是给宿主再塞一堆脚手架命令，而是把宿主训练成当前项目的交付教练系统。
 
 - 终端只负责接入、升级、卸载
 - 真正开发回到宿主里
@@ -20,18 +20,22 @@ python3 --version
 
 ## 3. 安装
 
-### 方式 A：uv 安装（推荐）
+### 方式 A：uv 安装当前版本（待发布）
+
+**以下 3.0.0 命令仅供发布前核对，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
 ```
 
-源码安装、指定版本回滚等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
+从 2.x 升级前必须阅读[破坏性更名迁移指南](MIGRATION_3.0.md)；3.0.0 不提供旧命令、旧配置或旧环境变量兼容层。源码安装等方式保留在 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
 
-### 方式 B：安装指定版本（复现/回滚）
+### 方式 B：安装历史指定版本（复现/回滚）
+
+以下是历史版本 2.6.0 的固定标签示例，不是当前版本安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚：
 
 ```bash
-uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/download/v2.7.2/super_dev-2.7.2-py3-none-any.whl" super-dev
+uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.6.0" fundev
 ```
 
 ## 4. 5 分钟路径
@@ -39,14 +43,14 @@ uv tool install --force --from "https://github.com/mixyoung/super-dev/releases/d
 普通用户只需要记住这 3 条终端命令：
 
 ```bash
-super-dev
-super-dev update
-super-dev uninstall
+fundev
+fundev update
+fundev uninstall
 ```
 
 最短路径：
 
-1. 在项目目录运行 `super-dev`
+1. 在项目目录运行 `fundev`
 2. 在安装器里选择目标宿主，让系统默认先写项目级接入面
 3. 打开 `output/maintenance/host-onboard-smoke-*.md`
 4. 先看 `标准流第一句` / `比赛流第一句`
@@ -56,15 +60,15 @@ super-dev uninstall
 宿主里的推荐表达：
 
 ```text
-/super-dev 构建一个电商后台，包含登录、订单、支付
-/super-dev 继续当前流程
-/super-dev 现在下一步是什么
-/super-dev-seeai 比赛需求
+/fundev 构建一个电商后台，包含登录、订单、支付
+/fundev 继续当前流程
+/fundev 现在下一步是什么
+/fundev-jam 比赛需求
 
-super-dev: 构建一个电商后台，包含登录、订单、支付
-super-dev: 继续当前流程
-super-dev: 现在下一步是什么
-super-dev-seeai: 比赛需求
+fundev: 构建一个电商后台，包含登录、订单、支付
+fundev: 继续当前流程
+fundev: 现在下一步是什么
+fundev-jam: 比赛需求
 ```
 
 成功标志：
@@ -72,7 +76,7 @@ super-dev-seeai: 比赛需求
 - 第一轮回复明确说当前阶段是 `research`
 - 三份核心文档完成后会停下来等你确认
 - 已有项目没有跳过 `baseline -> baseline confirmation -> 差量 research -> 三文档 -> 确认门 -> Spec -> frontend -> backend -> quality`
-- 安装后烟测指南已经告诉你这个宿主当前是否 `标准流可直接开工`、`SEEAI 比赛模式可直接开工`
+- 安装后烟测指南已经告诉你这个宿主当前是否 `标准流可直接开工`、`冲刺模式可直接开工`
 
 工作模式：
 
@@ -131,7 +135,7 @@ super-dev-seeai: 比赛需求
 如果只是想先看卸载会删什么，用：
 
 ```bash
-super-dev uninstall --dry-run
+fundev uninstall --dry-run
 ```
 
 并查看：
@@ -147,7 +151,7 @@ super-dev uninstall --dry-run
 
 预检会执行：`ruff`、`mypy`、`pytest`、`delivery-smoke`、`bandit(-ll)`、`pip-audit`、benchmark、build、twine check。
 
-如果你在真实项目里用 Super Dev 编码，额外建议宿主在每轮实现后补做这 4 项：
+如果你在真实项目里用 Fundev 编码，额外建议宿主在每轮实现后补做这 4 项：
 
 1. 跑项目原生 `build / compile / type-check / test / runtime smoke`
 2. 确认新增函数、方法、字段、模块都已经接入调用链

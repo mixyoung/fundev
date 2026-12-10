@@ -4,15 +4,15 @@ from pathlib import Path
 
 import yaml
 
-from super_dev.hooks.manager import HookManager
-from super_dev.review_state import save_docs_confirmation
+from fundev.hooks.manager import HookManager
+from fundev.review_state import save_docs_confirmation
 
 
 def test_workflow_event_hook_dispatches_from_review_state(tmp_path: Path) -> None:
     project_dir = tmp_path / "demo"
     project_dir.mkdir(parents=True, exist_ok=True)
     marker = project_dir / "workflow-hook.txt"
-    (project_dir / "super-dev.yaml").write_text(
+    (project_dir / "fundev.yaml").write_text(
         yaml.safe_dump(
             {
                 "hooks": {
@@ -27,7 +27,7 @@ def test_workflow_event_hook_dispatches_from_review_state(tmp_path: Path) -> Non
                                     (
                                         "from pathlib import Path; import os; "
                                         f"Path(r'{marker}').write_text("
-                                        "os.environ.get('SUPER_DEV_PHASE', ''), encoding='utf-8')"
+                                        "os.environ.get('FUNDEV_PHASE', ''), encoding='utf-8')"
                                     ),
                                 ],
                             },

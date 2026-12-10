@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from super_dev.integrations import IntegrationManager
-from super_dev.review_state import save_workflow_state
-from super_dev.user_directories import UserDirectoryContext
+from fundev.integrations import IntegrationManager
+from fundev.review_state import save_workflow_state
+from fundev.user_directories import UserDirectoryContext
 
 
 def _install(project: Path) -> None:
@@ -32,7 +32,7 @@ def _state(project: Path, flow: str, stage: str, *, binding: str = "bound") -> N
     item = "current-work-item"
     active = item if binding == "bound" else ""
     if active:
-        (project / ".super-dev" / "changes" / item).mkdir(parents=True)
+        (project / ".fundev" / "changes" / item).mkdir(parents=True)
     save_workflow_state(
         project,
         {
@@ -55,12 +55,12 @@ def _state(project: Path, flow: str, stage: str, *, binding: str = "bound") -> N
     [
         ("standard", "docs_confirm", "pre_spec", "review_documents"),
         ("standard", "preview_confirm", "bound", "review_preview"),
-        ("seeai", "docs_confirm", "pre_spec", "review_documents"),
-        ("seeai", "build_fullstack", "bound", "continue_existing"),
+        ("jam", "docs_confirm", "pre_spec", "review_documents"),
+        ("jam", "build_fullstack", "bound", "continue_existing"),
     ],
 )
 def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, binding, next_step):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _install(tmp_path)
     _state(tmp_path, flow, stage, binding=binding)
@@ -68,7 +68,7 @@ def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, bi
 
     result = collect_snapshot(tmp_path)
 
-    assert result["checks"] == {"standard": "valid", "seeai": "valid", "rules": "valid"}
+    assert result["checks"] == {"standard": "valid", "jam": "valid", "rules": "valid"}
     assert result["workflow"] == {
         "state": "recorded",
         "flow": flow,
@@ -81,25 +81,52 @@ def test_reads_existing_stage_and_waits_without_acting(tmp_path, flow, stage, bi
     assert _tree(tmp_path) == before
 
 
-def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+@pytest.mark.parametrize("versioned", [True, False])
+def test_retired_flow_reports_migration_without_leaking_or_writing_task(tmp_path, versioned):
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
-    _install(tmp_path)
-    skill = tmp_path / ".dsh/skills/super-dev/SKILL.md"
-    shared = tmp_path / ".agents/skills/super-dev/SKILL.md"
-    shared.parent.mkdir(parents=True)
-    shared.write_bytes(skill.read_bytes() + b"OWNED_SHARED")
-    skill.unlink()
-    seeai = tmp_path / ".dsh/skills/super-dev-seeai/SKILL.md"
-    seeai.write_bytes(seeai.read_bytes() + b"OWNED_EDIT")
-    rules = tmp_path / "AGENTS.local.md"
-    rules.write_bytes(rules.read_bytes().replace(b"END SUPER DEV DSH", b"END SUPER DEV OTHER"))
+    _state(tmp_path, "jam", "build_fullstack")
+    source = tmp_path / ".fundev/workflow-state.json"
+    payload = json.loads(source.read_bytes())
+    payload["flow_variant"] = "seeai"
+    if not versioned:
+        del payload["state_store_schema_version"]
+    source.write_text(json.dumps(payload), encoding="utf-8")
     before = _tree(tmp_path)
 
     result = collect_snapshot(tmp_path)
 
     assert result["outcome"] == "observed"
-    assert result["checks"] == {"standard": "missing", "seeai": "modified", "rules": "modified"}
+    assert result["workflow"] == {
+        "state": "invalid",
+        "flow": "",
+        "stage": "",
+        "work_item": "",
+        "revision": 0,
+        "next": "migrate_flow_variant",
+    }
+    assert _tree(tmp_path) == before
+
+
+def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
+
+    _install(tmp_path)
+    skill = tmp_path / ".dsh/skills/fundev/SKILL.md"
+    shared = tmp_path / ".agents/skills/fundev/SKILL.md"
+    shared.parent.mkdir(parents=True)
+    shared.write_bytes(skill.read_bytes() + b"OWNED_SHARED")
+    skill.unlink()
+    jam = tmp_path / ".dsh/skills/fundev-jam/SKILL.md"
+    jam.write_bytes(jam.read_bytes() + b"OWNED_EDIT")
+    rules = tmp_path / "AGENTS.local.md"
+    rules.write_bytes(rules.read_bytes().replace(b"END FUNDEV DSH", b"END FUNDEV OTHER"))
+    before = _tree(tmp_path)
+
+    result = collect_snapshot(tmp_path)
+
+    assert result["outcome"] == "observed"
+    assert result["checks"] == {"standard": "missing", "jam": "modified", "rules": "modified"}
     assert result["workflow"]["state"] == "not_started"
     assert "OWNED_EDIT" not in json.dumps(result)
     assert "OWNED_SHARED" not in json.dumps(result)
@@ -108,13 +135,13 @@ def test_diagnostic_only_reports_dedicated_project_inputs(tmp_path):
 
 @pytest.mark.parametrize("broken", ["corrupt", "missing"])
 def test_does_not_read_old_workflow_when_primary_unavailable(tmp_path, broken):
-    from super_dev.artifact_utils import resolve_work_item_identity
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.artifact_utils import resolve_work_item_identity
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _install(tmp_path)
     _state(tmp_path, "standard", "docs_confirm", binding="pre_spec")
-    source = tmp_path / ".super-dev/workflow-state.json"
-    assert (tmp_path / ".super-dev/workflow-history/latest.json").is_file()
+    source = tmp_path / ".fundev/workflow-state.json"
+    assert (tmp_path / ".fundev/workflow-history/latest.json").is_file()
     if broken == "corrupt":
         source.write_bytes(b"{corrupt")
     else:
@@ -133,10 +160,10 @@ def test_does_not_read_old_workflow_when_primary_unavailable(tmp_path, broken):
 
 
 def test_mismatched_work_item_never_gets_resume_guidance(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     _state(tmp_path, "standard", "backend")
-    source = tmp_path / ".super-dev/workflow-state.json"
+    source = tmp_path / ".fundev/workflow-state.json"
     payload = json.loads(source.read_bytes())
     payload["active_change_id"] = "a-different-work-item"
     source.write_text(json.dumps(payload), encoding="utf-8")
@@ -148,7 +175,7 @@ def test_mismatched_work_item_never_gets_resume_guidance(tmp_path):
 
 
 def test_other_directory_is_not_selected_and_unowned_rules_are_not_read(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     other = tmp_path / "other"
     other.mkdir()
@@ -167,11 +194,11 @@ def test_other_directory_is_not_selected_and_unowned_rules_are_not_read(tmp_path
 
 
 def test_symlink_or_reparse_failure_is_not_treated_as_ready(tmp_path, monkeypatch):
-    from super_dev.integrations import dsh_plugin_snapshot as snapshot
+    from fundev.integrations import dsh_plugin_snapshot as snapshot
 
     _install(tmp_path)
     original = snapshot.ensure_plain_path
-    skill = tmp_path / ".dsh/skills/super-dev/SKILL.md"
+    skill = tmp_path / ".dsh/skills/fundev/SKILL.md"
 
     def check(path):
         if path == skill:
@@ -182,21 +209,21 @@ def test_symlink_or_reparse_failure_is_not_treated_as_ready(tmp_path, monkeypatc
     result = snapshot.collect_snapshot(tmp_path)
 
     assert result["checks"]["standard"] == "unreadable"
-    assert result["checks"]["seeai"] == "valid"
+    assert result["checks"]["jam"] == "valid"
     assert "OWNED_REPARSE_ERROR_NOT_FOR_TOOL_OUTPUT" not in json.dumps(result)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="uses a real Windows directory junction")
 def test_native_junction_does_not_allow_reading_another_projects_skill(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     project, other = tmp_path / "p", tmp_path / "q"
     project.mkdir()
     other.mkdir()
     _install(other)
-    target = other / ".dsh/skills/super-dev"
+    target = other / ".dsh/skills/fundev"
     owned_bytes = (target / "SKILL.md").read_bytes()
-    junction = project / ".dsh/skills/super-dev"
+    junction = project / ".dsh/skills/fundev"
     junction.parent.mkdir(parents=True)
     command = Path(os.environ["SYSTEMROOT"]) / "System32/cmd.exe"
     result = subprocess.run(
@@ -216,7 +243,7 @@ def test_native_junction_does_not_allow_reading_another_projects_skill(tmp_path)
 
 
 def test_relative_or_parent_traversal_input_is_rejected(tmp_path):
-    from super_dev.integrations.dsh_plugin_snapshot import collect_snapshot
+    from fundev.integrations.dsh_plugin_snapshot import collect_snapshot
 
     assert collect_snapshot(Path("not-an-absolute-project"))["reason"] == "workspace"
     assert collect_snapshot(tmp_path / ".." / tmp_path.name)["reason"] == "workspace"

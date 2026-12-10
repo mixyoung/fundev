@@ -196,7 +196,7 @@ def cmd_coverage(args: argparse.Namespace) -> None:
         source_label = f"来源: {files[-1].name}"
     else:
         # 无历史数据时，实时扫描知识目录
-        from super_dev.knowledge_tracker import KnowledgeTracker
+        from fundev.knowledge_tracker import KnowledgeTracker
 
         tracker = KnowledgeTracker(knowledge_dir=args.knowledge_dir)
         coverage_raw = tracker.get_knowledge_coverage()

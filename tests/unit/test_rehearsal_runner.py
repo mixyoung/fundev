@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from super_dev.deployers.rehearsal_runner import LaunchRehearsalRunner
-from super_dev.evidence_identity import build_evidence_identity
+from fundev.deployers.rehearsal_runner import LaunchRehearsalRunner
+from fundev.evidence_identity import build_evidence_identity
 
 
 def _prepare_common_artifacts(temp_project_dir: Path, project_name: str) -> None:

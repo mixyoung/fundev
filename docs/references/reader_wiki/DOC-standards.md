@@ -3,7 +3,7 @@ id: "DOC-STANDARDS"
 title: "官方工程规范与技术依据总览 (DOC-001 ~ DOC-008)"
 category: "规范与技术文档"
 status: "已参考·依据引用"
-summary: "汇总 Super Dev 在数据库设计、Web 可访问性、MCP 权限、进程安全及供应链证明领域采纳的 8 项官方工业技术依据。"
+summary: "汇总 Fundev 在数据库设计、Web 可访问性、MCP 权限、进程安全及供应链证明领域采纳的 8 项官方工业技术依据。"
 ai_generated: false
 verified_by: "mixyoung"
 tags: ["standards", "postgresql", "accessibility", "security", "slsa", "mcp"]
