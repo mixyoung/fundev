@@ -20,8 +20,9 @@
 
 Fundev 在 Claude Code、Codex、OpenCode 等宿主内提供研发流程治理：宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-当前版本说明涵盖 `3.0.0`。可安装版本及校验文件以 [GitHub Releases](https://github.com/mixyoung/fundev/releases) 为准。
+React 控制台随 `3.0.1` 提供。PyPI 发行记录见 [Fundev](https://pypi.org/project/fundev/)，历史制品和校验文件见 [GitHub Releases](https://github.com/mixyoung/fundev/releases)。
 
+- [3.0.1 版本说明](docs/releases/3.0.1.md)
 - [3.0.0 版本说明](docs/releases/3.0.0.md)
 - [流水线与巡检动态](https://github.com/mixyoung/fundev/actions)
 - 参与本仓库开发前，请阅读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)；这些规则不改变普通用户的使用方式。
@@ -135,20 +136,25 @@ fundev: your requirement
 
 ## 安装
 
-Fundev 通过 GitHub Releases 提供制品，不发布到 PyPI。推荐使用 `uv` 安装校验通过的 wheel，也可在有正式制品时使用对应的固定标签。
-
 ### 首次安装
 
 要求 Python 3.10+，并已安装 `uv`。
 
-使用以下命令前，请先在 GitHub Releases 核对 `v3.0.0` 及校验文件：
+在 PyPI 项目页核对 `3.0.1` 发布记录后安装。
+
+```bash
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
+fundev --version
+```
+
+需要历史版本时，可使用 GitHub 上的固定标签 `v3.0.0`。
 
 ```bash
 uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 fundev --version
 ```
 
-安装后使用 `fundev --version` 核对版本是否为 `fundev 3.0.0`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
+用 `fundev --version` 核对安装版本，再按“5 分钟上手”完成项目接入。Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 提供 macOS 和 Linux 的快捷安装方式。
 
 ### 依赖边界与可选初始化
 
