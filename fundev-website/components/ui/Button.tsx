@@ -19,10 +19,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent-blue text-white hover:bg-accent-blue-hover active:scale-[0.98] shadow-sm',
-  ghost:
-    'bg-transparent text-text-primary border border-border-emphasis hover:bg-bg-tertiary active:scale-[0.98]',
+  primary: 'liquid-action-primary',
+  ghost: 'liquid-action-secondary',
   minimal:
     'bg-transparent text-text-secondary hover:text-text-primary',
 };

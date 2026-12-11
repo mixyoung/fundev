@@ -8,6 +8,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Github } from 'lucide-react';
+import { RELEASE_TAG } from '@/lib/constants';
 import { assetPath, localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 interface FooterProps {
@@ -19,7 +20,6 @@ const COPY = {
     home: 'Fundev 首页',
     brand: 'AI 编码工具的流程治理层',
     source: '在 GitHub 查看源代码',
-    builtWith: 'Built with',
     sections: [
       {
         title: '产品',
@@ -59,7 +59,6 @@ const COPY = {
     home: 'Fundev home',
     brand: 'The governance layer for AI coding tools',
     source: 'View source on GitHub',
-    builtWith: 'Built with',
     sections: [
       {
         title: 'Product',
@@ -100,11 +99,12 @@ const COPY = {
 export function Footer({ locale = 'zh' }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const copy = COPY[locale];
+  const linkStyle = 'text-sm text-text-secondary transition-colors hover:text-accent-blue [overflow-wrap:anywhere]';
 
   return (
-    <footer className="bg-bg-primary border-t border-border-muted" role="contentinfo">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-12">
+    <footer className="border-t border-border-muted bg-bg-secondary">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[minmax(0,1.35fr)_repeat(4,minmax(0,1fr))] lg:gap-x-10">
           <div className="col-span-2 md:col-span-1">
             <Link
               href={localizedPath(locale, '/')}
@@ -116,15 +116,15 @@ export function Footer({ locale = 'zh' }: FooterProps) {
                 alt=""
                 width={652}
                 height={150}
-                className="h-auto w-28 brightness-125 lg:w-32"
+                className="h-[30px] w-auto max-w-full object-contain object-left"
               />
             </Link>
-            <p className="text-sm text-text-muted leading-relaxed max-w-[220px]">{copy.brand}</p>
+            <p className="max-w-[210px] text-sm leading-relaxed text-text-secondary">{copy.brand}</p>
             <a
               href="https://github.com/mixyoung/fundev"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 mt-4 text-sm text-text-muted hover:text-text-secondary transition-colors"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm text-text-secondary transition-colors hover:text-accent-blue"
               aria-label={copy.source}
             >
               <Github size={14} aria-hidden="true" />
@@ -134,28 +134,25 @@ export function Footer({ locale = 'zh' }: FooterProps) {
 
           {copy.sections.map((section) => (
             <div key={section.title}>
-              <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-4">
+              <h3 className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-text-primary">
                 {section.title}
               </h3>
-              <ul className="space-y-3" role="list">
+              <ul className="space-y-2.5" role="list">
                 {section.links.map((link) => (
                   <li key={link.label}>
-                    {'external' in link ? (
+                    {link.href.startsWith('/') ? (
+                      <Link href={localizedPath(locale, link.href)} className={linkStyle}>
+                        {link.label}
+                      </Link>
+                    ) : (
                       <a
                         href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-text-secondary hover:text-text-primary transition-colors duration-150"
+                        target={'external' in link ? '_blank' : undefined}
+                        rel={'external' in link ? 'noopener noreferrer' : undefined}
+                        className={linkStyle}
                       >
                         {link.label}
                       </a>
-                    ) : (
-                      <Link
-                        href={localizedPath(locale, link.href)}
-                        className="text-sm text-text-secondary hover:text-text-primary transition-colors duration-150"
-                      >
-                        {link.label}
-                      </Link>
                     )}
                   </li>
                 ))}
@@ -164,19 +161,11 @@ export function Footer({ locale = 'zh' }: FooterProps) {
           ))}
         </div>
 
-        <div className="mt-12 pt-6 border-t border-border-muted flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-text-muted">&copy; {currentYear} mixyoung. MIT License.</p>
-          <p className="text-xs text-text-muted">
-            {copy.builtWith}{' '}
-            <a
-              href="https://github.com/mixyoung/fundev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent-blue hover:text-accent-blue-hover transition-colors"
-            >
-              Fundev
-            </a>
-          </p>
+        <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-border-muted pt-4 font-mono text-xs text-text-muted">
+          <p>&copy; {currentYear} mixyoung. MIT License.</p>
+          <Link href={localizedPath(locale, '/changelog')} className="transition-colors hover:text-accent-blue">
+            {RELEASE_TAG}
+          </Link>
         </div>
       </div>
     </footer>

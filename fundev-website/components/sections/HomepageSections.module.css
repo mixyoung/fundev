@@ -1,0 +1,213 @@
+.section {
+  padding-block: clamp(3.6rem, 6.6vw, 6rem);
+  border-top: 1px solid theme('colors.border-muted');
+}
+
+.section[id] {
+  scroll-margin-top: 4.8rem;
+}
+
+.soft {
+  background-color: theme('colors.bg-primary');
+}
+
+.shell {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.6vw, 2rem);
+}
+
+.sectionHeader {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  margin-bottom: clamp(1.8rem, 3.5vw, 2.8rem);
+  text-align: center;
+}
+
+.sectionHeader > p {
+  max-width: 40em;
+  text-wrap: pretty;
+}
+
+.sectionHeader > h2 {
+  text-wrap: balance;
+}
+
+.splitHeader {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.surface {
+  min-width: 0;
+  border: 1px solid theme('colors.border-default');
+  border-radius: 1.25rem;
+  background-color: theme('colors.bg-secondary');
+}
+
+.iconWell {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid theme('colors.border-muted');
+  border-radius: .8rem;
+  background-color: theme('colors.bg-tertiary');
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+@media (min-width: 960px) {
+  .track {
+    position: relative;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+
+  .track::before {
+    position: absolute;
+    top: 1.9rem;
+    right: 5%;
+    left: 5%;
+    height: 2px;
+    background-color: theme('colors.border-default');
+    content: '';
+  }
+}
+
+.stageTab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  padding: .65rem .2rem .6rem;
+  border: 1px solid transparent;
+  border-radius: .9rem;
+  text-align: center;
+}
+
+.stageTab:hover {
+  background-color: theme('colors.bg-secondary');
+}
+
+.stageTab[aria-selected='true'] {
+  border-color: theme('colors.border-emphasis');
+  background-color: theme('colors.bg-tertiary');
+}
+
+.stageDot {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border: 1px solid theme('colors.border-default');
+  border-radius: 50%;
+  background-color: theme('colors.bg-secondary');
+}
+
+.stageTab[data-gate='true'] .stageDot {
+  border-color: theme('colors.status-yellow');
+  color: theme('colors.status-yellow');
+}
+
+.stageTab[aria-selected='true'] .stageDot {
+  border-color: theme('colors.accent-blue');
+  background-color: theme('colors.accent-blue');
+  color: theme('colors.bg-secondary');
+}
+
+.stageTab[data-gate='true'][aria-selected='true'] .stageDot {
+  border-color: theme('colors.status-yellow');
+  background-color: theme('colors.status-yellow');
+}
+
+.stagePanel {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: clamp(1.15rem, 3.2vw, 2.15rem);
+}
+
+.stagePanel[hidden] {
+  display: none;
+}
+
+.stageFacts {
+  border-top: 1px solid theme('colors.border-muted');
+  padding-top: 1rem;
+}
+
+@media (min-width: 760px) {
+  .stagePanel {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: 1.9rem;
+  }
+
+  .stageFacts {
+    border-top: 0;
+    border-left: 1px solid theme('colors.border-muted');
+    padding-top: 0;
+    padding-left: 1.9rem;
+  }
+}
+
+.metrics > div + div {
+  border-top: 1px solid theme('colors.border-muted');
+}
+
+@media (min-width: 640px) {
+  .metrics > div + div {
+    border-top: 0;
+    border-left: 1px solid theme('colors.border-muted');
+  }
+}
+
+.hostTable th {
+  border-bottom: 1px solid theme('colors.border-default');
+}
+
+.hostTable tbody tr:nth-child(2n) {
+  background-color: theme('colors.bg-primary');
+}
+
+.hostTable tbody tr:first-child {
+  background-color: theme('colors.bg-tertiary');
+}
+
+.hostTable td {
+  border-bottom: 1px solid theme('colors.border-muted');
+}
+
+.darkBand {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-top-color: theme('colors.terminal-border');
+  background-color: theme('colors.terminal-surface');
+  color: theme('colors.terminal-ink');
+}
+
+.darkBand h2 {
+  color: theme('colors.bg-secondary');
+}
+
+.installOrnament {
+  width: min(100%, 21rem);
+  height: clamp(5.5rem, 10vw, 8.5rem);
+  margin-inline: auto;
+}
+
+.installDeck {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  border-color: theme('colors.terminal-border');
+  background-color: theme('colors.terminal-header');
+}

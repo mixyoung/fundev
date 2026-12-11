@@ -99,7 +99,7 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
       <Nav locale={locale} />
       <main className="pt-14 min-h-screen" id="main-content" lang={locale}>
         {/* Hero */}
-        <section className="section-glow py-20 lg:py-28 bg-bg-primary" aria-labelledby="showcase-title">
+        <section className="py-20 lg:py-28 bg-bg-primary" aria-labelledby="showcase-title">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
             <p className="text-accent-blue text-sm font-mono font-semibold tracking-widest uppercase mb-4">{copy.eyebrow}</p>
             <h1 id="showcase-title" className="text-4xl md:text-5xl font-bold text-text-primary mb-6 tracking-tight">{copy.title}</h1>
@@ -131,7 +131,7 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
                 return (
                   <article
                     key={project.name}
-                    className="group relative rounded-2xl border border-border-default bg-bg-primary p-5 transition-all duration-300 hover:border-accent-blue/50 hover:shadow-lg hover:shadow-accent-blue/5 hover:-translate-y-1"
+                    className="group relative rounded-2xl border border-border-default bg-bg-primary p-5 transition-colors hover:border-accent-blue/50"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center transition-colors duration-300 group-hover:bg-accent-blue/20">

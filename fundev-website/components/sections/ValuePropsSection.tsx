@@ -1,12 +1,12 @@
 import { Bot, FileCheck2, ShieldCheck } from 'lucide-react';
 import { PREFERRED_HOST } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 const COPY = {
   zh: {
-    eyebrow: 'Why Fundev',
-    title: '宿主继续写代码，Fundev 负责把流程拉直。',
-    body: '接入后，宿主会按统一的研发顺序、门禁和交付要求工作。',
+    title: '从 AI 编码到可审查的交付',
+    body: '宿主负责执行开发。Fundev 把研究、确认和交付要求组织成统一的工作流程。',
     cards: [
       {
         icon: Bot,
@@ -26,9 +26,8 @@ const COPY = {
     ],
   },
   en: {
-    eyebrow: 'Why Fundev',
-    title: 'Keep the host coding. Let Fundev straighten the workflow.',
-    body: 'Once installed, the host follows one governed path from research to delivery.',
+    title: 'From AI coding to reviewable delivery',
+    body: 'The host carries out the development work. Fundev gives research, approvals, and delivery requirements a shared workflow.',
     cards: [
       {
         icon: Bot,
@@ -52,20 +51,19 @@ const COPY = {
 export function ValuePropsSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
   return (
-    <section id="features" className="section-glow border-b border-border-muted bg-bg-secondary py-20 lg:py-24" aria-labelledby="why-title">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-14 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{copy.eyebrow}</p>
-          <h2 id="why-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+    <section id="features" className={styles.section} aria-labelledby="why-title">
+      <div className={styles.shell}>
+        <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <h2 id="why-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <p className="text-base leading-relaxed text-text-secondary">{copy.body}</p>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
           {copy.cards.map((card) => {
             const Icon = card.icon;
             return (
-              <article key={card.title} className="rounded-2xl border border-border-default bg-bg-primary/70 p-6">
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-accent-blue/25 bg-accent-blue/10 text-accent-blue">
+              <article key={card.title} className={`${styles.surface} p-5 sm:p-6`}>
+                <div className={`${styles.iconWell} mb-4 text-accent-blue`}>
                   <Icon size={20} aria-hidden="true" />
                 </div>
                 <h3 className="mb-3 text-xl font-semibold text-text-primary">{card.title}</h3>

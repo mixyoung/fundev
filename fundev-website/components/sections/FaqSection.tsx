@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 const FAQ_ITEMS = {
   zh: [
@@ -43,11 +44,6 @@ const FAQ_ITEMS = {
   ],
 } as const;
 
-const COPY = {
-  zh: { title: '常见问题', body: '这里说明产品定位、接入方式和工作流程。' },
-  en: { title: 'FAQ', body: 'These answers cover positioning, integration, and workflow.' },
-} as const;
-
 function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string; answer: string; isOpen: boolean; onToggle: () => void; id: string; }) {
   return (
     <div className="border-b border-border-muted last:border-0">
@@ -63,7 +59,7 @@ function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string;
           <ChevronDown size={18} aria-hidden="true" className={cn('ml-4 shrink-0 text-text-muted transition-transform duration-200', isOpen && 'rotate-180')} />
         </button>
       </h3>
-      <div id={`faq-content-${id}`} role="region" aria-labelledby={`faq-btn-${id}`} className={cn('overflow-hidden transition-all duration-200', isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0')}>
+      <div id={`faq-content-${id}`} role="region" aria-labelledby={`faq-btn-${id}`} hidden={!isOpen}>
         <p className="pb-5 text-sm leading-7 text-text-secondary">{answer}</p>
       </div>
     </div>
@@ -72,19 +68,17 @@ function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string;
 
 export function FaqSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const copy = COPY[locale];
   function handleToggle(index: number) {
     setOpenIndex((prev) => (prev === index ? null : index));
   }
 
   return (
-    <section className="border-b border-border-muted bg-bg-secondary py-20 lg:py-24" aria-labelledby="faq-title">
+    <section id="faq" className={`${styles.section} ${styles.soft}`} aria-labelledby="faq-title">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="mb-12 max-w-2xl">
-          <h2 id="faq-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+        <div className={styles.sectionHeader}>
+          <h2 id="faq-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{locale === 'en' ? 'Frequently asked questions' : '常见问题'}</h2>
         </div>
-        <div role="list">
+        <div role="list" className={`${styles.surface} px-4 sm:px-6`}>
           {FAQ_ITEMS[locale].map((item, index) => (
             <div key={item.question} role="listitem">
               <FaqItem id={String(index)} question={item.question} answer={item.answer} isOpen={openIndex === index} onToggle={() => handleToggle(index)} />

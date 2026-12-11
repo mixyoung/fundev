@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/Badge';
 import { HOST_COUNT, HOST_MATRIX_GROUPS, HOSTS, PREFERRED_HOST, type HostCategory, type HostStatus } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 type DisplayStatus = 'recommended' | 'compatible';
 
@@ -17,32 +18,34 @@ const CATEGORY_LABELS: Record<HostCategory, string> = {
 
 const COPY = {
   zh: {
-    eyebrow: 'Host Support',
-    title: `${HOST_COUNT} 个宿主的接入方式与开工入口`,
-    body: '首页只保留用户第一眼真需要的信息：这个宿主属于哪一类、第一句怎么说、它会先读什么、最适合拿来做哪种工作。更细的接入后自检、官方工作流检查和双模式准备度，留给安装器与文档中心。',
+    title: `${HOST_COUNT} 个宿主的接入方式与首句`,
+    body: '查看宿主分类、接入后会读取的内容，以及回到宿主时使用的第一句。',
     matrixTitle: '宿主矩阵',
+    host: '宿主',
     protocol: '会先读什么',
     category: '分组',
     trigger: '宿主第一句',
     fit: '最适合',
     readiness: '状态',
     labels: { recommended: '推荐', compatible: '兼容' },
-    dshTitle: `首选宿主 · ${PREFERRED_HOST.name}`,
-    dshBody: '已在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执和 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述已完成适配的结论。',
+    dshTitle: PREFERRED_HOST.name,
+    preferred: '首选宿主',
+    dshBody: '已在 DSH 0.2.3-alpha.4 桌面验证插件装载、原生命令、写入门禁、回执与从研究到文档的流程。遮挡场景与 computer-use 授权目前受阻，待单独复核。',
   },
   en: {
-    eyebrow: 'Host Support',
     title: `Onboarding and first prompts for ${HOST_COUNT} hosts`,
-    body: 'The homepage keeps only the signals that matter first: which class a host belongs to, the first prompt to use, what Fundev loads first, and what that host is best suited for. Detailed self-checks, official workflow checks, and dual-mode readiness stay in the installer and docs center.',
+    body: 'See which group each host belongs to, what Fundev loads on startup, and the first prompt to use in your host.',
     matrixTitle: 'Host matrix',
+    host: 'Host',
     protocol: 'Loads first',
     category: 'Group',
     trigger: 'First prompt',
     fit: 'Best for',
     readiness: 'Status',
     labels: { recommended: 'Recommended', compatible: 'Compatible' },
-    dshTitle: `Preferred host · ${PREFERRED_HOST.name}`,
-    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization are separate desktop-capability checks and remain blocked; they do not change the completed adaptation result.',
+    dshTitle: PREFERRED_HOST.name,
+    preferred: 'Preferred host',
+    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization remain blocked and require separate verification.',
   },
 } as const;
 
@@ -51,29 +54,31 @@ function hostDisplayStatus(host: { integration: HostStatus; runtime: HostStatus 
 }
 
 function HostChip({ label }: { label: string }) {
-  return <span className="rounded-lg border border-border-default bg-bg-primary px-3 py-2 font-mono text-sm text-text-primary">{label}</span>;
+  return <span className="rounded-full border border-border-default bg-bg-secondary px-3 py-1.5 text-sm text-text-primary">{label}</span>;
 }
 
 export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
 
   return (
-    <section id="hosts" className="section-glow border-b border-border-muted bg-bg-secondary py-20 lg:py-24" aria-labelledby="hosts-title">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-14 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{copy.eyebrow}</p>
-          <h2 id="hosts-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+    <section id="hosts" className={`${styles.section} ${styles.soft}`} aria-labelledby="hosts-title">
+      <div className={styles.shell}>
+        <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <h2 id="hosts-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <p className="text-base leading-relaxed text-text-secondary">{copy.body}</p>
         </div>
 
-        <aside className="mb-6 rounded-2xl border border-border-default bg-bg-primary/70 p-5" aria-label={copy.dshTitle}>
-          <h3 className="text-base font-semibold text-text-primary">{copy.dshTitle}</h3>
-          <p className="mt-2 text-sm leading-7 text-text-secondary">{copy.dshBody}</p>
+        <aside className={`${styles.surface} mb-5 p-5 sm:p-6`} aria-label={copy.dshTitle}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold text-text-primary">{copy.dshTitle}</h3>
+            <Badge variant="version">{copy.preferred}</Badge>
+          </div>
+          <p className="mt-2 max-w-4xl text-sm leading-7 text-text-secondary">{copy.dshBody}</p>
         </aside>
 
         <div className="grid gap-5 lg:grid-cols-3">
           {HOST_MATRIX_GROUPS.map((group) => (
-            <article key={group.key} className="rounded-2xl border border-border-default bg-bg-primary/70 p-6">
+            <article key={group.key} className={`${styles.surface} p-5 sm:p-6`}>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="text-xl font-semibold text-text-primary">{group.title}</h3>
                 <Badge variant="version">{group.label}</Badge>
@@ -102,9 +107,9 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           ))}
         </div>
 
-        <div className="mt-12 rounded-2xl border border-border-default bg-bg-primary/70 p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h3 className="text-xl font-semibold text-text-primary">{copy.matrixTitle}</h3>
+        <div className={`${styles.surface} mt-7 p-4 sm:p-6`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 id="host-matrix-title" className="text-xl font-semibold text-text-primary">{copy.matrixTitle}</h3>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(copy.labels) as DisplayStatus[]).map((status) => (
                 <Badge key={status} variant={DISPLAY_BADGE_VARIANT[status]}>{copy.labels[status]}</Badge>
@@ -112,21 +117,21 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-separate border-spacing-y-3 text-left text-sm">
+          <div className="overflow-x-auto rounded-xl" tabIndex={0} role="region" aria-labelledby="host-matrix-title">
+            <table className={`${styles.hostTable} min-w-full border-collapse text-left text-sm`}>
               <thead>
                 <tr className="text-text-muted">
-                  <th className="px-3 py-2 font-medium">Host</th>
-                  <th className="px-3 py-2 font-medium">{copy.category}</th>
-                  <th className="px-3 py-2 font-medium">{copy.trigger}</th>
-                  <th className="px-3 py-2 font-medium">{copy.protocol}</th>
-                  <th className="px-3 py-2 font-medium">{copy.fit}</th>
-                  <th className="px-3 py-2 font-medium">{copy.readiness}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{copy.host}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{copy.category}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{copy.trigger}</th>
+                  <th scope="col" className="min-w-[12rem] px-3 py-2 font-medium">{copy.protocol}</th>
+                  <th scope="col" className="min-w-[12rem] px-3 py-2 font-medium">{copy.fit}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{copy.readiness}</th>
                 </tr>
               </thead>
               <tbody>
                 {HOSTS.map((host) => (
-                  <tr key={host.name} className="rounded-xl border border-border-default bg-bg-secondary/45">
+                  <tr key={host.name}>
                     <td className="rounded-l-xl whitespace-nowrap px-3 py-3 font-mono text-text-primary">{host.name}</td>
                     <td className="px-3 py-3"><Badge variant="default">{CATEGORY_LABELS[host.category]}</Badge></td>
                     <td className="whitespace-nowrap px-3 py-3 font-mono text-accent-blue">{host.triggerLabel ?? host.firstPrompt}</td>
