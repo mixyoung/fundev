@@ -6,3 +6,7 @@
 
 # Preserve Archify template bytes so generated HTML stays bound to its provenance.
 docs/assets/architecture/*.html whitespace=-blank-at-eol
+
+# Keep bundled console assets byte-identical across checkouts and package builds.
+fundev/web/frontend/public/** text=auto eol=lf
+fundev/web/frontend/dist/** text=auto eol=lf
