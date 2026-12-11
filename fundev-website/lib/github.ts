@@ -1,5 +1,5 @@
-export const GITHUB_REPO_URL = 'https://github.com/mixyoung/super-dev';
-export const GITHUB_API_REPO_URL = 'https://api.github.com/repos/mixyoung/super-dev';
+export const GITHUB_REPO_URL = 'https://github.com/mixyoung/fundev';
+export const GITHUB_API_REPO_URL = 'https://api.github.com/repos/mixyoung/fundev';
 export const DEFAULT_STAR_COUNT = 0;
 
 const STAR_CACHE_KEY = 'fundev:github-stars';

@@ -100,10 +100,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mixyoung/super-dev"
-Documentation = "https://github.com/mixyoung/super-dev#readme"
-Repository = "https://github.com/mixyoung/super-dev"
-Issues = "https://github.com/mixyoung/super-dev/issues"
+Homepage = "https://github.com/mixyoung/fundev"
+Documentation = "https://github.com/mixyoung/fundev#readme"
+Repository = "https://github.com/mixyoung/fundev"
+Issues = "https://github.com/mixyoung/fundev/issues"
 
 [project.scripts]
 fundev = "fundev.cli:main"
