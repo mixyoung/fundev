@@ -156,11 +156,18 @@ def test_package_discovery_patterns_exclude_the_website_tree():
 def test_package_data_declarations_cover_static_runtime_assets():
     root = Path(__file__).resolve().parents[2]
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    frontend = root / "fundev" / "web" / "frontend"
     expected = {
         path.relative_to(root).as_posix()
         for path in (root / "fundev").rglob("*")
         if path.is_file() and path.suffix in {".csv", ".yaml", ".yml", ".md", ".html"}
+        and not path.is_relative_to(frontend)
     }
+    expected.update(
+        path.relative_to(root).as_posix()
+        for path in (frontend / "dist").rglob("*")
+        if path.is_file()
+    )
     declared = {
         path.relative_to(root).as_posix()
         for package, patterns in metadata["tool"]["setuptools"]["package-data"].items()
