@@ -8,7 +8,7 @@
 
 同时默认遵守当前产品边界：
 
-- 终端公开命令只保留 `fundev / fundev update / fundev uninstall`
+- 终端提供 `fundev` 接入宿主和 `fundev uninstall` 卸载，安装和升级见[安装方式](INSTALL_OPTIONS.md)
 - 真正开发主路径在宿主里完成
 - 已有项目的 `evolve / variant / patch` 必须先 `baseline -> baseline confirmation`
 - `resume` 是默认场景，不是异常场景

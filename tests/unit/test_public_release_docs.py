@@ -16,6 +16,8 @@ from fundev.release_channel import REPOSITORY
 
 ROOT = Path(__file__).resolve().parents[2]
 HISTORICAL_RELEASE = "docs/releases/3.0.0.md"
+SOURCE_INSTALL_DOC = "docs/INSTALL_OPTIONS.md"
+PYPI_INSTALL = f'uv tool install --default-index https://pypi.org/simple "fundev=={__version__}"'
 PUBLIC_DOCS = (
     "README.md",
     "README_EN.md",
@@ -26,15 +28,19 @@ INSTALL_DOCS = (
     "README.md",
     "README_EN.md",
     "docs/QUICKSTART.md",
-    "docs/INSTALL_OPTIONS.md",
+    SOURCE_INSTALL_DOC,
     "docs/WORKFLOW_GUIDE.md",
     f"docs/releases/{__version__}.md",
 )
 CURRENT_DOCS = (
     *INSTALL_DOCS,
+    "docs/FORK_UPDATES.md",
+    "docs/HOST_INSTALL_SURFACES.md",
     "docs/HOST_MATRIX.md",
     "docs/HOST_USAGE_GUIDE.md",
+    "docs/INTEGRATION_GUIDE.md",
     "docs/NORMALIZATION_PRINCIPLE.md",
+    "docs/PRODUCT_AUDIT.md",
     "docs/PUBLISHING.md",
     "docs/README.md",
     "docs/WORKFLOW_GUIDE_EN.md",
@@ -70,7 +76,10 @@ def test_public_version_documents_render_and_link_to_current_repository(document
     for term in ("待发布", "更名", "迁移", "pending release", "draft release notes"):
         assert term not in visible.lower()
     version = "3.0.0" if document == HISTORICAL_RELEASE else __version__
-    assert f"git+https://github.com/{REPOSITORY}.git@v{version}" in visible
+    if document == HISTORICAL_RELEASE:
+        assert f"git+https://github.com/{REPOSITORY}.git@v{version}" in visible
+    else:
+        assert PYPI_INSTALL in visible
     release_url = f"https://github.com/{REPOSITORY}/releases"
     assert release_url in doc.links or f"{release_url}/tag/v{version}" in doc.links
 
@@ -89,29 +98,35 @@ def test_public_version_documents_render_and_link_to_current_repository(document
 def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
     github_url = f"https://github.com/{REPOSITORY}"
     tag = f"v{__version__}"
-    command = f'uv tool install --force --from "git+{github_url}.git@{tag}" fundev'
+    source_install = f'uv tool install --force --from "git+{github_url}.git@{tag}" fundev'
+    reinstall_from_pypi = PYPI_INSTALL.replace("uv tool install ", "uv tool install --force ", 1)
 
     for filename in CURRENT_DOCS:
         text = (ROOT / filename).read_text(encoding="utf-8")
         assert not PENDING_RELEASE.search(text), filename
-        recipes = {match.group().strip() for match in INSTALL_RECIPE.finditer(text)}
-        assert recipes <= {command}, (filename, recipes)
+        recipes = [match.group().strip() for match in INSTALL_RECIPE.finditer(text)]
+        allowed = {PYPI_INSTALL}
+        if filename == SOURCE_INSTALL_DOC:
+            allowed.update((reinstall_from_pypi, source_install))
+            assert recipes.count(reinstall_from_pypi) == 1, filename
+            assert recipes.count(source_install) == 1, filename
+            assert recipes[0] == PYPI_INSTALL, filename
+        assert set(recipes) <= allowed, (filename, recipes)
         if filename in INSTALL_DOCS:
-            assert command in recipes, filename
+            assert PYPI_INSTALL in recipes, filename
 
     installer = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert f'FUNDEV_VERSION="{__version__}"' in installer.splitlines()
-    sh_template = command.replace(tag, "v${FUNDEV_VERSION}").replace('"', r'\"')
+    sh_template = PYPI_INSTALL.replace(__version__, "${FUNDEV_VERSION}").replace('"', r'\"')
     assert f'INSTALL_COMMAND="{sh_template}"' in installer.splitlines()
     assert not PENDING_RELEASE.search(installer)
 
     website = ROOT / "fundev-website"
     constants = website / "lib/constants.ts"
     source = constants.read_text(encoding="utf-8")
-    github = (website / "lib/github.ts").read_text(encoding="utf-8")
     assert f"export const RELEASE_TAG = '{tag}';" in source
-    assert re.search(rf"GITHUB_REPO_URL\s*=\s*'{re.escape(github_url)}'", github)
-    template = command.replace(github_url, "${GITHUB_REPO_URL}").replace(tag, "${RELEASE_TAG}")
+    assert "export const RELEASE_VERSION = RELEASE_TAG.slice(1);" in source
+    template = PYPI_INSTALL.replace(__version__, "${RELEASE_VERSION}")
     recipes = []
     for directory in ("app", "components", "lib"):
         for path in (website / directory).rglob("*.ts*"):

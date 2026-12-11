@@ -20,7 +20,7 @@
 
 Fundev brings governed software delivery to hosts such as DeepSeek Harness, Claude Code, and Codex. The host supplies the model and executes the work. Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-The React console ships in `3.0.1`. See [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) for the current builds and checksums and [Fundev 3.0.1 on PyPI](https://pypi.org/project/fundev/3.0.1/) for the package record.
+The React console ships in `3.0.1`. Install from [PyPI](https://pypi.org/project/fundev/3.0.1/) by default. The same release artifacts and checksums are also available from [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1).
 
 - [3.0.1 release notes](docs/releases/3.0.1.md)
 - [3.0.0 release notes](docs/releases/3.0.0.md)
@@ -140,10 +140,10 @@ The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requi
 
 Python 3.10+ and `uv` are required.
 
-Install from the pinned tag for [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1).
+Install the pinned version from [PyPI](https://pypi.org/project/fundev/3.0.1/).
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
 fundev --version
 ```
 
@@ -163,7 +163,7 @@ fundev init my-project --platform web --frontend next --backend node
 
 This generates `.fundev/WORKFLOW.md` and `output/*-bootstrap.md`, fixing the initialization rules, trigger method, and stage order.
 
-See [installation options](docs/INSTALL_OPTIONS.md) for full installation, version-pinning, and source-development paths. See [update boundaries and recovery](docs/FORK_UPDATES.md) for refresh scope, backups, and recovery.
+See [installation options](docs/INSTALL_OPTIONS.md) for switching sources, the GitHub source alternative, and local development. See [update boundaries and recovery](docs/FORK_UPDATES.md) for refresh scope, backups, and recovery.
 
 ## Local Web Dashboard
 
