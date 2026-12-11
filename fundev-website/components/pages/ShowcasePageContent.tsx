@@ -173,8 +173,8 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
             </h2>
             <p className="text-text-secondary mb-3">
               {locale === 'zh'
-                ? '3.0.0 待发布。正式发布后，一条命令即可获得完整的研究、文档、实现、质量和交付流水线。'
-                : 'Version 3.0.0 is pending release. Once published, one command provides the complete research, documentation, implementation, quality, and delivery pipeline.'}
+                ? '3.0.0 已发布。一条命令即可获得完整的研究、文档、实现、质量和交付流水线。'
+                : 'Version 3.0.0 is released. One command provides the complete research, documentation, implementation, quality, and delivery pipeline.'}
             </p>
             <p className="mb-8 text-sm font-medium text-text-muted">
               {locale === 'zh' ? '以下安装命令在正式发布后执行。' : 'Run the following install command only after the formal release.'}

@@ -8,7 +8,7 @@ const CHANGELOG = {
   zh: [
     {
       version: '3.0.0',
-      date: '待发布',
+      date: '2026-12-11',
       type: 'major' as const,
       summary: 'Fundev 在宿主内提供阶段治理、用户确认、质量验证和可核对的交付证据。',
       changes: [
@@ -289,7 +289,7 @@ const CHANGELOG = {
   en: [
     {
       version: '3.0.0',
-      date: 'Pending release',
+      date: '2026-12-11',
       type: 'major' as const,
       summary: 'Fundev provides host-native workflow stages, user approvals, quality checks, and auditable delivery evidence.',
       changes: [
