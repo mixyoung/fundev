@@ -1,4 +1,6 @@
-# Fundev 宿主使用指南（3.0.0 待发布）
+# Fundev 宿主使用指南
+
+当前版本 `3.0.1` 已发布，安装制品见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
 
 ## 目标
 
@@ -103,6 +105,10 @@
 ---
 
 ## 先看矩阵
+
+### 首选宿主：DeepSeek Harness
+
+DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。额外桌面能力复核另列。
 
 认证等级说明：
 

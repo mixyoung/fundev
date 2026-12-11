@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+FUNDEV_VERSION="3.0.1"
+INSTALL_COMMAND="uv tool install --force --from \"git+https://github.com/mixyoung/fundev.git@v${FUNDEV_VERSION}\" fundev"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -414,12 +417,12 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --help|-h)
-      cat <<'EOF'
+      cat <<EOF
 Fundev Installer
 
 Options:
   --targets <list>   目标平台，逗号分隔，或 all/cli/ide/assistant
-                     可选: claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code,antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder,deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn
+                     可选: $ALL_TARGETS_CSV
   --no-skill         只生成宿主集成和 /fundev 映射，不安装内置 skill
   --with-user-surfaces
                      显式补齐用户级增强面（跨项目共享 rules / commands / skills）
@@ -442,10 +445,8 @@ if [[ "$GUIDED" == "false" && "$TARGETS_EXPLICIT" == "false" ]]; then
 fi
 
 if ! command -v fundev >/dev/null 2>&1; then
-  error "未检测到 fundev 命令。请先安装 fundev 后再运行本脚本。"
-  error "3.0.0 待发布；正式发布后安装: uv tool install --force --from \"git+https://github.com/mixyoung/fundev.git@v3.0.0\" fundev"
-  error "开发模式: uv sync && uv run fundev"
-  error "或使用 pip 开发安装: pip install -e ."
+  warning "未检测到 fundev 命令。请先运行以下安装命令，再打开向导。"
+  printf '%s\n' "$INSTALL_COMMAND"
   exit 1
 fi
 

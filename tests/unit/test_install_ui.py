@@ -20,6 +20,7 @@ from fundev.cli_host_discovery_mixin import (
 )
 from fundev.host_entry_decisions import (
     format_host_final_trigger,
+    public_host_display_order,
     rank_host_targets_for_display,
 )
 from fundev.integrations.manager import IntegrationManager
@@ -137,15 +138,9 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
             entries[name_match.group(1)] = prompt_match.group(1)
         if name_match and integration_match:
             integrations[name_match.group(1)] = integration_match.group(1)
-    public_targets = [
-        target
-        for target in PRIMARY_HOST_TOOL_IDS
-        if target in {item.name for item in manager.list_targets()}
-    ]
-    ranked = rank_host_targets_for_display(integration_manager=manager, targets=public_targets)
     expected_names = [
         "DeepSeek Harness" if target == "deepseek-harness" else host_display_name(target)
-        for target in ranked
+        for target in public_host_display_order()
     ]
     assert list(entries) == expected_names
     assert entries["Codex"] == codex.trigger_command
