@@ -13,7 +13,7 @@
 
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
-- [3.0.1 发布说明](./releases/3.0.1.md) · [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)
+- [3.0.1 发布说明](./releases/3.0.1.md) · [PyPI](https://pypi.org/project/fundev/3.0.1/) · [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)
 - [3.0.0 历史发布说明](./releases/3.0.0.md)
 - [统一接入宿主矩阵](./HOST_MATRIX.md)
 - [宿主使用指南](./HOST_USAGE_GUIDE.md)

@@ -1,10 +1,10 @@
 # Fundev 安装方式
 
-> 当前版本 `3.0.1` 已发布，见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
+> 当前版本 `3.0.1` 已在 [PyPI](https://pypi.org/project/fundev/3.0.1/) 发布。
 
-本版变更与验证边界见 [3.0.1 发布说明](releases/3.0.1.md)。安装入口使用下方的固定标签。从 2.x 升级时，请改用当前的命令、配置和环境变量命名。默认刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
+本版变更与验证边界见 [3.0.1 发布说明](releases/3.0.1.md)。从 2.x 升级时，请改用当前的命令、配置和环境变量命名。
 
-- 默认使用 `uv` 按固定标签安装
+- 默认使用 `uv` 从 PyPI 安装固定版本
 - Windows、macOS、Linux 都先装包再运行 `fundev`
 - macOS 和 Linux 用户安装 Fundev 后，也可从仓库运行 `install.sh` 打开宿主接入向导
 - 安装真正完成的判断，不是“终端提示写入成功”，而是 `host-onboard-smoke` 里的首句、自检项、框架焦点和官方工作流检查都对上了
@@ -13,18 +13,20 @@
 
 - [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
 
-## 方式 1：uv 安装（推荐）
+## 方式 1：从 PyPI 安装固定版本
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
 ```
 
-适用：本机命令行工具安装、独立环境、默认官网安装路径。
+这是 Windows、macOS 和 Linux 的默认安装方式。升级步骤见本页「升级到已发布版本」。
 
-升级：
+### GitHub 同版本切换到 PyPI
+
+如果已经通过 GitHub 标签安装了 `3.0.1`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-fundev update
+uv tool install --force --default-index https://pypi.org/simple "fundev==3.0.1"
 ```
 
 ## 方式 2：安装指定版本（复现/回滚）
@@ -92,8 +94,8 @@ fundev
 
 一句话记忆：
 
-- 安装：`fundev`
-- 升级：`fundev update`
+- 接入宿主：`fundev`
+- 升级：从 PyPI 重新安装目标版本
 - 清理前先预演：`fundev uninstall --dry-run`
 - 真正开发：回宿主复制第一句，不要继续停留在终端
 
@@ -109,7 +111,15 @@ fundev
 
 这 5 分钟路径比“看到了安装成功提示”更重要，因为它验证的是宿主是否已经被训练成当前项目的教练系统。
 
-## 方式 3：源码开发安装
+## 方式 3：从 GitHub 源码安装与开发
+
+需要使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 对应源码时，固定标签可作为备选安装方式。
+
+```bash
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+```
+
+二次开发和调试使用本地源码环境。
 
 ```bash
 git clone https://github.com/mixyoung/fundev.git
@@ -117,8 +127,6 @@ cd fundev
 uv sync
 uv run fundev --help
 ```
-
-适用：二次开发、调试、提交代码。
 
 ## 验证
 
@@ -164,23 +172,11 @@ fundev uninstall --dry-run
 
 宿主接入完成后，普通用户应直接回宿主做真实触发与恢复验证。只有维护者在补正式验收证据时，才进入 `integrate smoke` 这条维护链。
 
-## 升级到当前发布版本
+## 升级到已发布版本
 
-Fundev 读取当前配置、状态目录和环境变量。
+从 PyPI 安装后，`==` 会锁定 Fundev 的版本。`uv tool upgrade` 会保留原来的版本约束。要升级 Fundev，先核对[目标版本已在 PyPI 发布](https://pypi.org/project/fundev/#history)，再将方式 1 命令中的版本号改为目标版本并重新安装。
 
-2.5.1 / 2.6.0 用户可先检查当前环境：
-
-```powershell
-fundev update --check
-```
-
-检查后执行升级。
-
-```powershell
-fundev update
-```
-
-从 2.5.0 或更早版本首次过渡，或需要手动安装当前固定标签时，使用本页方式 1。
+按 GitHub Release 渠道维护的安装，见[更新边界与恢复](FORK_UPDATES.md)。
 
 升级后建议立刻做两件事：
 

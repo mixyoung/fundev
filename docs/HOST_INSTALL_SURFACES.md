@@ -8,7 +8,7 @@
 
 不同宿主的安装方式和触发词不同，但公开合同应收敛成：
 
-- 终端：`fundev` / `fundev update` / `fundev uninstall`
+- 终端用 `fundev` 接入宿主，用 `fundev uninstall --dry-run` 预演卸载。安装和升级见[安装方式](INSTALL_OPTIONS.md)。
 - 支持 slash 的宿主：`/fundev` / `/fundev-work` / `/fundev-run` / `/fundev-review` / `/fundev-jam`
 - 不支持 slash 的宿主：`fundev:` / `fundev-work:` / `fundev-run:` / `fundev-review:` / `fundev-jam:`
 

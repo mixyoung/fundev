@@ -27,13 +27,14 @@
 
 ### 1.1 推荐入口
 
-普通用户最终只需要记住 3 个终端命令：
+终端用于接入宿主或预演卸载。
 
 ```bash
 fundev
-fundev update
-fundev uninstall
+fundev uninstall --dry-run
 ```
+
+要升级 PyPI 安装，请按[安装方式](INSTALL_OPTIONS.md)重新安装目标版本。
 
 默认推荐先在宿主内触发 `Fundev`：
 
@@ -203,10 +204,10 @@ fundev review quality --status confirmed --comment "质量返工已通过"
 
 ### 2.1 安装
 
-使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 的已发布固定标签安装。
+从 [PyPI](https://pypi.org/project/fundev/3.0.1/) 安装固定版本。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
 ```
 
 源码开发安装、历史版本回滚与升级步骤见[安装方式](INSTALL_OPTIONS.md)。
