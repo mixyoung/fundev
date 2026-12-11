@@ -20,15 +20,16 @@ This is the practical handbook for running Fundev in real projects. It covers:
 
 ### Recommended entrypoint
 
-Use the [fixed tag in the installation instructions](../README_EN.md#first-time-installation) to install the published release.
+Use the [pinned PyPI release in the installation instructions](../README_EN.md#first-time-installation).
 
-End users should only remember 3 terminal commands:
+Use the terminal to onboard a host or preview what uninstalling would remove.
 
 ```bash
 fundev
-fundev update
-fundev uninstall
+fundev uninstall --dry-run
 ```
+
+To upgrade a PyPI installation, reinstall the desired release using the [installation instructions](INSTALL_OPTIONS.md).
 
 The preferred path is to trigger Fundev inside the host session:
 

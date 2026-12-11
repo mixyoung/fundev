@@ -6,11 +6,9 @@
  * 最后修改：2026-03-08
  */
 
-import { GITHUB_REPO_URL } from './github';
-
 export const RELEASE_TAG = 'v3.0.1';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
-export const INSTALL_COMMAND = `uv tool install --force --from "git+${GITHUB_REPO_URL}.git@${RELEASE_TAG}" fundev`;
+export const INSTALL_COMMAND = `uv tool install --default-index https://pypi.org/simple "fundev==${RELEASE_VERSION}"`;
 
 export type HostStatus = 'certified' | 'compatible' | 'experimental';
 export type HostTriggerMode = 'slash' | 'text';
@@ -110,14 +108,14 @@ const DEMO_HOST_LINES = [
 
 export const TERMINAL_LINES = {
   zh: [
-    { type: 'input', text: `# ${RELEASE_VERSION} 已发布，以下安装命令可直接执行` },
+    { type: 'input', text: `# 从 PyPI 安装 Fundev ${RELEASE_VERSION}` },
     { type: 'input', text: INSTALL_COMMAND },
     { type: 'output', text: 'Collecting fundev' },
     { type: 'output', text: 'Installing collected packages: fundev' },
     { type: 'success', text: `Successfully installed fundev-${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
-    { type: 'brand', text: 'Fundev 安装器 — 终端只负责接入与升级' },
+    { type: 'brand', text: 'Fundev 安装器 — 宿主接入' },
     ...DEMO_HOST_LINES,
     { type: 'info', text: 'Writing project-first protocol surfaces' },
     { type: 'info', text: 'Current project focus: Next.js · preview the real page before backend-heavy work' },
@@ -126,20 +124,16 @@ export const TERMINAL_LINES = {
     { type: 'blank', text: '' },
     { type: 'output', text: 'Next in host: /fundev 或 fundev:' },
     { type: 'output', text: 'First prompt: /fundev 你的需求' },
-    { type: 'blank', text: '' },
-    { type: 'input', text: 'fundev update' },
-    { type: 'info', text: 'Upgrading Fundev and migrating onboarded hosts' },
-    { type: 'success', text: 'Upgrade complete. Reopen your host and continue there.' },
   ],
   en: [
-    { type: 'input', text: `# Version ${RELEASE_VERSION} is released. Run the install command directly.` },
+    { type: 'input', text: `# Install Fundev ${RELEASE_VERSION} from PyPI` },
     { type: 'input', text: INSTALL_COMMAND },
     { type: 'output', text: 'Collecting fundev' },
     { type: 'output', text: 'Installing collected packages: fundev' },
     { type: 'success', text: `Successfully installed fundev-${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
-    { type: 'brand', text: 'Fundev installer — terminal only handles onboarding and upgrade' },
+    { type: 'brand', text: 'Fundev installer — host onboarding' },
     ...DEMO_HOST_LINES,
     { type: 'info', text: 'Writing project-first protocol surfaces' },
     { type: 'info', text: 'Current project focus: Next.js · preview the real page before backend-heavy work' },
@@ -148,9 +142,5 @@ export const TERMINAL_LINES = {
     { type: 'blank', text: '' },
     { type: 'output', text: 'Next in host: /fundev or fundev:' },
     { type: 'output', text: 'First prompt: /fundev your goal' },
-    { type: 'blank', text: '' },
-    { type: 'input', text: 'fundev update' },
-    { type: 'info', text: 'Upgrading Fundev and migrating onboarded hosts' },
-    { type: 'success', text: 'Upgrade complete. Reopen your host and continue there.' },
   ],
 } as const;

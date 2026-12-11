@@ -17,14 +17,14 @@ const TerminalWindow = dynamic(
 const COPY = {
   zh: {
     openSource: 'MIT 开源',
-    body: `${PUBLIC_INTRO.zh}终端负责接入、升级和卸载，研究、三文档、确认、Spec、实现和交付在宿主内完成。`,
-    points: ['终端只记住 fundev / fundev update / fundev uninstall', '安装后复制宿主第一句，回宿主里直接开工', '第一轮先 research，再写三文档并等你确认'],
+    body: `${PUBLIC_INTRO.zh}终端负责工具安装与宿主接入，研究、三文档、确认、Spec、实现和交付在宿主内完成。`,
+    points: ['用 uv 从 PyPI 安装指定版本', '安装后复制宿主第一句，回宿主里直接开工', '第一轮先 research，再写三文档并等你确认'],
     docs: '查看文档',
   },
   en: {
     openSource: 'MIT Open Source',
-    body: `${PUBLIC_INTRO.en} The terminal handles onboarding, upgrades, and uninstall. Research, documentation, approvals, spec, implementation, and delivery happen inside the host.`,
-    points: ['Only remember fundev, fundev update, and fundev uninstall', 'After install, copy the host first prompt and go back into the host', 'The first pass is research first, then the three core docs, then approval'],
+    body: `${PUBLIC_INTRO.en} The terminal handles installation and host onboarding. Research, documentation, approvals, spec, implementation, and delivery happen inside the host.`,
+    points: ['Install a pinned version from PyPI with uv', 'After install, copy the host first prompt and go back into the host', 'The first pass is research first, then the three core docs, then approval'],
     docs: 'Read Docs',
   },
 } as const;
