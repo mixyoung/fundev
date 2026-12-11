@@ -125,13 +125,35 @@ def test_c03_placeholder_context(tmp_path, text, blocked):
     assert bool(scan_core_docs_for_untracked_deferrals(tmp_path, artifact_prefix="demo")) is blocked
 
 
-def test_c04_pending_controls_and_leak_location():
-    html = (Path(__file__).resolve().parents[2] / "fundev/web/frontend/dist/index.html").read_text(
-        encoding="utf-8"
+def test_c04_parking_console_data_exposes_pending_invalid_and_leak_location(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from fundev.web.api import app
+
+    register, arch = pending(tmp_path)
+    register.save(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    client = TestClient(app)
+
+    response = client.get("/api/parking-lot")
+    assert response.status_code == 200
+    assert response.json()["items"][0]["status"] == "pending"
+    assert response.json()["items"][0]["resolution_valid"] is True
+
+    target = arch.relative_to(tmp_path).as_posix()
+    arch.write_text("# Architecture\n## Cache\nUse Redis Cluster.\n", encoding="utf-8")
+    assert register.resolve_item(
+        "PARK-001", "Use Redis Cluster.", f"{target}#Cache", project_dir=tmp_path
     )
-    assert "item.status === 'pending' || item.resolution_valid === false" in html
-    assert "&& parkingLotResolveForms[item.id]" in html
-    assert "{{ leak.file }}" in html
+    register.save(tmp_path)
+    arch.write_text("# Architecture\n## Cache\n数据库：TBD\n", encoding="utf-8")
+
+    response = client.get("/api/parking-lot")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["items"][0]["status"] == "resolved"
+    assert payload["items"][0]["resolution_valid"] is False
+    assert [(leak["file"], leak["line"]) for leak in payload["core_doc_leaks"]] == [(target, 3)]
 
 
 @pytest.mark.parametrize("current_leak", [False, True])

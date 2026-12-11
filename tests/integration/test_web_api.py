@@ -4,9 +4,11 @@ Fundev Web API 集成测试
 
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -967,6 +969,30 @@ def _prepare_proof_pack_project(project_dir: Path) -> None:
 
 
 class TestWebAPI:
+    def test_console_serves_local_build_assets_from_package_directory(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        client = _make_client()
+        page = client.get("/")
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        assert client.get("/index.html").content == page.content
+
+        dist = Path(web_api.__file__).parent / "frontend" / "dist"
+        references = re.findall(r'\b(?:href|src)="([^"]+)"', page.text)
+        assets = set()
+        for reference in references:
+            url = urlsplit(urljoin("/", reference))
+            assert not url.scheme and not url.netloc
+            asset = client.get(url.path)
+            assert asset.status_code == 200, reference
+            assert asset.content == (dist / url.path.lstrip("/")).read_bytes()
+            assets.add(url.path)
+
+        assert "/fundev-icon.svg" in assets
+        for suffix in (".css", ".js"):
+            assert any(path.startswith("/assets/") and path.endswith(suffix) for path in assets)
+        assert client.get("/api/health").json()["status"] == "healthy"
+
     def test_health_endpoint(self):
         client = _make_client()
         resp = client.get("/api/health")

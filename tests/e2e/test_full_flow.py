@@ -6,6 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from fundev import __version__
+
 PYTHON = sys.executable
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # 只用于防止子进程失控，不作为性能合格线。Doctor 会执行完整宿主检查，
@@ -242,7 +244,7 @@ def test_version_flag():
     with tempfile.TemporaryDirectory() as tmpdir:
         result = _run(["--version"], cwd=tmpdir)
         assert result.returncode == 0
-        assert result.stdout.strip() == "fundev 3.0.0"
+        assert result.stdout.strip() == f"fundev {__version__}"
 
 
 def test_help_flag():

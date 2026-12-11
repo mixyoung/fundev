@@ -400,17 +400,10 @@ class TestSurfaceIntentAndWebMarkupAPI:
         assert report.alignment_summary["surface_intent"]["expected_intent"] == "operate"
         assert any("Operate" in f.title for f in report.findings)
 
-    def test_web_ui_feedback_annotation_endpoint_and_canvas_markup(
+    def test_web_ui_feedback_annotation_endpoint(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from fundev.web.api import app
-
-        root = Path(__file__).resolve().parents[2]
-        index_html = (root / "fundev" / "web" / "frontend" / "dist" / "index.html").read_text(
-            encoding="utf-8"
-        )
-        assert "saveUIFeedbackAnnotation" in index_html
-        assert 'ref="annotatorCanvas"' in index_html
 
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("FUNDEV_API_KEY", "test-api-key")

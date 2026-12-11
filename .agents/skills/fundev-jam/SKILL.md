@@ -2,7 +2,7 @@
 name: fundev-jam
 description: Activate the Fundev JAM competition mode inside Codex CLI.
 metadata:
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 # Fundev 冲刺模式（jam） (Codex)
 

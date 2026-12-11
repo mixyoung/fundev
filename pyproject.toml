@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundev"
-version = "3.0.0"
+version = "3.0.1"
 description = "Fundev - Pipeline AI Coding Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -111,9 +111,17 @@ fundev = "fundev.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["fundev", "fundev.*"]
+# The dashboard is built before Python packaging; its sources and npm tree are build-only.
+exclude = ["fundev.web.frontend", "fundev.web.frontend.*"]
 
 [tool.setuptools.package-data]
-"fundev" = ["data/design/*.csv", "templates/*.md", "templates/*.yaml", "web/frontend/dist/*"]
+"fundev" = [
+    "data/design/*.csv",
+    "templates/*.md",
+    "templates/*.yaml",
+    "web/frontend/dist/*",
+    "web/frontend/dist/assets/*",
+]
 "fundev.experts" = ["builtin/*.md", "playbooks/*.md"]
 "fundev.reviewers" = ["rules/*.yaml"]
 "fundev.extensions" = ["*.yaml", "builtins/*.yaml"]

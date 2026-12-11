@@ -4,7 +4,7 @@
 
 ## 发布目标与不可变边界
 
-- 本 fork 仅发布到 [`mixyoung/fundev` 的 GitHub Release](https://github.com/mixyoung/fundev/releases)。不向原作者 PyPI 包或 TestPyPI 上传，也不执行 PyPI yank。
+- GitHub 制品发布到 [`mixyoung/fundev` 的 GitHub Release](https://github.com/mixyoung/fundev/releases)。经维护者授权，Fundev 的独立制品可发布到 [PyPI 的 `fundev` 项目](https://pypi.org/project/fundev/)。原作者的 PyPI 项目及 TestPyPI 不属于本项目的发布目标。
 - 新版本从干净、已经合入远端 `main` 的提交构建。标签、版本元数据、wheel、源码分发包、校验和与验证记录必须对应同一提交。
 - 不覆盖已有标签、Release 或附件，不强推标签，不以管理员方式绕过主线保护。
 - 项目旧开发任务的应用质量报告不能冒充包发布证据；本次包发布准备不得改写旧任务的确认状态。
@@ -78,6 +78,7 @@ bash ./scripts/preflight.sh
 - `--github-release` 必须同时指定 `--push-tag`，用于创建一个全新版本。普通路径拒绝复用现有标签。
 - 外部写入前核对当前分支、远端主线、origin 目标、本地与远端标签及已有 Release；长时间验证之后再核对一次。
 - 创建标签前和上传前再次验证构建回执、当前源码及附件摘要。检查失败就停止，不自动重试外部写入。
+- 单独获准的 PyPI 发布也使用从远端 `main` 构建并验证的 wheel 和源码包。用 Twine 明确指定两份制品与 PyPI 的正式上传地址。上传后核对 PyPI 返回的版本、文件名和 SHA-256，再从公开索引隔离安装。
 
 只有获得正式发布授权、准备结果已通过并确认新版本身份后，才使用以下形式。2.7.0 准备任务本身不授权执行此命令：
 
@@ -107,4 +108,4 @@ bash ./scripts/release.sh --repository github --push-tag --github-release --note
 - 由维护者单独授权后处理未完成的发布步骤，或采用新的版本号；不能盲目重发、移动标签或覆盖附件。
 - 若 Release 已成功但本地事实记录失败，先核对实际发布状态，不重跑发布来修补本地记录。
 - 已发布版本发生问题时，保留原制品和可追溯性，补充已知问题说明并发布新的修复版本。安装回退只使用经过核对的旧 GitHub 制品，并保留其兼容性/漏洞提示。
-- 不执行 PyPI 上传、删除或 yank；不将回退等同于删除历史发布事实。
+- PyPI 回退说明保留已发布文件和历史事实，修复通过新版本交付。
