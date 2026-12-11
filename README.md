@@ -18,9 +18,9 @@
 
 ## 简介与版本
 
-Fundev 在 Claude Code、Codex、OpenCode 等宿主内提供研发流程治理：宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
+Fundev 在 DeepSeek Harness、Claude Code、Codex 等宿主内提供研发流程治理。宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-React 控制台随 `3.0.1` 提供。PyPI 发行记录见 [Fundev](https://pypi.org/project/fundev/)，历史制品和校验文件见 [GitHub Releases](https://github.com/mixyoung/fundev/releases)。
+React 控制台随 `3.0.1` 提供。当前制品和校验文件见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)，PyPI 发行记录见 [Fundev 3.0.1](https://pypi.org/project/fundev/3.0.1/)。
 
 - [3.0.1 版本说明](docs/releases/3.0.1.md)
 - [3.0.0 版本说明](docs/releases/3.0.0.md)
@@ -140,21 +140,14 @@ fundev: your requirement
 
 要求 Python 3.10+，并已安装 `uv`。
 
-在 PyPI 项目页核对 `3.0.1` 发布记录后安装。
+使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 的固定标签安装。
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
 fundev --version
 ```
 
-需要历史版本时，可使用 GitHub 上的固定标签 `v3.0.0`。
-
-```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
-fundev --version
-```
-
-用 `fundev --version` 核对安装版本，再按“5 分钟上手”完成项目接入。Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 提供 macOS 和 Linux 的快捷安装方式。
+用 `fundev --version` 核对安装版本，再按“5 分钟上手”完成项目接入。Windows、macOS 和 Linux 使用同一个 `fundev` 入口。macOS 和 Linux 用户安装 Fundev 后，也可从仓库运行 `install.sh` 打开宿主接入向导。
 
 ### 依赖边界与可选初始化
 
@@ -235,13 +228,13 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 
 ## 宿主接入矩阵
 
-当前公开矩阵为 12 个 CLI、9 个 IDE 和 6 个桌面助手，共 27 个宿主。默认采用项目优先接入；`Codex` 与 `Codex CLI`、`Claude` 与 `Claude Code` 分别作为不同宿主处理。
+首选宿主为 DeepSeek Harness（DSH），等级为 **Compatible**。此前在 DSH 0.2.3-alpha.4 桌面完成了插件装载、原生命令、写入门禁、回执与 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
+
+当前公开矩阵为 12 个 CLI、9 个 IDE 和 6 个桌面助手，共 27 个宿主。默认采用项目优先接入。`Codex` 与 `Codex CLI`、`Claude` 与 `Claude Code` 分别作为不同宿主处理。
 
 - **Certified**：已完成专门适配，优先推荐。
 - **Compatible**：接入链路完整，仍需更多长期运行验证。
 - **Experimental**：可接入试用，仍需更广泛的真实项目验证。
-
-DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执与 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述适配结论。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
 
 Grok Build 的终端产品是 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
 

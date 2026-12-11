@@ -248,6 +248,16 @@ PRIMARY_HOST_TOOL_IDS: tuple[str, ...] = (
 SPECIAL_INSTALL_HOST_TOOL_IDS: tuple[str, ...] = ()
 PRODUCT_HOST_TOOL_IDS: tuple[str, ...] = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
 
+
+def public_host_counts() -> dict[str, int]:
+    """Count the public matrix by host category."""
+    return {
+        "cli": len(PRIMARY_CLI_HOST_TOOL_IDS),
+        "ide": len(PRIMARY_IDE_HOST_TOOL_IDS),
+        "assistant": len(DESKTOP_ASSISTANT_HOST_TOOL_IDS),
+    }
+
+
 CLI_HOST_TOOL_IDS: tuple[str, ...] = (
     "claude-code",
     "codebuddy-cli",

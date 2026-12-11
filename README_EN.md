@@ -18,9 +18,9 @@
 
 ## Introduction and Version
 
-Fundev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Fundev supplies documents, stage gates, quality checks, and delivery evidence.
+Fundev brings governed software delivery to hosts such as DeepSeek Harness, Claude Code, and Codex. The host supplies the model and executes the work. Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-The React console ships in `3.0.1`. See [Fundev on PyPI](https://pypi.org/project/fundev/) for the package index and [GitHub Releases](https://github.com/mixyoung/fundev/releases) for earlier builds and checksums.
+The React console ships in `3.0.1`. See [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) for the current builds and checksums and [Fundev 3.0.1 on PyPI](https://pypi.org/project/fundev/3.0.1/) for the package record.
 
 - [3.0.1 release notes](docs/releases/3.0.1.md)
 - [3.0.0 release notes](docs/releases/3.0.0.md)
@@ -140,21 +140,14 @@ The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requi
 
 Python 3.10+ and `uv` are required.
 
-Check the PyPI project page for `3.0.1`, then install it.
+Install from the pinned tag for [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1).
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
 fundev --version
 ```
 
-To install the earlier release, use the published GitHub tag `v3.0.0`.
-
-```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
-fundev --version
-```
-
-Run `fundev --version` to verify the installed version, then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the `fundev` entry point. The repository also provides `install.sh` for macOS and Linux.
+Run `fundev --version` to verify the installed version, then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the `fundev` entry point. After installing Fundev on macOS or Linux, you can also run the repository’s `install.sh` to open the host onboarding wizard.
 
 ### Dependency Boundaries and Optional Initialization
 
@@ -235,13 +228,13 @@ Shows the responsibility boundaries and call relationships among the core source
 
 ## Unified Host Matrix
 
+DeepSeek Harness (DSH) is the recommended first host and is rated **Compatible**. Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Additional checks for obscured windows and computer-use authorization remain blocked. The [2.7.1 release notes](docs/releases/2.7.1.md) document the evidence and limits.
+
 The current public matrix contains 12 CLI hosts, 9 IDE hosts, and 6 desktop assistants: 27 in total. Project-first onboarding is the default. `Codex` and `Codex CLI` are separate hosts, as are `Claude` and `Claude Code`.
 
 - **Certified**: specifically adapted and recommended first.
 - **Compatible**: complete integration path, with more long-term runtime validation still needed.
 - **Experimental**: available for evaluation, with broader real-project validation still needed.
-
-DSH adaptation completed: plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization are separate desktop-capability checks and remain blocked; they do not change the completed adaptation result. See the [2.7.1 release notes](docs/releases/2.7.1.md) for evidence and limits.
 
 Product naming: Cursor is now Grok Build, and the terminal product is Grok Build TUI. The `cursor` / `cursor-cli` internal identifiers, `.cursor/` configuration paths, and existing `agent` automations remain compatible.
 
