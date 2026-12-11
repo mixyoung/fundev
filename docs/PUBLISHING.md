@@ -1,6 +1,6 @@
 # 发布指南（入口页）
 
-> 维护者专用。本 fork 只向 [`mixyoung/super-dev`](https://github.com/mixyoung/super-dev/releases) 发布 GitHub Release，不上传 PyPI 或 TestPyPI，不需要它们的凭据。
+> 维护者专用。本 fork 只向 [`mixyoung/fundev`](https://github.com/mixyoung/fundev/releases) 发布 GitHub Release，不上传 PyPI 或 TestPyPI，不需要它们的凭据。
 >
 > 完整检查、操作边界和恢复办法见 [发布作战手册](RELEASE_RUNBOOK.md)。
 
@@ -31,6 +31,6 @@
 - `--allow-dirty`、`--skip-preflight`、`--skip-benchmark`、`--skip-publish`：仅供本地调试/检查，不能与 `--push-tag` 或 `--github-release` 组合。
 - 已存在的标签、版本或 Release：发布入口直接拒绝，不提供自动覆盖路径。
 
-当前已发布版本：[2.7.2（2026-12-09）](releases/2.7.2.md)，对应 [GitHub Release](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)。`v2.7.2` 已存在，不得为同步文档而重复发布、移动标签或替换附件。历史版本的说明和附件保持不变。
+当前已发布版本：[2.7.2（2026-12-09）](releases/2.7.2.md)，对应 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v2.7.2)。`v2.7.2` 已存在，不得为同步文档而重复发布、移动标签或替换附件。历史版本的说明和附件保持不变。
 
 下一版本为 [3.0.0 待发布草稿](releases/3.0.0.md)。该状态不表示 `v3.0.0` 标签或 Release 已存在；不得把草稿中的非链接安装命令当作当前可执行发布入口。

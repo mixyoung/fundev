@@ -206,7 +206,7 @@ fundev review quality --status confirmed --comment "质量返工已通过"
 本分支只在 GitHub 发布，未上传 PyPI，统一使用固定 Tag 安装（不要 `pip install fundev==<版本>`）。**以下 3.0.0 命令待发布，正式发布前不要执行：**
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 ```
 
 安装其他版本时替换上面的 Tag（例如 `@v2.5.0`）；完整安装方式见 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。

@@ -10,16 +10,14 @@ const CHANGELOG = {
       version: '3.0.0',
       date: '待发布',
       type: 'major' as const,
-      summary: '一次破坏性更名：发行包、模块、CLI、配置、状态、环境变量、Skill、宿主集成、脚本、CI、文档与官网统一为 Fundev，不提供旧名兼容层。',
+      summary: 'Fundev 在宿主内提供阶段治理、用户确认、质量验证和可核对的交付证据。',
       changes: [
-        'Python 发行包、模块和唯一终端入口统一为 Fundev，安装后只提供 fundev 命令',
-        '项目配置与当前状态目录只使用 Fundev 名称，环境变量只读取 FUNDEV_* 前缀',
-        'Skill、Agent/Command、插件清单、宿主触发词和安装目录同步切换',
-        '维护脚本、CI、容器和部署配置使用 Fundev 路径与名称',
-        'README、当前文档、知识库、官网、SEO、品牌图片、二维码、演示视频和架构图同步更新',
+        'Python 发行包、模块和终端入口为 fundev',
+        '项目配置为 fundev.yaml，状态存于 .fundev/，环境变量使用 FUNDEV_* 前缀',
+        'Skill、Agent、命令和可选插件按宿主提供相应的接入面',
+        '维护脚本、CI、容器与部署配置使用 Fundev 路径',
         'JAM 是 Fundev 的冲刺模式，入口为 fundev-jam；不支持的模式值会被拒绝',
-        '旧本地状态与历史对照资料已移出仓库；已发布条目保持原样',
-        '本条目为待发布草稿，不表示标签、Release、合并或部署已完成',
+        '可安装制品与校验文件以 GitHub Releases 为准',
       ],
     },
     {
@@ -293,16 +291,14 @@ const CHANGELOG = {
       version: '3.0.0',
       date: 'Pending release',
       type: 'major' as const,
-      summary: 'A breaking rename across the distribution, module, CLI, configuration, state, environment variables, Skills, host integrations, scripts, CI, documentation, and website, with no legacy-name compatibility layer.',
+      summary: 'Fundev provides host-native workflow stages, user approvals, quality checks, and auditable delivery evidence.',
       changes: [
-        'The Python distribution, module, and sole terminal entry point use Fundev; installation provides only the fundev command',
-        'Project configuration and current state use Fundev names, and environment variables read only the FUNDEV_* prefix',
-        'Skills, Agent/Command surfaces, plugin manifests, host triggers, and installation directories move together',
-        'Maintenance scripts, CI, containers, and deployment configuration use Fundev paths and names',
-        'README, current docs, knowledge, website, SEO, brand images, QR codes, demo video, and architecture diagrams are updated',
+        'The Python distribution, module, and terminal entry point are fundev',
+        'Project configuration uses fundev.yaml, state lives in .fundev/, and environment variables use FUNDEV_*',
+        'Hosts expose the corresponding Skills, agents, commands, and optional plugins',
+        'Maintenance scripts, CI, containers, and deployment configuration use Fundev paths',
         "JAM is Fundev's sprint mode, with fundev-jam as its entry. Unsupported mode values are rejected.",
-        'Retired local state and historical comparison files have been moved out of the repository; published entries remain unchanged',
-        'This entry is a pending-release draft and does not imply a tag, Release, merge, or deployment',
+        'Installable artifacts and checksums are listed on GitHub Releases',
       ],
     },
     {
@@ -597,7 +593,7 @@ export function ChangelogPageContent({ locale = 'zh' }: { locale?: SiteLocale })
         <section className="py-20 lg:py-24 bg-bg-primary">
           <div className="max-w-2xl mx-auto px-4 sm:px-6">
             <h1 className="text-4xl font-bold text-text-primary mb-2 tracking-tight">{copy.title}</h1>
-            <p className="text-text-muted mb-12">{copy.body}{' '}<a href="https://github.com/mixyoung/super-dev/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" className="text-accent-blue hover:text-accent-blue-hover transition-colors">{copy.link}</a></p>
+            <p className="text-text-muted mb-12">{copy.body}{' '}<a href="https://github.com/mixyoung/fundev/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" className="text-accent-blue hover:text-accent-blue-hover transition-colors">{copy.link}</a></p>
             <div className="space-y-10">
               {releases.map((release, index) => {
                 const visibleChanges =

@@ -560,10 +560,10 @@ class IntegrationManagerContentMixin:
             "author": {
                 "name": "Shangyan Technology",
                 "email": "11964948@qq.com",
-                "url": "https://github.com/mixyoung/super-dev",
+                "url": "https://github.com/mixyoung/fundev",
             },
-            "homepage": "https://github.com/mixyoung/super-dev",
-            "repository": "https://github.com/mixyoung/super-dev",
+            "homepage": "https://github.com/mixyoung/fundev",
+            "repository": "https://github.com/mixyoung/fundev",
             "license": "MIT",
             "keywords": ["codex", "fundev", "workflow", "skills", "agents"],
             "skills": "./skills/",
@@ -574,9 +574,9 @@ class IntegrationManagerContentMixin:
                 "developerName": "Shangyan Technology",
                 "category": "Productivity",
                 "capabilities": ["Interactive", "Write"],
-                "websiteURL": "https://github.com/mixyoung/super-dev",
-                "privacyPolicyURL": "https://github.com/mixyoung/super-dev/blob/main/README_EN.md",
-                "termsOfServiceURL": "https://github.com/mixyoung/super-dev/blob/main/README_EN.md",
+                "websiteURL": "https://github.com/mixyoung/fundev",
+                "privacyPolicyURL": "https://github.com/mixyoung/fundev/blob/main/README_EN.md",
+                "termsOfServiceURL": "https://github.com/mixyoung/fundev/blob/main/README_EN.md",
                 "defaultPrompt": [
                     "Use Fundev to research and design this product before coding.",
                     "Continue the current Fundev workflow from the active gate.",
@@ -639,8 +639,8 @@ class IntegrationManagerContentMixin:
                 "name": "Shangyan Technology",
                 "email": "11964948@qq.com",
             },
-            "homepage": "https://github.com/mixyoung/super-dev",
-            "repository": "https://github.com/mixyoung/super-dev",
+            "homepage": "https://github.com/mixyoung/fundev",
+            "repository": "https://github.com/mixyoung/fundev",
             "license": "MIT",
         }
         return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"

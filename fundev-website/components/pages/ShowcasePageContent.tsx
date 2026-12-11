@@ -180,7 +180,7 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
               {locale === 'zh' ? '以下安装命令在正式发布后执行。' : 'Run the following install command only after the formal release.'}
             </p>
             <code className="inline-block px-4 py-2 rounded-lg bg-bg-tertiary border border-border-default font-mono text-sm text-accent-blue">
-              {'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev'}
+              {'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev'}
             </code>
           </div>
         </section>
