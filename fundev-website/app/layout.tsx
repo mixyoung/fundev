@@ -23,6 +23,15 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const liquidArtwork = {
+  '--liquid-primary': `url("${assetPath('/liquid-button-primary.webp')}")`,
+  '--liquid-primary-pressed': `url("${assetPath('/liquid-button-primary-pressed.webp')}")`,
+  '--liquid-secondary': `url("${assetPath('/liquid-button-secondary.webp')}")`,
+  '--liquid-secondary-pressed': `url("${assetPath('/liquid-button-secondary-pressed.webp')}")`,
+  '--liquid-command': `url("${assetPath('/liquid-command.webp')}")`,
+  '--liquid-accent': `url("${assetPath('/liquid-accent.webp')}")`,
+} as React.CSSProperties;
+
 const shareImage = {
   url: `${SITE_URL}logo.png`,
   width: 1200,
@@ -86,7 +95,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="bg-bg-primary text-text-primary antialiased">
+      <body className="bg-bg-primary text-text-primary antialiased" style={liquidArtwork}>
         {children}
       </body>
     </html>

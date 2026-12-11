@@ -1,23 +1,12 @@
 import { Archive, BadgeCheck, BookCopy, PackageCheck, ShieldCheck, Users } from 'lucide-react';
 import { STATS } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
-
-const COPY = {
-  zh: {
-    intro: '不是装完一个 Python 包就结束。安装器会把当前宿主矩阵收敛到同一条主路径：接入、复制宿主首句、回宿主里开始 research。',
-    labels: STATS.zh,
-  },
-  en: {
-    intro: 'Installing a Python package is not the product. The installer pulls the current host matrix onto one path: onboard, copy the host-specific first prompt, then go back into the host and start research.',
-    labels: STATS.en,
-  },
-} as const;
+import styles from './HomepageSections.module.css';
 
 const PROOF = {
   zh: {
-    eyebrow: 'Proof / Trust',
-    title: '可信度来自可验证的证据。',
-    body: '开源、已发布、多宿主、本地知识库、宿主验收、Spec 评分、质量门禁和交付产物，都直接展示给用户。',
+    title: '可核对的交付证据',
+    body: '运行验证、质量报告与交付归档都会保存下来，便于审查和交接。',
     items: [
       { icon: BadgeCheck, title: 'MIT 开源，PyPI 发布', body: '默认从 PyPI 安装指定版本。PyPI 提供发行包和文件校验和，公开代码可用于追溯发布版本。' },
       { icon: PackageCheck, title: '多宿主接入与验收中心', body: '同一套治理逻辑可安装到 CLI 和 IDE 宿主，并通过 Host Validation Center 跟踪前置条件、运行时验收和交付就绪状态。' },
@@ -28,9 +17,8 @@ const PROOF = {
     ],
   },
   en: {
-    eyebrow: 'Proof / Trust',
-    title: 'Visible trust signals.',
-    body: 'Open source, published releases, host coverage, local knowledge, host validation, spec scoring, quality gates, and delivery artifacts all appear directly on the page.',
+    title: 'Evidence you can review',
+    body: 'Runtime verification, quality reports, and delivery archives stay available for review and handoff.',
     items: [
       { icon: BadgeCheck, title: 'MIT open source and PyPI distribution', body: 'Install a pinned version from PyPI by default. PyPI lists the packages and their checksums, and the source code is public.' },
       { icon: PackageCheck, title: 'Multi-host integration and validation', body: 'The same governance model installs into CLI and IDE hosts, while the Host Validation Center tracks prerequisites, runtime acceptance, and delivery readiness.' },
@@ -43,35 +31,31 @@ const PROOF = {
 } as const;
 
 export function SocialProofBand({ locale = 'zh' }: { locale?: SiteLocale }) {
-  const copy = COPY[locale];
   const proof = PROOF[locale];
 
   return (
-    <section className="border-b border-border-muted bg-bg-secondary py-14 lg:py-16" aria-label="Site trust signals">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="mb-6 max-w-3xl text-sm leading-7 text-text-secondary">{copy.intro}</p>
+    <section className={styles.section} aria-labelledby="trust-title">
+      <div className={styles.shell}>
+        <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <h2 id="trust-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{proof.title}</h2>
+          <p className="text-base leading-relaxed text-text-secondary">{proof.body}</p>
+        </div>
 
-        <dl className="grid gap-6 sm:grid-cols-3">
-          {copy.labels.map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-border-default bg-bg-primary/60 px-5 py-4">
-              <dt className="text-sm text-text-secondary">{stat.label}</dt>
-              <dd className="mt-2 text-2xl font-bold font-mono text-text-primary">{stat.value}</dd>
+        <dl className={`${styles.surface} ${styles.metrics} grid sm:grid-cols-3`}>
+          {STATS[locale].map((stat) => (
+            <div key={stat.label} className="flex flex-col px-5 py-4 sm:py-5">
+              <dt className="order-last mt-1 text-sm text-text-secondary">{stat.label}</dt>
+              <dd className="text-3xl font-semibold font-mono text-text-primary">{stat.value}</dd>
             </div>
           ))}
         </dl>
 
-        <div className="mt-16 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{proof.eyebrow}</p>
-          <h2 id="trust-title" className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">{proof.title}</h2>
-          <p className="mt-3 text-base leading-7 text-text-secondary">{proof.body}</p>
-        </div>
-
-        <div className="mt-8 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {proof.items.map((item) => {
             const Icon = item.icon;
             return (
-              <article key={item.title} className="rounded-2xl border border-border-default bg-bg-primary/60 p-6">
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-border-default bg-bg-secondary text-accent-blue">
+              <article key={item.title} className={`${styles.surface} p-5 sm:p-6`}>
+                <div className={`${styles.iconWell} mb-4 text-accent-blue`}>
                   <Icon size={20} aria-hidden="true" />
                 </div>
                 <h3 className="mb-3 text-xl font-semibold text-text-primary">{item.title}</h3>

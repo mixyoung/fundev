@@ -602,7 +602,7 @@ function SectionShell({
   return (
     <section id={id} className="scroll-mt-24 border-b border-border-default/70 pb-10 last:border-b-0 last:pb-0">
       <div className="mb-6 flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent-blue/25 bg-accent-blue/8 text-accent-blue">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-default bg-bg-tertiary text-accent-blue">
           <Icon size={20} />
         </div>
         <div className="max-w-4xl">
@@ -633,10 +633,8 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
   return (
     <main className="min-h-screen bg-bg-primary pt-14" id="main-content" lang={locale}>
-      <section className="relative overflow-hidden border-b border-border-muted bg-bg-primary">
-        <div className="absolute inset-0 opacity-70 [background-image:radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_32%),radial-gradient(circle_at_80%_12%,rgba(59,130,246,0.12),transparent_24%)]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(59,130,246,0.65),transparent)]" />
-        <div className="relative mx-auto w-full max-w-[1380px] px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+      <section className="border-b border-border-muted bg-bg-primary">
+        <div className="mx-auto w-full max-w-[1380px] px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -651,14 +649,14 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   href="#first-minutes"
-                  className="inline-flex items-center gap-2 rounded-xl bg-accent-blue px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-blue-hover"
+                  className="liquid-action-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                 >
                   {locale === 'en' ? 'Open the first 5 minutes' : '先看安装后 5 分钟'}
                   <ArrowRight size={16} />
                 </Link>
                 <Link
                   href="#install"
-                  className="inline-flex items-center gap-2 rounded-xl border border-border-emphasis px-5 py-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-tertiary"
+                  className="liquid-action-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                 >
                   {locale === 'en' ? 'Open install guide' : '查看安装方式'}
                 </Link>
@@ -671,7 +669,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
             </div>
 
-            <div className="rounded-[24px] border border-border-default bg-[linear-gradient(180deg,rgba(45,51,59,0.92),rgba(22,27,34,0.96))] p-5 glow-blue">
+            <div className="rounded-[24px] border border-border-default bg-bg-secondary p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                   <Sparkles size={16} className="text-accent-blue" />
@@ -684,7 +682,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   ? `Install Fundev ${RELEASE_VERSION} from PyPI, then run fundev to open the host installer.`
                   : `从 PyPI 安装 Fundev ${RELEASE_VERSION}，然后运行 fundev 打开宿主安装引导。`}
               </p>
-              <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
+              <div className="rounded-2xl border border-border-default bg-bg-primary p-4">
                 <CopyCommand command={INSTALL_COMMAND} className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
@@ -703,7 +701,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
       <section className="mx-auto w-full max-w-[1380px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <div className="grid gap-8 xl:grid-cols-[220px_minmax(0,860px)]">
           <aside className="hidden xl:block">
-            <div className="sticky top-24 rounded-[24px] border border-border-default bg-bg-secondary/55 p-4 backdrop-blur-sm">
+            <div className="sticky top-24 rounded-[24px] border border-border-default bg-bg-secondary p-4">
               <div className="mb-3 text-xs font-mono uppercase tracking-[0.18em] text-text-muted">
                 {locale === 'en' ? 'Path' : '路径'}
               </div>
@@ -729,7 +727,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="highlights" icon={Zap} label={content.sections[0].label} title={content.highlightsTitle} body={content.highlightsBody}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {content.highlightsCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-accent-blue/25 bg-accent-blue/5 p-5">
+                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-2 text-base font-semibold text-text-primary">{card.title}</h3>
                     <p className="text-sm leading-7 text-text-secondary">{card.body}</p>
                   </div>
@@ -740,7 +738,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="governance" icon={BookOpen} label={content.sections[1].label} title={content.governanceTitle} body={content.governanceBody}>
               <div className="grid gap-4 lg:grid-cols-2">
                 {content.governanceCards.map((item) => (
-                  <div key={item.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={item.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-2 text-base font-semibold text-text-primary">{item.title}</h3>
                     <p className="text-sm leading-7 text-text-secondary">{item.body}</p>
                   </div>
@@ -750,7 +748,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
             <SectionShell id="install" icon={Package} label={content.sections[2].label} title={content.installTitle} body={content.installBody}>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                <div className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                <div className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                   <h3 className="mb-4 text-lg font-semibold text-text-primary">{locale === 'en' ? 'Installation notes' : '安装说明'}</h3>
                   <ul className="space-y-3 text-sm leading-7 text-text-secondary">
                     {content.installBullets.map((bullet) => (
@@ -768,7 +766,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="first-minutes" icon={Sparkles} label={content.sections[3].label} title={content.firstMinutesTitle} body={content.firstMinutesBody}>
               <div className="grid gap-4 lg:grid-cols-2">
                 {content.firstMinutesCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-accent-blue/20 bg-[linear-gradient(180deg,rgba(37,99,235,0.08),rgba(15,23,42,0.02))] p-5">
+                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-3 text-lg font-semibold text-text-primary">{card.title}</h3>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{card.body}</p>
                     <ul className="space-y-2 text-sm text-text-secondary">
@@ -787,7 +785,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="surfaces" icon={Boxes} label={content.sections[4].label} title={content.surfacesTitle} body={content.surfacesBody}>
               <div className="grid gap-4 lg:grid-cols-2">
                 {content.surfaces.map((surface) => (
-                  <div key={surface.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={surface.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-3 text-lg font-semibold text-text-primary">{surface.title}</h3>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{surface.body}</p>
                     <ul className="space-y-2 text-sm text-text-secondary">
@@ -806,7 +804,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="triggers" icon={Command} label={content.sections[5].label} title={content.triggerTitle} body={content.triggerBody}>
               <div className="space-y-4">
                 {content.triggerCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <h3 className="text-lg font-semibold text-text-primary">{card.title}</h3>
                       <Badge variant={card.variant}>{card.variant === 'certified' ? 'Slash' : locale === 'en' ? 'Text trigger' : '文本触发'}</Badge>
@@ -826,20 +824,20 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="hosts" icon={Terminal} label={content.sections[6].label} title={content.matrixTitle} body={content.matrixBody}>
               <div className="space-y-4">
                 {matrixGroups.map((group) => (
-                  <div key={group.category} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={group.category} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <div className="mb-5 flex items-center justify-between gap-3">
                       <h3 className="text-lg font-semibold text-text-primary">{group.category}</h3>
                       <Badge variant="version">{group.items.length}</Badge>
                     </div>
                     <div className="space-y-3">
                       {group.items.map((item) => (
-                        <div key={item.host} className="rounded-xl border border-border-default bg-bg-primary/70 p-4">
+                        <div key={item.host} className="rounded-xl border border-border-default bg-bg-primary p-4">
                           <div className="mb-2 flex items-center justify-between gap-3">
                             <div className="font-mono text-sm text-text-primary">{item.host}</div>
                             <Badge variant={gradeVariant(item.grade)}>{gradeLabel(item.grade, locale)}</Badge>
                           </div>
                           <div className="mb-2 font-mono text-xs text-accent-blue">{item.trigger}</div>
-                          <div className="text-sm leading-6 text-text-secondary">{item.protocol}</div>
+                          <div className="text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">{item.protocol}</div>
                         </div>
                       ))}
                     </div>
@@ -851,9 +849,9 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="pipeline" icon={Workflow} label={content.sections[7].label} title={content.pipelineTitle} body={content.pipelineBody}>
               <div className="space-y-4">
                 {content.pipelineSteps.map((step, index) => (
-                  <div key={step.step} className="grid gap-4 rounded-2xl border border-border-default bg-bg-elevated/80 p-5 lg:grid-cols-[88px_minmax(0,1fr)]">
+                  <div key={step.step} className="grid gap-4 rounded-2xl border border-border-default bg-bg-secondary p-5 lg:grid-cols-[88px_minmax(0,1fr)]">
                     <div className="flex items-center gap-3 lg:block">
-                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-blue/35 bg-accent-blue/10 font-mono text-sm text-accent-blue">
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-border-default bg-bg-tertiary font-mono text-sm text-accent-blue">
                         {step.step}
                       </div>
                       {index < content.pipelineSteps.length - 1 ? <div className="hidden h-10 w-px translate-x-6 bg-border-default lg:block" /> : null}
@@ -870,7 +868,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="control" icon={RefreshCw} label={content.sections[8].label} title={content.controlTitle} body={content.controlBody}>
               <div className="grid gap-4 lg:grid-cols-3">
                 {content.controlCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-3 text-lg font-semibold text-text-primary">{card.title}</h3>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{card.body}</p>
                     <CodeBlock code={card.code} filename={locale === 'en' ? 'Control' : '控制'} />
@@ -882,7 +880,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <SectionShell id="operations" icon={FolderTree} label={content.sections[9].label} title={content.operationsTitle} body={content.operationsBody}>
               <div className="space-y-4">
                 {content.operationsCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-3 text-lg font-semibold text-text-primary">{card.title}</h3>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{card.body}</p>
                     <ul className="space-y-2 text-sm text-text-secondary">
@@ -906,7 +904,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </p>
               <div className="space-y-4">
                 {content.commands.map((command) => (
-                  <div key={command.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                  <div key={command.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-4 text-lg font-semibold text-text-primary">{command.title}</h3>
                     <CodeBlock code={command.code} filename={command.filename} />
                   </div>
@@ -916,12 +914,12 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
             <SectionShell id="troubleshooting" icon={LifeBuoy} label={content.sections[11].label} title={content.troubleshootingTitle} body={content.troubleshootingBody}>
               <div className="space-y-4">
-                <div className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
+                <div className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                   <h3 className="mb-4 text-lg font-semibold text-text-primary">{locale === 'en' ? 'Troubleshooting order' : '排查顺序'}</h3>
                   <ol className="space-y-3 text-sm leading-7 text-text-secondary">
                     {content.troubleshootingSteps.map((step, index) => (
                       <li key={step} className="flex gap-3">
-                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-accent-blue/35 bg-accent-blue/10 font-mono text-xs text-accent-blue">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-default bg-bg-tertiary font-mono text-xs text-accent-blue">
                           {index + 1}
                         </span>
                         <span>{step}</span>

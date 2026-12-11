@@ -1,6 +1,8 @@
+import { ArrowDown } from 'lucide-react';
 import Image from 'next/image';
-import { HOSTS } from '@/lib/constants';
+import { HOST_COUNT, HOSTS } from '@/lib/constants';
 import { assetPath, type SiteLocale } from '@/lib/site-locale';
+import styles from './HeroSection.module.css';
 
 const HOST_ICON_MAP: Record<string, string> = {
   'Claude': '/hosts/claude-code.ico',
@@ -60,57 +62,43 @@ function HostLogo({ name }: { name: string }) {
   const url = HOST_URLS[name];
   const initial = name.trim().charAt(0).toUpperCase();
   const content = (
-    <div className="flex shrink-0 items-center gap-2 rounded-lg border border-border-muted bg-bg-secondary/50 px-4 py-2 opacity-70 transition-opacity duration-200 hover:opacity-100 cursor-pointer" title={name}>
-      {iconSrc ? (
-        <Image
-          src={assetPath(iconSrc)}
-          alt={name}
-          width={20}
-          height={20}
-          className={name === 'DeepSeek Harness' ? 'h-5 w-5 rounded bg-white object-contain p-0.5' : 'h-5 w-5 rounded'}
-          unoptimized
-        />
-      ) : (
-        <span className="flex h-5 w-5 items-center justify-center rounded bg-bg-tertiary text-xs font-mono font-bold text-text-muted">{initial}</span>
-      )}
-      <span className="whitespace-nowrap text-sm text-text-secondary">{name}</span>
-    </div>
+    <>
+      <span className={styles.hostIcon} aria-hidden="true">
+        {iconSrc ? (
+          <Image src={assetPath(iconSrc)} alt="" width={18} height={18} className="h-[18px] w-[18px] rounded object-contain" unoptimized />
+        ) : (
+          <span className="font-mono text-xs font-semibold text-accent-blue">{initial}</span>
+        )}
+      </span>
+      <span>{name}</span>
+    </>
   );
   if (url) {
-    return <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1}>{content}</a>;
+    return <a className={styles.hostChip} href={url} target="_blank" rel="noopener noreferrer">{content}</a>;
   }
-  return content;
+  return <span className={styles.hostChip}>{content}</span>;
 }
 
 const COPY = {
-  zh: { hosts: '当前宿主覆盖' },
-  en: { hosts: 'Current host coverage' },
+  zh: { hosts: `${HOST_COUNT} 个受支持的宿主`, all: '查看完整宿主矩阵', scroll: '受支持的宿主列表，可横向滚动' },
+  en: { hosts: `${HOST_COUNT} supported hosts`, all: 'View full host matrix', scroll: 'Supported hosts, scroll horizontally' },
 } as const;
 
 export function HostMarquee({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
 
   return (
-    <section
-      className="bg-bg-primary pb-10"
-      aria-label={`${copy.hosts}: ${HOSTS.map((h) => h.name).join(', ')}`}
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="relative overflow-hidden group">
-          <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-16 bg-gradient-to-r from-bg-primary to-transparent" aria-hidden="true" />
-          <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-16 bg-gradient-to-l from-bg-primary to-transparent" aria-hidden="true" />
-          <div className="flex gap-3 group-hover:[&>div]:pause">
-            <div className="flex shrink-0 gap-3 animate-scroll" aria-hidden="true">
-              {HOSTS.map((host) => <HostLogo key={`a-${host.name}`} name={host.name} />)}
-              {HOSTS.map((host) => <HostLogo key={`b-${host.name}`} name={host.name} />)}
-            </div>
-          </div>
-        </div>
-        <div className="mt-10 flex items-center gap-4">
-          <div className="h-px flex-1 bg-border-muted" />
-          <span className="text-xs uppercase tracking-wider text-text-muted">{copy.hosts}</span>
-          <div className="h-px flex-1 bg-border-muted" />
-        </div>
+    <section className={styles.hostStrip} aria-labelledby="host-strip-title">
+      <div className={styles.hostStripHeader}>
+        <h2 id="host-strip-title">{copy.hosts}</h2>
+        <a href="#hosts">
+          {copy.all}<ArrowDown size={13} aria-hidden="true" />
+        </a>
+      </div>
+      <div className={styles.hostScroll} role="region" aria-label={copy.scroll} tabIndex={0}>
+        <ul className={styles.hostList}>
+          {HOSTS.map((host) => <li key={host.name}><HostLogo name={host.name} /></li>)}
+        </ul>
       </div>
     </section>
   );

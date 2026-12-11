@@ -6,45 +6,59 @@
  * 创建时间：2026-03-08
  * 最后修改：2026-03-08
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import type { SiteLocale } from '@/lib/site-locale';
 import { cn } from '@/lib/utils';
+
+const SURFACE_CLASSES = {
+  default: 'rounded-lg border border-border-default bg-bg-secondary',
+  terminal: 'rounded-lg border border-terminal-border bg-terminal-surface',
+  liquid: 'liquid-command',
+} as const;
 
 interface CopyCommandProps {
   command: string;
   className?: string;
+  locale?: SiteLocale;
+  tone?: keyof typeof SURFACE_CLASSES;
 }
 
-export function CopyCommand({ command, className }: CopyCommandProps) {
+export function CopyCommand({ command, className, locale = 'zh', tone = 'default' }: CopyCommandProps) {
   const [copied, setCopied] = useState(false);
+  const dark = tone !== 'default';
+  const labels = locale === 'zh'
+    ? { copy: '复制', action: '复制安装命令', copied: '已复制命令' }
+    : { copy: 'Copy', action: 'Copy install command', copied: 'Command copied' };
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
 
   function handleCopy() {
-    navigator.clipboard.writeText(command).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {
-      // 静默失败
-    });
+    navigator.clipboard?.writeText(command).then(() => setCopied(true)).catch(() => setCopied(false));
   }
 
   return (
-    <button
-      onClick={handleCopy}
-      aria-label={copied ? '已复制命令' : '复制安装命令'}
+    <div
       className={cn(
-        'group flex items-center gap-3 px-4 py-3 rounded-lg',
-        'bg-bg-secondary border border-border-default',
-        'hover:border-border-emphasis transition-all duration-200',
+        'flex items-center gap-3 px-4 py-3',
+        SURFACE_CLASSES[tone],
         'text-left min-w-0 w-full sm:w-auto',
         className
       )}
     >
-      <span className="shrink-0 text-text-muted font-mono text-sm select-none">$</span>
-      <span className="min-w-0 flex-1 font-mono text-sm text-text-primary [overflow-wrap:anywhere]">{command}</span>
-      <span
+      <span aria-hidden="true" className={cn('shrink-0 font-mono text-sm select-none', dark ? 'text-terminal-blue' : 'text-text-muted')}>$</span>
+      <span className={cn('min-w-0 flex-1 font-mono text-sm [overflow-wrap:anywhere]', dark ? 'text-terminal-ink' : 'text-text-primary')}>{command}</span>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? labels.copied : labels.action}
         className={cn(
-          'flex shrink-0 items-center gap-1 text-xs transition-colors duration-150',
-          copied ? 'text-status-green' : 'text-text-muted group-hover:text-text-secondary'
+          'liquid-action-secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-3 text-xs',
+          copied && 'text-status-green',
         )}
       >
         {copied ? (
@@ -52,7 +66,9 @@ export function CopyCommand({ command, className }: CopyCommandProps) {
         ) : (
           <Copy size={14} aria-hidden="true" />
         )}
-      </span>
-    </button>
+        {dark && <span className="hidden sm:inline">{labels.copy}</span>}
+      </button>
+      <span className="sr-only" role="status">{copied ? labels.copied : ''}</span>
+    </div>
   );
 }
