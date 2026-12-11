@@ -18,11 +18,17 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger } from '@/lib/constants';
+import { HOST_MATRIX_GROUPS, INSTALL_COMMAND, PREFERRED_HOST, RELEASE_TAG, RELEASE_VERSION, SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger, type HostCategory } from '@/lib/constants';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 const SLASH_HOST_NAMES = SLASH_HOSTS.map((host) => host.name);
 const TEXT_TRIGGER_HOST_NAMES = TEXT_TRIGGER_HOSTS.map((host) => host.name);
+const PREFERRED_MATRIX_ITEM = {
+  host: PREFERRED_HOST.name,
+  protocol: PREFERRED_HOST.protocol,
+  grade: 'Compatible',
+  trigger: hostTrigger(PREFERRED_HOST.name),
+};
 
 type SectionLink = { id: string; label: string; icon: LucideIcon };
 type SurfaceGroup = { title: string; body: string; points: string[] };
@@ -50,7 +56,7 @@ type Content = {
   triggerCards: TriggerCard[];
   matrixTitle: string;
   matrixBody: string;
-  matrixGroups: { category: string; items: { host: string; protocol: string; grade: string; trigger: string }[] }[];
+  matrixGroups: Record<HostCategory, { category: string; items: { host: string; protocol: string; grade: string; trigger: string }[] }>;
   pipelineTitle: string;
   pipelineBody: string;
   pipelineSteps: PipelineStep[];
@@ -91,7 +97,7 @@ const zhContent: Content = {
   heroBody:
     '这页不是协议字典，而是把你从安装带到“宿主第一句”和“安装后 5 分钟”的公开主路径。真正重要的是：装完就回宿主，第一轮先 research，再写三文档并等待确认。',
   sections: [
-    { id: 'highlights', label: 'v3.0.0 版本重点', icon: Zap },
+    { id: 'highlights', label: `${RELEASE_TAG} 版本重点`, icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
     { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
@@ -114,15 +120,15 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    '3.0.0 已发布，本页安装命令可直接执行。终端只负责接入、升级和卸载；官网首页默认展示 uv 安装，源码安装和版本锁定安装留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
+    `${RELEASE_VERSION} 已发布，本页使用 uv 从固定的 GitHub 标签安装。终端负责接入、升级和卸载。安装完成后，回到宿主输入第一句。`,
   installBullets: [
-    '首页和主文档默认使用 uv 安装 Fundev。',
-    '不会自动安装 Claude、Codex、Grok Build、Trae、Gemini CLI 等宿主本体。',
+    '首页和主文档使用同一条 uv 安装命令。',
+    `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
     '终端输入 fundev 后，安装器会按项目优先写入当前宿主需要的接入文件；用户级增强面只在显式 opt-in 时补。',
-    '安装完成后会直接显示推荐宿主、标准流第一句、比赛流第一句和接入后自检；Droid CLI 已纳入统一矩阵。',
+    '安装完成后会显示推荐宿主、标准流第一句、比赛流第一句和接入后自检。',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev\n\n# 打开安装引导\nfundev\n\n# Droid CLI / Claude Code / Codex 等宿主都在安装器中统一接入\n\n# 终端公开维护入口\nfundev update\nfundev uninstall',
+    `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 终端公开维护入口\nfundev update\nfundev uninstall`,
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
     '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
@@ -187,9 +193,9 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: '看这张表时只关心三件事：你会先输入什么、Fundev 会先读什么、以及这个宿主现在是不是已经准备好进入标准项目或冲刺模式。',
-  matrixGroups: [
-    {
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。表格列出各宿主的接入协议、第一句和适配状态。`,
+  matrixGroups: {
+    cli: {
       category: 'CLI',
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md、settings、skills、subagents', grade: 'Certified', trigger: '/fundev' },
@@ -206,7 +212,7 @@ const zhContent: Content = {
         { host: 'Qwen Code', protocol: 'QWEN.md、commands、skills、checkpoint/restore', grade: 'Compatible', trigger: '/fundev' },
       ],
     },
-    {
+    ide: {
       category: 'IDE',
       items: [
         { host: 'Antigravity', protocol: 'GEMINI.md、custom commands、workflow 增强', grade: 'Experimental', trigger: '/fundev' },
@@ -220,9 +226,10 @@ const zhContent: Content = {
         { host: 'CodeBuddyCN', protocol: 'CODEBUDDY.md、rules、skills、中文 workspace continuity', grade: 'Experimental', trigger: '/fundev' },
       ],
     },
-    {
+    assistant: {
       category: '桌面助手',
       items: [
+        PREFERRED_MATRIX_ITEM,
         { host: 'Claude', protocol: 'Projects、project instructions、project knowledge、desktop extensions', grade: 'Compatible', trigger: 'fundev:' },
         { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'WorkBuddy', protocol: 'task workbench、skills、MCP', grade: 'Compatible', trigger: 'fundev:' },
@@ -230,7 +237,7 @@ const zhContent: Content = {
         { host: 'Trae SOLOCN', protocol: '中文 workspace MTC / Code、skills', grade: 'Compatible', trigger: 'fundev:' },
       ],
     },
-  ],
+  },
   pipelineTitle: '流水线',
   pipelineBody: '入口命令很短，真正重要的是后面的阶段纪律。宿主接到需求后会按研究、文档、确认、实现、验证和交付推进。',
   pipelineSteps: [
@@ -293,11 +300,11 @@ const zhContent: Content = {
     },
   ],
   commandsTitle: '只需要记住的入口',
-  commandsBody: '公开主路径只需要两个地方：终端里的安装/更新/卸载，和宿主里的第一句 / 继续 / 确认。3.0.0 安装命令已发布，可直接执行。其余 CLI 仍然存在，但属于维护和高级排障，不是普通用户日常操作面。',
+  commandsBody: `${RELEASE_VERSION} 已发布。终端用于安装、更新和卸载，宿主用于输入需求、继续和确认。`,
   commands: [
     {
       title: '终端公开入口',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev\n\nfundev          # 进入宿主安装引导\nfundev update   # 更新到最新版\nfundev uninstall # 清理宿主注入面',
+      code: `${INSTALL_COMMAND}\n\nfundev          # 进入宿主安装引导\nfundev update   # 更新到最新版\nfundev uninstall # 清理宿主注入面`,
       filename: 'Terminal',
     },
     {
@@ -315,8 +322,8 @@ const zhContent: Content = {
     '先用 smoke 触发语句。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
-  highlightsTitle: 'v3.0.0 当前版本重点',
-  highlightsBody: '3.0.0 的发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面均为 Fundev。',
+  highlightsTitle: `${RELEASE_TAG} 当前版本重点`,
+  highlightsBody: '发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面均使用 Fundev 名称。',
   highlightsCards: [
     { title: '统一产品与包名', body: 'Python 发行包、模块和唯一终端入口统一为 Fundev；安装后只提供 fundev 命令。' },
     { title: '配置与环境一次性切换', body: '项目配置、当前状态目录和环境变量前缀只使用 Fundev 名称，不回退读取旧名称。' },
@@ -336,7 +343,7 @@ const enContent: Content = {
   heroBody:
     'This page is not a protocol dictionary. It exists to move you from install to the host first prompt and the first five minutes. What matters is simple: install, go back to the host, start with research, then generate the three core docs and wait for approval.',
   sections: [
-    { id: 'highlights', label: 'v3.0.0 Release Highlights', icon: Zap },
+    { id: 'highlights', label: `${RELEASE_TAG} Release Highlights`, icon: Zap },
     { id: 'governance', label: 'Core path', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
     { id: 'first-minutes', label: 'First 5 Minutes', icon: Sparkles },
@@ -359,15 +366,15 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    'Version 3.0.0 is released. The install commands on this page can be run directly. The terminal handles onboarding, upgrade, and uninstall; the homepage and primary docs use uv, while source installs and pinned versions stay in the installation guide. This section answers which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
+    `Version ${RELEASE_VERSION} is released. Use uv to install from the pinned GitHub tag. The terminal handles onboarding, upgrades, and uninstall. After onboarding, enter the first prompt in your host.`,
   installBullets: [
-    'The homepage and primary docs use uv as the default install path; source installs and pinned historical versions stay in the dedicated installation guide.',
-    'Fundev does not install Claude, Codex, Grok Build, Trae, Gemini CLI, or any other host app for you.',
+    'The homepage and the documentation use the same uv install command.',
+    `Install your host application first, such as ${PREFERRED_HOST.name}, Claude Code, or Codex.`,
     'Running fundev opens the installer and writes project-first host files by default; user/global enhancements are explicit opt-ins.',
-    'The installer now exposes the recommended host, first prompts, and post-onboard checks. Droid CLI is part of the unified matrix.',
+    'The installer displays the recommended host, first prompts, and post-onboarding checks.',
   ],
   installCode:
-    'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev\n\n# open the installer\nfundev\n\n# Droid CLI / Claude Code / Codex and other hosts are onboarded from the same installer\n\n# public terminal maintenance entrypoints\nfundev update\nfundev uninstall',
+    `${INSTALL_COMMAND}\n\n# open the installer\nfundev\n\n# ${PREFERRED_HOST.name}, Claude Code, Codex, and other hosts use the same installer\n\n# public terminal maintenance entrypoints\nfundev update\nfundev uninstall`,
   firstMinutesTitle: 'The first 5 minutes after install',
   firstMinutesBody:
     'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
@@ -432,9 +439,9 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: 'Read this table for three things only: what you will type first, what Fundev loads first, and whether that host is genuinely ready to enter the standard product path or JAM.',
-  matrixGroups: [
-    {
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The table lists each host's integration protocol, first prompt, and adaptation status.`,
+  matrixGroups: {
+    cli: {
       category: 'CLI',
       items: [
         { host: 'Claude Code', protocol: 'CLAUDE.md, settings, skills, subagents', grade: 'Certified', trigger: '/fundev' },
@@ -451,7 +458,7 @@ const enContent: Content = {
         { host: 'Qwen Code', protocol: 'QWEN.md, commands, skills, checkpoint/restore', grade: 'Compatible', trigger: '/fundev' },
       ],
     },
-    {
+    ide: {
       category: 'IDE',
       items: [
         { host: 'Antigravity', protocol: 'GEMINI.md, custom commands, workflow enhancement', grade: 'Experimental', trigger: '/fundev' },
@@ -465,9 +472,10 @@ const enContent: Content = {
         { host: 'Windsurf', protocol: 'AGENTS.md, workflows, skills', grade: 'Experimental', trigger: '/fundev' },
       ],
     },
-    {
+    assistant: {
       category: 'Desktop assistants',
       items: [
+        PREFERRED_MATRIX_ITEM,
         { host: 'Claude', protocol: 'Projects, instructions, knowledge, desktop extensions', grade: 'Compatible', trigger: 'fundev:' },
         { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
         { host: 'Trae SOLO', protocol: 'workspace rules, optional skills', grade: 'Compatible', trigger: '/fundev' },
@@ -475,7 +483,7 @@ const enContent: Content = {
         { host: 'WorkBuddy', protocol: 'task workbench, skills, MCP', grade: 'Compatible', trigger: 'fundev:' },
       ],
     },
-  ],
+  },
   pipelineTitle: 'Pipeline',
   pipelineBody: 'The trigger is short. The actual value is the enforced flow behind it: research, documentation, approval, implementation, verification, quality, and delivery.',
   pipelineSteps: [
@@ -538,11 +546,11 @@ const enContent: Content = {
     },
   ],
   commandsTitle: 'The only entrypoints to remember',
-  commandsBody: 'The public path only needs two places: install/update/uninstall in the terminal, then first-prompt / continue / approve inside the host. The 3.0.0 install command is released and available. The rest of the CLI remains available for maintenance and advanced troubleshooting.',
+  commandsBody: `Version ${RELEASE_VERSION} is released. Use the terminal to install, update, or uninstall. Use your host to enter requirements, continue the flow, and approve changes.`,
   commands: [
     {
       title: 'Public terminal entrypoints',
-      code: 'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev\n\nfundev           # open the host installer\nfundev update    # update to the latest version\nfundev uninstall # remove injected host surfaces',
+      code: `${INSTALL_COMMAND}\n\nfundev           # open the host installer\nfundev update    # update to the latest version\nfundev uninstall # remove injected host surfaces`,
       filename: 'Terminal',
     },
     {
@@ -560,8 +568,8 @@ const enContent: Content = {
     'Use a smoke prompt before trying the real requirement.',
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
-  highlightsTitle: 'v3.0.0 Current Release Highlights (Pending Release)',
-  highlightsBody: 'Version 3.0.0 is a breaking rename: the distribution, module, CLI, configuration, state, environment variables, Skills, and host registrations now use Fundev without a legacy-name compatibility layer.',
+  highlightsTitle: `${RELEASE_TAG} Release Highlights`,
+  highlightsBody: 'The distribution, module, CLI, configuration, state, environment variables, skills, and host registrations all use Fundev.',
   highlightsCards: [
     { title: 'One Product and Package Name', body: 'The Python distribution, module, and sole terminal entry point use Fundev; installation provides only the fundev command.' },
     { title: 'One-Way Configuration Migration', body: 'Project configuration, current state, and environment variables use only Fundev names and never fall back to legacy names.' },
@@ -610,6 +618,17 @@ function SectionShell({
 export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
   const content = locale === 'en' ? enContent : zhContent;
   const homeHref = localizedPath(locale, '/');
+  const matrixGroups = HOST_MATRIX_GROUPS.map(({ key, hosts }) => {
+    const { category, items } = content.matrixGroups[key];
+    return {
+      category,
+      items: hosts.map(({ name }) => {
+        const item = items.find(({ host }) => host === name);
+        if (!item) throw new Error(`Missing host matrix entry: ${name}`);
+        return item;
+      }),
+    };
+  });
 
   return (
     <main className="min-h-screen bg-bg-primary pt-14" id="main-content" lang={locale}>
@@ -621,7 +640,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">v3.0.0 · {locale === 'en' ? 'Released' : '已发布'}</Badge>
+                <Badge variant="certified">{RELEASE_TAG} · {locale === 'en' ? 'Released' : '已发布'}</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -661,14 +680,14 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? 'Version 3.0.0 is released. Run the install command, then run fundev in the terminal to open the host installer and write the required protocol surfaces.'
-                  : '3.0.0 已发布，以下安装命令可直接执行。然后在终端输入 fundev，进入宿主安装引导并写入所需接入面。'}
+                  ? `Version ${RELEASE_VERSION} is released. Run the install command, then run fundev in the terminal to open the host installer.`
+                  : `${RELEASE_VERSION} 已发布。执行以下命令安装，然后在终端输入 fundev，打开宿主安装引导。`}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
-                <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev' className="w-full" />
+                <CopyCommand command={INSTALL_COMMAND} className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
-                    code={`uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev\n\nfundev\nfundev update\nfundev uninstall`}
+                    code={`${INSTALL_COMMAND}\n\nfundev\nfundev update\nfundev uninstall`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />
@@ -805,7 +824,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
             <SectionShell id="hosts" icon={Terminal} label={content.sections[6].label} title={content.matrixTitle} body={content.matrixBody}>
               <div className="space-y-4">
-                {content.matrixGroups.map((group) => (
+                {matrixGroups.map((group) => (
                   <div key={group.category} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">
                     <div className="mb-5 flex items-center justify-between gap-3">
                       <h3 className="text-lg font-semibold text-text-primary">{group.category}</h3>

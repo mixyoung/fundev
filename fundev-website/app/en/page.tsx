@@ -12,10 +12,11 @@ import { HostCompatSection } from '@/components/sections/HostCompatSection';
 import { CodeDemoSection } from '@/components/sections/CodeDemoSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { BottomCta } from '@/components/sections/BottomCta';
+import { PUBLIC_INTRO } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Fundev — The Governance Layer for AI Coding',
-  description: 'Fundev governs how AI hosts deliver work: research, the three core docs, approval gates, runtime validation, quality gates, and auditable delivery outputs.',
+  description: PUBLIC_INTRO.en,
 };
 
 export default function HomePageEn() {

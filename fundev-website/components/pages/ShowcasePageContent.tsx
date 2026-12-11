@@ -9,6 +9,7 @@
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { Badge } from '@/components/ui/Badge';
+import { INSTALL_COMMAND, RELEASE_VERSION } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 import {
   Layers, Globe, Music, TrendingUp, ShieldCheck, MessageCircle,
@@ -173,14 +174,14 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
             </h2>
             <p className="text-text-secondary mb-3">
               {locale === 'zh'
-                ? '3.0.0 已发布。一条命令即可获得完整的研究、文档、实现、质量和交付流水线。'
-                : 'Version 3.0.0 is released. One command provides the complete research, documentation, implementation, quality, and delivery pipeline.'}
+                ? `${RELEASE_VERSION} 已发布，以下安装命令可直接执行。`
+                : `Version ${RELEASE_VERSION} is released. Run the install command below directly.`}
             </p>
             <p className="mb-8 text-sm font-medium text-text-muted">
               {locale === 'zh' ? '以下安装命令在正式发布后执行。' : 'Run the following install command only after the formal release.'}
             </p>
             <code className="inline-block px-4 py-2 rounded-lg bg-bg-tertiary border border-border-default font-mono text-sm text-accent-blue">
-              {'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev'}
+              {INSTALL_COMMAND}
             </code>
           </div>
         </section>
