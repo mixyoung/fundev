@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -874,9 +875,13 @@ def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -
     client = TestClient(app)
     res = client.get("/")
     assert res.status_code == 200
-    assert "/api/parking-lot" in res.text
-    assert "未决事项登记簿" in res.text
-    assert "resolveParkingLotItem" in res.text
+    script = re.search(r'<script\b[^>]*\bsrc="(\./assets/[^"]+\.js)"', res.text)
+    assert script is not None
+    bundle = client.get("/" + script[1].removeprefix("./"))
+    assert bundle.status_code == 200
+    assert "/api/parking-lot" in bundle.text
+    assert "未决事项" in bundle.text
+    assert "核验核心文档并解除" in bundle.text
 
     repo_root = Path(__file__).resolve().parents[2]
     proc = subprocess.run(
