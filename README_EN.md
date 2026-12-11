@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Type Checks](https://img.shields.io/badge/type%20checks-mypy-success)](https://mypy-lang.org/)
 [![Lint](https://img.shields.io/badge/lint-ruff-success)](https://docs.astral.sh/ruff/)
-[![CI / Actions](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/super-dev/actions)
+[![CI / Actions](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/fundev/actions)
 
 [简体中文](README.md) | English
 
@@ -20,11 +20,10 @@
 
 Fundev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-Current version: `3.0.0` (**pending release**). See the draft release notes for publication status and verification boundaries.
+The current documentation covers `3.0.0`. See [GitHub Releases](https://github.com/mixyoung/fundev/releases) for installable versions and checksums.
 
-- [3.0.0 draft release notes](docs/releases/3.0.0.md)
-- The latest published version remains 2.7.2: [historical release notes](docs/releases/2.7.2.md) / [GitHub Release: v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
-- [CI and inspection runs](https://github.com/mixyoung/super-dev/actions)
+- [3.0.0 release notes](docs/releases/3.0.0.md)
+- [CI and inspection runs](https://github.com/mixyoung/fundev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
 
 ## What Is Fundev
@@ -136,20 +135,20 @@ The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requi
 
 ## Install
 
-This project is published only through GitHub Release and is not published to PyPI. Version 3.0.0 is **pending release**. Once published, the recommended path installs the verified Release wheel with `uv`; the pinned-tag command below is also available.
+Fundev distributes artifacts through GitHub Releases, not PyPI. Install a verified wheel with `uv`, or use the corresponding pinned tag when its release artifacts are available.
 
 ### First-Time Installation
 
 Python 3.10+ and `uv` are required.
 
-**The following 3.0.0 command is pending release; do not run it before the formal release:**
+Before running this command, confirm that GitHub Releases lists `v3.0.0` and its checksum file:
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 fundev --version
 ```
 
-After publication, the reported version should be `fundev 3.0.0`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
+After installation, use `fundev --version` to check for `fundev 3.0.0`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
 
 ### Dependency Boundaries and Optional Initialization
 
@@ -208,7 +207,7 @@ Fundev has five cooperating responsibility areas: host onboarding, contracts and
 
 Shows the relationships among users, host tools, the orchestration engine, and final artifacts.
 
-[Interactive diagram](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/system-overview.html) · [Archify source](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/system-overview.archify.json)
+[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.archify.json)
 
 ![System flow architecture](docs/assets/architecture/en/system-overview.png)
 
@@ -216,7 +215,7 @@ Shows the relationships among users, host tools, the orchestration engine, and f
 
 Shows stage progression, approval gates, and recovery after each host trigger.
 
-[Interactive diagram](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify source](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
+[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
 
 ![Standard nine-stage workflow](docs/assets/architecture/en/pipeline-12-phase.png)
 
@@ -224,7 +223,7 @@ Shows stage progression, approval gates, and recovery after each host trigger.
 
 Shows the responsibility boundaries and call relationships among the core source directories under `fundev`.
 
-[Interactive diagram](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.html) · [Archify source](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.archify.json)
+[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.archify.json)
 
 ![Core module topology](docs/assets/architecture/en/module-topology.png)
 
@@ -268,7 +267,7 @@ Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
 - [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
 - [Product audit](docs/PRODUCT_AUDIT.md)
 - [External reference knowledge board](docs/references/README.md)
-- [3.0.0 draft release notes](docs/releases/3.0.0.md)
+- [3.0.0 release notes](docs/releases/3.0.0.md)
 - [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
 
 ## License

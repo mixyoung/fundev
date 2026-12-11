@@ -12,7 +12,7 @@ All contributors, including AI-assisted ones, must follow the linked repository 
 
 ## 如何贡献 | How to Contribute
 
-1. 本项目贡献面向 [mixyoung/super-dev](https://github.com/mixyoung/super-dev)，不要误投原作者仓库
+1. 本项目贡献面向 [mixyoung/fundev](https://github.com/mixyoung/fundev)，不要误投原作者仓库
 2. 在已批准的工作区安排下创建或使用功能分支，默认前缀 `ocx/`；已有分支不重复创建
 3. 提交更改并推送到你的 Fork
 4. 提交 Pull Request 到 `main` 分支
@@ -74,4 +74,4 @@ chore: description          # 维护
 
 ## 报告问题 | Reporting Issues
 
-请在本项目的 [GitHub Issues](https://github.com/mixyoung/super-dev/issues) 提交 Bug 或功能建议，包含复现步骤和环境信息。
+请在本项目的 [GitHub Issues](https://github.com/mixyoung/fundev/issues) 提交 Bug 或功能建议，包含复现步骤和环境信息。

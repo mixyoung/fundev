@@ -443,7 +443,7 @@ fi
 
 if ! command -v fundev >/dev/null 2>&1; then
   error "未检测到 fundev 命令。请先安装 fundev 后再运行本脚本。"
-  error "3.0.0 待发布；正式发布后安装: uv tool install --force --from \"git+https://github.com/mixyoung/super-dev.git@v3.0.0\" fundev"
+  error "3.0.0 待发布；正式发布后安装: uv tool install --force --from \"git+https://github.com/mixyoung/fundev.git@v3.0.0\" fundev"
   error "开发模式: uv sync && uv run fundev"
   error "或使用 pip 开发安装: pip install -e ."
   exit 1

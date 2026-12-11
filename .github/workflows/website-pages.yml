@@ -1,8 +1,8 @@
 name: Website Pages
 
-# 手动触发：构建官网静态站点并部署到 GitHub Pages（https://mixyoung.github.io/super-dev/）。
+# 手动触发：构建官网静态站点并部署到 GitHub Pages（https://mixyoung.github.io/fundev/）。
 # 不自动发布。启用前提：仓库 Settings → Pages 将 Source 设为 GitHub Actions。
-# 构建产物来自 next.config.mjs 的 output: 'export'（删除 public/CNAME 后 basePath=/super-dev）。
+# 构建产物来自 next.config.mjs 的 output: 'export'（删除 public/CNAME 后 basePath=/fundev）。
 
 on:
   workflow_dispatch:

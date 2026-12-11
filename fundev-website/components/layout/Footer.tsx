@@ -33,23 +33,23 @@ const COPY = {
         title: '资源',
         links: [
           { label: '文档中心', href: '/docs' },
-          { label: 'README', href: 'https://github.com/mixyoung/super-dev#readme', external: true },
-          { label: '发布', href: 'https://github.com/mixyoung/super-dev/releases', external: true },
+          { label: 'README', href: 'https://github.com/mixyoung/fundev#readme', external: true },
+          { label: '发布', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
       },
       {
         title: '项目',
         links: [
-          { label: 'GitHub', href: 'https://github.com/mixyoung/super-dev', external: true },
-          { label: 'Issues', href: 'https://github.com/mixyoung/super-dev/issues', external: true },
-          { label: 'MIT 许可证', href: 'https://github.com/mixyoung/super-dev/blob/main/LICENSE', external: true },
+          { label: 'GitHub', href: 'https://github.com/mixyoung/fundev', external: true },
+          { label: 'Issues', href: 'https://github.com/mixyoung/fundev/issues', external: true },
+          { label: 'MIT 许可证', href: 'https://github.com/mixyoung/fundev/blob/main/LICENSE', external: true },
         ],
       },
       {
         title: '联系',
         links: [
           { label: 'mixyoung@gmail.com', href: 'mailto:mixyoung@gmail.com' },
-          { label: '贡献指南', href: 'https://github.com/mixyoung/super-dev/blob/main/CONTRIBUTING.md', external: true },
+          { label: '贡献指南', href: 'https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md', external: true },
           { label: 'mixyoung', href: 'https://github.com/mixyoung', external: true },
         ],
       },
@@ -73,23 +73,23 @@ const COPY = {
         title: 'Resources',
         links: [
           { label: 'Docs', href: '/docs' },
-          { label: 'README', href: 'https://github.com/mixyoung/super-dev#readme', external: true },
-          { label: 'Releases', href: 'https://github.com/mixyoung/super-dev/releases', external: true },
+          { label: 'README', href: 'https://github.com/mixyoung/fundev#readme', external: true },
+          { label: 'Releases', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
       },
       {
         title: 'Project',
         links: [
-          { label: 'GitHub', href: 'https://github.com/mixyoung/super-dev', external: true },
-          { label: 'Issues', href: 'https://github.com/mixyoung/super-dev/issues', external: true },
-          { label: 'MIT License', href: 'https://github.com/mixyoung/super-dev/blob/main/LICENSE', external: true },
+          { label: 'GitHub', href: 'https://github.com/mixyoung/fundev', external: true },
+          { label: 'Issues', href: 'https://github.com/mixyoung/fundev/issues', external: true },
+          { label: 'MIT License', href: 'https://github.com/mixyoung/fundev/blob/main/LICENSE', external: true },
         ],
       },
       {
         title: 'Contact',
         links: [
           { label: 'mixyoung@gmail.com', href: 'mailto:mixyoung@gmail.com' },
-          { label: 'Contributing', href: 'https://github.com/mixyoung/super-dev/blob/main/CONTRIBUTING.md', external: true },
+          { label: 'Contributing', href: 'https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md', external: true },
           { label: 'mixyoung', href: 'https://github.com/mixyoung', external: true },
         ],
       },
@@ -121,7 +121,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
             </Link>
             <p className="text-sm text-text-muted leading-relaxed max-w-[220px]">{copy.brand}</p>
             <a
-              href="https://github.com/mixyoung/super-dev"
+              href="https://github.com/mixyoung/fundev"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 mt-4 text-sm text-text-muted hover:text-text-secondary transition-colors"
@@ -169,7 +169,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
           <p className="text-xs text-text-muted">
             {copy.builtWith}{' '}
             <a
-              href="https://github.com/mixyoung/super-dev"
+              href="https://github.com/mixyoung/fundev"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent-blue hover:text-accent-blue-hover transition-colors"

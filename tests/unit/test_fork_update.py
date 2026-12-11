@@ -142,7 +142,7 @@ def test_check_is_read_only_and_shares_fork_source(monkeypatch):
     )
     stream = io.StringIO()
     assert updater.run_update(SimpleNamespace(check=True), Console(file=stream)) == 0
-    assert "mixyoung/super-dev" in stream.getvalue()
+    assert "mixyoung/fundev" in stream.getvalue()
 
 
 def test_editable_install_is_never_overwritten(monkeypatch):
@@ -437,7 +437,7 @@ def test_working_directory_does_not_reclassify_user_skills_as_project(location):
     "command,expected",
     [
         (
-            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v2.5.0" fundev',
+            'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v2.5.0" fundev',
             True,
         ),
         ("uv tool install fundev", True),
@@ -446,7 +446,7 @@ def test_working_directory_does_not_reclassify_user_skills_as_project(location):
             False,
         ),
         (
-            'uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@main" fundev',
+            'uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@main" fundev',
             False,
         ),
     ],

@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Type Checks](https://img.shields.io/badge/type%20checks-mypy-success)](https://mypy-lang.org/)
 [![Lint](https://img.shields.io/badge/lint-ruff-success)](https://docs.astral.sh/ruff/)
-[![CI / Actions](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/super-dev/actions)
+[![CI / Actions](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/fundev/actions)
 
 [English](README_EN.md) | 简体中文
 
@@ -20,11 +20,10 @@
 
 Fundev 在 Claude Code、Codex、OpenCode 等宿主内提供研发流程治理：宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-当前版本：`3.0.0`（**待发布**）。发布状态与验证边界见本次发布说明。
+当前版本说明涵盖 `3.0.0`。可安装版本及校验文件以 [GitHub Releases](https://github.com/mixyoung/fundev/releases) 为准。
 
-- [3.0.0 待发布说明](docs/releases/3.0.0.md)
-- 最新已发布版本仍为 2.7.2：[历史发布说明](docs/releases/2.7.2.md) / [GitHub Release：v2.7.2](https://github.com/mixyoung/super-dev/releases/tag/v2.7.2)
-- [流水线与巡检动态](https://github.com/mixyoung/super-dev/actions)
+- [3.0.0 版本说明](docs/releases/3.0.0.md)
+- [流水线与巡检动态](https://github.com/mixyoung/fundev/actions)
 - 参与本仓库开发前，请阅读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)；这些规则不改变普通用户的使用方式。
 
 ## 项目介绍
@@ -136,20 +135,20 @@ fundev: your requirement
 
 ## 安装
 
-本项目仅通过 GitHub Release 发布，未发布到 PyPI。3.0.0 当前为**待发布**版本；正式发布后推荐用 `uv` 安装已校验的 Release wheel，也可使用下方固定标签命令。
+Fundev 通过 GitHub Releases 提供制品，不发布到 PyPI。推荐使用 `uv` 安装校验通过的 wheel，也可在有正式制品时使用对应的固定标签。
 
 ### 首次安装
 
 要求 Python 3.10+，并已安装 `uv`。
 
-**以下 3.0.0 命令待发布，正式发布前不要执行：**
+使用以下命令前，请先在 GitHub Releases 核对 `v3.0.0` 及校验文件：
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 fundev --version
 ```
 
-正式发布后版本应显示 `fundev 3.0.0`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
+安装后使用 `fundev --version` 核对版本是否为 `fundev 3.0.0`。随后按“5 分钟上手”完成项目接入；Windows、macOS 和 Linux 使用同一个 `fundev` 入口。仓库内的 `install.sh` 只是 macOS/Linux 便捷入口。
 
 ### 依赖边界与可选初始化
 
@@ -208,7 +207,7 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 
 展示用户、宿主工具、编排引擎与最终产物之间的关系。
 
-[交互原图](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/system-overview.html) · [Archify 图源](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/system-overview.archify.json)
+[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.archify.json)
 
 ![系统高阶流转架构](docs/assets/architecture/system-overview.png)
 
@@ -216,7 +215,7 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 
 展示每次宿主触发后的阶段推进、确认门与恢复路径。
 
-[交互原图](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify 图源](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
+[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
 
 ![标准九阶段核心工作流](docs/assets/architecture/pipeline-12-phase.png)
 
@@ -224,7 +223,7 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 
 展示 `fundev` 下核心源码目录的职责边界和调用关系。
 
-[交互原图](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.html) · [Archify 图源](https://github.com/mixyoung/super-dev/blob/main/docs/assets/architecture/module-topology.archify.json)
+[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.archify.json)
 
 ![核心模块调用拓扑](docs/assets/architecture/module-topology.png)
 
@@ -238,7 +237,7 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 
 DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命令、写入门禁、回执与 research→docs 验证。遮挡场景与 computer-use 授权属于额外桌面能力复核，当前仍受阻，不影响上述适配结论。证据与限制见 [2.7.1 发布说明](docs/releases/2.7.1.md)。
 
-产品名称同步：Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
+Grok Build 的终端产品是 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
 
 完整清单、逐宿主触发方式、重启要求和接入面说明不在主页重复维护：
 
@@ -268,7 +267,7 @@ DSH 已完成适配：在 DSH 0.2.3-alpha.4 桌面完成插件装载、原生命
 - [宿主运行时验收矩阵](docs/HOST_RUNTIME_VALIDATION.md)
 - [产品审查](docs/PRODUCT_AUDIT.md)
 - [外部参考知识库看板](docs/references/README.md)
-- [3.0.0 待发布说明](docs/releases/3.0.0.md)
+- [3.0.0 版本说明](docs/releases/3.0.0.md)
 - [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)
 
 ## License

@@ -6,7 +6,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 REPOSITORY="github"
-RELEASE_GITHUB_REPO="mixyoung/super-dev"
+RELEASE_GITHUB_REPO="mixyoung/fundev"
 ALLOW_DIRTY=0
 SKIP_PREFLIGHT=0
 SKIP_BENCHMARK=0
@@ -24,7 +24,7 @@ usage() {
 用法：./scripts/release.sh [选项]
 默认只验证并准备本地制品，不创建标签或 GitHub Release。
 
-  --repository github           仅支持 mixyoung/super-dev 的 GitHub Release
+  --repository github           仅支持 mixyoung/fundev 的 GitHub Release
   --uv                          使用 uv 检查和构建，保留旧兼容入口选项
   --allow-dirty                 仅供本地调试，不能与标签或发布动作组合
   --skip-preflight              仅供本地调试，不能与标签或发布动作组合
@@ -120,8 +120,8 @@ assert_new_destination() {
     local origin_url remote_main remote_tags release_tags count=0
     origin_url="$(git remote get-url origin)"
     case "$origin_url" in
-        https://github.com/mixyoung/super-dev|https://github.com/mixyoung/super-dev.git|git@github.com:mixyoung/super-dev.git) ;;
-        *) fail "origin 不是已授权的 mixyoung/super-dev，拒绝推送。" ;;
+        https://github.com/mixyoung/fundev|https://github.com/mixyoung/fundev.git|git@github.com:mixyoung/fundev.git) ;;
+        *) fail "origin 不是已授权的 mixyoung/fundev，拒绝推送。" ;;
     esac
     remote_main="$(git ls-remote origin refs/heads/main)" || fail "无法核对远端主线。"
     [[ "${remote_main%%[[:space:]]*}" == "$BUILD_COMMIT" ]] || fail "当前提交尚未合入远端 main。"

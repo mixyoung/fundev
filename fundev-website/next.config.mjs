@@ -12,7 +12,7 @@ import path from 'node:path';
 const isDev = process.env.NODE_ENV !== 'production';
 const hasCustomDomainFile = fs.existsSync(path.join(process.cwd(), 'public', 'CNAME'));
 const useCustomDomain = process.env.CUSTOM_DOMAIN === '1' || hasCustomDomainFile;
-const repoName = 'super-dev';
+const repoName = 'fundev';
 const basePath = isDev || useCustomDomain ? '' : `/${repoName}`;
 
 /** @type {import('next').NextConfig} */

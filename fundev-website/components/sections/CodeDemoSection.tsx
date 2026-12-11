@@ -16,7 +16,7 @@ const TABS = {
       label: '5 分钟上手',
       filename: 'Terminal',
       code: `# 3.0.0 待发布；以下安装命令在正式发布后执行
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 
 # 进入宿主安装引导
 fundev
@@ -72,7 +72,7 @@ output/delivery/manifest.json`,
       label: 'Five-minute path',
       filename: 'Terminal',
       code: `# Version 3.0.0 is pending release; run the install command only after publication
-uv tool install --force --from "git+https://github.com/mixyoung/super-dev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 
 # open the host installer
 fundev

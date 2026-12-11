@@ -4,7 +4,7 @@
 
 ## 发布目标与不可变边界
 
-- 本 fork 仅发布到 [`mixyoung/super-dev` 的 GitHub Release](https://github.com/mixyoung/super-dev/releases)。不向原作者 PyPI 包或 TestPyPI 上传，也不执行 PyPI yank。
+- 本 fork 仅发布到 [`mixyoung/fundev` 的 GitHub Release](https://github.com/mixyoung/fundev/releases)。不向原作者 PyPI 包或 TestPyPI 上传，也不执行 PyPI yank。
 - 新版本从干净、已经合入远端 `main` 的提交构建。标签、版本元数据、wheel、源码分发包、校验和与验证记录必须对应同一提交。
 - 不覆盖已有标签、Release 或附件，不强推标签，不以管理员方式绕过主线保护。
 - 项目旧开发任务的应用质量报告不能冒充包发布证据；本次包发布准备不得改写旧任务的确认状态。

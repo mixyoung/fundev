@@ -4,7 +4,7 @@
 > 初始计划日期：2026-08-19；本次调整日期：2026-09-05
 > 研究基线：`d06e640153bd83fc63ef716e1149cf2b2bbf02ed`（Fundev v2.4.0）
 > 本次代码基线：`main@26bb222db05d5cff4920d497d4ca071103b3ae65`
-> 目标仓库：`mixyoung/super-dev`
+> 目标仓库：`mixyoung/fundev`
 > 上游仓库：`shangyankeji/super-dev`
 > 本次范围：保留宿主内使用方式，消除方法重复与固定前置关系，明确唯一结论来源和验收目标
 > 明确排除：版权、许可证与商标判断
@@ -121,7 +121,7 @@ Fundev 是运行在已有编程宿主中的研发方法、知识与交付检查�
 ```text
 HEAD=d06e640153bd83fc63ef716e1149cf2b2bbf02ed
 branch=main
-origin=mixyoung/super-dev
+origin=mixyoung/fundev
 upstream=shangyankeji/super-dev
 origin/main...upstream/main=0/0
 git_fsck=pass

@@ -91,7 +91,7 @@ case "$1" in
   branch) echo main ;;
   rev-parse|rev-list) echo "$commit" ;;
   status) if [[ -f .test-dirty ]]; then echo ' M fundev/__init__.py'; fi ;;
-  remote) echo https://github.com/mixyoung/super-dev.git ;;
+  remote) echo https://github.com/mixyoung/fundev.git ;;
   show-ref) if [[ -f .test-local-tag ]]; then exit 0; fi; exit 1 ;;
   ls-files) printf 'fundev/__init__.py\\0pyproject.toml\\0README.md\\0' ;;
   tag) touch .test-created-tag ;;
@@ -190,7 +190,7 @@ def test_default_prepares_github_artifacts_without_upload(release_sandbox):
     assert "python3 -m twine check --strict" in calls
     assert "gh release" not in calls
     assert "git push" not in calls
-    assert "mixyoung/super-dev" in result.stdout
+    assert "mixyoung/fundev" in result.stdout
     assert "没有发布 GitHub Release" in result.stdout
 
 
@@ -208,7 +208,7 @@ def test_explicit_github_release_is_bound_to_fork_with_checksums(release_sandbox
     result, calls = run("--push-tag", "--github-release")
     assert result.returncode == 0, result.stdout + result.stderr
     gh_calls = [line for line in calls.splitlines() if line.startswith("gh ")]
-    assert gh_calls and all("--repo mixyoung/super-dev" in line for line in gh_calls)
+    assert gh_calls and all("--repo mixyoung/fundev" in line for line in gh_calls)
     assert "dist/SHA256SUMS.txt" in gh_calls[-1]
     assert f"--target {COMMIT}" in gh_calls[-1]
     assert "dist/release-artifacts.json" in gh_calls[-1]

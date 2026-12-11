@@ -29,9 +29,9 @@ def test_release_observation_updates_only_released_fact(tmp_path: Path) -> None:
         project_dir=tmp_path,
         target_version="2.6.0",
         tag="v2.6.0",
-        repository="mixyoung/super-dev",
+        repository="mixyoung/fundev",
         target_sha="abc123",
-        release_url="https://github.com/mixyoung/super-dev/releases/tag/v2.6.0",
+        release_url="https://github.com/mixyoung/fundev/releases/tag/v2.6.0",
         asset_paths=[wheel],
         source="release-script",
     )
@@ -62,9 +62,9 @@ def test_release_observation_rejects_tag_without_formal_assets(tmp_path: Path) -
             project_dir=tmp_path,
             target_version="2.6.0",
             tag="v2.6.0",
-            repository="mixyoung/super-dev",
+            repository="mixyoung/fundev",
             target_sha="abc123",
-            release_url="https://github.com/mixyoung/super-dev/releases/tag/v2.6.0",
+            release_url="https://github.com/mixyoung/fundev/releases/tag/v2.6.0",
             asset_paths=[],
             source="release-script",
         )

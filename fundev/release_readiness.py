@@ -873,7 +873,7 @@ class ReleaseReadinessEvaluator:
             return "uv tool install fundev" in content or bool(
                 re.search(
                     r'^uv tool install --force --from "git\+https://github\.com/'
-                    r'mixyoung/super-dev\.git@v\d+\.\d+\.\d+" fundev$',
+                    r'mixyoung/fundev\.git@v\d+\.\d+\.\d+" fundev$',
                     content,
                     re.MULTILINE,
                 )

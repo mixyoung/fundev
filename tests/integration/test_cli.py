@@ -4042,7 +4042,7 @@ class TestCLISkillAndIntegrate:
         assert FundevCLI().run(["update", "--check"]) == 0
         output = capsys.readouterr().out
         assert "本 fork 最新版本" in output
-        assert "mixyoung/super-dev" in output
+        assert "mixyoung/fundev" in output
 
     @pytest.mark.parametrize("method", ["pip", "uv"])
     def test_update_forwards_method_and_explicit_user_scope(self, monkeypatch, method):
