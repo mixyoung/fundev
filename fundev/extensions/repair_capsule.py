@@ -1,6 +1,6 @@
 """FAIL -> PASS 自愈修复经验胶囊（Repair Capsules）。
 
-借鉴 DeepSeek Harness / LocalHarness 的自我修复抽取思路：
+借鉴 DeepSeek Harness 的自我修复抽取思路：
 - 自动识别同一检查项的 ``FAIL -> PASS`` 序列并提炼可复用修复经验；
 - 对用户绝对路径、API Token、AKIA/PAT 密钥与 Bearer 凭据做强制脱敏；
 - 默认以 ``status="proposed"`` 写入 ``.fundev/memory/proposals/``，必须经过人类或维护者批准才进入长期记忆，绝不静默污染执行基线。

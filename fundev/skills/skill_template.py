@@ -888,7 +888,7 @@ class FundevSkillContent:
 
     def _section_evidence_and_handoff_guidance(self) -> str:
         return (
-            "## 需求、验证与交接：吸收 UpstreamKnowledge 的适用方法\n"
+            "## 需求、验证与交接的适用方法\n"
             "\n"
             "- 需求写清前提/触发、主体与可观察结果，沿用原编号关联验收和已有设计。"
             "数值目标须有项目依据；表格与模板示例不是已确认需求或已通过证据。"

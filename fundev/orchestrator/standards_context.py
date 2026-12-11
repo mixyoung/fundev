@@ -1,6 +1,6 @@
 """项目清单驱动的紧凑技术标准注入与验证诚实标签。
 
-借鉴 LocalHarness 的 Manifest-Driven Standards 思路：
+借鉴 Manifest-Driven Standards 思路：
 1. 自动识别 ``package.json``、``tsconfig.json``、``pyproject.toml``、``requirements*.txt``、
    ``go.mod``、``Cargo.toml``、``pom.xml``、``Dockerfile``；
 2. 面向命中技术栈输出紧凑规范卡片，降低空泛模板噪声；

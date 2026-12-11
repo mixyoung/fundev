@@ -3,16 +3,6 @@
   "description": "Fundev 外部参考源上游跟踪基线清单。用于周期性巡检与差异捕获。",
   "last_check_time": "2026-11-23T22:30:00Z",
   "sources": {
-    "REF-X01": {
-      "name": "UpstreamKnowledge",
-      "type": "github_repo",
-      "repo": "example/upstream-knowledge",
-      "track_branch": "main",
-      "last_checked_commit": "585262706174ad4a958cd054f0948509e84ad610",
-      "last_checked_date": "2026-09-12",
-      "watch_paths": ["knowledge/", "docs/", "prompts/"],
-      "ignore_paths": [".github/", "*.lock", "tests/"]
-    },
     "REF-002": {
       "name": "Superpowers",
       "type": "github_repo",
