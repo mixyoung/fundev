@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> 当前版本 `3.0.1` 已发布，见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
+> 当前版本 `3.0.1` 已发布，见 [PyPI](https://pypi.org/project/fundev/3.0.1/)。
 
 ## 1. 一句话理解
 
@@ -21,10 +21,10 @@ python3 --version
 
 ## 3. 安装
 
-### 方式 A：安装已发布的固定版本
+### 方式 A：从 PyPI 安装固定版本
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
 ```
 
 源码安装等方式见[安装选项](INSTALL_OPTIONS.md)。
@@ -35,13 +35,14 @@ uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.
 
 ## 4. 5 分钟路径
 
-普通用户只需要记住这 3 条终端命令：
+终端用于接入宿主或预演卸载。
 
 ```bash
 fundev
-fundev update
-fundev uninstall
+fundev uninstall --dry-run
 ```
+
+要升级 PyPI 安装，请按[安装选项](INSTALL_OPTIONS.md)重新安装目标版本。
 
 最短路径：
 

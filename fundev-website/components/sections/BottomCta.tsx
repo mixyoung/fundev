@@ -12,7 +12,7 @@ const COPY = {
       '2. 运行 fundev，让安装器给出推荐宿主和宿主首句',
       '3. 回宿主里直接输入 /fundev、$fundev 或 fundev:',
     ],
-    installNote: `${RELEASE_VERSION} 已发布，以上安装命令可直接执行。`,
+    installNote: `以上命令从 PyPI 安装 Fundev ${RELEASE_VERSION}。`,
     github: '在 GitHub 查看源代码',
   },
   en: {
@@ -23,7 +23,7 @@ const COPY = {
       '2. Run fundev and let the installer print the recommended host and first prompt',
       '3. Go back into the host and start with /fundev, $fundev, or fundev:',
     ],
-    installNote: `Version ${RELEASE_VERSION} is released. Run the install command above directly.`,
+    installNote: `The command above installs Fundev ${RELEASE_VERSION} from PyPI.`,
     github: 'View source on GitHub',
   },
 } as const;

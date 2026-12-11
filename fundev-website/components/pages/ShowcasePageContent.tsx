@@ -172,13 +172,10 @@ export function ShowcasePageContent({ locale = 'zh' }: { locale?: SiteLocale }) 
             <h2 className="text-2xl font-bold text-text-primary mb-4">
               {locale === 'zh' ? '用 Fundev 开始你的下一个项目' : 'Start your next project with Fundev'}
             </h2>
-            <p className="text-text-secondary mb-3">
+            <p className="text-text-secondary mb-8">
               {locale === 'zh'
-                ? `${RELEASE_VERSION} 已发布，以下安装命令可直接执行。`
-                : `Version ${RELEASE_VERSION} is released. Run the install command below directly.`}
-            </p>
-            <p className="mb-8 text-sm font-medium text-text-muted">
-              {locale === 'zh' ? '以下安装命令在正式发布后执行。' : 'Run the following install command only after the formal release.'}
+                ? `以下命令从 PyPI 安装 Fundev ${RELEASE_VERSION}。`
+                : `The command below installs Fundev ${RELEASE_VERSION} from PyPI.`}
             </p>
             <code className="inline-block px-4 py-2 rounded-lg bg-bg-tertiary border border-border-default font-mono text-sm text-accent-blue">
               {INSTALL_COMMAND}

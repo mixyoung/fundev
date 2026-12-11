@@ -31,7 +31,7 @@
 - `--allow-dirty`、`--skip-preflight`、`--skip-benchmark`、`--skip-publish`：仅供本地调试/检查，不能与 `--push-tag` 或 `--github-release` 组合。
 - 已存在的标签、版本或 Release：发布入口直接拒绝，不提供自动覆盖路径。
 
-当前已发布版本为 [3.0.1](releases/3.0.1.md)。制品见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)，PyPI 发行记录见 [Fundev 3.0.1](https://pypi.org/project/fundev/3.0.1/)。
+当前已发布版本为 [3.0.1](releases/3.0.1.md)。默认安装使用 [PyPI](https://pypi.org/project/fundev/3.0.1/)，同一版本的制品和校验文件见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
 
 [3.0.0](releases/3.0.0.md) 已于 `2026-12-11T01:53:35Z` 通过 [GitHub Release v3.0.0](https://github.com/mixyoung/fundev/releases/tag/v3.0.0) 发布。
 

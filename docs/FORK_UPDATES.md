@@ -1,7 +1,11 @@
-# 本 fork 的更新规则
+# Fundev 更新规则
+
+默认从 PyPI 安装的 Fundev 按 `==` 锁定版本。要改用新的已发布版本，请在[安装方式](INSTALL_OPTIONS.md)的 PyPI 命令中指定目标版本并重新安装。`uv tool upgrade` 会遵守原来的版本约束。
+
+## GitHub Release 更新
 
 `fundev update --check`、启动更新提示与 `fundev update` 均查询
-`mixyoung/fundev` 的 GitHub 最新正式 Release，不再查询原版 PyPI。
+`mixyoung/fundev` 的 GitHub 最新正式 Release。以下命令用于通过 GitHub Release 渠道维护的安装。
 不接受草稿、预发布、来源不一致、缺校验文件或不兼容当前 Python 的制品。
 SHA256 用于完整性校验，不是独立的发布者签名。
 

@@ -12,13 +12,14 @@
 
 ## 当前产品边界
 
-普通用户公开终端命令只有：
+普通用户可在项目目录接入宿主，或预演卸载。
 
 ```bash
 fundev
-fundev update
-fundev uninstall
+fundev uninstall --dry-run
 ```
+
+PyPI 安装和版本更新见[安装方式](INSTALL_OPTIONS.md)。通过 GitHub Release 维护的安装见[更新边界](FORK_UPDATES.md)。
 
 普通用户的开发主路径始终在宿主里，优先只记住这些表达：
 

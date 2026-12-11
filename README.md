@@ -20,7 +20,7 @@
 
 Fundev 在 DeepSeek Harness、Claude Code、Codex 等宿主内提供研发流程治理。宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-React 控制台随 `3.0.1` 提供。当前制品和校验文件见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)，PyPI 发行记录见 [Fundev 3.0.1](https://pypi.org/project/fundev/3.0.1/)。
+React 控制台随 `3.0.1` 提供。默认从 [PyPI](https://pypi.org/project/fundev/3.0.1/) 安装，同一版本的制品和校验文件也可在 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 查看。
 
 - [3.0.1 版本说明](docs/releases/3.0.1.md)
 - [3.0.0 版本说明](docs/releases/3.0.0.md)
@@ -140,10 +140,10 @@ fundev: your requirement
 
 要求 Python 3.10+，并已安装 `uv`。
 
-使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 的固定标签安装。
+从 [PyPI](https://pypi.org/project/fundev/3.0.1/) 安装固定版本。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
 fundev --version
 ```
 
@@ -163,7 +163,7 @@ fundev init my-project --platform web --frontend next --backend node
 
 这会生成 `.fundev/WORKFLOW.md` 和 `output/*-bootstrap.md`，固定初始化规范、触发方式和阶段顺序。
 
-完整安装、固定版本与源码开发方式见 [安装方式](docs/INSTALL_OPTIONS.md)；更新范围、备份与恢复见 [更新边界与恢复](docs/FORK_UPDATES.md)。
+切换安装来源、GitHub 源码备选与本地开发见[安装方式](docs/INSTALL_OPTIONS.md)。更新范围、备份与恢复见[更新边界与恢复](docs/FORK_UPDATES.md)。
 
 ## 本地 Web 可视化控制台（Dashboard）
 

@@ -15,7 +15,7 @@
 set -euo pipefail
 
 FUNDEV_VERSION="3.0.1"
-INSTALL_COMMAND="uv tool install --force --from \"git+https://github.com/mixyoung/fundev.git@v${FUNDEV_VERSION}\" fundev"
+INSTALL_COMMAND="uv tool install --default-index https://pypi.org/simple \"fundev==${FUNDEV_VERSION}\""
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import { HOST_MATRIX_GROUPS, INSTALL_COMMAND, PREFERRED_HOST, RELEASE_TAG, RELEASE_VERSION, SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger, type HostCategory } from '@/lib/constants';
+import { GITHUB_REPO_URL } from '@/lib/github';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 const SLASH_HOST_NAMES = SLASH_HOSTS.map((host) => host.name);
@@ -120,7 +121,7 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    `${RELEASE_VERSION} 已发布，本页使用 uv 从固定的 GitHub 标签安装。终端负责接入、升级和卸载。安装完成后，回到宿主输入第一句。`,
+    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。用 uv 安装指定版本，再运行 fundev 打开宿主安装引导。`,
   installBullets: [
     '首页和主文档使用同一条 uv 安装命令。',
     `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
@@ -128,15 +129,15 @@ const zhContent: Content = {
     '安装完成后会显示推荐宿主、标准流第一句、比赛流第一句和接入后自检。',
   ],
   installCode:
-    `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 终端公开维护入口\nfundev update\nfundev uninstall`,
+    `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 清理宿主接入文件\nfundev uninstall`,
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
     '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
   firstMinutesCards: [
     {
       title: '先离开终端',
-      body: '安装、升级、卸载都在终端里做；真正开发不要停留在终端维护命令里。',
-      bullets: ['完全关闭宿主并重开项目', '在新会话里继续，不要沿用旧聊天上下文', '把终端留给 install / update / uninstall'],
+      body: '完成安装和接入后，回到宿主继续开发。',
+      bullets: ['完全关闭宿主并重开项目', '用新会话加载项目规则', '复制适合该宿主的启动提示词'],
     },
     {
       title: '直接复制宿主第一句',
@@ -300,11 +301,11 @@ const zhContent: Content = {
     },
   ],
   commandsTitle: '只需要记住的入口',
-  commandsBody: `${RELEASE_VERSION} 已发布。终端用于安装、更新和卸载，宿主用于输入需求、继续和确认。`,
+  commandsBody: '升级时，选择目标 PyPI 版本，并将安装命令中的版本号改为目标版本。',
   commands: [
     {
       title: '终端公开入口',
-      code: `${INSTALL_COMMAND}\n\nfundev          # 进入宿主安装引导\nfundev update   # 更新到最新版\nfundev uninstall # 清理宿主注入面`,
+      code: `${INSTALL_COMMAND}\n\nfundev           # 进入宿主安装引导\nfundev uninstall # 清理宿主接入文件`,
       filename: 'Terminal',
     },
     {
@@ -366,7 +367,7 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    `Version ${RELEASE_VERSION} is released. Use uv to install from the pinned GitHub tag. The terminal handles onboarding, upgrades, and uninstall. After onboarding, enter the first prompt in your host.`,
+    `Fundev ${RELEASE_VERSION} is available on PyPI. Install the pinned version with uv, then run fundev to open the host installer.`,
   installBullets: [
     'The homepage and the documentation use the same uv install command.',
     `Install your host application first, such as ${PREFERRED_HOST.name}, Claude Code, or Codex.`,
@@ -374,15 +375,15 @@ const enContent: Content = {
     'The installer displays the recommended host, first prompts, and post-onboarding checks.',
   ],
   installCode:
-    `${INSTALL_COMMAND}\n\n# open the installer\nfundev\n\n# ${PREFERRED_HOST.name}, Claude Code, Codex, and other hosts use the same installer\n\n# public terminal maintenance entrypoints\nfundev update\nfundev uninstall`,
+    `${INSTALL_COMMAND}\n\n# Open the installer\nfundev\n\n# ${PREFERRED_HOST.name}, Claude Code, Codex, and other hosts use the same installer\n\n# Remove installed host integration files\nfundev uninstall`,
   firstMinutesTitle: 'The first 5 minutes after install',
   firstMinutesBody:
     'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
   firstMinutesCards: [
     {
       title: 'Leave the terminal',
-      body: 'Installation, upgrade, and uninstall happen in the terminal. Real project work should immediately move back into the host.',
-      bullets: ['Close the host completely and reopen the project', 'Use a fresh host session instead of the stale conversation', 'Keep the terminal for install / update / uninstall only'],
+      body: 'After installation and onboarding, return to your host to start the project.',
+      bullets: ['Close the host completely and reopen the project', 'Start a fresh host session to load the project rules', 'Copy the first prompt for that host'],
     },
     {
       title: 'Copy the first prompt exactly',
@@ -546,11 +547,11 @@ const enContent: Content = {
     },
   ],
   commandsTitle: 'The only entrypoints to remember',
-  commandsBody: `Version ${RELEASE_VERSION} is released. Use the terminal to install, update, or uninstall. Use your host to enter requirements, continue the flow, and approve changes.`,
+  commandsBody: 'To upgrade, choose the target PyPI release and change the version pin in the install command.',
   commands: [
     {
       title: 'Public terminal entrypoints',
-      code: `${INSTALL_COMMAND}\n\nfundev           # open the host installer\nfundev update    # update to the latest version\nfundev uninstall # remove injected host surfaces`,
+      code: `${INSTALL_COMMAND}\n\nfundev           # Open the host installer\nfundev uninstall # Remove installed host integration files`,
       filename: 'Terminal',
     },
     {
@@ -680,14 +681,14 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? `Version ${RELEASE_VERSION} is released. Run the install command, then run fundev in the terminal to open the host installer.`
-                  : `${RELEASE_VERSION} 已发布。执行以下命令安装，然后在终端输入 fundev，打开宿主安装引导。`}
+                  ? `Install Fundev ${RELEASE_VERSION} from PyPI, then run fundev to open the host installer.`
+                  : `从 PyPI 安装 Fundev ${RELEASE_VERSION}，然后运行 fundev 打开宿主安装引导。`}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
                 <CopyCommand command={INSTALL_COMMAND} className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
-                    code={`${INSTALL_COMMAND}\n\nfundev\nfundev update\nfundev uninstall`}
+                    code={`${INSTALL_COMMAND}\n\nfundev`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />
@@ -898,6 +899,11 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             </SectionShell>
 
             <SectionShell id="commands" icon={Package} label={content.sections[10].label} title={content.commandsTitle} body={content.commandsBody}>
+              <p className="mb-4 text-sm">
+                <a className="text-accent-blue hover:underline" href={`${GITHUB_REPO_URL}/blob/main/docs/INSTALL_OPTIONS.md`}>
+                  {locale === 'en' ? 'Installation and upgrade guide' : '安装与升级指南'}
+                </a>
+              </p>
               <div className="space-y-4">
                 {content.commands.map((command) => (
                   <div key={command.title} className="rounded-2xl border border-border-default bg-bg-elevated/80 p-5">

@@ -16,7 +16,7 @@ const TABS = {
       id: 'five-minute',
       label: '5 分钟上手',
       filename: 'Terminal',
-      code: `# ${RELEASE_VERSION} 已发布，以下安装命令可直接执行
+      code: `# 从 PyPI 安装 Fundev ${RELEASE_VERSION}
 ${INSTALL_COMMAND}
 
 # 进入宿主安装引导
@@ -72,7 +72,7 @@ output/delivery/manifest.json`,
       id: 'five-minute',
       label: 'Five-minute path',
       filename: 'Terminal',
-      code: `# Version ${RELEASE_VERSION} is released. Run the install command directly.
+      code: `# Install Fundev ${RELEASE_VERSION} from PyPI
 ${INSTALL_COMMAND}
 
 # open the host installer
