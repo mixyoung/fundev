@@ -1,6 +1,6 @@
 """Mechanical Sweep 与变更影响范围路由。
 
-借鉴 LocalHarness / DeepSeek Harness 的确定性静态清扫思路，以纯 Python
+借鉴 DeepSeek Harness 的确定性静态清扫思路，以纯 Python
 AST/tokenize 与项目依赖清单完成以下零运行时依赖检查：
 1. 跨语言幻觉/损坏导入检查（Python 相对导入、本地包子模块、声明清单缺失包；JS/TS 相对导入与 package.json）；
 2. 生产源码占位符/未实现存根检查（concrete ``raise NotImplementedError``、TODO/FIXME/TBD 注释、JS/TS 未实现错误与 Lorem ipsum）；

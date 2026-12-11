@@ -1,6 +1,6 @@
 """测试完整性与静态反作弊探针 (Test Integrity & Anti-Gaming Probe)
 
-借鉴 UpstreamKnowledge U4 软内容规范与工业级测试交付标准：
+按工业级测试交付标准检查：
 静态审查测试代码的 AST 与词法特征，防范 AI 编程中通过以下手段“伪造测试绿灯”：
 1. 注释断言 (Commented Assertions)：将失败的 assert / expect 注释掉换取无报错；
 2. 无条件跳过测试 (Skipped Tests)：私自添加无条件 skip / skipif(True) / it.skip 逃避失败检查；
