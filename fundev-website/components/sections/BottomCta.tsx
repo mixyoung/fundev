@@ -11,7 +11,7 @@ const COPY = {
     steps: [
       '从 PyPI 安装指定版本。',
       '运行 fundev，按安装器提示选择宿主。',
-      '复制宿主首句，回到当前会话开始研究。',
+      '复制首句提示，回到宿主会话开始需求研究。',
     ],
     installNote: `以上命令从 PyPI 安装 Fundev ${RELEASE_VERSION}。`,
     installer: '启动安装引导',

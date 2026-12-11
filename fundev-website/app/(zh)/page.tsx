@@ -10,6 +10,9 @@ import { HostCompatSection } from '@/components/sections/HostCompatSection';
 import { CodeDemoSection } from '@/components/sections/CodeDemoSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { BottomCta } from '@/components/sections/BottomCta';
+import { getPageMetadata } from '@/lib/site-metadata';
+
+export const metadata = getPageMetadata('zh', 'home');
 
 export default function HomePage() {
   return (

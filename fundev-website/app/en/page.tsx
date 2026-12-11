@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { HeroSection } from '@/components/sections/HeroSection';
@@ -11,12 +10,9 @@ import { HostCompatSection } from '@/components/sections/HostCompatSection';
 import { CodeDemoSection } from '@/components/sections/CodeDemoSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { BottomCta } from '@/components/sections/BottomCta';
-import { PUBLIC_INTRO } from '@/lib/constants';
+import { getPageMetadata } from '@/lib/site-metadata';
 
-export const metadata: Metadata = {
-  title: 'Fundev — The Governance Layer for AI Coding',
-  description: PUBLIC_INTRO.en,
-};
+export const metadata = getPageMetadata('en', 'home');
 
 export default function HomePageEn() {
   return (

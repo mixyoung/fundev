@@ -6,6 +6,8 @@
  * 最后修改：2026-03-08
  */
 
+import type { SiteLocale } from './site-locale';
+
 export const RELEASE_TAG = 'v3.0.1';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install --default-index https://pypi.org/simple "fundev==${RELEASE_VERSION}"`;
@@ -14,6 +16,8 @@ export type HostStatus = 'certified' | 'compatible' | 'experimental';
 export type HostTriggerMode = 'slash' | 'text';
 export type HostCategory = 'cli' | 'ide' | 'assistant';
 
+type LocalizedHostText = Record<SiteLocale, string>;
+
 export interface Host {
   name: string;
   category: HostCategory;
@@ -21,48 +25,132 @@ export interface Host {
   runtime: HostStatus;
   abbr: string;
   trigger: HostTriggerMode;
-  protocol: string;
   firstPrompt: string;
-  bestFor: string;
-  triggerLabel?: string;
+  acceptsGoal?: boolean;
+  triggerLabel?: string | LocalizedHostText;
+  protocol: LocalizedHostText;
+  bestFor: LocalizedHostText;
 }
 
 export const HOSTS: Host[] = [
-  { name: 'DeepSeek Harness', category: 'assistant', abbr: 'D', integration: 'compatible', runtime: 'compatible', trigger: 'slash', triggerLabel: '/fundev · /fundev-jam', protocol: 'DSH native skills + dsh-primary-v1 + Core write gates', firstPrompt: '/fundev 你的需求', bestFor: '当前版本已完成适配；额外桌面能力复核单独记录' },
-  { name: 'Claude Code', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'slash', protocol: 'CLAUDE.md + settings + project/user skills + subagents', firstPrompt: '/fundev 你的需求', bestFor: '最快进入 research 和三文档的旗舰 CLI 宿主' },
-  { name: 'Codex', category: 'assistant', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'App/Desktop: / → fundev', protocol: 'AGENTS.md + skills + enabled App/Desktop skill entry', firstPrompt: '/fundev', bestFor: 'Codex App/Desktop 里最完整的旗舰宿主体验' },
-  { name: 'Codex CLI', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', triggerLabel: 'CLI: $fundev', protocol: 'AGENTS.md + official skills + CLI $skill entry', firstPrompt: '$fundev', bestFor: 'Codex CLI 主战场，显式 skill 入口最稳' },
-  { name: 'Droid CLI', category: 'cli', abbr: 'D', integration: 'certified', runtime: 'compatible', trigger: 'slash', protocol: 'AGENTS.md + .factory/rules + .factory/skills (+ commands compatibility)', firstPrompt: '/fundev 你的需求', bestFor: 'Factory 会话里最快进入标准流或冲刺模式' },
-  { name: 'Copilot CLI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'text', protocol: 'copilot-instructions + AGENTS.md + skills + agents', firstPrompt: 'fundev: 你的需求', bestFor: '规则和 instructions 驱动的文本入口' },
-  { name: 'Gemini CLI', category: 'cli', abbr: 'G', integration: 'compatible', runtime: 'experimental', trigger: 'slash', protocol: 'GEMINI.md + settings + TOML commands', firstPrompt: '/fundev 你的需求', bestFor: 'GEMINI.md 和 custom commands 驱动的 slash 宿主' },
-  { name: 'Kimi Code', category: 'cli', abbr: 'K', integration: 'compatible', runtime: 'compatible', trigger: 'text', triggerLabel: 'fundev: · /skill:fundev · /flow:fundev', protocol: 'AGENTS.md + explicit /skill:/flow entries + native resume (+ skills enhancement)', firstPrompt: 'fundev: 你的需求', bestFor: '中文长流程项目，显式 /skill:/flow 和原生继续链' },
-  { name: 'OpenCode', category: 'cli', abbr: 'O', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + commands + skills (+ agents enhancement)', firstPrompt: '/fundev 你的需求', bestFor: 'commands/skills 驱动的原生 slash 宿主' },
-  { name: 'Kiro CLI', category: 'cli', abbr: 'K', integration: 'compatible', runtime: 'experimental', trigger: 'slash', triggerLabel: '/fundev · fundev:', protocol: 'AGENTS.md + steering + skills + native resume', firstPrompt: '/fundev 你的需求', bestFor: 'steering + skills 一起约束的 CLI 宿主' },
-  { name: 'Grok Build TUI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'text', protocol: 'AGENTS.md + .cursor/rules + native resume', firstPrompt: 'fundev: 你的需求', bestFor: 'Grok Build TUI 当前目录直接续流程，不靠项目 slash' },
-  { name: 'Qoder CLI', category: 'cli', abbr: 'Q', integration: 'compatible', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + rules + commands + skills (+ agents enhancement)', firstPrompt: '/fundev 你的需求', bestFor: 'rules + commands + skills 同时工作的 Qoder CLI' },
-  { name: 'CodeBuddy CLI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'slash', protocol: 'CODEBUDDY.md + rules + commands + skills + agents', firstPrompt: '/fundev 你的需求', bestFor: '已经在 CodeBuddy CLI 里做长流程任务协作' },
-  { name: 'Qwen Code', category: 'cli', abbr: 'Q', integration: 'compatible', runtime: 'experimental', trigger: 'slash', protocol: 'QWEN.md + commands + skills + checkpoint/restore', firstPrompt: '/fundev 你的需求', bestFor: 'QWEN.md + commands 模型，适合先研究再进实现' },
-  { name: 'Antigravity', category: 'ide', abbr: 'A', integration: 'experimental', runtime: 'compatible', trigger: 'slash', protocol: 'recommended GEMINI.md + custom commands (+ workflows enhancement)', firstPrompt: '/fundev 你的需求', bestFor: '偏实验型 IDE，适合验证 Gemini-style project context' },
-  { name: 'Grok Build', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'Agent Chat + AGENTS.md + rules (+ beta commands)', firstPrompt: '/fundev 你的需求', bestFor: 'Agent Chat 里直接做 UI 和实现返工' },
-  { name: 'Windsurf', category: 'ide', abbr: 'W', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + workflows + skills', firstPrompt: '/fundev 你的需求', bestFor: 'workflow 型 IDE 宿主，适合长链任务编排' },
-  { name: 'Kiro', category: 'ide', abbr: 'K', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + steering + skills + agent continuity', firstPrompt: '/fundev 你的需求', bestFor: 'Kiro IDE 里保持 steering 和 agent continuity' },
-  { name: 'Qoder', category: 'ide', abbr: 'Q', integration: 'experimental', runtime: 'experimental', trigger: 'slash', protocol: 'AGENTS.md + rules + commands + skills (+ agents enhancement)', firstPrompt: '/fundev 你的需求', bestFor: 'IDE 里 rules/commands/skills 一起拉齐 Qoder 工作区' },
-  { name: 'CodeBuddy', category: 'ide', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'slash', protocol: 'CODEBUDDY.md + rules + skills + workspace continuity', firstPrompt: '/fundev 你的需求', bestFor: '工作区连续性强，适合团队项目迭代' },
-  { name: 'Trae', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'experimental', trigger: 'text', protocol: 'recommended project context + compatibility rules + optional skills', firstPrompt: 'fundev: 你的需求', bestFor: '先用项目上下文稳定接管旧项目工作区' },
-  { name: 'TraeCN', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended CN workspace skills + /plan /spec model', firstPrompt: 'fundev: 你的需求', bestFor: '中文工作区 + /plan /spec 组合的文本入口' },
-  { name: 'CodeBuddyCN', category: 'ide', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'slash', protocol: 'CODEBUDDY.md + rules + skills + workspace continuity', firstPrompt: '/fundev 你的需求', bestFor: '中文工作区协作与连续返工' },
-  { name: 'Claude', category: 'assistant', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'text', triggerLabel: 'fundev:', protocol: 'Projects + project instructions + project knowledge + desktop extensions/MCP', firstPrompt: 'fundev: 你的需求', bestFor: 'Project / Knowledge / MCP 驱动的桌面助手' },
-  { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended task workbench + skills + MCP model', firstPrompt: 'fundev: 你的需求', bestFor: '任务工作台驱动的桌面助手连续工作流' },
-  { name: 'Trae SOLO', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'slash', protocol: 'recommended workspace rules + optional skills model', firstPrompt: '/fundev 你的需求', bestFor: 'SOLO 工作区里快速接入并继续当前流程' },
-  { name: 'Trae SOLOCN', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', protocol: 'recommended CN workspace MTC / Code + skills model', firstPrompt: 'fundev: 你的需求', bestFor: '中文 SOLO 工作区，适合比赛和短平快交付' },
+  { name: 'DeepSeek Harness', category: 'assistant', abbr: 'D', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true, triggerLabel: '/fundev · /fundev-jam',
+    protocol: { zh: 'DSH 原生技能、dsh-primary-v1 和 Core 写入门禁', en: 'DSH native skills + dsh-primary-v1 + Core write gates' },
+    bestFor: { zh: '已完成当前版本的接入适配，额外桌面能力单独复核', en: 'Adapted for the current release. Additional desktop capabilities are verified separately.' },
+  },
+  { name: 'Claude Code', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'CLAUDE.md、设置、项目和用户技能、子代理', en: 'CLAUDE.md + settings + project/user skills + subagents' },
+    bestFor: { zh: '在 CLI 中从需求研究开始，完成三份核心文档', en: 'Start with research and complete the three core documents in the CLI.' },
+  },
+  { name: 'Codex', category: 'assistant', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', firstPrompt: '/fundev', triggerLabel: { zh: '桌面端：从 / 菜单选 fundev', en: 'App/Desktop: / → fundev' },
+    protocol: { zh: 'AGENTS.md、技能和已启用的桌面端技能入口', en: 'AGENTS.md + skills + enabled App/Desktop skill entry' },
+    bestFor: { zh: '在 Codex 桌面端通过技能菜单使用完整流程', en: 'Use the full workflow from the skill menu in Codex App/Desktop.' },
+  },
+  { name: 'Codex CLI', category: 'cli', abbr: 'C', integration: 'certified', runtime: 'compatible', trigger: 'text', firstPrompt: '$fundev', triggerLabel: { zh: '命令行：$fundev', en: 'CLI: $fundev' },
+    protocol: { zh: 'AGENTS.md、官方技能和 $skill 命令行入口', en: 'AGENTS.md + official skills + CLI $skill entry' },
+    bestFor: { zh: '在命令行显式调用 Fundev 技能', en: 'Invoke the Fundev skill explicitly from the command line.' },
+  },
+  { name: 'Droid CLI', category: 'cli', abbr: 'D', integration: 'certified', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、.factory/rules、.factory/skills，并兼容命令入口', en: 'AGENTS.md + .factory/rules + .factory/skills (+ commands compatibility)' },
+    bestFor: { zh: '在 Factory 会话中启动标准流程或竞赛冲刺模式', en: 'Start the standard workflow or competition sprint in a Factory session.' },
+  },
+  { name: 'Copilot CLI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: 'copilot-instructions、AGENTS.md、技能和代理', en: 'copilot-instructions + AGENTS.md + skills + agents' },
+    bestFor: { zh: '以仓库指令和规则约束文本触发的流程', en: 'Use repository instructions and rules to guide a text-triggered workflow.' },
+  },
+  { name: 'Gemini CLI', category: 'cli', abbr: 'G', integration: 'compatible', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'GEMINI.md、设置和 TOML 命令', en: 'GEMINI.md + settings + TOML commands' },
+    bestFor: { zh: '使用 GEMINI.md 和自定义斜杠命令启动流程', en: 'Start with GEMINI.md and custom slash commands.' },
+  },
+  { name: 'Kimi Code', category: 'cli', abbr: 'K', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true, triggerLabel: 'fundev: · /skill:fundev · /flow:fundev',
+    protocol: { zh: 'AGENTS.md、/skill: 和 /flow: 入口与原生续接，技能作为补充', en: 'AGENTS.md + explicit /skill:/flow entries + native resume (+ skills enhancement)' },
+    bestFor: { zh: '通过显式入口和原生续接处理中文长流程项目', en: 'Work on long-running Chinese-language projects with explicit entry points and native resume.' },
+  },
+  { name: 'OpenCode', category: 'cli', abbr: 'O', integration: 'experimental', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、命令和技能，代理作为补充', en: 'AGENTS.md + commands + skills (+ agents enhancement)' },
+    bestFor: { zh: '通过原生命令和技能接入 Fundev', en: 'Use native slash commands and skills to start Fundev.' },
+  },
+  { name: 'Kiro CLI', category: 'cli', abbr: 'K', integration: 'compatible', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true, triggerLabel: '/fundev · fundev:',
+    protocol: { zh: 'AGENTS.md、引导规则、技能和原生续接', en: 'AGENTS.md + steering + skills + native resume' },
+    bestFor: { zh: '用引导规则和技能共同约束 CLI 工作流', en: 'Guide a CLI workflow with steering and skills together.' },
+  },
+  { name: 'Grok Build TUI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、.cursor/rules 和原生续接', en: 'AGENTS.md + .cursor/rules + native resume' },
+    bestFor: { zh: '在当前目录通过文本触发并继续流程', en: 'Start or resume in the current directory with a text trigger.' },
+  },
+  { name: 'Qoder CLI', category: 'cli', abbr: 'Q', integration: 'compatible', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、规则、命令和技能，代理作为补充', en: 'AGENTS.md + rules + commands + skills (+ agents enhancement)' },
+    bestFor: { zh: '在 Qoder CLI 中同时使用规则、命令和技能', en: 'Use rules, commands, and skills together in Qoder CLI.' },
+  },
+  { name: 'CodeBuddy CLI', category: 'cli', abbr: 'C', integration: 'compatible', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'CODEBUDDY.md、规则、命令、技能和代理', en: 'CODEBUDDY.md + rules + commands + skills + agents' },
+    bestFor: { zh: '在 CodeBuddy CLI 中协作完成长流程任务', en: 'Collaborate on long-running tasks in CodeBuddy CLI.' },
+  },
+  { name: 'Qwen Code', category: 'cli', abbr: 'Q', integration: 'compatible', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'QWEN.md、命令、技能及检查点的保存与恢复', en: 'QWEN.md + commands + skills + checkpoint/restore' },
+    bestFor: { zh: '用 QWEN.md 和命令从需求研究进入实现', en: 'Use QWEN.md and commands to go from research to implementation.' },
+  },
+  { name: 'Antigravity', category: 'ide', abbr: 'A', integration: 'experimental', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: '推荐使用 GEMINI.md 和自定义命令，工作流作为补充', en: 'recommended GEMINI.md + custom commands (+ workflows enhancement)' },
+    bestFor: { zh: '在 IDE 中验证 Gemini 项目上下文', en: 'Evaluate Gemini-style project context in the IDE.' },
+  },
+  { name: 'Grok Build', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'Agent Chat、AGENTS.md 和规则，可选用测试版命令', en: 'Agent Chat + AGENTS.md + rules (+ beta commands)' },
+    bestFor: { zh: '在 Agent Chat 中迭代界面和修改实现', en: 'Iterate on interfaces and revise implementations in Agent Chat.' },
+  },
+  { name: 'Windsurf', category: 'ide', abbr: 'W', integration: 'experimental', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、工作流和技能', en: 'AGENTS.md + workflows + skills' },
+    bestFor: { zh: '在 IDE 工作区内组织多阶段任务', en: 'Coordinate multi-stage work within an IDE workspace.' },
+  },
+  { name: 'Kiro', category: 'ide', abbr: 'K', integration: 'experimental', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、引导规则、技能和代理续接', en: 'AGENTS.md + steering + skills + agent continuity' },
+    bestFor: { zh: '在 Kiro IDE 中沿用引导规则和代理上下文', en: 'Preserve steering and agent context in the Kiro IDE.' },
+  },
+  { name: 'Qoder', category: 'ide', abbr: 'Q', integration: 'experimental', runtime: 'experimental', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'AGENTS.md、规则、命令和技能，代理作为补充', en: 'AGENTS.md + rules + commands + skills (+ agents enhancement)' },
+    bestFor: { zh: '让同一工作区共享规则、命令和技能', en: 'Keep rules, commands, and skills together in the Qoder workspace.' },
+  },
+  { name: 'CodeBuddy', category: 'ide', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'CODEBUDDY.md、规则、技能和工作区续接', en: 'CODEBUDDY.md + rules + skills + workspace continuity' },
+    bestFor: { zh: '在同一工作区内持续迭代团队项目', en: 'Iterate on team projects in the same workspace.' },
+  },
+  { name: 'Trae', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '推荐先载入项目上下文，再使用兼容规则和可选技能', en: 'recommended project context + compatibility rules + optional skills' },
+    bestFor: { zh: '通过项目上下文接手已有工作区', en: 'Use project context when taking over an existing workspace.' },
+  },
+  { name: 'TraeCN', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '推荐使用中文工作区技能及 /plan 和 /spec 入口', en: 'recommended CN workspace skills + /plan /spec model' },
+    bestFor: { zh: '在中文工作区使用 /plan 和 /spec 组织文本交互', en: 'Use /plan and /spec for text-based work in a Chinese workspace.' },
+  },
+  { name: 'CodeBuddyCN', category: 'ide', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: 'CODEBUDDY.md、规则、技能和工作区续接', en: 'CODEBUDDY.md + rules + skills + workspace continuity' },
+    bestFor: { zh: '在中文工作区持续协作和迭代', en: 'Collaborate and iterate in a Chinese workspace.' },
+  },
+  { name: 'Claude', category: 'assistant', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true, triggerLabel: 'fundev:',
+    protocol: { zh: 'Projects（项目）、项目指令、项目知识和桌面扩展或 MCP', en: 'Projects + project instructions + project knowledge + desktop extensions/MCP' },
+    bestFor: { zh: '在桌面端围绕项目指令、项目知识和 MCP 工作', en: 'Work with project instructions, project knowledge, and MCP on the desktop.' },
+  },
+  { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '推荐使用任务工作台、技能和 MCP', en: 'recommended task workbench + skills + MCP model' },
+    bestFor: { zh: '通过桌面任务工作台继续多阶段流程', en: 'Continue a multi-stage workflow from the desktop task workbench.' },
+  },
+  { name: 'Trae SOLO', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+    protocol: { zh: '推荐使用工作区规则，可搭配技能', en: 'recommended workspace rules + optional skills model' },
+    bestFor: { zh: '在 SOLO 工作区内接入并继续当前流程', en: 'Set up in a SOLO workspace and resume the current workflow.' },
+  },
+  { name: 'Trae SOLOCN', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '推荐使用中文工作区的 MTC、Code 和技能', en: 'recommended CN workspace MTC / Code + skills model' },
+    bestFor: { zh: '在中文 SOLO 工作区完成竞赛和短周期交付', en: 'Use a Chinese SOLO workspace for competitions and short delivery cycles.' },
+  },
 ];
 
-export function hostTrigger(name: string): string {
-  const host = HOSTS.find((item) => item.name === name);
-  if (!host) {
-    throw new Error(`Unknown host: ${name}`);
-  }
-  return host.triggerLabel ?? host.firstPrompt.replace(' 你的需求', '');
+const EXAMPLE_GOAL = { zh: '你的需求', en: 'your goal' } satisfies LocalizedHostText;
+
+export function hostTriggerLabel(host: Host, locale: SiteLocale): string | undefined {
+  return typeof host.triggerLabel === 'string' ? host.triggerLabel : host.triggerLabel?.[locale];
+}
+
+export function hostFirstPrompt(host: Host, locale: SiteLocale): string {
+  return host.acceptsGoal ? `${host.firstPrompt} ${EXAMPLE_GOAL[locale]}` : host.firstPrompt;
 }
 
 export const SLASH_HOSTS = HOSTS.filter((host) => host.trigger === 'slash');
@@ -76,17 +164,22 @@ export const PUBLIC_INTRO = {
   en: `Fundev brings engineering workflows, quality gates, and delivery traceability to ${INTRO_HOSTS.join(', ')}, and other AI coding hosts.`,
 } as const;
 
-const CATEGORY_TITLES: Record<HostCategory, string> = {
-  cli: 'CLI',
-  ide: 'IDE',
-  assistant: 'Desktop assistants',
-};
+export const HOST_CATEGORY_TITLES = {
+  cli: { zh: 'CLI', en: 'CLI' },
+  ide: { zh: 'IDE', en: 'IDE' },
+  assistant: { zh: '桌面助手', en: 'Desktop assistants' },
+} satisfies Record<HostCategory, LocalizedHostText>;
 
-export const HOST_MATRIX_GROUPS = Array.from(new Set(HOSTS.map((host) => host.category))).map((key) => {
-  const title = CATEGORY_TITLES[key];
-  const hosts = HOSTS.filter((host) => host.category === key);
-  return { key, title, label: `${title} ${hosts.length}`, hosts };
-});
+export const HOST_INTEGRATION_LABELS = {
+  certified: { zh: '已认证', en: 'Certified' },
+  compatible: { zh: '兼容', en: 'Compatible' },
+  experimental: { zh: '实验性', en: 'Experimental' },
+} satisfies Record<HostStatus, LocalizedHostText>;
+
+export const HOST_MATRIX_GROUPS = Array.from(new Set(HOSTS.map((host) => host.category))).map((key) => ({
+  key,
+  hosts: HOSTS.filter((host) => host.category === key),
+}));
 
 export const STATS = {
   zh: [
@@ -101,46 +194,37 @@ export const STATS = {
   ],
 } as const;
 
-const DEMO_HOST_LINES = [
-  { type: 'info', text: `Detected hosts: ${HOSTS.slice(0, 4).map((host) => host.name).join(', ')}` },
-  { type: 'info', text: `Recommended host: ${PREFERRED_HOST.name}` },
-] as const;
+const DEMO_HOST_NAMES = HOSTS.slice(0, 4).map((host) => host.name);
 
 export const TERMINAL_LINES = {
   zh: [
     { type: 'input', text: `# 从 PyPI 安装 Fundev ${RELEASE_VERSION}` },
     { type: 'input', text: INSTALL_COMMAND },
-    { type: 'output', text: 'Collecting fundev' },
-    { type: 'output', text: 'Installing collected packages: fundev' },
-    { type: 'success', text: `Successfully installed fundev-${RELEASE_VERSION}` },
+    { type: 'success', text: `已安装 Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
-    { type: 'brand', text: 'Fundev 安装器 — 宿主接入' },
-    ...DEMO_HOST_LINES,
-    { type: 'info', text: 'Writing project-first protocol surfaces' },
-    { type: 'info', text: 'Current project focus: Next.js · preview the real page before backend-heavy work' },
-    { type: 'info', text: 'UI visual gate: screenshot-level review blocks flat template-like pages' },
-    { type: 'info', text: 'Copy the first prompt → return to the host → start with research' },
+    { type: 'brand', text: 'Fundev 安装器 · 宿主接入' },
+    { type: 'info', text: `检测到的宿主：${DEMO_HOST_NAMES.join('、')}` },
+    { type: 'info', text: `推荐宿主：${PREFERRED_HOST.name}` },
+    { type: 'info', text: '已为项目写入 Fundev 接入配置' },
+    { type: 'info', text: '回到宿主，用首句提示启动需求研究' },
+    { type: 'info', text: '三份核心文档完成后，等待你确认' },
     { type: 'blank', text: '' },
-    { type: 'output', text: 'Next in host: /fundev 或 fundev:' },
-    { type: 'output', text: 'First prompt: /fundev 你的需求' },
+    { type: 'output', text: `首句提示：${hostFirstPrompt(PREFERRED_HOST, 'zh')}` },
   ],
   en: [
     { type: 'input', text: `# Install Fundev ${RELEASE_VERSION} from PyPI` },
     { type: 'input', text: INSTALL_COMMAND },
-    { type: 'output', text: 'Collecting fundev' },
-    { type: 'output', text: 'Installing collected packages: fundev' },
-    { type: 'success', text: `Successfully installed fundev-${RELEASE_VERSION}` },
+    { type: 'success', text: `Installed Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
     { type: 'input', text: 'fundev' },
-    { type: 'brand', text: 'Fundev installer — host onboarding' },
-    ...DEMO_HOST_LINES,
-    { type: 'info', text: 'Writing project-first protocol surfaces' },
-    { type: 'info', text: 'Current project focus: Next.js · preview the real page before backend-heavy work' },
-    { type: 'info', text: 'UI visual gate: screenshot-level review blocks flat template-like pages' },
-    { type: 'info', text: 'Copy the first prompt → return to the host → start with research' },
+    { type: 'brand', text: 'Fundev installer · Host setup' },
+    { type: 'info', text: `Detected hosts: ${DEMO_HOST_NAMES.join(', ')}` },
+    { type: 'info', text: `Recommended host: ${PREFERRED_HOST.name}` },
+    { type: 'info', text: 'Wrote the Fundev setup files for this project' },
+    { type: 'info', text: 'Return to your host and use the first prompt to start research' },
+    { type: 'info', text: 'Review and approve the three core documents when they are ready' },
     { type: 'blank', text: '' },
-    { type: 'output', text: 'Next in host: /fundev or fundev:' },
-    { type: 'output', text: 'First prompt: /fundev your goal' },
+    { type: 'output', text: `First prompt: ${hostFirstPrompt(PREFERRED_HOST, 'en')}` },
   ],
 } as const;

@@ -8,6 +8,7 @@
  */
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import type { SiteLocale } from '@/lib/site-locale';
 import { cn } from '@/lib/utils';
 
 interface CodeBlockProps {
@@ -15,10 +16,17 @@ interface CodeBlockProps {
   language?: string;
   filename?: string;
   className?: string;
+  locale?: SiteLocale;
 }
 
-export function CodeBlock({ code, filename, className }: CodeBlockProps) {
+const COPY_LABELS = {
+  zh: { copyCode: '复制代码', copy: '复制', copied: '已复制' },
+  en: { copyCode: 'Copy code', copy: 'Copy', copied: 'Copied' },
+} as const;
+
+export function CodeBlock({ code, filename, className, locale = 'zh' }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const labels = COPY_LABELS[locale];
 
   function handleCopy() {
     navigator.clipboard.writeText(code).then(() => {
@@ -41,8 +49,9 @@ export function CodeBlock({ code, filename, className }: CodeBlockProps) {
         <div className="flex items-center justify-between px-4 py-2.5 bg-bg-secondary border-b border-border-default">
           <span className="text-xs text-text-muted font-mono">{filename}</span>
           <button
+            type="button"
             onClick={handleCopy}
-            aria-label={copied ? '已复制' : '复制代码'}
+            aria-label={copied ? labels.copied : labels.copyCode}
             className={cn(
               'liquid-action-secondary flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs',
               copied ? 'text-status-green' : 'text-text-muted hover:text-text-secondary'
@@ -53,7 +62,7 @@ export function CodeBlock({ code, filename, className }: CodeBlockProps) {
             ) : (
               <Copy size={12} aria-hidden="true" />
             )}
-            {copied ? '已复制' : '复制'}
+            {copied ? labels.copied : labels.copy}
           </button>
         </div>
       )}

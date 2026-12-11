@@ -21,28 +21,27 @@ const TABS = {
     },
     {
       id: 'host-first',
-      label: '回宿主开工',
-      filename: 'Host trigger',
-      code: `# ${PREFERRED_HOST.name}（Slash 宿主）
+      label: '宿主首句提示',
+      filename: '首句提示示例',
+      code: `# ${PREFERRED_HOST.name}（斜杠命令）
 /fundev 开发一个可交付的项目
 
 # Codex CLI
 $fundev
 
-# Codex App/Desktop
+# Codex 桌面端
 # 从 / 列表选择 fundev
 
-# 文本宿主
+# 支持文本触发的宿主
 fundev: 开发一个可交付的项目
 
-# 第一轮不是直接写码
-# 1. 先 research
-# 2. 再写 research / PRD / Architecture / UIUX
-# 3. 三文档完成后暂停，等你确认`,
+# 1. 完成需求研究
+# 2. 拟定三份核心文档：产品需求、技术架构和界面设计
+# 3. 等待你确认文档，再拟定规范`,
     },
     {
       id: 'artifacts',
-      label: '关键落盘',
+      label: '关键输出文件',
       filename: 'output/',
       code: `output/<project>-research.md
 output/<project>-prd.md
@@ -61,8 +60,8 @@ output/delivery/manifest.json`,
     },
     {
       id: 'host-first',
-      label: 'Back into the host',
-      filename: 'Host trigger',
+      label: 'First prompt in your host',
+      filename: 'Example first prompts',
       code: `# ${PREFERRED_HOST.name} (slash entry)
 /fundev Build a shippable product
 
@@ -75,10 +74,9 @@ $fundev
 # Text-first hosts
 fundev: Build a shippable product
 
-# The first pass is not coding
-# 1. research
-# 2. research / PRD / Architecture / UIUX
-# 3. stop and wait for approval before Spec or implementation`,
+# 1. Complete research
+# 2. Draft the three core documents: product requirements, architecture, and UI/UX
+# 3. Wait for document approval before writing the specification`,
     },
     {
       id: 'artifacts',
@@ -99,7 +97,7 @@ output/delivery/manifest.json`,
 const COPY = {
   zh: {
     title: '从终端接入，回宿主开始开发',
-    body: '安装器会给出推荐宿主、标准与竞赛流程的首句，以及接入自检和官方工作流检查。回到宿主后，从研究开始。',
+    body: '安装器会给出推荐宿主、标准流程和竞赛流程的首句提示，以及接入后可运行的检查。回到宿主后，从需求研究开始。',
     docs: '查看完整文档',
   },
   en: {
@@ -175,7 +173,7 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                 <CopyCommand command={INSTALL_COMMAND} locale={locale} className="max-w-full sm:justify-self-start" />
               </div>
             ) : (
-              <CodeBlock code={active.code} filename={active.filename} />
+              <CodeBlock code={active.code} filename={active.filename} locale={locale} />
             )}
           </div>
         </div>

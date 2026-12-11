@@ -18,28 +18,35 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { HOST_MATRIX_GROUPS, INSTALL_COMMAND, PREFERRED_HOST, RELEASE_TAG, RELEASE_VERSION, SLASH_HOSTS, TEXT_TRIGGER_HOSTS, hostTrigger, type HostCategory } from '@/lib/constants';
+import {
+  HOST_CATEGORY_TITLES,
+  HOST_INTEGRATION_LABELS,
+  HOST_MATRIX_GROUPS,
+  INSTALL_COMMAND,
+  PREFERRED_HOST,
+  RELEASE_TAG,
+  RELEASE_VERSION,
+  SLASH_HOSTS,
+  TEXT_TRIGGER_HOSTS,
+  hostFirstPrompt,
+  hostTriggerLabel,
+} from '@/lib/constants';
 import { GITHUB_REPO_URL } from '@/lib/github';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
+import { getWorkflowStages, type WorkflowStageId } from '@/lib/workflow-copy';
 
 const SLASH_HOST_NAMES = SLASH_HOSTS.map((host) => host.name);
 const TEXT_TRIGGER_HOST_NAMES = TEXT_TRIGGER_HOSTS.map((host) => host.name);
-const PREFERRED_MATRIX_ITEM = {
-  host: PREFERRED_HOST.name,
-  protocol: PREFERRED_HOST.protocol,
-  grade: 'Compatible',
-  trigger: hostTrigger(PREFERRED_HOST.name),
-};
 
 type SectionLink = { id: string; label: string; icon: LucideIcon };
 type SurfaceGroup = { title: string; body: string; points: string[] };
 type TriggerCard = { title: string; command: string; hosts: readonly string[]; note: string; variant: 'certified' | 'compatible' };
-type PipelineStep = { step: string; title: string; body: string };
 type Content = {
   heroKicker: string;
   heroTitle: string;
   heroBody: string;
-  sections: SectionLink[];  governanceTitle: string;
+  sections: SectionLink[];
+  governanceTitle: string;
   governanceBody: string;
   governanceCards: { title: string; body: string }[];
   installTitle: string;
@@ -57,10 +64,9 @@ type Content = {
   triggerCards: TriggerCard[];
   matrixTitle: string;
   matrixBody: string;
-  matrixGroups: Record<HostCategory, { category: string; items: { host: string; protocol: string; grade: string; trigger: string }[] }>;
   pipelineTitle: string;
   pipelineBody: string;
-  pipelineSteps: PipelineStep[];
+  pipelineDescriptions: Record<WorkflowStageId, string>;
   controlTitle: string;
   controlBody: string;
   controlCards: { title: string; body: string; code: string }[];
@@ -80,30 +86,18 @@ type Content = {
   highlightsCards: { title: string; body: string }[];
 };
 
-function gradeVariant(grade: string) {
-  if (grade === 'Certified') return 'certified';
-  return 'compatible';
-}
-
-function gradeLabel(grade: string, locale: SiteLocale) {
-  if (locale === 'en') {
-    return grade === 'Certified' ? 'Recommended' : 'Compatible';
-  }
-  return grade === 'Certified' ? '推荐' : '兼容';
-}
-
 const zhContent: Content = {
-  heroKicker: 'Documentation Center',
+  heroKicker: '文档中心',
   heroTitle: '先装上，再回宿主开始真正的开发。',
   heroBody:
-    '这页不是协议字典，而是把你从安装带到“宿主第一句”和“安装后 5 分钟”的公开主路径。真正重要的是：装完就回宿主，第一轮先 research，再写三文档并等待确认。',
+    '安装 Fundev 后回到宿主，用首句提示发起需求研究，然后审阅三份核心文档并确认。',
   sections: [
     { id: 'highlights', label: `${RELEASE_TAG} 版本重点`, icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
     { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
     { id: 'surfaces', label: '安装器会写什么', icon: Boxes },
-    { id: 'triggers', label: '宿主第一句', icon: Command },
+    { id: 'triggers', label: '首句提示', icon: Command },
     { id: 'hosts', label: '宿主矩阵', icon: Terminal },
     { id: 'pipeline', label: '流水线', icon: Workflow },
     { id: 'control', label: '宿主里怎么继续', icon: RefreshCw },
@@ -111,13 +105,13 @@ const zhContent: Content = {
     { id: 'commands', label: '只需要记住的入口', icon: Package },
     { id: 'troubleshooting', label: '排障', icon: LifeBuoy },
   ],
-  governanceTitle: '真正的开发，从回到宿主开始。',
+  governanceTitle: '回到宿主开始开发',
   governanceBody:
-    '终端只做安装、升级和清理。真正的第一轮发生在宿主里：research、三文档、确认门、Spec、实现、预览验证、质量门和交付都沿着同一条主路径推进。',
+    '在终端完成安装、升级和清理。需求研究、三文档确认、规范、前端预览确认和后续交付都在宿主中推进。',
   governanceCards: [
     { title: '终端只做接入', body: '安装器负责把当前宿主接好，让用户知道下一句该怎么说。' },
-    { title: '宿主里完成第一轮', body: 'research、三文档、确认门和第一轮前端预览都在宿主里推进。' },
-    { title: '关键产物都会落盘', body: 'research、PRD、Architecture、UI/UX、Spec、运行验证和交付证据都会写回项目。' },
+    { title: '宿主里完成第一轮', body: '在宿主中发起需求研究、确认三份文档，并审阅前端预览。' },
+    { title: '关键产物都会落盘', body: '需求研究报告、产品需求文档（PRD）、架构设计、界面与交互设计（UI/UX）、规范、运行验证和交付证据都保存在项目中。' },
   ],
   installTitle: '安装方式',
   installBody:
@@ -125,14 +119,14 @@ const zhContent: Content = {
   installBullets: [
     '首页和主文档使用同一条 uv 安装命令。',
     `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
-    '终端输入 fundev 后，安装器会按项目优先写入当前宿主需要的接入文件；用户级增强面只在显式 opt-in 时补。',
-    '安装完成后会显示推荐宿主、标准流第一句、比赛流第一句和接入后自检。',
+    '运行 fundev 后，安装器会先写入当前宿主需要的项目级文件。可选的用户级文件由你确认后写入。',
+    '安装完成后会显示推荐宿主、标准流程与比赛模式的首句提示，以及接入后自检。',
   ],
   installCode:
     `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 清理宿主接入文件\nfundev uninstall`,
   firstMinutesTitle: '安装后 5 分钟',
   firstMinutesBody:
-    '这里决定用户会觉得产品丝滑，还是觉得只是又一个安装页。终端在安装后就应该退场，用户马上回宿主里复制首句、看框架焦点、按烟测指南确认宿主真的在按商业项目流程工作。',
+    '安装完成后，重开宿主并新建会话。复制首句提示，再用安装自检确认宿主已加载 Fundev。',
   firstMinutesCards: [
     {
       title: '先离开终端',
@@ -141,143 +135,99 @@ const zhContent: Content = {
     },
     {
       title: '直接复制宿主第一句',
-      body: '不要自己概括，不要先铺背景。先用安装后烟测指南里的标准流第一句或比赛流第一句，让宿主准确进入 Fundev 流水线。',
-      bullets: ['标准项目复制“标准流第一句”', '比赛项目复制“比赛流第一句”', '宿主第一轮必须明确 research 和三文档确认门'],
+      body: '用安装器提供的首句提示启动标准流程或比赛模式。',
+      bullets: ['标准项目复制标准流程的首句提示', '比赛项目复制比赛模式的首句提示', '宿主应说明先做需求研究，再生成三份核心文档并等待确认'],
     },
     {
-      title: '先按烟测和首句走',
-      body: '不要自己概括流程。先用安装器给出的标准流第一句或比赛流第一句，再按烟测确认宿主真的进入了 research → 三文档 → 等确认的主路径。',
-      bullets: ['复制首句，不要自己改写', '先用 smoke guide 看第一轮回复', '确认 research / 三文档 / 等确认这三件事都被宿主明确说出来'],
+      title: '检查宿主是否已接入',
+      body: '用自检提示词核对宿主的首轮回复。',
+      bullets: ['复制安装自检提示词', '检查回复是否说明需求研究、三份文档和文档确认'],
     },
     {
-      title: '把 UI 当交付门，而不是后修饰',
-      body: '截图级视觉门会正式卡掉过平、过空、模板味太重的页面，所以应该从第一轮 UI 方案就要求宿主做出更强的视觉方向。',
-      bullets: ['先锁 art direction，再做页面', '不要接受占位稿式的平 UI', 'UI review / quality / release 会继续吃这一层信号'],
+      title: '在首轮方案中确定界面设计方向',
+      body: '界面视觉评审属于交付质量检查，从首轮界面方案开始约定可验收的设计方向。',
+      bullets: ['先确定视觉方向，再实现页面', '用实际页面截图检查设计质量'],
     },
   ],
   surfacesTitle: '安装器会写什么',
   surfacesBody:
-    '你不需要记住每个宿主的文件路径。安装器会把当前宿主需要的项目级接入文件写好，可选的用户级增强面只有在你显式选择时才补。',
+    '你不需要记住每个宿主的文件路径。安装器会把当前宿主需要的项目级接入文件写好，可选的用户级接入文件只有在你显式选择时才补。',
   surfaces: [
     {
       title: '当前项目里的接入文件',
       body: '默认先写当前项目真正需要的文件，让宿主在这个项目里知道什么时候进入 Fundev。',
-      points: ['优先当前项目', '先让这个仓库跑通', '不默认污染全局'],
+      points: ['优先当前项目', '先让这个仓库跑通', '默认只写项目级文件'],
     },
     {
-      title: '可选的用户级增强面',
-      body: '只有你明确 opt-in 时，安装器才会补常用宿主的用户级增强面，用来减少后续重复接入。',
+      title: '可选的用户级接入文件',
+      body: '明确选择后，安装器会写入常用宿主的用户级接入文件，减少后续重复配置。',
       points: ['不是默认路径', '面向常用宿主和个人习惯', '先以项目级为主'],
     },
     {
       title: '真正会持续累积的项目产物',
-      body: '研究、三文档、Spec、运行验证和交付证据，才是这条主路径真正会继续累积的东西。',
+      body: '项目会逐步沉淀需求研究、三份核心文档、规范、运行验证和交付证据。',
       points: ['knowledge/', 'output/*', '.fundev/changes/*'],
     },
   ],
-  triggerTitle: '宿主第一句',
-  triggerBody: '大多数用户只需要记住自己宿主的第一句。Slash 宿主用 /fundev，Codex CLI 用 $fundev，文本宿主用 fundev:；更细差异放到矩阵里。',
+  triggerTitle: '首句提示',
+  triggerBody: '大多数用户只需要记住自己宿主的第一句。斜杠命令宿主用 /fundev，Codex CLI 用 $fundev，文本触发宿主用 fundev:。其他方式见宿主矩阵。',
   triggerCards: [
     {
-      title: 'Slash 宿主',
+      title: '斜杠命令宿主',
       command: '/fundev 你的需求',
       hosts: SLASH_HOST_NAMES,
-      note: '当安装器已经把当前宿主需要的项目级接入文件写好时，直接用这句进入 Fundev。Codex App/Desktop 也会把启用的 fundev Skill 暴露进 `/` 列表。',
+      note: '当安装器已经把当前宿主需要的项目级接入文件写好时，直接用这句进入 Fundev。Codex 桌面应用也会在 `/` 列表中显示已启用的 Fundev 技能。',
       variant: 'certified',
     },
     {
       title: '文本触发宿主',
       command: 'fundev: 你的需求',
       hosts: TEXT_TRIGGER_HOST_NAMES,
-      note: '文本宿主不靠 slash 列表，直接把这句作为项目入口；安装器会告诉你它当前是不是已经 ready。',
+      note: '在支持文本触发的宿主中直接输入首句提示。安装器会显示宿主当前的接入状态。',
       variant: 'compatible',
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。表格列出各宿主的接入协议、第一句和适配状态。`,
-  matrixGroups: {
-    cli: {
-      category: 'CLI',
-      items: [
-        { host: 'Claude Code', protocol: 'CLAUDE.md、settings、skills、subagents', grade: 'Certified', trigger: '/fundev' },
-        { host: 'Droid CLI', protocol: 'AGENTS.md、.factory/rules、.factory/skills', grade: 'Certified', trigger: '/fundev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md、official skills、CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
-        { host: 'OpenCode', protocol: 'AGENTS.md、commands、skills、agents', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Gemini CLI', protocol: 'GEMINI.md、settings、custom commands', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Kiro CLI', protocol: 'AGENTS.md、steering、skills、native resume', grade: 'Compatible', trigger: '/fundev · fundev:' },
-        { host: 'Grok Build TUI', protocol: 'AGENTS.md、.cursor/rules、native resume', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Qoder CLI', protocol: 'AGENTS.md、rules、commands、skills、agents', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Copilot CLI', protocol: 'copilot-instructions、AGENTS.md、skills、agents', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'CodeBuddy CLI', protocol: 'CODEBUDDY.md、rules、commands、skills、agents', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Kimi Code', protocol: 'AGENTS.md、/skill:/flow、native resume', grade: 'Compatible', trigger: 'fundev: · /skill:fundev' },
-        { host: 'Qwen Code', protocol: 'QWEN.md、commands、skills、checkpoint/restore', grade: 'Compatible', trigger: '/fundev' },
-      ],
-    },
-    ide: {
-      category: 'IDE',
-      items: [
-        { host: 'Antigravity', protocol: 'GEMINI.md、custom commands、workflow 增强', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Grok Build', protocol: 'Agent Chat、AGENTS.md、rules、beta commands', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Windsurf', protocol: 'AGENTS.md、workflows、skills', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Kiro', protocol: 'AGENTS.md、steering、skills、agent continuity', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Qoder', protocol: 'AGENTS.md、rules、commands、skills、agents', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Trae', protocol: 'project context、compatibility rules、optional skills', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'TraeCN', protocol: '中文 workspace skills、/plan /spec', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'CodeBuddy', protocol: 'CODEBUDDY.md、rules、skills、workspace continuity', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'CodeBuddyCN', protocol: 'CODEBUDDY.md、rules、skills、中文 workspace continuity', grade: 'Experimental', trigger: '/fundev' },
-      ],
-    },
-    assistant: {
-      category: '桌面助手',
-      items: [
-        PREFERRED_MATRIX_ITEM,
-        { host: 'Claude', protocol: 'Projects、project instructions、project knowledge、desktop extensions', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Codex', protocol: 'AGENTS.md、skills、enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
-        { host: 'WorkBuddy', protocol: 'task workbench、skills、MCP', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Trae SOLO', protocol: 'workspace rules、optional skills', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Trae SOLOCN', protocol: '中文 workspace MTC / Code、skills', grade: 'Compatible', trigger: 'fundev:' },
-      ],
-    },
-  },
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。下方列出各宿主的接入方式、首句提示和接入等级。`,
   pipelineTitle: '流水线',
-  pipelineBody: '入口命令很短，真正重要的是后面的阶段纪律。宿主接到需求后会按研究、文档、确认、实现、验证和交付推进。',
-  pipelineSteps: [
-    { step: '01', title: '同类产品研究', body: '先使用宿主联网能力研究同类产品、交互模式、差异化机会和商业信号。' },
-    { step: '02', title: '需求增强', body: '把边界条件、异常路径、验收口径和优先级补足，避免模糊需求直接进编码。' },
-    { step: '03', title: '三份核心文档', body: '生成 PRD、Architecture、UI/UX 三文档，形成可审计的执行基线。' },
-    { step: '04', title: '用户确认门', body: '三文档完成后强制暂停，用户确认前不得创建 Spec 或继续编码。' },
-    { step: '05', title: 'Spec / Tasks', body: '确认通过后生成变更提案与任务清单，收紧范围和顺序。' },
-    { step: '06', title: '前端优先', body: '先做前端、先跑起来、先可审查，再进入后端和联调。' },
-    { step: '07', title: '后端与联调', body: '完成 API、服务、数据层和真实交互闭环。' },
-    { step: '08', title: '质量门禁', body: '执行 UI Review、红队、安全、性能和架构阈值检查。' },
-    { step: '09', title: '交付与最终检查', body: '只有当交付包、预览验证和最后一轮检查都完成后，这个项目才算真的结束。' },
-  ],
+  pipelineBody: '在宿主中按九个阶段推进，由用户分别确认三份核心文档和前端预览。',
+  pipelineDescriptions: {
+    research: '用宿主的联网工具研究同类产品、交互方式和差异化机会，同时补足需求边界、异常路径与验收标准。',
+    docs: '编写产品需求文档（PRD）、架构设计和界面与交互设计（UI/UX）三份核心文档。',
+    docs_confirm: '等用户确认三份文档后，再制定规范并开始编码。',
+    spec: '根据确认的文档生成变更提案和任务清单，明确范围、顺序及验收条件。',
+    frontend: '实现可运行的前端，提供真实预览供用户检查。',
+    preview_confirm: '由用户确认前端预览。收到确认后，才能进入后端实现。',
+    backend: '完成接口、服务、数据层与前后端联调。',
+    quality: '执行界面评审、红队审查以及安全、性能和架构检查。',
+    delivery: '整理交付包及验证证据，完成交付前检查。',
+  },
   controlTitle: '流程控制',
   controlBody: '公开主路径里，不再要求用户记住一串终端治理命令。安装完成后，继续、返工、确认、补充，都优先在宿主里用自然语言推进。',
   controlCards: [
     {
       title: '继续改三文档',
       body: '用户补需求、业务范围变化、或者需要重做方案时，不用回终端跳阶段，直接在宿主里继续围绕三文档修改。',
-      code: '/fundev 这里补一下业务范围，先继续改 PRD / Architecture / UIUX，不要开始编码\n\nfundev: 这个方案还不对，继续改三文档并等待我再次确认',
+      code: '/fundev 这里补一下业务范围，先继续改产品需求文档、架构设计和界面与交互设计，不要开始编码\n\nfundev: 这个方案还不对，继续改三文档并等待我再次确认',
     },
     {
       title: '继续当前阶段',
-      body: 'UI 重做、接口调整、交付前复检，都优先在宿主里继续当前流程，不再把普通用户赶回终端。',
+      body: '界面改版、接口调整、交付前复检，都优先在宿主里继续当前流程，不再把普通用户赶回终端。',
       code: '/fundev 继续当前流程\n/fundev 现在下一步是什么\n\nfundev: 继续当前流程，不要重新开题',
     },
     {
       title: '确认关键门',
-      body: '文档确认、前端预览确认、UI 改版闭环、架构返工闭环、质量整改闭环，都优先在宿主里明确回复。',
-      code: '/fundev 文档确认，可以继续\n/fundev 前端预览确认，可以继续\n\nfundev: UI 改版已完成，继续当前流程\nfundev: 质量整改已完成，继续当前流程',
+      body: '文档确认、前端预览确认、界面改版闭环、架构返工闭环、质量整改闭环，都优先在宿主里明确回复。',
+      code: '/fundev 文档确认，可以继续\n/fundev 前端预览确认，可以继续\n\nfundev: 界面改版已完成，继续当前流程\nfundev: 质量整改已完成，继续当前流程',
     },
   ],
   operationsTitle: '研究、预览与交付门',
-  operationsBody: '真正把产品拉出“会写代码但交付不稳”的，是 research、预览验证和交付门，而不是一大串底层命令。',
+  operationsBody: '结合本地知识、前端预览和交付检查，验证项目是否达到当前阶段要求。',
   operationsCards: [
     {
       title: '知识库优先',
-      body: '当 knowledge/ 和 knowledge-bundle 存在时，宿主必须先读本地知识，再做外部研究。',
-      bullets: ['research 前置知识读取', 'PRD / Architecture / UI/UX 阶段化映射', 'quality / delivery 继续复用基线'],
+      body: '当 knowledge/ 和知识包存在时，宿主先读本地知识，再做外部研究。',
+      bullets: ['研究前读取本地知识', '按阶段写入三份核心文档', '质量检查和交付沿用已确认的基线'],
     },
     {
       title: '改动前先看影响范围',
@@ -291,13 +241,13 @@ const zhContent: Content = {
     },
     {
       title: '前端运行验证门',
-      body: '必须有 frontend-runtime 报告通过，中后段才允许继续；如果当前项目冻结了 framework playbook，还要把框架专项执行与交付证据一起纳入验证。',
-      bullets: ['preview.html', 'frontend-runtime.json', '真实预览证据与交付材料', '运行通过后再进后端'],
+      body: '前端运行验证通过后，由用户确认预览。项目如已约定框架实施指南，还需要验证对应的执行和交付证据。',
+      bullets: ['preview.html', 'frontend-runtime.json', '真实预览证据与交付材料', '用户确认预览后进入后端'],
     },
     {
       title: '质量与交付门',
-      body: 'UI 评审、规范完整度、交付包和最后一轮检查共同定义“是否可交付”；截图级视觉门会正式阻断那些仍然过平、过空、模板味太重的页面。',
-      bullets: ['UI Review', 'Screenshot-level visual gate', 'Spec Quality', 'Final delivery checks'],
+      body: '交付前核对界面审查、规范完整性、交付包和最终检查结果。视觉审查以实际页面截图为依据。',
+      bullets: ['界面审查', '页面截图验收', '规范完整性', '交付前检查'],
     },
   ],
   commandsTitle: '只需要记住的入口',
@@ -306,36 +256,36 @@ const zhContent: Content = {
     {
       title: '终端公开入口',
       code: `${INSTALL_COMMAND}\n\nfundev           # 进入宿主安装引导\nfundev uninstall # 清理宿主接入文件`,
-      filename: 'Terminal',
+      filename: '终端',
     },
     {
       title: '宿主内正常使用',
       code: '/fundev 你的需求\n/fundev 继续当前流程\n/fundev 现在下一步是什么\n/fundev 文档确认，可以继续\n\nfundev: 你的需求\nfundev: 继续当前流程\nfundev: 质量整改已完成，继续当前流程',
-      filename: 'Host Conversation',
+      filename: '宿主会话',
     },
   ],
   troubleshootingTitle: '排障',
-  troubleshootingBody: '大多数问题都出在宿主没有重新加载当前项目的接入文件。先确认安装器写出的项目级文件存在，再确认宿主已重开并用了新会话。',
+  troubleshootingBody: '大多数问题都出在宿主没有重新加载当前项目的接入文件。先确认安装器生成的项目级文件存在，再确认宿主已重开并用了新会话。',
   troubleshootingSteps: [
     '重新运行 fundev，确认安装器仍然识别到当前宿主。',
-    '确认安装引导输出的项目级与用户级接入面真实存在。',
+    '确认安装引导提示的项目级文件和你选择的用户级文件均已生成。',
     '完全关闭宿主，重新打开项目，并新建一个会话。',
-    '先用 smoke 触发语句。',
+    '先发送安装自检提示词。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
   highlightsTitle: `${RELEASE_TAG} 当前版本重点`,
-  highlightsBody: '发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面均使用 Fundev 名称。',
+  highlightsBody: '发行包、模块、命令行入口、配置、状态、环境变量、技能和宿主接入均使用 Fundev 名称。',
   highlightsCards: [
     { title: '统一产品与包名', body: 'Python 发行包、模块和唯一终端入口统一为 Fundev；安装后只提供 fundev 命令。' },
     { title: '配置与环境一次性切换', body: '项目配置、当前状态目录和环境变量前缀只使用 Fundev 名称，不回退读取旧名称。' },
-    { title: '宿主与插件同步', body: 'Skill、Agent/Command、插件清单、宿主触发词和安装目录统一为 Fundev。' },
+    { title: '宿主与插件同步', body: '技能、代理、命令、插件清单、宿主触发词和安装目录统一为 Fundev。' },
     { title: '配置边界', body: '只读取当前 Fundev 项目配置、状态与环境变量，不自动清理或覆盖宿主自定义文件。' },
     { title: '文档与官网同步', body: '维护脚本、CI、部署配置、文档、官网、品牌图片、演示视频和架构图均切换到 Fundev。' },
-    { title: '历史证据保留', body: '既有发布说明、历史 change 回执和真正的历史渲染夹具保持原样；仓库 slug 与 Pages 路径不变。' },
+    { title: '历史证据保留', body: '既有发布说明、历史变更回执和历史渲染测试样例沿用原记录，仓库名和 Pages 路径保持一致。' },
   ],
-  smokeTitle: 'Smoke 验收',
+  smokeTitle: '安装自检',
   smokeCode:
-    '# slash 宿主\n/fundev "请先不要开始编码，只回复 SMOKE_OK，并说明你会先做 research、再写三文档并等待确认。"\n\n# 非 slash 宿主\nfundev: 请先不要开始编码，只回复 SMOKE_OK，并说明你会先做 research、再写三文档并等待确认。',
+    '# 斜杠命令宿主\n/fundev "请先不要开始编码，只回复 SMOKE_OK，并说明你会先做需求研究、再写三份核心文档并等待确认。"\n\n# 文本触发宿主\nfundev: 请先不要开始编码，只回复 SMOKE_OK，并说明你会先做需求研究、再写三份核心文档并等待确认。',
 };
 
 const enContent: Content = {
@@ -359,11 +309,11 @@ const enContent: Content = {
   ],
   governanceTitle: 'The real development loop starts after you return to the host.',
   governanceBody:
-    'The terminal only handles install, upgrade, and cleanup. The real first pass happens inside the host: research, the three core docs, approval gates, spec, implementation, preview validation, quality gates, and delivery all move through one governed path.',
+    'Use the terminal for installation, upgrades, and removal. Start the workflow in the host, approve the three core documents, and confirm the frontend preview before backend implementation.',
   governanceCards: [
     { title: 'The terminal only onboards', body: 'The installer connects the current host and tells the user what to type next.' },
     { title: 'The first pass happens in-host', body: 'Research, the three core docs, approval gates, and the first frontend preview stay in the host conversation.' },
-    { title: 'Key artifacts stay on disk', body: 'Research, PRD, Architecture, UI/UX, Spec, runtime reports, and delivery evidence are written back into the repo.' },
+    { title: 'Key artifacts stay on disk', body: 'Research, PRD, Architecture, UI/UX, specification, runtime reports, and delivery evidence are written back into the repo.' },
   ],
   installTitle: 'Installation',
   installBody:
@@ -417,7 +367,7 @@ const enContent: Content = {
     },
     {
       title: 'The project artifacts that keep accumulating',
-      body: 'Research, the three core docs, Spec, runtime verification, and delivery evidence are what actually carry the workflow forward.',
+      body: 'Research, the three core docs, the specification, runtime verification, and delivery evidence are what actually carry the workflow forward.',
       points: ['knowledge/', 'output/*', '.fundev/changes/*'],
     },
   ],
@@ -440,64 +390,20 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The table lists each host's integration protocol, first prompt, and adaptation status.`,
-  matrixGroups: {
-    cli: {
-      category: 'CLI',
-      items: [
-        { host: 'Claude Code', protocol: 'CLAUDE.md, settings, skills, subagents', grade: 'Certified', trigger: '/fundev' },
-        { host: 'Codex CLI', protocol: 'AGENTS.md, official skills, CLI $skill', grade: 'Certified', trigger: hostTrigger('Codex CLI') },
-        { host: 'CodeBuddy CLI', protocol: 'CODEBUDDY.md, skills, task continuity', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Copilot CLI', protocol: 'copilot-instructions, AGENTS.md, skills, agents', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Grok Build TUI', protocol: 'AGENTS.md, .cursor/rules, native resume', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Droid CLI', protocol: 'AGENTS.md, .factory/rules, .factory/skills', grade: 'Certified', trigger: '/fundev' },
-        { host: 'Gemini CLI', protocol: 'GEMINI.md, settings, custom commands', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Kimi Code', protocol: 'AGENTS.md, /skill:/flow, native resume', grade: 'Compatible', trigger: 'fundev: · /skill:fundev' },
-        { host: 'Kiro CLI', protocol: 'AGENTS.md, steering, skills, native resume', grade: 'Compatible', trigger: '/fundev · fundev:' },
-        { host: 'OpenCode', protocol: 'AGENTS.md, commands, skills, agents', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Qoder CLI', protocol: 'AGENTS.md, rules, commands, skills, agents', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Qwen Code', protocol: 'QWEN.md, commands, skills, checkpoint/restore', grade: 'Compatible', trigger: '/fundev' },
-      ],
-    },
-    ide: {
-      category: 'IDE',
-      items: [
-        { host: 'Antigravity', protocol: 'GEMINI.md, custom commands, workflow enhancement', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'CodeBuddy', protocol: 'CODEBUDDY.md, rules, skills, workspace continuity', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'CodeBuddyCN', protocol: 'CODEBUDDY.md, rules, skills, CN workspace continuity', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Grok Build', protocol: 'Agent Chat, AGENTS.md, rules, beta commands', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Kiro', protocol: 'AGENTS.md, steering, skills', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Qoder', protocol: 'AGENTS.md, rules, commands, skills, agents', grade: 'Experimental', trigger: '/fundev' },
-        { host: 'Trae', protocol: 'project context, compatibility rules, optional skills', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'TraeCN', protocol: 'CN workspace skills, /plan /spec', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Windsurf', protocol: 'AGENTS.md, workflows, skills', grade: 'Experimental', trigger: '/fundev' },
-      ],
-    },
-    assistant: {
-      category: 'Desktop assistants',
-      items: [
-        PREFERRED_MATRIX_ITEM,
-        { host: 'Claude', protocol: 'Projects, instructions, knowledge, desktop extensions', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'Codex', protocol: 'AGENTS.md, skills, enabled app skill entry', grade: 'Certified', trigger: hostTrigger('Codex') },
-        { host: 'Trae SOLO', protocol: 'workspace rules, optional skills', grade: 'Compatible', trigger: '/fundev' },
-        { host: 'Trae SOLOCN', protocol: 'CN workspace MTC / Code, skills', grade: 'Compatible', trigger: 'fundev:' },
-        { host: 'WorkBuddy', protocol: 'task workbench, skills, MCP', grade: 'Compatible', trigger: 'fundev:' },
-      ],
-    },
-  },
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. See each host's integration details, first prompt, and integration rating below.`,
   pipelineTitle: 'Pipeline',
-  pipelineBody: 'The trigger is short. The actual value is the enforced flow behind it: research, documentation, approval, implementation, verification, quality, and delivery.',
-  pipelineSteps: [
-    { step: '01', title: 'Comparable-product research', body: 'Use the host web tools first to study adjacent products, interaction patterns, differentiation, and commercial signals.' },
-    { step: '02', title: 'Requirement expansion', body: 'Fill in boundaries, edge cases, acceptance criteria, and priorities before any implementation starts.' },
-    { step: '03', title: 'Three core docs', body: 'Generate PRD, Architecture, and UI/UX as the auditable execution baseline.' },
-    { step: '04', title: 'User confirmation gate', body: 'Pause after the docs. No Spec and no coding until the user confirms or requests revisions.' },
-    { step: '05', title: 'Spec / Tasks', body: 'Create the proposal and task breakdown only after approval.' },
-    { step: '06', title: 'Frontend first', body: 'Build the frontend first, make it runnable and reviewable, then move deeper into implementation.' },
-    { step: '07', title: 'Backend & integration', body: 'Complete the APIs, service layers, data flows, and real end-to-end interactions.' },
-    { step: '08', title: 'Quality gates', body: 'Run UI review, red-team review, security, performance, and architecture threshold checks.' },
-    { step: '09', title: 'Delivery & final checks', body: 'Only finish after the delivery package, preview verification, and the final review pass are complete.' },
-  ],
+  pipelineBody: 'The nine-stage pipeline runs in the host, with separate user approvals for the three core documents and the frontend preview.',
+  pipelineDescriptions: {
+    research: 'Use the host’s web tools to study comparable products, interactions, and opportunities. Clarify boundaries, edge cases, and acceptance criteria.',
+    docs: 'Write the product requirements (PRD), architecture, and UI/UX design documents.',
+    docs_confirm: 'Wait for the user to approve the three documents before drafting the specification or writing code.',
+    spec: 'Create a change proposal and task list that define the approved scope, sequence, and acceptance criteria.',
+    frontend: 'Build a working frontend and make a real preview available for the user to review.',
+    preview_confirm: 'Wait for the user to approve the frontend preview before starting backend implementation.',
+    backend: 'Complete the APIs, services, data layer, and frontend-to-backend integration.',
+    quality: 'Run UI review, red-team review, and checks for security, performance, and architecture.',
+    delivery: 'Package the deliverables and verification evidence, then complete the final checks.',
+  },
   controlTitle: 'Workflow control',
   controlBody: 'The public path no longer expects end users to memorize a long list of terminal workflow commands. After install, continue, revise, confirm, and recover primarily inside the host conversation.',
   controlCards: [
@@ -538,12 +444,12 @@ const enContent: Content = {
     {
       title: 'Frontend runtime gate',
       body: 'A page file existing is not enough. A passing frontend runtime report is required before later stages continue; when a framework playbook exists, its execution and delivery evidence become part of the gate too.',
-      bullets: ['preview.html', 'frontend-runtime.json', 'real preview evidence and delivery materials', 'backend starts after runtime verification'],
+      bullets: ['preview.html', 'frontend-runtime.json', 'real preview evidence and delivery materials', 'backend starts after the user approves the preview'],
     },
     {
       title: 'Quality & delivery gates',
-      body: 'UI review, spec completeness, delivery packaging, and the final review pass define completion. The screenshot-grade visual gate now blocks flat, overly empty, template-looking pages.',
-      bullets: ['UI Review', 'Screenshot-level visual gate', 'Spec Quality', 'Final delivery checks'],
+      body: 'UI review, specification completeness, delivery packaging, and the final review pass define completion. The screenshot-grade visual gate now blocks flat, overly empty, template-looking pages.',
+      bullets: ['UI Review', 'Screenshot-level visual gate', 'Specification quality', 'Final delivery checks'],
     },
   ],
   commandsTitle: 'The only entrypoints to remember',
@@ -619,17 +525,7 @@ function SectionShell({
 export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
   const content = locale === 'en' ? enContent : zhContent;
   const homeHref = localizedPath(locale, '/');
-  const matrixGroups = HOST_MATRIX_GROUPS.map(({ key, hosts }) => {
-    const { category, items } = content.matrixGroups[key];
-    return {
-      category,
-      items: hosts.map(({ name }) => {
-        const item = items.find(({ host }) => host === name);
-        if (!item) throw new Error(`Missing host matrix entry: ${name}`);
-        return item;
-      }),
-    };
-  });
+  const stages = getWorkflowStages(locale);
 
   return (
     <main className="min-h-screen bg-bg-primary pt-14" id="main-content" lang={locale}>
@@ -683,9 +579,10 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   : `从 PyPI 安装 Fundev ${RELEASE_VERSION}，然后运行 fundev 打开宿主安装引导。`}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary p-4">
-                <CopyCommand command={INSTALL_COMMAND} className="w-full" />
+                <CopyCommand command={INSTALL_COMMAND} locale={locale} className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
+                    locale={locale}
                     code={`${INSTALL_COMMAND}\n\nfundev`}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
@@ -759,7 +656,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                     ))}
                   </ul>
                 </div>
-                <CodeBlock code={content.installCode} filename={locale === 'en' ? 'Install Flow' : '安装流程'} />
+                <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Install Flow' : '安装流程'} />
               </div>
             </SectionShell>
 
@@ -807,7 +704,9 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <h3 className="text-lg font-semibold text-text-primary">{card.title}</h3>
-                      <Badge variant={card.variant}>{card.variant === 'certified' ? 'Slash' : locale === 'en' ? 'Text trigger' : '文本触发'}</Badge>
+                      <Badge variant={card.variant}>{card.variant === 'certified'
+                        ? (locale === 'en' ? 'Slash command' : '斜杠命令')
+                        : (locale === 'en' ? 'Text trigger' : '文本触发')}</Badge>
                     </div>
                     <div className="mb-4 rounded-xl border border-border-default bg-bg-primary px-4 py-3 font-mono text-sm text-accent-blue">{card.command}</div>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{card.note}</p>
@@ -823,23 +722,29 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
             <SectionShell id="hosts" icon={Terminal} label={content.sections[6].label} title={content.matrixTitle} body={content.matrixBody}>
               <div className="space-y-4">
-                {matrixGroups.map((group) => (
-                  <div key={group.category} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
+                {HOST_MATRIX_GROUPS.map(({ key, hosts }) => (
+                  <div key={key} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <div className="mb-5 flex items-center justify-between gap-3">
-                      <h3 className="text-lg font-semibold text-text-primary">{group.category}</h3>
-                      <Badge variant="version">{group.items.length}</Badge>
+                      <h3 className="text-lg font-semibold text-text-primary">{HOST_CATEGORY_TITLES[key][locale]}</h3>
+                      <Badge variant="version">{hosts.length}</Badge>
                     </div>
                     <div className="space-y-3">
-                      {group.items.map((item) => (
-                        <div key={item.host} className="rounded-xl border border-border-default bg-bg-primary p-4">
-                          <div className="mb-2 flex items-center justify-between gap-3">
-                            <div className="font-mono text-sm text-text-primary">{item.host}</div>
-                            <Badge variant={gradeVariant(item.grade)}>{gradeLabel(item.grade, locale)}</Badge>
+                      {hosts.map((host) => {
+                        const entry = hostTriggerLabel(host, locale);
+                        return (
+                          <div key={host.name} className="rounded-xl border border-border-default bg-bg-primary p-4">
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                              <div className="font-mono text-sm text-text-primary">{host.name}</div>
+                              <Badge variant={host.integration}>
+                                {HOST_INTEGRATION_LABELS[host.integration][locale]}
+                              </Badge>
+                            </div>
+                            <div className="mb-2 font-mono text-xs text-accent-blue">{hostFirstPrompt(host, locale)}</div>
+                            {entry && <p className="mb-2 text-xs text-text-secondary">{entry}</p>}
+                            <div className="text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">{host.protocol[locale]}</div>
                           </div>
-                          <div className="mb-2 font-mono text-xs text-accent-blue">{item.trigger}</div>
-                          <div className="text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">{item.protocol}</div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -848,17 +753,17 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
 
             <SectionShell id="pipeline" icon={Workflow} label={content.sections[7].label} title={content.pipelineTitle} body={content.pipelineBody}>
               <div className="space-y-4">
-                {content.pipelineSteps.map((step, index) => (
-                  <div key={step.step} className="grid gap-4 rounded-2xl border border-border-default bg-bg-secondary p-5 lg:grid-cols-[88px_minmax(0,1fr)]">
+                {stages.map((stage, index) => (
+                  <div key={stage.id} className="grid gap-4 rounded-2xl border border-border-default bg-bg-secondary p-5 lg:grid-cols-[88px_minmax(0,1fr)]">
                     <div className="flex items-center gap-3 lg:block">
                       <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-border-default bg-bg-tertiary font-mono text-sm text-accent-blue">
-                        {step.step}
+                        {String(index + 1).padStart(2, '0')}
                       </div>
-                      {index < content.pipelineSteps.length - 1 ? <div className="hidden h-10 w-px translate-x-6 bg-border-default lg:block" /> : null}
+                      {index < stages.length - 1 ? <div className="hidden h-10 w-px translate-x-6 bg-border-default lg:block" /> : null}
                     </div>
                     <div>
-                      <h3 className="mb-2 text-lg font-semibold text-text-primary">{step.title}</h3>
-                      <p className="text-sm leading-7 text-text-secondary">{step.body}</p>
+                      <h3 className="mb-2 text-lg font-semibold text-text-primary">{stage.label}</h3>
+                      <p className="text-sm leading-7 text-text-secondary">{content.pipelineDescriptions[stage.id]}</p>
                     </div>
                   </div>
                 ))}
@@ -871,7 +776,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   <div key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-3 text-lg font-semibold text-text-primary">{card.title}</h3>
                     <p className="mb-4 text-sm leading-7 text-text-secondary">{card.body}</p>
-                    <CodeBlock code={card.code} filename={locale === 'en' ? 'Control' : '控制'} />
+                    <CodeBlock locale={locale} code={card.code} filename={locale === 'en' ? 'Control' : '控制'} />
                   </div>
                 ))}
               </div>
@@ -906,7 +811,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 {content.commands.map((command) => (
                   <div key={command.title} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <h3 className="mb-4 text-lg font-semibold text-text-primary">{command.title}</h3>
-                    <CodeBlock code={command.code} filename={command.filename} />
+                    <CodeBlock locale={locale} code={command.code} filename={command.filename} />
                   </div>
                 ))}
               </div>
@@ -928,7 +833,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   </ol>
                   <div className="mt-6 border-t border-border-default pt-6">
                     <h3 className="mb-4 text-lg font-semibold text-text-primary">{content.smokeTitle}</h3>
-                    <CodeBlock code={content.smokeCode} filename="Smoke" />
+                    <CodeBlock locale={locale} code={content.smokeCode} filename={locale === 'en' ? 'Smoke test' : '安装自检'} />
                   </div>
                 </div>
               </div>

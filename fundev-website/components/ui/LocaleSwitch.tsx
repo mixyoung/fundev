@@ -14,6 +14,7 @@ export function LocaleSwitch({ className }: LocaleSwitchProps) {
   const pathname = usePathname() || '/';
   const locale = detectLocaleFromPathname(pathname);
   const target = alternateLocalePath(pathname);
+  const targetLanguage = locale === 'zh' ? 'en' : 'zh-CN';
 
   return (
     <Link
@@ -22,10 +23,11 @@ export function LocaleSwitch({ className }: LocaleSwitchProps) {
         'liquid-action-secondary inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-sm',
         className
       )}
-      aria-label={locale === 'zh' ? 'Switch to English' : '切换到中文'}
+      hrefLang={targetLanguage}
+      aria-label={locale === 'zh' ? '切换到英文' : 'Switch to Chinese'}
     >
       <Globe2 size={14} aria-hidden="true" />
-      <span className="font-mono">{locale === 'zh' ? 'EN' : '中文'}</span>
+      <span className="font-mono" lang={targetLanguage}>{locale === 'zh' ? 'EN' : '中文'}</span>
     </Link>
   );
 }

@@ -78,10 +78,6 @@ export function Nav({ locale = 'zh' }: NavProps) {
   });
 
   useEffect(() => {
-    document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
-  }, [locale]);
-
-  useEffect(() => {
     if (!mobileOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;

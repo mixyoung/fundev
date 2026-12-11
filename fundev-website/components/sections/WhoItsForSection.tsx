@@ -10,13 +10,13 @@ const COPY = {
     cards: [
       {
         icon: UserRound,
-        title: 'AI coding 重度个人开发者',
+        title: '经常使用 AI 编程的个人开发者',
         body: `你已经在使用 ${PREFERRED_HOST.name}、Claude Code、Codex、Grok Build 或 Trae，希望每次输出都更稳定、更完整。`,
       },
       {
         icon: Rocket,
         title: '小团队 / 创业团队',
-        body: '你们要快速做 MVP、快速验证商业可行性，但不想让 AI 开发过程失控，也不想把代码和决策都埋进聊天记录里。',
+        body: '你们要快速做出最小可行产品、验证商业可行性，并让代码和决策有可追溯的记录。',
       },
       {
         icon: Briefcase,
@@ -31,13 +31,13 @@ const COPY = {
     cards: [
       {
         icon: UserRound,
-        title: 'Heavy AI coding individuals',
+        title: 'Individual developers who use AI regularly',
         body: `You already use ${PREFERRED_HOST.name}, Claude Code, Codex, Grok Build, or Trae and want more reliable, complete deliverables.`,
       },
       {
         icon: Rocket,
         title: 'Small teams and startup teams',
-        body: 'You need to ship MVPs and test business viability fast, but you do not want the AI development process to drift or disappear into chat history.',
+        body: 'You need to ship a minimum viable product, test business viability quickly, and keep code and decisions traceable.',
       },
       {
         icon: Briefcase,
