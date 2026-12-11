@@ -20,8 +20,9 @@
 
 Fundev brings governed software delivery to hosts such as Claude Code, Codex, and OpenCode. The host supplies the model and executes the work; Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-The current documentation covers `3.0.0`. See [GitHub Releases](https://github.com/mixyoung/fundev/releases) for installable versions and checksums.
+The React console ships in `3.0.1`. See [Fundev on PyPI](https://pypi.org/project/fundev/) for the package index and [GitHub Releases](https://github.com/mixyoung/fundev/releases) for earlier builds and checksums.
 
+- [3.0.1 release notes](docs/releases/3.0.1.md)
 - [3.0.0 release notes](docs/releases/3.0.0.md)
 - [CI and inspection runs](https://github.com/mixyoung/fundev/actions)
 - Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
@@ -135,20 +136,25 @@ The terminal is primarily for onboarding, the Dashboard, and uninstalling. Requi
 
 ## Install
 
-Fundev distributes artifacts through GitHub Releases, not PyPI. Install a verified wheel with `uv`, or use the corresponding pinned tag when its release artifacts are available.
-
 ### First-Time Installation
 
 Python 3.10+ and `uv` are required.
 
-Before running this command, confirm that GitHub Releases lists `v3.0.0` and its checksum file:
+Check the PyPI project page for `3.0.1`, then install it.
+
+```bash
+uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
+fundev --version
+```
+
+To install the earlier release, use the published GitHub tag `v3.0.0`.
 
 ```bash
 uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 fundev --version
 ```
 
-After installation, use `fundev --version` to check for `fundev 3.0.0`. Then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the same `fundev` entry point. The repository's `install.sh` is only a convenience for macOS/Linux.
+Run `fundev --version` to verify the installed version, then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the `fundev` entry point. The repository also provides `install.sh` for macOS and Linux.
 
 ### Dependency Boundaries and Optional Initialization
 
