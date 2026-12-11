@@ -15,7 +15,7 @@ const TABS = {
       id: 'five-minute',
       label: '5 分钟上手',
       filename: 'Terminal',
-      code: `# 3.0.0 待发布；以下安装命令在正式发布后执行
+      code: `# 3.0.0 已发布；以下安装命令可直接执行
 uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 
 # 进入宿主安装引导
@@ -71,7 +71,7 @@ output/delivery/manifest.json`,
       id: 'five-minute',
       label: 'Five-minute path',
       filename: 'Terminal',
-      code: `# Version 3.0.0 is pending release; run the install command only after publication
+      code: `# Version 3.0.0 is released; run the install command directly
 uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
 
 # open the host installer
