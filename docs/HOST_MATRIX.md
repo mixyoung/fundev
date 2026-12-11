@@ -11,6 +11,10 @@
 - 默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面
 - Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容
 
+### 首选宿主：DeepSeek Harness
+
+DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。适配范围和验证边界见[宿主使用指南](./HOST_USAGE_GUIDE.md)。
+
 ### CLI 宿主（12 个）
 
 | 宿主 | 触发方式 | 终端入口 |

@@ -1,5 +1,6 @@
 import { Github } from 'lucide-react';
 import { CopyCommand } from '@/components/ui/CopyCommand';
+import { INSTALL_COMMAND, RELEASE_VERSION } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 
 const COPY = {
@@ -7,22 +8,22 @@ const COPY = {
     title: '终端只做接入。真正的开发，5 分钟后就回宿主里开始。',
     body: '首页不再教你背一层额外命令。安装 Fundev，运行 fundev 让安装器写好项目级接入面，然后直接复制宿主首句回到当前会话。research、三文档、确认门、前端预览和交付门都会沿着这条主路径继续推进。',
     steps: [
-      '1. uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev',
+      `1. ${INSTALL_COMMAND}`,
       '2. 运行 fundev，让安装器给出推荐宿主和宿主首句',
       '3. 回宿主里直接输入 /fundev、$fundev 或 fundev:',
     ],
-    installNote: '3.0.0 已发布，以上安装命令可直接执行。首页默认只讲 uv 安装和 fundev 引导；源码安装、版本锁定与 uninstall 细节留在文档中心。',
+    installNote: `${RELEASE_VERSION} 已发布，以上安装命令可直接执行。`,
     github: '在 GitHub 查看源代码',
   },
   en: {
     title: 'The terminal only onboards. Real development moves back into the host within five minutes.',
     body: 'The homepage no longer teaches another layer of low-level commands. Install Fundev, run fundev so the installer writes the project-level surfaces, then copy the host-specific first prompt and return to the session you already work in. Research, the three core docs, approval gates, preview validation, and delivery all continue from there.',
     steps: [
-      '1. uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev',
+      `1. ${INSTALL_COMMAND}`,
       '2. Run fundev and let the installer print the recommended host and first prompt',
       '3. Go back into the host and start with /fundev, $fundev, or fundev:',
     ],
-    installNote: 'Version 3.0.0 is released; run the install command above directly. The homepage teaches uv install and fundev onboarding; source installs, pinned versions, and uninstall details stay in the docs center.',
+    installNote: `Version ${RELEASE_VERSION} is released. Run the install command above directly.`,
     github: 'View source on GitHub',
   },
 } as const;
@@ -41,14 +42,14 @@ export function BottomCta({ locale = 'zh' }: { locale?: SiteLocale }) {
 
         <div className="mt-8 grid gap-3 text-left sm:grid-cols-3">
           {copy.steps.map((step) => (
-            <div key={step} className="rounded-2xl border border-border-default bg-bg-secondary/70 px-4 py-4 text-sm leading-7 text-text-secondary">
+            <div key={step} className="min-w-0 rounded-2xl border border-border-default bg-bg-secondary/70 px-4 py-4 text-sm leading-7 text-text-secondary [overflow-wrap:anywhere]">
               {step}
             </div>
           ))}
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev' className="sm:w-auto" />
+          <CopyCommand command={INSTALL_COMMAND} className="sm:w-auto" />
           <CopyCommand command="fundev" className="sm:w-auto" />
         </div>
         <p className="mt-4 text-sm text-text-muted">{copy.installNote}</p>
