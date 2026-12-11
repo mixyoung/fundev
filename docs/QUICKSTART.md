@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> 当前版本为 `3.0.0`（**待发布**）。本项目仅通过 GitHub Release 发布，未发布到 PyPI。
+> 当前版本 `3.0.1` 已发布，见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
 
 ## 1. 一句话理解
 
@@ -13,6 +13,7 @@
 ## 2. 环境要求
 
 - Python `3.10+`
+- `uv`
 
 ```bash
 python3 --version
@@ -20,23 +21,17 @@ python3 --version
 
 ## 3. 安装
 
-### 方式 A：uv 安装当前版本（待发布）
-
-**以下 3.0.0 命令仅供发布前核对，正式发布前不要执行：**
+### 方式 A：安装已发布的固定版本
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
 ```
 
 源码安装等方式见[安装选项](INSTALL_OPTIONS.md)。
 
 ### 方式 B：安装历史指定版本（复现/回滚）
 
-以下是历史版本 2.6.0 的固定标签示例，不是当前版本安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚：
-
-```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v2.6.0" fundev
-```
+如需复现或回滚，核对目标版本的兼容性和安全限制。历史命令见对应的发布说明，例如 [2.6.0 发布说明](releases/2.6.0.md)。
 
 ## 4. 5 分钟路径
 

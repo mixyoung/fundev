@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .catalogs import PRIMARY_HOST_TOOL_IDS
 from .host_diagnostics import build_host_injection_closure
 from .host_experience_profile import (
     build_host_competition_first_prompt,
@@ -199,6 +200,12 @@ def rank_host_targets(*, integration_manager: Any, targets: list[str]) -> list[s
 
 
 DISPLAY_PINNED_HOSTS = ("deepseek-harness", "claude-code", "codex", "codex-cli")
+
+
+def public_host_display_order() -> tuple[str, ...]:
+    """Order the public matrix with pinned hosts first and catalog order after them."""
+    pinned = (target for target in DISPLAY_PINNED_HOSTS if target in PRIMARY_HOST_TOOL_IDS)
+    return tuple(dict.fromkeys((*pinned, *PRIMARY_HOST_TOOL_IDS)))
 
 
 def rank_host_targets_for_display(*, integration_manager: Any, targets: list[str]) -> list[str]:

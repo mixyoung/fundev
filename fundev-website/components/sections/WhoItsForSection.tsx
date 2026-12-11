@@ -1,4 +1,5 @@
 import { Briefcase, Rocket, UserRound } from 'lucide-react';
+import { PREFERRED_HOST } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 
 const COPY = {
@@ -10,7 +11,7 @@ const COPY = {
       {
         icon: UserRound,
         title: 'AI coding 重度个人开发者',
-        body: '你已经大量使用 Claude Code、Grok Build、Codex 或 Trae，但希望每次输出都更稳、更完整、更接近真实交付。',
+        body: `你已经在使用 ${PREFERRED_HOST.name}、Claude Code、Codex、Grok Build 或 Trae，希望每次输出都更稳定、更完整。`,
       },
       {
         icon: Rocket,
@@ -32,7 +33,7 @@ const COPY = {
       {
         icon: UserRound,
         title: 'Heavy AI coding individuals',
-        body: 'You already use Claude Code, Grok Build, Codex, or Trae a lot, and you want the output to be more stable, more complete, and closer to actual delivery.',
+        body: `You already use ${PREFERRED_HOST.name}, Claude Code, Codex, Grok Build, or Trae and want more reliable, complete deliverables.`,
       },
       {
         icon: Rocket,

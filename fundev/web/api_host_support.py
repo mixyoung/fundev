@@ -30,6 +30,7 @@ from fundev.host_entry_decisions import (
     build_no_host_decision_card,
     build_primary_repair_action,
     format_host_final_trigger,
+    public_host_display_order,
 )
 from fundev.host_experience_profile import (
     build_host_competition_first_prompt,
@@ -276,8 +277,9 @@ def _competition_mode_payload(host_id: str, *, supports_slash: bool) -> dict[str
 
 def _build_host_tool_catalog_payload() -> list[dict[str, Any]]:
     payload: list[dict[str, Any]] = []
-    for item in HOST_TOOL_CATALOG:
-        host_id = item["id"]
+    catalog = {item["id"]: item for item in HOST_TOOL_CATALOG}
+    for host_id in dict.fromkeys((*public_host_display_order(), *catalog)):
+        item = catalog[host_id]
         target = IntegrationManager.TARGETS.get(host_id)
         supports_slash = IntegrationManager.supports_slash(host_id)
         profile = IntegrationManager(Path.cwd()).get_adapter_profile(host_id)

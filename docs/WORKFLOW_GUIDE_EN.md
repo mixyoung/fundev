@@ -1,4 +1,4 @@
-# Fundev Workflow Guide (3.0.0)
+# Fundev Workflow Guide
 
 > End users should start with:
 > - [README.md](../README.md)
@@ -19,6 +19,8 @@ This is the practical handbook for running Fundev in real projects. It covers:
 ## 1. Start Here
 
 ### Recommended entrypoint
+
+Use the [fixed tag in the installation instructions](../README_EN.md#first-time-installation) to install the published release.
 
 End users should only remember 3 terminal commands:
 
@@ -436,14 +438,13 @@ Recommended enterprise flow:
 3. Populate `required_hosts` with the hosts your team actually uses.
 4. Enable `enforce_required_hosts_ready=true` only when you want hard host readiness enforcement, then set `min_required_host_score`.
 
-Interactive installer (default, multi-select hosts):
+After installing Fundev, run the interactive host setup in your project directory.
 
 ```bash
-./install.sh
-fundev install
+fundev
 ```
 
-Non-interactive all-target setup:
+For non-interactive setup from the repository on macOS or Linux, see [installation options](INSTALL_OPTIONS.md) for the shell helper.
 
 ```bash
 ./install.sh --targets all

@@ -7,6 +7,15 @@ import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 const CHANGELOG = {
   zh: [
     {
+      version: '3.0.1',
+      date: '2026-12-11',
+      type: 'patch' as const,
+      changes: [
+        'Web 控制台使用 React，前端资源随发行包提供并通过本地 Fundev 服务同源加载。',
+        '3.0.1 已在 GitHub Releases 和 PyPI 发布。',
+      ],
+    },
+    {
       version: '3.0.0',
       date: '2026-12-11',
       type: 'major' as const,
@@ -287,6 +296,15 @@ const CHANGELOG = {
     { version: '1.0.0', date: '2025-12-29', type: 'major' as const, changes: ['首次发布', '基础流水线框架（research / documents / spec / implement）', 'Spec-Driven Development 模块', '支持 Claude Code、Cursor、Windsurf 宿主', 'PyPI 正式发布'] },
   ],
   en: [
+    {
+      version: '3.0.1',
+      date: '2026-12-11',
+      type: 'patch' as const,
+      changes: [
+        'The Web console uses React. Its bundled assets are served from the local Fundev origin.',
+        '3.0.1 is available on GitHub Releases and PyPI.',
+      ],
+    },
     {
       version: '3.0.0',
       date: '2026-12-11',

@@ -63,7 +63,7 @@ export function TerminalWindow({ className, locale = 'zh' }: TerminalWindowProps
 
       <div className="p-5 font-mono text-sm leading-relaxed min-h-[320px]">
         {lines.slice(0, visibleLines).map((line, index) => (
-          <div key={index} className={cn('whitespace-pre', getLineStyle(line.type))}>
+          <div key={index} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', getLineStyle(line.type))}>
             {line.type === 'blank' ? (
               <span>&nbsp;</span>
             ) : (

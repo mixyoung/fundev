@@ -35,15 +35,15 @@ export function CopyCommand({ command, className }: CopyCommandProps) {
         'group flex items-center gap-3 px-4 py-3 rounded-lg',
         'bg-bg-secondary border border-border-default',
         'hover:border-border-emphasis transition-all duration-200',
-        'text-left w-full sm:w-auto',
+        'text-left min-w-0 w-full sm:w-auto',
         className
       )}
     >
-      <span className="text-text-muted font-mono text-sm select-none">$</span>
-      <span className="font-mono text-sm text-text-primary flex-1">{command}</span>
+      <span className="shrink-0 text-text-muted font-mono text-sm select-none">$</span>
+      <span className="min-w-0 flex-1 font-mono text-sm text-text-primary [overflow-wrap:anywhere]">{command}</span>
       <span
         className={cn(
-          'flex items-center gap-1 text-xs transition-colors duration-150',
+          'flex shrink-0 items-center gap-1 text-xs transition-colors duration-150',
           copied ? 'text-status-green' : 'text-text-muted group-hover:text-text-secondary'
         )}
       >

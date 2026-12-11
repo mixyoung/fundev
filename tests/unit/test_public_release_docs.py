@@ -1,5 +1,7 @@
-"""Verify the rendered public version documents and their current links."""
+"""Verify the public release instructions, website catalog, and document links."""
 
+import re
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -7,10 +9,42 @@ from urllib.parse import unquote, urlsplit
 import pytest
 from markdown_it import MarkdownIt
 
+from fundev import __version__
+from fundev.catalogs import host_display_name, public_host_counts
+from fundev.host_entry_decisions import public_host_display_order
 from fundev.release_channel import REPOSITORY
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_DOCS = ("README.md", "README_EN.md", "docs/releases/3.0.0.md")
+HISTORICAL_RELEASE = "docs/releases/3.0.0.md"
+PUBLIC_DOCS = (
+    "README.md",
+    "README_EN.md",
+    f"docs/releases/{__version__}.md",
+    HISTORICAL_RELEASE,
+)
+INSTALL_DOCS = (
+    "README.md",
+    "README_EN.md",
+    "docs/QUICKSTART.md",
+    "docs/INSTALL_OPTIONS.md",
+    "docs/WORKFLOW_GUIDE.md",
+    f"docs/releases/{__version__}.md",
+)
+CURRENT_DOCS = (
+    *INSTALL_DOCS,
+    "docs/HOST_MATRIX.md",
+    "docs/HOST_USAGE_GUIDE.md",
+    "docs/NORMALIZATION_PRINCIPLE.md",
+    "docs/PUBLISHING.md",
+    "docs/README.md",
+    "docs/WORKFLOW_GUIDE_EN.md",
+)
+INSTALL_RECIPE = re.compile(
+    r"""\buv tool install[ \t]+(?=(?:--|["']?(?:fundev\b|git\+|https?://|\./)))[^`\r\n]+"""
+)
+PENDING_RELEASE = re.compile(
+    r"\b3\.0\.\d+[^。\n]{0,20}(?:待发布|pending release)", re.IGNORECASE
+)
 
 
 class _RenderedDoc(HTMLParser):
@@ -35,8 +69,10 @@ def test_public_version_documents_render_and_link_to_current_repository(document
     visible = " ".join(doc.text)
     for term in ("待发布", "更名", "迁移", "pending release", "draft release notes"):
         assert term not in visible.lower()
-    assert f"git+https://github.com/{REPOSITORY}.git@v3.0.0" in visible
-    assert f"https://github.com/{REPOSITORY}/releases" in doc.links
+    version = "3.0.0" if document == HISTORICAL_RELEASE else __version__
+    assert f"git+https://github.com/{REPOSITORY}.git@v{version}" in visible
+    release_url = f"https://github.com/{REPOSITORY}/releases"
+    assert release_url in doc.links or f"{release_url}/tag/v{version}" in doc.links
 
     owner = REPOSITORY.partition("/")[0]
     tree_prefix = f"/{REPOSITORY}/blob/main/"
@@ -48,3 +84,82 @@ def test_public_version_documents_render_and_link_to_current_repository(document
             assert "/".join(url.path.strip("/").split("/")[:2]) == REPOSITORY
         if url.hostname == "github.com" and url.path.startswith(tree_prefix):
             assert (ROOT / unquote(url.path.removeprefix(tree_prefix))).exists(), link
+
+
+def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
+    github_url = f"https://github.com/{REPOSITORY}"
+    tag = f"v{__version__}"
+    command = f'uv tool install --force --from "git+{github_url}.git@{tag}" fundev'
+
+    for filename in CURRENT_DOCS:
+        text = (ROOT / filename).read_text(encoding="utf-8")
+        assert not PENDING_RELEASE.search(text), filename
+        recipes = {match.group().strip() for match in INSTALL_RECIPE.finditer(text)}
+        assert recipes <= {command}, (filename, recipes)
+        if filename in INSTALL_DOCS:
+            assert command in recipes, filename
+
+    installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+    assert f'FUNDEV_VERSION="{__version__}"' in installer.splitlines()
+    sh_template = command.replace(tag, "v${FUNDEV_VERSION}").replace('"', r'\"')
+    assert f'INSTALL_COMMAND="{sh_template}"' in installer.splitlines()
+    assert not PENDING_RELEASE.search(installer)
+
+    website = ROOT / "fundev-website"
+    constants = website / "lib/constants.ts"
+    source = constants.read_text(encoding="utf-8")
+    github = (website / "lib/github.ts").read_text(encoding="utf-8")
+    assert f"export const RELEASE_TAG = '{tag}';" in source
+    assert re.search(rf"GITHUB_REPO_URL\s*=\s*'{re.escape(github_url)}'", github)
+    template = command.replace(github_url, "${GITHUB_REPO_URL}").replace(tag, "${RELEASE_TAG}")
+    recipes = []
+    for directory in ("app", "components", "lib"):
+        for path in (website / directory).rglob("*.ts*"):
+            if path.suffix not in {".ts", ".tsx"}:
+                continue
+            recipes.extend(
+                (path, match.group().strip())
+                for match in INSTALL_RECIPE.finditer(path.read_text(encoding="utf-8"))
+            )
+    assert recipes == [(constants, template)], recipes
+
+    rows = re.findall(r"\{\s*name:\s*'([^']+)',\s*category:\s*'(cli|ide|assistant)'", source)
+    assert rows and rows[0][0] == "DeepSeek Harness"
+    order = public_host_display_order()
+    assert [name for name, _ in rows] == [
+        host_display_name(target).removesuffix("（桌面版）") for target in order
+    ]
+    counts = public_host_counts()
+    assert Counter(category for _, category in rows) == counts
+    assert len(rows) == sum(counts.values())
+    compatibility = (website / "components/sections/HostCompatSection.tsx").read_text(
+        encoding="utf-8"
+    )
+    assert re.search(r"\bHOST_COUNT\s*=\s*HOSTS\.length\b", source)
+    assert "${HOST_COUNT}" in compatibility
+
+    for filename, intro_header, first_host, totals, matrix in (
+        (
+            "README.md",
+            "简介与版本",
+            r"Fundev 在\s+DeepSeek Harness[、，,]",
+            r"(\d+)\s*个\s*(?:CLI、IDE 和桌面宿主|宿主)",
+            r"(\d+) 个 CLI、(\d+) 个 IDE 和 (\d+) 个桌面助手",
+        ),
+        (
+            "README_EN.md",
+            "Introduction and Version",
+            r"Fundev\b[^.\n]*?\b(?:to(?: hosts such as)?|in|inside)\s+DeepSeek Harness,",
+            r"(\d+)\s+(?:CLI, IDE, and desktop hosts|in total)",
+            r"(\d+) CLI hosts, (\d+) IDE hosts, and (\d+) desktop assistants",
+        ),
+    ):
+        text = (ROOT / filename).read_text(encoding="utf-8")
+        intro = text.split(f"## {intro_header}\n", 1)[1].lstrip().split("\n", 1)[0]
+        assert re.match(first_host, intro), filename
+        totals_in_doc = [int(number) for number in re.findall(totals, text)]
+        assert len(totals_in_doc) >= 2 and set(totals_in_doc) == {len(rows)}, filename
+        groups = re.findall(matrix, text)
+        assert groups and {tuple(map(int, count)) for count in groups} == {
+            (counts["cli"], counts["ide"], counts["assistant"])
+        }, filename

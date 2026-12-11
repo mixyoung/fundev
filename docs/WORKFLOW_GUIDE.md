@@ -1,4 +1,4 @@
-# Fundev 详细使用指南（3.0.0）
+# Fundev 详细使用指南
 
 > 宿主详细试用方式、是否支持 `/fundev`、各宿主正确入口，请优先查看：
 > [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
@@ -203,13 +203,13 @@ fundev review quality --status confirmed --comment "质量返工已通过"
 
 ### 2.1 安装
 
-本分支只在 GitHub 发布，未上传 PyPI，统一使用固定 Tag 安装（不要 `pip install fundev==<版本>`）。**以下 3.0.0 命令待发布，正式发布前不要执行：**
+使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 的已发布固定标签安装。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
 ```
 
-安装其他版本时替换上面的 Tag（例如 `@v2.5.0`）；完整安装方式见 [INSTALL_OPTIONS.md](INSTALL_OPTIONS.md)。
+源码开发安装、历史版本回滚与升级步骤见[安装方式](INSTALL_OPTIONS.md)。
 
 ### 2.2 初始化（可选，但团队项目建议）
 

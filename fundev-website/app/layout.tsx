@@ -8,6 +8,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import '@/styles/globals.css';
+import { PREFERRED_HOST, PUBLIC_INTRO } from '@/lib/constants';
 import { assetPath, SITE_URL } from '@/lib/site-locale';
 
 const inter = Inter({
@@ -36,10 +37,10 @@ export const metadata: Metadata = {
     default: 'Fundev — AI 编码工具的流程治理层',
     template: '%s | Fundev',
   },
-  description:
-    'Fundev 是宿主内的 AI 开发治理层。它把 research、三文档、确认门、前端运行验证、质量门禁和交付标准接到你正在使用的 AI 宿主里。',
+  description: PUBLIC_INTRO.zh,
   keywords: [
     'AI 编程',
+    PREFERRED_HOST.name,
     'Claude Code',
     'Grok Build',
     'Windsurf',
@@ -59,13 +60,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'Fundev',
     title: 'Fundev — AI 编码工具的流程治理层',
-    description: '宿主继续负责编码与执行，Fundev 负责完整开发流程和交付门禁。',
+    description: PUBLIC_INTRO.zh,
     images: [shareImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Fundev — AI 编码工具的流程治理层',
-    description: '宿主继续负责编码与执行，Fundev 负责完整开发流程和交付门禁。',
+    description: PUBLIC_INTRO.zh,
     images: [shareImage],
   },
   robots: {

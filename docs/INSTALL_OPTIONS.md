@@ -1,15 +1,12 @@
-# Fundev 安装方式（3.0.0 待发布）
+# Fundev 安装方式
 
-> **3.0.0 待发布：本文中的 3.0.0 命令仅供发布前核对，正式发布前不要执行。** 当前没有可点击的 3.0.0 安装包或 GitHub Release 链接。
+> 当前版本 `3.0.1` 已发布，见 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)。
 
-本分支只在 GitHub 发布。3.0.0 的变更与验证边界见[待发布说明](releases/3.0.0.md)。正式发布后使用本文的固定标签命令安装；从 2.x 升级不存在旧命令、配置或环境变量兼容层。默认只刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
+本版变更与验证边界见 [3.0.1 发布说明](releases/3.0.1.md)。安装入口使用下方的固定标签。从 2.x 升级时，请改用当前的命令、配置和环境变量命名。默认刷新项目范围，用户级文本刷新须显式选择。详见[更新边界与恢复](FORK_UPDATES.md)。
 
-先说结论：
-
-- 首页和默认安装口径统一以 `uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev` 为主；**该命令待发布**
-- `uv` 是默认安装方式
-- `fundev` 是跨平台入口：Windows、macOS、Linux 都先装包再直接运行 `fundev`
-- 仓库内的 `install.sh` 只是 macOS/Linux 便捷入口，不是 Windows 的唯一安装方式
+- 默认使用 `uv` 按固定标签安装
+- Windows、macOS、Linux 都先装包再运行 `fundev`
+- macOS 和 Linux 用户安装 Fundev 后，也可从仓库运行 `install.sh` 打开宿主接入向导
 - 安装真正完成的判断，不是“终端提示写入成功”，而是 `host-onboard-smoke` 里的首句、自检项、框架焦点和官方工作流检查都对上了
 
 宿主详细试用方式请看：
@@ -19,8 +16,7 @@
 ## 方式 1：uv 安装（推荐）
 
 ```bash
-# 3.0.0 待发布；以下命令在正式发布后执行
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
 ```
 
 适用：本机命令行工具安装、独立环境、默认官网安装路径。
@@ -33,11 +29,7 @@ fundev update
 
 ## 方式 2：安装指定版本（复现/回滚）
 
-下面保留历史版本 2.6.0 作为固定版本示例，不是最新版安装入口。仅在核对该版本的兼容性和安全限制后用于复现或回滚。
-
-```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v2.6.0" fundev
-```
+复现或回滚时，查阅目标版本的安装说明和校验文件，例如 [2.6.0 发布说明](releases/2.6.0.md)。安装前先核对该版本的兼容性和安全限制。
 
 适用：需要稳定复现、灰度回滚。
 
@@ -107,7 +99,7 @@ fundev
 
 ## 安装后 5 分钟应该完成什么
 
-1. 正式发布后执行 `uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev`（当前待发布）
+1. 按本页方式 1 执行当前版本的安装命令
 2. 在项目目录运行 `fundev`
 3. 让安装器写入项目级接入面
 4. 打开 `output/maintenance/host-onboard-smoke-*.md`
@@ -117,16 +109,7 @@ fundev
 
 这 5 分钟路径比“看到了安装成功提示”更重要，因为它验证的是宿主是否已经被训练成当前项目的教练系统。
 
-## 方式 3：GitHub 直装（Tag）
-
-```bash
-# 3.0.0 待发布；以下命令在正式发布后执行
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
-```
-
-适用：希望直接基于 GitHub Tag 安装。
-
-## 方式 4：源码开发安装
+## 方式 3：源码开发安装
 
 ```bash
 git clone https://github.com/mixyoung/fundev.git
@@ -181,9 +164,9 @@ fundev uninstall --dry-run
 
 宿主接入完成后，普通用户应直接回宿主做真实触发与恢复验证。只有维护者在补正式验收证据时，才进入 `integrate smoke` 这条维护链。
 
-## 升级到本分支 3.0.0（待发布）
+## 升级到当前发布版本
 
-3.0.0 只读取当前配置、状态目录和环境变量。
+Fundev 读取当前配置、状态目录和环境变量。
 
 2.5.1 / 2.6.0 用户可先检查当前环境：
 
@@ -191,17 +174,13 @@ fundev uninstall --dry-run
 fundev update --check
 ```
 
-正式发布后再执行升级：
+检查后执行升级。
 
 ```powershell
 fundev update
 ```
 
-2.5.0 或更早版本首次过渡，或需要手动安装固定标签时，**以下 3.0.0 命令待发布，正式发布前不要执行：**
-
-```powershell
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
-```
+从 2.5.0 或更早版本首次过渡，或需要手动安装当前固定标签时，使用本页方式 1。
 
 升级后建议立刻做两件事：
 

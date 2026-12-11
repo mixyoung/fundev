@@ -4,6 +4,7 @@ import { ArrowRight, Download, FileText, Play } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
+import { INSTALL_COMMAND, PREFERRED_HOST, RELEASE_VERSION } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
@@ -15,8 +16,8 @@ const TABS = {
       id: 'five-minute',
       label: '5 分钟上手',
       filename: 'Terminal',
-      code: `# 3.0.0 已发布；以下安装命令可直接执行
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
+      code: `# ${RELEASE_VERSION} 已发布，以下安装命令可直接执行
+${INSTALL_COMMAND}
 
 # 进入宿主安装引导
 fundev
@@ -35,7 +36,7 @@ fundev
       id: 'host-first',
       label: '回宿主开工',
       filename: 'Host trigger',
-      code: `# Slash 宿主
+      code: `# ${PREFERRED_HOST.name}（Slash 宿主）
 /fundev 开发一个可交付的项目
 
 # Codex CLI
@@ -71,8 +72,8 @@ output/delivery/manifest.json`,
       id: 'five-minute',
       label: 'Five-minute path',
       filename: 'Terminal',
-      code: `# Version 3.0.0 is released; run the install command directly
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev
+      code: `# Version ${RELEASE_VERSION} is released. Run the install command directly.
+${INSTALL_COMMAND}
 
 # open the host installer
 fundev
@@ -91,7 +92,7 @@ fundev
       id: 'host-first',
       label: 'Back into the host',
       filename: 'Host trigger',
-      code: `# Slash hosts
+      code: `# ${PREFERRED_HOST.name} (slash entry)
 /fundev Build a shippable product
 
 # Codex CLI

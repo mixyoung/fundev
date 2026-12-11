@@ -1,4 +1,5 @@
 import { Bot, FileCheck2, ShieldCheck } from 'lucide-react';
+import { PREFERRED_HOST } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 
 const COPY = {
@@ -10,7 +11,7 @@ const COPY = {
       {
         icon: Bot,
         title: '宿主负责模型和编码',
-        body: 'Claude Code、Grok Build、Codex、Trae 这些宿主继续负责联网、调用工具、改代码和运行项目。',
+        body: `${PREFERRED_HOST.name}、Claude Code、Codex、Grok Build 和 Trae 等宿主负责联网、调用工具、改代码和运行项目。`,
       },
       {
         icon: ShieldCheck,
@@ -32,7 +33,7 @@ const COPY = {
       {
         icon: Bot,
         title: 'The host handles models and coding',
-        body: 'Claude Code, Grok Build, Codex, and Trae still handle browsing, tool calls, file edits, and runtime execution.',
+        body: `Hosts such as ${PREFERRED_HOST.name}, Claude Code, Codex, Grok Build, and Trae handle browsing, tool calls, file edits, and runtime execution.`,
       },
       {
         icon: ShieldCheck,

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { CopyCommand } from '@/components/ui/CopyCommand';
+import { INSTALL_COMMAND, PUBLIC_INTRO, RELEASE_TAG } from '@/lib/constants';
 import { formatStarCount, GITHUB_REPO_URL } from '@/lib/github';
 import { useGithubStars } from '@/lib/useGithubStars';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
@@ -16,13 +17,13 @@ const TerminalWindow = dynamic(
 const COPY = {
   zh: {
     openSource: 'MIT 开源',
-    body: '终端只负责接入和升级，真正的 research、三文档、确认门、Spec、实现和交付都留在宿主里。Fundev 不是另一个代码生成器，它把宿主拉回一条能研究、能审查、能交付的商业开发主路径。',
+    body: `${PUBLIC_INTRO.zh}终端负责接入、升级和卸载，研究、三文档、确认、Spec、实现和交付在宿主内完成。`,
     points: ['终端只记住 fundev / fundev update / fundev uninstall', '安装后复制宿主第一句，回宿主里直接开工', '第一轮先 research，再写三文档并等你确认'],
     docs: '查看文档',
   },
   en: {
     openSource: 'MIT Open Source',
-    body: 'The terminal only handles onboarding and upgrade. The real research, the three core docs, approval gates, spec, implementation, and delivery stay inside the host. Fundev is not another code generator. It pushes the host back onto a commercial path that can be researched, reviewed, and shipped.',
+    body: `${PUBLIC_INTRO.en} The terminal handles onboarding, upgrades, and uninstall. Research, documentation, approvals, spec, implementation, and delivery happen inside the host.`,
     points: ['Only remember fundev, fundev update, and fundev uninstall', 'After install, copy the host first prompt and go back into the host', 'The first pass is research first, then the three core docs, then approval'],
     docs: 'Read Docs',
   },
@@ -41,7 +42,7 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
       <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-14 px-4 pb-10 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_520px] lg:items-center lg:gap-16 lg:pb-12">
         <div className="flex flex-col gap-7">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="version">v3.0.0 · {locale === 'zh' ? '已发布' : 'Released'}</Badge>
+            <Badge variant="version">{RELEASE_TAG} · {locale === 'zh' ? '已发布' : 'Released'}</Badge>
             <Badge variant="certified">{copy.openSource}</Badge>
             {stars > 0 && (
               <a
@@ -80,7 +81,7 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           </ul>
 
           <div id="get-started" className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-            <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev' className="sm:w-auto" />
+            <CopyCommand command={INSTALL_COMMAND} className="sm:w-auto" />
             <Link
               href={localizedPath(locale, '/docs')}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-default px-4 py-3 text-sm font-medium text-text-secondary transition-all duration-150 hover:border-border-emphasis hover:text-text-primary"
