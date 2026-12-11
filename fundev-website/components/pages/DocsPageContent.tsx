@@ -114,7 +114,7 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    '3.0.0 待发布，本页安装命令仅供发布前核对，正式发布前不要执行。终端只负责接入、升级和卸载；官网首页默认展示 uv 安装，源码安装和版本锁定安装留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
+    '3.0.0 已发布，本页安装命令可直接执行。终端只负责接入、升级和卸载；官网首页默认展示 uv 安装，源码安装和版本锁定安装留在安装文档里。这里主要回答三件事：不会替你装哪些宿主本体、安装器会帮你写什么、以及回宿主后第一句输入什么。',
   installBullets: [
     '首页和主文档默认使用 uv 安装 Fundev。',
     '不会自动安装 Claude、Codex、Grok Build、Trae、Gemini CLI 等宿主本体。',
@@ -293,7 +293,7 @@ const zhContent: Content = {
     },
   ],
   commandsTitle: '只需要记住的入口',
-  commandsBody: '公开主路径只需要两个地方：终端里的安装/更新/卸载，和宿主里的第一句 / 继续 / 确认。3.0.0 安装命令待发布，正式发布前不要执行。其余 CLI 仍然存在，但属于维护和高级排障，不是普通用户日常操作面。',
+  commandsBody: '公开主路径只需要两个地方：终端里的安装/更新/卸载，和宿主里的第一句 / 继续 / 确认。3.0.0 安装命令已发布，可直接执行。其余 CLI 仍然存在，但属于维护和高级排障，不是普通用户日常操作面。',
   commands: [
     {
       title: '终端公开入口',
@@ -315,8 +315,8 @@ const zhContent: Content = {
     '先用 smoke 触发语句。',
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
-  highlightsTitle: 'v3.0.0 当前版本重点（待发布）',
-  highlightsBody: '3.0.0 是破坏性更名版本：发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面统一为 Fundev，不提供旧名兼容层。',
+  highlightsTitle: 'v3.0.0 当前版本重点',
+  highlightsBody: '3.0.0 的发行包、模块、CLI、配置、状态、环境变量、Skill 和宿主注册面均为 Fundev。',
   highlightsCards: [
     { title: '统一产品与包名', body: 'Python 发行包、模块和唯一终端入口统一为 Fundev；安装后只提供 fundev 命令。' },
     { title: '配置与环境一次性切换', body: '项目配置、当前状态目录和环境变量前缀只使用 Fundev 名称，不回退读取旧名称。' },
@@ -359,7 +359,7 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    'Version 3.0.0 is pending release. The install commands on this page are for pre-release review only; do not run them before publication. The terminal handles onboarding, upgrade, and uninstall; the homepage and primary docs use uv, while source installs and pinned versions stay in the installation guide. This section answers which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
+    'Version 3.0.0 is released. The install commands on this page can be run directly. The terminal handles onboarding, upgrade, and uninstall; the homepage and primary docs use uv, while source installs and pinned versions stay in the installation guide. This section answers which host apps are not installed for you, what the installer writes, and what to type next inside the host.',
   installBullets: [
     'The homepage and primary docs use uv as the default install path; source installs and pinned historical versions stay in the dedicated installation guide.',
     'Fundev does not install Claude, Codex, Grok Build, Trae, Gemini CLI, or any other host app for you.',
@@ -538,7 +538,7 @@ const enContent: Content = {
     },
   ],
   commandsTitle: 'The only entrypoints to remember',
-  commandsBody: 'The public path only needs two places: install/update/uninstall in the terminal, then first-prompt / continue / approve inside the host. The 3.0.0 install command is pending release; do not run it before publication. The rest of the CLI remains available for maintenance and advanced troubleshooting.',
+  commandsBody: 'The public path only needs two places: install/update/uninstall in the terminal, then first-prompt / continue / approve inside the host. The 3.0.0 install command is released and available. The rest of the CLI remains available for maintenance and advanced troubleshooting.',
   commands: [
     {
       title: 'Public terminal entrypoints',
@@ -621,7 +621,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">v3.0.0 · {locale === 'en' ? 'Pending release' : '待发布'}</Badge>
+                <Badge variant="certified">v3.0.0 · {locale === 'en' ? 'Released' : '已发布'}</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -661,8 +661,8 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? 'Version 3.0.0 is pending release. Run the install command only after publication, then run fundev in the terminal to open the host installer and write the required protocol surfaces.'
-                  : '3.0.0 待发布，以下安装命令在正式发布后执行。然后在终端输入 fundev，进入宿主安装引导并写入所需接入面。'}
+                  ? 'Version 3.0.0 is released. Run the install command, then run fundev in the terminal to open the host installer and write the required protocol surfaces.'
+                  : '3.0.0 已发布，以下安装命令可直接执行。然后在终端输入 fundev，进入宿主安装引导并写入所需接入面。'}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary/80 p-4">
                 <CopyCommand command='uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.0" fundev' className="w-full" />

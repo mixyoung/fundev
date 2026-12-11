@@ -11,7 +11,7 @@ const COPY = {
       '2. 运行 fundev，让安装器给出推荐宿主和宿主首句',
       '3. 回宿主里直接输入 /fundev、$fundev 或 fundev:',
     ],
-    installNote: '3.0.0 待发布，以上安装命令在正式发布后执行。首页默认只讲 uv 安装和 fundev 引导；源码安装、版本锁定与 uninstall 细节留在文档中心。',
+    installNote: '3.0.0 已发布，以上安装命令可直接执行。首页默认只讲 uv 安装和 fundev 引导；源码安装、版本锁定与 uninstall 细节留在文档中心。',
     github: '在 GitHub 查看源代码',
   },
   en: {
@@ -22,7 +22,7 @@ const COPY = {
       '2. Run fundev and let the installer print the recommended host and first prompt',
       '3. Go back into the host and start with /fundev, $fundev, or fundev:',
     ],
-    installNote: 'Version 3.0.0 is pending release; run the install command above only after publication. The homepage teaches uv install and fundev onboarding; source installs, pinned versions, and uninstall details stay in the docs center.',
+    installNote: 'Version 3.0.0 is released; run the install command above directly. The homepage teaches uv install and fundev onboarding; source installs, pinned versions, and uninstall details stay in the docs center.',
     github: 'View source on GitHub',
   },
 } as const;
