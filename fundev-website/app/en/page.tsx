@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { HeroSection } from '@/components/sections/HeroSection';
-import { HostMarquee } from '@/components/sections/HostMarquee';
 import { SocialProofBand } from '@/components/sections/SocialProofBand';
 import { ValuePropsSection } from '@/components/sections/ValuePropsSection';
 import { WhoItsForSection } from '@/components/sections/WhoItsForSection';
@@ -25,13 +24,12 @@ export default function HomePageEn() {
       <Nav locale="en" />
       <main id="main-content" lang="en">
         <HeroSection locale="en" />
-        <HostMarquee locale="en" />
-        <SocialProofBand locale="en" />
         <ValuePropsSection locale="en" />
+        <PipelineSection locale="en" />
+        <SocialProofBand locale="en" />
+        <HostCompatSection locale="en" />
         <WhoItsForSection locale="en" />
         <UseCasesSection locale="en" />
-        <PipelineSection locale="en" />
-        <HostCompatSection locale="en" />
         <CodeDemoSection locale="en" />
         <FaqSection locale="en" />
         <BottomCta locale="en" />

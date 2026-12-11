@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TERMINAL_LINES } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
@@ -8,15 +8,15 @@ type LineType = 'input' | 'output' | 'success' | 'blank' | 'brand' | 'info' | 'c
 
 function getLineStyle(type: string): string {
   const styles: Record<LineType, string> = {
-    input: 'text-text-primary',
-    output: 'text-text-secondary',
-    success: 'text-status-green',
+    input: 'text-terminal-ink',
+    output: 'text-terminal-secondary',
+    success: 'text-terminal-green',
     blank: '',
-    brand: 'text-accent-blue-hover font-medium',
-    info: 'text-text-muted',
-    certified: 'text-status-green',
+    brand: 'text-terminal-blue font-medium',
+    info: 'text-terminal-muted',
+    certified: 'text-terminal-green',
   };
-  return styles[type as LineType] ?? 'text-text-secondary';
+  return styles[type as LineType] ?? 'text-terminal-secondary';
 }
 
 function getLinePrefix(type: string): string {
@@ -31,34 +31,51 @@ interface TerminalWindowProps {
 
 export function TerminalWindow({ className, locale = 'zh' }: TerminalWindowProps) {
   const [visibleLines, setVisibleLines] = useState(0);
+  const [started, setStarted] = useState(false);
+  const element = useRef<HTMLDivElement>(null);
   const lines = TERMINAL_LINES[locale];
+
+  useEffect(() => {
+    if (!element.current || !('IntersectionObserver' in window)) {
+      setStarted(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setStarted(true);
+      observer.disconnect();
+    });
+    observer.observe(element.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     setVisibleLines(0);
   }, [locale]);
 
   useEffect(() => {
-    if (visibleLines >= lines.length) return;
+    if (!started || visibleLines >= lines.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisibleLines(lines.length);
+      return;
+    }
     const delay = lines[visibleLines].type === 'blank' ? 80 : 120;
     const timer = setTimeout(() => setVisibleLines((prev) => prev + 1), delay);
     return () => clearTimeout(timer);
-  }, [visibleLines, lines]);
+  }, [started, visibleLines, lines]);
 
   return (
     <div
+      ref={element}
       className={cn(
-        'rounded-xl border border-border-default bg-[#0D1117] overflow-hidden',
-        'shadow-2xl shadow-black/50',
+        'rounded-2xl border border-terminal-border bg-terminal-surface overflow-hidden',
         className
       )}
     >
-      <div className="flex items-center gap-2 px-4 py-3 bg-bg-secondary border-b border-border-default">
-        <div className="flex gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#FF5F56]" aria-hidden="true" />
-          <span className="w-3 h-3 rounded-full bg-[#FFBD2E]" aria-hidden="true" />
-          <span className="w-3 h-3 rounded-full bg-[#27C93F]" aria-hidden="true" />
-        </div>
-        <span className="text-xs text-text-muted font-mono ml-2">Terminal</span>
+      <div className="flex items-center gap-2 px-4 py-3 bg-terminal-header border-b border-terminal-border">
+        <span className="text-xs text-terminal-muted font-mono">
+          {locale === 'zh' ? '终端演示' : 'Terminal demo'}
+        </span>
       </div>
 
       <div className="p-5 font-mono text-sm leading-relaxed min-h-[320px]">
@@ -68,14 +85,14 @@ export function TerminalWindow({ className, locale = 'zh' }: TerminalWindowProps
               <span>&nbsp;</span>
             ) : (
               <>
-                <span className="text-text-muted">{getLinePrefix(line.type)}</span>
+                <span className="text-terminal-blue">{getLinePrefix(line.type)}</span>
                 {line.text}
               </>
             )}
           </div>
         ))}
-        {visibleLines < lines.length && (
-          <span className="inline-block w-2 h-4 bg-text-primary animate-blink" aria-hidden="true" />
+        {started && visibleLines < lines.length && (
+          <span className="inline-block w-2 h-4 bg-terminal-blue animate-blink" aria-hidden="true" />
         )}
       </div>
     </div>

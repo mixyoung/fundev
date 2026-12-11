@@ -44,8 +44,7 @@ export function CodeBlock({ code, filename, className }: CodeBlockProps) {
             onClick={handleCopy}
             aria-label={copied ? '已复制' : '复制代码'}
             className={cn(
-              'flex items-center gap-1.5 text-xs px-2 py-1 rounded-md transition-all duration-150',
-              'hover:bg-bg-tertiary',
+              'liquid-action-secondary flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs',
               copied ? 'text-status-green' : 'text-text-muted hover:text-text-secondary'
             )}
           >

@@ -28,26 +28,76 @@
   }
 
   html {
+    color-scheme: light;
     scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
   }
 
   body {
-    background-color: #0D1117;
-    color: #F0F6FC;
-    font-family: var(--font-inter), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+    background-color: theme('colors.bg-primary');
+    color: theme('colors.text-primary');
+    font-family: theme('fontFamily.sans');
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background-color: #2563EB40;
-    color: #F0F6FC;
+    background-color: #c9ddff;
+    color: theme('colors.text-primary');
   }
 
   :focus-visible {
-    outline: 2px solid #2563EB;
+    outline: 2px solid theme('colors.accent-blue');
     outline-offset: 2px;
     border-radius: 4px;
+  }
+}
+
+@layer components {
+  .liquid-action-primary,
+  .liquid-action-secondary {
+    /* Preserve the modeled corners as the control grows in either direction. */
+    border-image-slice: 74 84 fill;
+    border-image-width: 0.85rem 1rem;
+  }
+
+  .liquid-action-primary {
+    color: #fff;
+    border-image-source: var(--liquid-primary);
+  }
+
+  .liquid-action-primary:hover,
+  .liquid-action-primary:active {
+    border-image-source: var(--liquid-primary-pressed);
+  }
+
+  .liquid-action-secondary {
+    color: theme('colors.text-primary');
+    border-image-source: var(--liquid-secondary);
+  }
+
+  .liquid-action-secondary:hover,
+  .liquid-action-secondary:active {
+    border-image-source: var(--liquid-secondary-pressed);
+  }
+
+  .liquid-command {
+    /* Keep the modeled bevel intact as the command wraps on narrow screens. */
+    border-image: var(--liquid-command) 52 68 fill / 1rem 1.25rem;
+  }
+
+  .liquid-surface {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .liquid-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--liquid-accent) center / contain no-repeat;
+    pointer-events: none;
   }
 }
 
@@ -61,40 +111,6 @@
     display: none;
   }
 
-  .text-gradient-blue {
-    background: linear-gradient(135deg, #3B82F6, #60A5FA);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-brand {
-    background: linear-gradient(135deg, #6aa6ff 0%, #3b82f6 38%, #7dd3fc 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .glow-blue {
-    box-shadow: 0 0 40px #2563EB20;
-  }
-
-  .section-glow {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .section-glow::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 18% 16%, rgba(59, 130, 246, 0.1), transparent 32%),
-      radial-gradient(circle at 82% 14%, rgba(37, 99, 235, 0.08), transparent 28%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

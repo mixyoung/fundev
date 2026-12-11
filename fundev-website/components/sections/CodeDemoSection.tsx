@@ -1,12 +1,15 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, Download, FileText, Play } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
-import { INSTALL_COMMAND, PREFERRED_HOST, RELEASE_VERSION } from '@/lib/constants';
+import { CopyCommand } from '@/components/ui/CopyCommand';
+import { TerminalWindow } from '@/components/ui/TerminalWindow';
+import { INSTALL_COMMAND, PREFERRED_HOST } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 const TAB_ICONS: LucideIcon[] = [Download, Play, FileText];
 
@@ -15,22 +18,6 @@ const TABS = {
     {
       id: 'five-minute',
       label: '5 分钟上手',
-      filename: 'Terminal',
-      code: `# 从 PyPI 安装 Fundev ${RELEASE_VERSION}
-${INSTALL_COMMAND}
-
-# 进入宿主安装引导
-fundev
-
-# 安装器会直接打印：
-# - 推荐宿主
-# - 标准流第一句
-# - 比赛流第一句
-# - 接入后自检
-# - 官方工作流检查
-
-# 终端到这里就结束
-# 接下来离开终端，回宿主里开工`,
     },
     {
       id: 'host-first',
@@ -71,22 +58,6 @@ output/delivery/manifest.json`,
     {
       id: 'five-minute',
       label: 'Five-minute path',
-      filename: 'Terminal',
-      code: `# Install Fundev ${RELEASE_VERSION} from PyPI
-${INSTALL_COMMAND}
-
-# open the host installer
-fundev
-
-# the installer prints:
-# - the recommended host
-# - the standard-flow first prompt
-# - the competition-flow first prompt
-# - the post-onboard self-check
-# - the official workflow checks
-
-# the terminal stops here
-# real work moves back into the host`,
     },
     {
       id: 'host-first',
@@ -127,50 +98,68 @@ output/delivery/manifest.json`,
 
 const COPY = {
   zh: {
-    eyebrow: 'How it works',
-    title: '官网先讲最短路径，不再把你困在终端命令堆里。',
-    body: '安装器负责告诉你“该进哪个宿主、第一句怎么说、现在能不能直接开工”。之后 research、三文档、确认门、前端预览、质量门和交付证据都在宿主里继续，而不是让你在官网背一堆底层命令。',
+    title: '从终端接入，回宿主开始开发',
+    body: '安装器会给出推荐宿主、标准与竞赛流程的首句，以及接入自检和官方工作流检查。回到宿主后，从研究开始。',
     docs: '查看完整文档',
   },
   en: {
-    eyebrow: 'How it works',
-    title: 'The homepage now teaches the shortest path instead of a pile of terminal commands.',
-    body: 'The installer tells you which host to use, what the first prompt is, and whether that host is ready to start. After that, research, the three core docs, approval gates, preview validation, quality, and delivery evidence continue inside the host rather than through a pile of low-level commands.',
+    title: 'Set up in the terminal, then work in your host',
+    body: 'The installer prints a recommended host, the first prompts for standard and competition workflows, and the checks to run after setup. Return to your host to begin research.',
     docs: 'Read full docs',
   },
 } as const;
 
 export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const [activeTab, setActiveTab] = useState(0);
+  const tabList = useRef<HTMLDivElement>(null);
   const tabs = TABS[locale];
   const copy = COPY[locale];
+  const active = tabs[activeTab];
+
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = tabs.length - 1;
+    const targets: Record<string, number | undefined> = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    };
+    const next = targets[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setActiveTab(next);
+    tabList.current?.querySelectorAll('button')[next]?.focus();
+  }
 
   return (
-    <section className="border-b border-border-muted bg-bg-primary py-20 lg:py-24" aria-labelledby="workflow-demo-title">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-14 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{copy.eyebrow}</p>
-          <h2 id="workflow-demo-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+    <section className={styles.section} aria-labelledby="workflow-demo-title">
+      <div className={styles.shell}>
+        <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <h2 id="workflow-demo-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <p className="text-base leading-relaxed text-text-secondary">{copy.body}</p>
         </div>
 
-        <div className="rounded-2xl border border-border-default bg-bg-secondary/55 p-4 sm:p-6">
-          <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Workflow demo tabs">
+        <div className={`${styles.surface} p-3 sm:p-5`}>
+          <div ref={tabList} className="mb-4 flex flex-wrap gap-2" role="tablist" aria-labelledby="workflow-demo-title">
             {tabs.map((tab, index) => {
               const Icon = TAB_ICONS[index];
               return (
                 <button
                   key={tab.id}
+                  id={`workflow-demo-tab-${tab.id}`}
                   type="button"
                   onClick={() => setActiveTab(index)}
+                  onKeyDown={(event) => moveTab(event, index)}
                   className={cn(
-                    'inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors',
+                    'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition-colors sm:px-4',
                     activeTab === index
-                      ? 'border-accent-blue/40 bg-accent-blue/10 text-text-primary'
-                      : 'border-border-default bg-bg-primary/70 text-text-secondary hover:text-text-primary'
+                      ? 'border-accent-blue bg-bg-tertiary text-text-primary'
+                      : 'border-border-default bg-bg-primary text-text-secondary hover:text-text-primary'
                   )}
                   role="tab"
+                  aria-controls="workflow-demo-panel"
                   aria-selected={activeTab === index}
+                  tabIndex={activeTab === index ? 0 : -1}
                 >
                   <Icon size={15} aria-hidden="true" />
                   {tab.label}
@@ -179,7 +168,16 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
             })}
           </div>
 
-          <CodeBlock code={tabs[activeTab].code} filename={tabs[activeTab].filename} />
+          <div id="workflow-demo-panel" role="tabpanel" aria-labelledby={`workflow-demo-tab-${active.id}`} tabIndex={0}>
+            {active.id === 'five-minute' ? (
+              <div className="grid gap-4">
+                <TerminalWindow locale={locale} />
+                <CopyCommand command={INSTALL_COMMAND} locale={locale} className="max-w-full sm:justify-self-start" />
+              </div>
+            ) : (
+              <CodeBlock code={active.code} filename={active.filename} />
+            )}
+          </div>
         </div>
 
         <div className="mt-8">

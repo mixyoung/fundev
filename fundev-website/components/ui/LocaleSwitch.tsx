@@ -19,7 +19,7 @@ export function LocaleSwitch({ className }: LocaleSwitchProps) {
     <Link
       href={target}
       className={cn(
-        'inline-flex items-center gap-2 rounded-lg border border-border-default px-3 py-1.5 text-sm text-text-secondary transition-all duration-150 hover:border-border-emphasis hover:text-text-primary',
+        'liquid-action-secondary inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-sm',
         className
       )}
       aria-label={locale === 'zh' ? 'Switch to English' : '切换到中文'}

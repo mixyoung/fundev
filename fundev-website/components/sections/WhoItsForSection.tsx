@@ -1,12 +1,12 @@
 import { Briefcase, Rocket, UserRound } from 'lucide-react';
 import { PREFERRED_HOST } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 const COPY = {
   zh: {
-    eyebrow: 'Who It Is For',
-    title: '适合已经在用 AI coding、但不想继续靠运气交付的人。',
-    body: '它适合已经把 AI 放进日常开发、现在需要更稳流程和更强交付控制的人。',
+    title: '个人开发者与团队',
+    body: '把日常 AI 开发整理成方便回看、审查和交接的流程。',
     cards: [
       {
         icon: UserRound,
@@ -26,9 +26,8 @@ const COPY = {
     ],
   },
   en: {
-    eyebrow: 'Who It Is For',
-    title: 'Built for people already using AI coding and tired of unreliable delivery.',
-    body: 'It is for teams and individuals already shipping with AI and now trying to make the process predictable, reviewable, and repeatable.',
+    title: 'For individual developers and teams',
+    body: 'Bring a repeatable review and handoff process to the AI development work you already do.',
     cards: [
       {
         icon: UserRound,
@@ -52,20 +51,19 @@ const COPY = {
 export function WhoItsForSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
   return (
-    <section className="border-b border-border-muted bg-bg-primary py-20 lg:py-24" aria-labelledby="who-title">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-14 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{copy.eyebrow}</p>
-          <h2 id="who-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+    <section className={styles.section} aria-labelledby="who-title">
+      <div className={styles.shell}>
+        <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <h2 id="who-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <p className="text-base leading-relaxed text-text-secondary">{copy.body}</p>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
           {copy.cards.map((card) => {
             const Icon = card.icon;
             return (
-              <article key={card.title} className="rounded-2xl border border-border-default bg-bg-secondary/55 p-6">
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-border-default bg-bg-primary text-accent-blue">
+              <article key={card.title} className={`${styles.surface} p-5 sm:p-6`}>
+                <div className={`${styles.iconWell} mb-4 text-accent-blue`}>
                   <Icon size={20} aria-hidden="true" />
                 </div>
                 <h3 className="mb-3 text-xl font-semibold text-text-primary">{card.title}</h3>

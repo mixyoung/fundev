@@ -1,11 +1,10 @@
 import { Boxes, RefreshCw, Rocket, ShieldAlert } from 'lucide-react';
 import type { SiteLocale } from '@/lib/site-locale';
+import styles from './HomepageSections.module.css';
 
 const COPY = {
   zh: {
-    eyebrow: 'Use Cases',
-    title: '四类最常见的落地场景。',
-    body: '下面这些场景最能体现它的价值。',
+    title: '使用场景',
     cards: [
       { icon: Rocket, title: '从 0 到 1 做 MVP', body: '输入需求后，先研究同类产品，再生成三文档、Spec 和前端验证，快速做出可演示、可验证的 MVP。'},
       { icon: RefreshCw, title: '接手已有项目继续开发', body: '先生成代码库地图、依赖图和改动影响范围，再补文档、回归守卫和约束，让宿主按流水线接手。'},
@@ -14,9 +13,7 @@ const COPY = {
     ],
   },
   en: {
-    eyebrow: 'Use Cases',
-    title: 'Four common ways teams actually use it.',
-    body: 'Fundev fits real project execution more than one-off demos. These scenarios show where it adds the most value.',
+    title: 'Use cases',
     cards: [
       { icon: Rocket, title: 'Build an MVP from zero to one', body: 'Start with similar-product research, then generate the three core docs, the spec, and frontend validation to ship a demoable MVP fast.'},
       { icon: RefreshCw, title: 'Take over an existing project', body: 'Generate a repo map, inspect the dependency graph and impact radius, then rebuild constraints, regression guard, and docs before the host starts changing code.'},
@@ -29,20 +26,18 @@ const COPY = {
 export function UseCasesSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
   return (
-    <section className="border-b border-border-muted bg-bg-secondary py-20 lg:py-24" aria-labelledby="use-cases-title">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-14 max-w-3xl">
-          <p className="mb-3 text-sm font-mono uppercase tracking-wider text-accent-blue">{copy.eyebrow}</p>
-          <h2 id="use-cases-title" className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
-          <p className="mt-4 text-lg leading-8 text-text-secondary">{copy.body}</p>
+    <section className={`${styles.section} ${styles.soft}`} aria-labelledby="use-cases-title">
+      <div className={styles.shell}>
+        <div className={styles.sectionHeader}>
+          <h2 id="use-cases-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
           {copy.cards.map((card) => {
             const Icon = card.icon;
             return (
-              <article key={card.title} className="rounded-2xl border border-border-default bg-bg-primary/70 p-6">
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-border-default bg-bg-secondary text-accent-blue">
+              <article key={card.title} className={`${styles.surface} p-5 sm:p-6`}>
+                <div className={`${styles.iconWell} mb-4 text-accent-blue`}>
                   <Icon size={20} aria-hidden="true" />
                 </div>
                 <h3 className="mb-3 text-xl font-semibold text-text-primary">{card.title}</h3>
