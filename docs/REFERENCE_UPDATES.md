@@ -4,7 +4,7 @@
 
 ## 1. 分支与职责
 
-当前分支为用户指定的 `mixyoung/reference-updates`（由 `mixyoung/reference-overview` 演进更名），基于 `26b0cb6c98e723b8c12c4d721785a9cb91d6f761`，在独立工作树整理参考项目、知识库及技能的来源总览、定期巡检与更新线索。原工作树的未提交改动不复制、不暂存、不重置；分支重命名不改变工作树目录。
+当前分支为用户指定的 `mixyoung/reference-updates`（由 `mixyoung/reference-overview` 演进更名），基于 `26b0cb6c98e723b8c12c4d721785a9cb91d6f761`，在独立工作树整理参考项目、知识库及技能的来源总览、定期巡检与更新线索。原工作树的未提交改动不复制、不暂存、不重置；分支重命名不改变工作树目录。2026-12-11 核查：该分支的本地引用与远端分支均已不存在（合并前 HEAD `f89f0f9a` 已在 `main` 历史中）；同日按 `origin/main`（`9cd80b18`）重建本地分支与独立工作树 `E:/33_dev_env/fundev-reference-updates`，分支职责不变。
 
 实际采用名称及最初候选保留如下；只保留当前分支，不额外创建其他候选分支。
 
@@ -37,8 +37,8 @@
 - **范围**：13 个主登记项，包含 11 个可定位仓库、1 个独立方法文档站、1 个身份待核实技能；项目、知识库与技能类别可能重合，不重复相加。
 - **产物**：[来源登记](<REFERENCE_SOURCES.md>)、本台账及[维护者文档索引](<README.md>)。
 - **实际变更**：新增来源分类、固定版本/提交摘要、10 项技能/方法子清单、8 项技术依据、来源歧义和更新模板。没有新吸纳知识、安装技能或修改核心合同。
-- **覆盖核对**：复核已提交吸纳记录、方法方案、UpstreamKnowledge 映射及已读取历史研究；另做独立只读来源审计。不把知识中的通用资源、示例占位地址和常见但无证据的项目补入主名单。
-- **关键发现**：UpstreamKnowledge 名称不一致、两种 Forge 混名风险、Grill 入口关系未核实、skill-creator 缺地址和固定版本、SDLC 主线自报版本与正式发布状态有历史差异。
+- **覆盖核对**：复核已提交吸纳记录、方法方案及已读取历史研究；另做独立只读来源审计。不把知识中的通用资源、示例占位地址和常见但无证据的项目补入主名单。
+- **关键发现**：两种 Forge 混名风险、Grill 入口关系未核实、skill-creator 缺地址和固定版本、SDLC 主线自报版本与正式发布状态有历史差异。
 - **验证**：`git diff --check` 通过；两个新增文档的 28 个本地链接目标全部存在，13 个主来源 ID 唯一；已检查索引差异和新增文档内容。未请求外部链接、未运行产品测试（仅文档变更），不将机械检查当内容正确性的全部证明。
 - **处理结论**：保留已有采用边界；外部最新状态全部未核对，不写成“已追平”。本次没有提交、推送、合并、发布或改动现有桌面工作项。
 - **撤回方式**：只撤销本批两个新增登记文档和文档索引中的两行入口，不使用整库 reset，不影响原工作树。
@@ -48,11 +48,10 @@
 | 顺序 | 来源 | 待完成事项 |
 | --- | --- | --- |
 | 1 | REF-013 skill-creator | 从原使用证据确定具体发布者、官方地址、版本；身份不明前不猜仓库、不安装 |
-| 2 | REF-X01 UpstreamKnowledge | 验证仓库名称/迁移关系，区分历史主线提交与正式发布提交 |
-| 3 | REF-002 / REF-003 / REF-005 | 以已记录固定版本比较相关技能/方法段落，不默认全量引入 |
-| 4 | REF-011 DSH | 按后续明确宿主任务核对版本与适用证据；本分支不认领原桌面验收 |
-| 5 | REF-006 / REF-008 / REF-009 / REF-010 | 核对研究候选是否仍相关、官方新基线及本地已有覆盖 |
-| 6 | REF-007 / REF-012 | 补文档修订身份，核实规范/站点关系与实际适用范围 |
+| 2 | REF-002 / REF-003 / REF-005 | 以已记录固定版本比较相关技能/方法段落，不默认全量引入 |
+| 3 | REF-011 DSH | 按后续明确宿主任务核对版本与适用证据；本分支不认领原桌面验收 |
+| 4 | REF-006 / REF-008 / REF-009 / REF-010 | 核对研究候选是否仍相关、官方新基线及本地已有覆盖 |
+| 5 | REF-007 / REF-012 | 补文档修订身份，核实规范/站点关系与实际适用范围 |
 
 ## 4. 2026-11-22：统一分类、待参考项与吸收记录
 
@@ -141,21 +140,20 @@
 - **决定与局部回退**：
   - 正式批准并实施本轮局部吸收；回退时仅需撤回本批知识库增量段落与测试文件，恢复对应文档至原基线，不影响框架任何核心运行时逻辑。
 
-## 2026-11-25：REF-X01 U6 未决事项第二账本（parking-lot）闭环收口
+## 2026-11-25：未决事项第二账本（parking-lot）闭环收口
 
 - 观察类型：本地实现回溯与口径对齐（对应提交 `57d0cd6` 与 `4289b66`）
-- 关联来源与说明：[REF-X01 UpstreamKnowledge](<references/reader_wiki/REF-X01-upstream.md>) U6 未决决策显式停泊规范；[ADR-REF-X01](<references/decisions/ADR-REF-X01-upstream-soft-content-boundaries.md>)
+- 关联说明：未决事项显式停泊规范；第二账本严格绑定主门禁与单写入者。
 - 实际实现落点：
   - `fundev/parking_lot.py` 建立 `.fundev/parking-lot.json` 未决事项第二账本；
   - 已接入 `session/brief.py`、`host_workflow_context.py`、`cli_governance_mixin.py`、`quality_gate.py`、`release_readiness.py` 与 `web/api.py` + `web/frontend/dist/index.html`（共 `48` 项单元测试验证通过）；
 - 文档口径收口（2026-11-26）：
-  - 明确区分 **“平行于 9 阶段主流程的外部第二套主开发生命周期状态机”**（如 `.upstream/coach`、`upstream continue`，继续坚决拒绝）与 **“严格绑定在主门禁与单写入者状态下的附庸第二账本”**（如 `.fundev/parking-lot.json`），消除文档表述与已落地实现的歧义。
+  - 明确区分 **“平行于 9 阶段主流程的外部第二套主开发生命周期状态机”**（独立目录与自定义 continue 入口，继续坚决拒绝）与 **“严格绑定在主门禁与单写入者状态下的附庸第二账本”**（如 `.fundev/parking-lot.json`），消除文档表述与已落地实现的歧义。
 
-<a id="2026-11-26-REF-X15-LocalHarness"></a>
-## 2026-11-26：REF-X15 LocalHarness 与 REF-011 DeepSeek Harness 工程机制吸收
+## 2026-11-26：REF-011 DeepSeek Harness 工程机制吸收
 
 - 观察类型：本地安装包版本对照与工程吸收
-- 本地观察基线：LocalHarness `1.0.1-beta.4`（内嵌 `deepseek-harness` `0.2.2-rc.5` commit `5bb558e3`）及 DeepSeek Harness `0.2.2-rc.5`（commit `3f85d888`）
+- 本地观察基线：DeepSeek Harness `0.2.2-rc.5`（commit `3f85d888`）
 - 处理结论：择优采用（纯 Python 治理化重写，不引入 Node/Electron/外部 Agent 运行时，不引入平行第二套主生命周期状态机）
 - 吸收批次标识与内容（A1，实施日期 `2026-11-26`）：
   1. 机械清扫（`mechanical_sweep.py`）+ 变更影响范围路由；
@@ -165,8 +163,8 @@
   5. `propose -> approve` 记忆审核门、`FAIL -> PASS` 修复胶囊（`repair_capsule.py`）与 `<historical-experience>` 不可信包裹；
   6. 零外部依赖增量 SQLite `fts5` + BM25 知识索引与 RepoMap `file_sha256` 过期检测；
   7. 正交 `surface_intent`（`operate | persuade | read | experience`）UI 评审维度与 Web 控制台画布截图标注（`/api/ui-feedback/annotations`）。
-- 总表同步：已追加 REF-X15 并同步更新 REF-X01 / REF-011 条目。
-- 实际落点与验证状态：详细记录于 [harness-adoption-2026-11-26](<../.fundev/changes/harness-adoption-2026-11-26/adoption.md>)；2026-11-27 已获维护者确认 `CONTRIBUTION_POLICY.md` v1.1、`edit_check_policy="advise"` 与 `MECH-001 (critical)` / `MECH-002 (high)` 分档合并；已完成 `tests/unit/`、`tests/integration/` + `tests/e2e/`（`389 passed`）、本地 `fundev web` 实机浏览器画布批注交互验收、`ruff`、`black`、`check_type_gates.py`、`bandit`、`check_contribution_policy.py` 与 `sync_fundev_skills.py` 核验。
+- 总表同步：已更新 REF-011 条目。
+- 实际落点与验证状态：详细落点与验证记录见 `.fundev/changes/` 对应工作项；2026-11-27 已获维护者确认 `CONTRIBUTION_POLICY.md` v1.1、`edit_check_policy="advise"` 与 `MECH-001 (critical)` / `MECH-002 (high)` 分档合并；已完成 `tests/unit/`、`tests/integration/` + `tests/e2e/`（`389 passed`）、本地 `fundev web` 实机浏览器画布批注交互验收、`ruff`、`black`、`check_type_gates.py`、`bandit`、`check_contribution_policy.py` 与 `sync_fundev_skills.py` 核验。
 
 ## 6. 后续批次详情模板
 

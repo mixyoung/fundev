@@ -1,4 +1,4 @@
-"""Comprehensive unit & integration tests for LocalHarness / DeepSeek Harness adoption."""
+"""Comprehensive unit & integration tests for Harness engineering adoption."""
 
 from __future__ import annotations
 
@@ -10,37 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-class TestDocBoundaryAlignment:
-    def test_contribution_policy_and_adrs_distinguish_subledger_from_second_state_machine(
-        self,
-    ) -> None:
+class TestPolicyBoundaries:
+    def test_contribution_policy_keeps_subledger_boundary(self) -> None:
         root = Path(__file__).resolve().parents[2]
         policy = (root / "docs" / "CONTRIBUTION_POLICY.md").read_text(encoding="utf-8")
-        adr001 = (
-            root
-            / "docs"
-            / "references"
-            / "decisions"
-            / "ADR-REF-X01-upstream-soft-content-boundaries.md"
-        ).read_text(encoding="utf-8")
-        sources = (root / "docs" / "REFERENCE_SOURCES.md").read_text(encoding="utf-8")
-        ref015 = (root / "docs" / "references" / "reader_wiki" / "REF-X15-local-harness.md").read_text(
-            encoding="utf-8"
-        )
-        adr015 = (
-            root
-            / "docs"
-            / "references"
-            / "decisions"
-            / "ADR-REF-X15-local-harness-harness-adoption.md"
-        ).read_text(encoding="utf-8")
 
         assert "第二套主开发生命周期状态机" in policy
         assert "parking-lot.json" in policy
-        assert "parking-lot.json" in adr001
-        assert "REF-X15" in sources
-        assert "1.0.1-beta.4" in ref015
-        assert "0.2.2-rc.5" in adr015
 
 
 class TestMechanicalSweepAndScopeRouting:
