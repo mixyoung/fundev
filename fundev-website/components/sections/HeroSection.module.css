@@ -79,12 +79,21 @@
 
 .highlight {
   color: #174bb9;
-  white-space: nowrap;
+}
+
+.subtitle {
+  max-width: 46rem;
+  margin: clamp(0.65rem, 1.6vw, 1.2rem) auto 0;
+  color: #174bb9;
+  font-size: clamp(1.05rem, 1.85vw, 1.45rem);
+  font-weight: 650;
+  line-height: 1.45;
+  text-wrap: balance;
 }
 
 .description {
   max-width: 44rem;
-  margin: 1.4rem auto 0;
+  margin: 0.9rem auto 0;
   color: #31455e;
   font-size: clamp(1rem, 1.4vw, 1.14rem);
   line-height: 1.75;

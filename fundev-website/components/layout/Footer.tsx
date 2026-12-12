@@ -8,7 +8,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Github } from 'lucide-react';
-import { RELEASE_TAG } from '@/lib/constants';
+import { publicTagline, RELEASE_TAG } from '@/lib/constants';
 import { assetPath, localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 interface FooterProps {
@@ -18,7 +18,6 @@ interface FooterProps {
 const COPY = {
   zh: {
     home: 'Fundev 首页',
-    brand: 'AI 编码工具的流程治理层',
     source: '在 GitHub 查看源代码',
     openSource: 'MIT 开源',
     license: '采用 MIT 许可证。',
@@ -59,7 +58,6 @@ const COPY = {
   },
   en: {
     home: 'Fundev home',
-    brand: 'The governance layer for AI coding tools',
     source: 'View source on GitHub',
     openSource: 'MIT Open Source',
     license: 'MIT License.',
@@ -123,7 +121,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
                 className="h-[30px] w-auto max-w-full object-contain object-left"
               />
             </Link>
-            <p className="max-w-[210px] text-sm leading-relaxed text-text-secondary">{copy.brand}</p>
+            <p className="max-w-[210px] text-sm leading-relaxed text-text-secondary">{publicTagline(locale)}</p>
             <a
               href="https://github.com/mixyoung/fundev"
               target="_blank"

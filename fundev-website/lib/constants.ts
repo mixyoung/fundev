@@ -12,6 +12,16 @@ export const RELEASE_TAG = 'v3.0.1';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install --default-index https://pypi.org/simple "fundev==${RELEASE_VERSION}"`;
 
+export const PUBLIC_BRAND_COPY = {
+  zh: { lead: '令人快乐的', emphasis: 'AI研发驾驭工具', subtitle: '手把手带你走过专业研发流水线的每一步' },
+  en: { lead: 'A joyful way to ', emphasis: 'guide AI development', subtitle: 'Step-by-step guidance through a professional development workflow' },
+} as const;
+
+export function publicTagline(locale: SiteLocale): string {
+  const { lead, emphasis } = PUBLIC_BRAND_COPY[locale];
+  return lead + emphasis;
+}
+
 export type HostStatus = 'certified' | 'compatible' | 'experimental';
 export type HostTriggerMode = 'slash' | 'text';
 export type HostCategory = 'cli' | 'ide' | 'assistant';

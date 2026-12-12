@@ -1,20 +1,16 @@
 import type { Metadata } from 'next';
-import { PREFERRED_HOST, PUBLIC_INTRO } from '@/lib/constants';
+import { PREFERRED_HOST, PUBLIC_BRAND_COPY, PUBLIC_INTRO, publicTagline } from '@/lib/constants';
 import { assetPath, localizedPath, SITE_URL, type SiteLocale } from '@/lib/site-locale';
 
 const PAGE_COPY = {
   zh: {
     home: {
-      title: 'Fundev — AI 编码工具的流程治理层',
-      description: PUBLIC_INTRO.zh,
+      title: `Fundev — ${publicTagline('zh')}`,
+      description: `${PUBLIC_BRAND_COPY.zh.subtitle}。${PUBLIC_INTRO.zh}`,
     },
     docs: {
       title: '文档中心',
       description: 'Fundev 的安装、宿主接入、触发方式、九阶段流水线、知识库、质量门禁与交付标准。',
-    },
-    showcase: {
-      title: '案例展示',
-      description: '使用 Fundev 流水线交付的真实项目案例。',
     },
     changelog: {
       title: '更新日志',
@@ -23,16 +19,12 @@ const PAGE_COPY = {
   },
   en: {
     home: {
-      title: 'Fundev — The Governance Layer for AI Coding',
-      description: PUBLIC_INTRO.en,
+      title: `Fundev — ${publicTagline('en')}`,
+      description: `${PUBLIC_BRAND_COPY.en.subtitle}. ${PUBLIC_INTRO.en}`,
     },
     docs: {
       title: 'Documentation',
       description: 'Fundev installation, host onboarding, trigger syntax, the nine-stage pipeline, knowledge base usage, quality gates, and delivery standards.',
-    },
-    showcase: {
-      title: 'Showcase',
-      description: 'Real projects delivered with the Fundev pipeline.',
     },
     changelog: {
       title: 'Changelog',
