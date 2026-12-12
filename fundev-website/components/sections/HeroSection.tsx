@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { HOSTS, INSTALL_COMMAND, RELEASE_TAG, STATS } from '@/lib/constants';
+import { HOSTS, INSTALL_COMMAND, PUBLIC_TAGLINE_PARTS, RELEASE_TAG, STATS } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 import { HostMarquee } from './HostMarquee';
 import { WorkflowPreview } from './WorkflowPreview';
@@ -12,7 +12,6 @@ const COPY = {
   zh: {
     released: '已发布',
     openSource: 'MIT 开源',
-    title: ['把 AI 的代码，', '变成', '能交付', '的项目。'],
     body: `宿主继续写代码。Fundev 为 ${primaryHosts.join('、')} 等宿主补上研究、三份核心文档、两道人工确认、质量门禁与交付证据。`,
     install: '安装 Fundev',
     pipeline: '看九阶段怎么走',
@@ -20,7 +19,6 @@ const COPY = {
   en: {
     released: 'Released',
     openSource: 'MIT Open Source',
-    title: ['Turn AI-generated code', 'into a ', 'shippable', ' project.'],
     body: `Your host keeps writing the code. Fundev brings research, three core documents, two human approvals, quality gates, and delivery evidence to ${primaryHosts.join(', ')}, and other hosts.`,
     install: 'Install Fundev',
     pipeline: 'Explore the nine stages',
@@ -29,7 +27,7 @@ const COPY = {
 
 export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
-  const [lead, before, highlight, after] = copy.title;
+  const [lead, highlight] = PUBLIC_TAGLINE_PARTS[locale];
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
@@ -44,8 +42,8 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           </ul>
 
           <h1 className={styles.heading} id="hero-title">
-            {lead}{locale === 'zh' ? <br /> : ' '}
-            {before}<span className={styles.highlight}>{highlight}</span>{after}
+            {lead}{locale === 'zh' && <br aria-hidden="true" />}
+            <span className={styles.highlight}>{highlight}</span>
           </h1>
           <p className={styles.description}>{copy.body}</p>
 

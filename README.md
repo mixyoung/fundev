@@ -2,9 +2,9 @@
 
 <div align="center">
 
-<img src="docs/assets/fundev-logo.png" alt="Fundev 的功能、宿主适配与九阶段交付流程" width="100%">
+<img src="fundev-website/public/fundev-lockup.png" alt="Fundev 标识" width="440">
 
-### 面向商业级交付的宿主教练系统 · 知识驱动治理
+### 手把手带你快乐地开发完整项目
 
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)

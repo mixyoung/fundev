@@ -2,9 +2,9 @@
 
 <div align="center">
 
-<img src="docs/assets/fundev-logo.png" alt="Fundev features, supported hosts, and nine-stage delivery workflow" width="100%">
+<img src="fundev-website/public/fundev-lockup.png" alt="Fundev logo" width="440">
 
-### Host Coaching System for Commercial-Grade Delivery · Knowledge-Driven Governance
+### Enjoy building a complete project with step-by-step guidance
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)

@@ -12,6 +12,15 @@ export const RELEASE_TAG = 'v3.0.1';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install --default-index https://pypi.org/simple "fundev==${RELEASE_VERSION}"`;
 
+export const PUBLIC_TAGLINE_PARTS = {
+  zh: ['手把手带你', '快乐地开发完整项目'],
+  en: ['Enjoy building a complete project', ' with step-by-step guidance'],
+} as const;
+
+export function publicTagline(locale: SiteLocale): string {
+  return PUBLIC_TAGLINE_PARTS[locale].join('');
+}
+
 export type HostStatus = 'certified' | 'compatible' | 'experimental';
 export type HostTriggerMode = 'slash' | 'text';
 export type HostCategory = 'cli' | 'ide' | 'assistant';

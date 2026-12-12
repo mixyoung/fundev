@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { PREFERRED_HOST, PUBLIC_INTRO } from '@/lib/constants';
+import { PREFERRED_HOST, PUBLIC_INTRO, publicTagline } from '@/lib/constants';
 import { assetPath, localizedPath, SITE_URL, type SiteLocale } from '@/lib/site-locale';
 
 const PAGE_COPY = {
   zh: {
     home: {
-      title: 'Fundev — AI 编码工具的流程治理层',
+      title: `Fundev — ${publicTagline('zh')}`,
       description: PUBLIC_INTRO.zh,
     },
     docs: {
@@ -19,7 +19,7 @@ const PAGE_COPY = {
   },
   en: {
     home: {
-      title: 'Fundev — The Governance Layer for AI Coding',
+      title: `Fundev — ${publicTagline('en')}`,
       description: PUBLIC_INTRO.en,
     },
     docs: {
