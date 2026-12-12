@@ -1,8 +1,8 @@
 # Fundev 安装方式
 
-> 当前版本 `3.0.1` 已在 [PyPI](https://pypi.org/project/fundev/3.0.1/) 发布。
+> [4.0.0](releases/4.0.0.md) 是本次源码定版，尚未对外发布。当前公开版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)。
 
-本版变更与验证边界见 [3.0.1 发布说明](releases/3.0.1.md)。从 2.x 升级时，请改用当前的命令、配置和环境变量命名。
+需要今天即可使用的固定版本时，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。要在本地验证 4.0.0，请在对应源码根目录运行 `uv sync --frozen`，再用 `uv run fundev --version` 核对版本。
 
 - 默认使用 `uv tool install fundev` 从 PyPI 安装。指定版本和源码开发见下文。
 - Windows、macOS、Linux 都先装包再运行 `fundev`
@@ -15,18 +15,20 @@
 
 ## 方式 1：从 PyPI 安装固定版本
 
+以下固定版本、标签和离线示例以 4.0.0 为目标。请先核对 [PyPI 版本列表](https://pypi.org/project/fundev/#history) 或 [GitHub Releases](https://github.com/mixyoung/fundev/releases)，仅在相应渠道已提供 4.0.0 后运行。
+
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==3.0.1"
+uv tool install --default-index https://pypi.org/simple "fundev==4.0.0"
 ```
 
-这个命令适合需要精确复现 3.0.1 环境的用户。升级步骤见本页「升级到已发布版本」。
+这个命令适合需要精确复现 4.0.0 环境的用户。升级步骤见本页「升级到已发布版本」。
 
 ### GitHub 同版本切换到 PyPI
 
-如果已经通过 GitHub 标签安装了 `3.0.1`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
+如果已经通过 GitHub 标签安装了 `4.0.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-uv tool install --force --default-index https://pypi.org/simple "fundev==3.0.1"
+uv tool install --force --default-index https://pypi.org/simple "fundev==4.0.0"
 ```
 
 ## 方式 2：安装指定版本（复现/回滚）
@@ -101,7 +103,7 @@ fundev
 
 ## 安装后 5 分钟应该完成什么
 
-1. 按本页方式 1 执行当前版本的安装命令
+1. 按本页开头的默认命令安装当前公开版本
 2. 在项目目录运行 `fundev`
 3. 让安装器写入项目级接入面
 4. 打开 `output/maintenance/host-onboard-smoke-*.md`
@@ -113,10 +115,10 @@ fundev
 
 ## 方式 3：从 GitHub 源码安装与开发
 
-需要使用 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 对应源码时，固定标签可作为备选安装方式。
+GitHub 发布 v4.0.0 标签后，可从固定标签安装对应源码。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v3.0.1" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.0.0" fundev
 ```
 
 二次开发和调试使用本地源码环境。
@@ -137,13 +139,13 @@ uv run fundev --help
 在与目标环境的系统、架构和 Python 版本相同的联网机器上准备 Fundev 及全部依赖的 wheel。核对来源与校验和后，将整个 `wheelhouse` 复制到已装好 Python 和 uv 的目标机器。
 
 ```sh
-python -m pip download --only-binary=:all: --dest wheelhouse "fundev==3.0.1"
+python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.0.0"
 ```
 
 在目标机器的 wheelhouse 父目录执行以下命令。
 
 ```sh
-uv tool install --offline --no-index --find-links ./wheelhouse "fundev==3.0.1"
+uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.0.0"
 ```
 
 需要 DSH 原生命令时，另见[插件安装与重启](DSH_PLUGIN.md)。项目技能可单独使用。

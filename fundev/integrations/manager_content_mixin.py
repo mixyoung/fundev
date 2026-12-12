@@ -620,6 +620,8 @@ class IntegrationManagerContentMixin:
     def _build_claude_repo_marketplace_content(self) -> str:
         payload = {
             "name": "fundev-local",
+            "owner": {"name": "Fundev"},
+            "description": "Fundev project workflows and delivery checks for Claude Code.",
             "plugins": [
                 {
                     "name": "fundev-claude",

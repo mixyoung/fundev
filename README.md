@@ -22,7 +22,9 @@
 
 Fundev 在 DeepSeek Harness、Claude Code、Codex 等宿主内提供研发流程治理。宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-`3.0.1` 提供基于 React 的 Web 控制台。默认从 [PyPI](https://pypi.org/project/fundev/3.0.1/) 安装，同一版本的制品和校验文件也可在 [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1) 查看。
+[4.0.0 版本说明](docs/releases/4.0.0.md) · 本次源码定版将 DSH 命令、状态查询和写入门禁整合为一个可选插件。已接入项目的会话需先绑定工作项才能写入。
+
+默认安装命令获取 [PyPI](https://pypi.org/project/fundev/) 上的公开版本。4.0.0 尚未发布，当前可安装的版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)。制品和校验文件见 [GitHub Releases](https://github.com/mixyoung/fundev/releases)。
 
 - [3.0.1 版本说明](docs/releases/3.0.1.md)
 - [3.0.0 版本说明](docs/releases/3.0.0.md)
