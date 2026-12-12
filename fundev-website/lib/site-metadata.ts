@@ -12,10 +12,6 @@ const PAGE_COPY = {
       title: '文档中心',
       description: 'Fundev 的安装、宿主接入、触发方式、九阶段流水线、知识库、质量门禁与交付标准。',
     },
-    showcase: {
-      title: '案例展示',
-      description: '使用 Fundev 流水线交付的真实项目案例。',
-    },
     changelog: {
       title: '更新日志',
       description: 'Fundev 版本更新历史。',
@@ -29,10 +25,6 @@ const PAGE_COPY = {
     docs: {
       title: 'Documentation',
       description: 'Fundev installation, host onboarding, trigger syntax, the nine-stage pipeline, knowledge base usage, quality gates, and delivery standards.',
-    },
-    showcase: {
-      title: 'Showcase',
-      description: 'Real projects delivered with the Fundev pipeline.',
     },
     changelog: {
       title: 'Changelog',
