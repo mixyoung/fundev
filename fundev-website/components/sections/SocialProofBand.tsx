@@ -9,11 +9,11 @@ const PROOF = {
     body: '运行验证、质量报告与交付归档都会保存下来，便于审查和交接。',
     items: [
       { icon: BadgeCheck, title: 'MIT 开源，PyPI 发布', body: '默认从 PyPI 安装指定版本。PyPI 提供发行包和文件校验和，公开代码可用于追溯发布版本。' },
-      { icon: PackageCheck, title: '多宿主接入与验收中心', body: '同一套治理逻辑可安装到 CLI 和 IDE 宿主，并通过 Host Validation Center 跟踪前置条件、运行时验收和交付就绪状态。' },
-      { icon: BookCopy, title: '本地知识库优先', body: 'knowledge/ 和 knowledge bundle 会优先进入 research、三文档、Spec、质量与交付。' },
-      { icon: ShieldCheck, title: 'UI Review、Spec Quality 与 Release Readiness', body: '运行验证、质量门禁、Spec Quality 和发布检查都会明确产出结果，方便判断项目是否达到交付标准。' },
-      { icon: Archive, title: '交付产物可审计', body: 'Repo Map、Dependency Graph、Impact Analysis、Regression Guard、Proof Pack 等交付证据都会落盘，便于复盘、交接和审查。' },
-      { icon: Users, title: '11 位领域专家协作', body: 'PRODUCT、PM、ARCHITECT、UI、UX、SECURITY、CODE、DBA、QA、DEVOPS 和 RCA 共 11 位专家按阶段分工，以各自专业标准约束宿主产出。' },
+      { icon: PackageCheck, title: '多宿主接入与验收中心', body: '同一套流程可接入 CLI 和 IDE 宿主。宿主验收中心记录前置条件、运行时验收和交付就绪状态。' },
+      { icon: BookCopy, title: '本地知识库优先', body: '优先复用 knowledge/ 中的内容和知识包，支持需求研究、三份核心文档、规范、质量检查与交付。' },
+      { icon: ShieldCheck, title: '界面审查、规范质量与发布就绪', body: '记录运行验证、质量门禁、规范质量和发布就绪检查的结果，便于判断项目是否达到交付标准。' },
+      { icon: Archive, title: '交付产物可审计', body: '保存代码库地图、依赖图、影响分析、回归保护记录和交付证据包，便于复盘、交接和审查。' },
+      { icon: Users, title: '11 位领域专家协作', body: '产品、项目管理、架构、界面、体验、安全、代码、数据库、质量、运维与根因分析专家按阶段分工，依据各自专业标准审查宿主产出。' },
     ],
   },
   en: {
@@ -22,8 +22,8 @@ const PROOF = {
     items: [
       { icon: BadgeCheck, title: 'MIT open source and PyPI distribution', body: 'Install a pinned version from PyPI by default. PyPI lists the packages and their checksums, and the source code is public.' },
       { icon: PackageCheck, title: 'Multi-host integration and validation', body: 'The same governance model installs into CLI and IDE hosts, while the Host Validation Center tracks prerequisites, runtime acceptance, and delivery readiness.' },
-      { icon: BookCopy, title: 'Local knowledge first', body: 'knowledge/ and knowledge bundles are reused in research, the three core docs, spec generation, quality, and delivery.' },
-      { icon: ShieldCheck, title: 'UI Review, Spec Quality, and Release Readiness', body: 'The work is not done when code is generated. It must pass runtime validation, quality gates, spec-quality scoring, and release checks.' },
+      { icon: BookCopy, title: 'Local knowledge first', body: 'Reuse knowledge/ and knowledge bundles during research, the three core documents, specification, quality checks, and delivery.' },
+      { icon: ShieldCheck, title: 'UI review, specification quality, and release readiness', body: 'Record runtime verification, quality gates, specification quality, and release readiness checks to assess whether the project meets delivery standards.' },
       { icon: Archive, title: 'Auditable delivery artifacts', body: 'Repo Map, Dependency Graph, Impact Analysis, Regression Guard, Proof Pack, and release artifacts are written to disk.' },
       { icon: Users, title: '11 Domain Experts Collaborating', body: 'The 11 experts—PRODUCT, PM, ARCHITECT, UI, UX, SECURITY, CODE, DBA, QA, DEVOPS, and RCA—govern their respective stages and hold host output to professional standards.' },
     ],

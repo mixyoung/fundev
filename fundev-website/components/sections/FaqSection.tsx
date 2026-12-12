@@ -9,37 +9,37 @@ const FAQ_ITEMS = {
   zh: [
     {
       question: '宿主和 Fundev 的关系到底是什么？',
-      answer: '宿主负责模型、联网、调用工具、改代码和运行项目。Fundev 负责研究顺序、三文档、确认门、前端运行验证、质量门禁和交付标准。',
+      answer: '宿主负责模型、联网、调用工具、改代码和运行项目。Fundev 管理需求研究、三份核心文档、两道人工确认、前端运行验证、质量门禁和交付标准。',
     },
     {
       question: '和提示词模板有什么区别？',
-      answer: '提示词模板只影响当前对话。Fundev 会安装到宿主接入面，并持续维护确认门、运行验证、质量门禁、交付状态和 release readiness。',
+      answer: '提示词模板只作用于当前对话。Fundev 接入宿主后，会持续记录人工确认、运行验证、质量门禁、交付状态和发布就绪检查。',
     },
     {
-      question: '和 spec 工具有什么区别？',
-      answer: 'Spec 工具主要规范项目规格。Fundev 规范的是宿主里的 AI 开发过程，从 research、三文档、Spec、前后端、测试到交付都在同一条流水线上。',
+      question: '和项目规范工具有什么区别？',
+      answer: '项目规范工具着重说明要实现什么。Fundev 管理宿主里的整个 AI 开发过程，将需求研究、三份核心文档、规范、前后端实现、测试和交付放在同一条流水线上。',
     },
     {
-      question: '宿主不支持 slash 时怎么工作？',
-      answer: '这类宿主使用 fundev: 作为文本触发词，再通过 AGENTS、rules、steering 或 skills 等官方接入面理解并执行 Fundev 流程。用户记住触发方式即可，不需要自己处理底层协议。',
+      question: '宿主不支持斜杠命令时怎么启动？',
+      answer: '按宿主矩阵给出的首句提示启动。支持文本触发的宿主可以使用 fundev:，其他入口以对应宿主的接入方式为准。',
     },
   ],
   en: [
     {
       question: 'Host and Fundev',
-      answer: 'The host handles the model, browsing, tool calls, file edits, and runtime execution. Fundev handles research order, the three core docs, approval gates, frontend runtime validation, quality gates, and delivery standards.',
+      answer: 'The host handles the model, browsing, tool calls, file edits, and execution. Fundev governs research, the three core documents, two human approvals, frontend runtime verification, quality gates, and delivery standards.',
     },
     {
       question: 'Prompt template vs Fundev',
       answer: 'A prompt template only affects one conversation. Fundev installs into host protocol surfaces and persists approval gates, runtime validation, quality gates, delivery state, and release readiness.',
     },
     {
-      question: 'Spec tool vs Fundev',
-      answer: 'Spec tools mainly govern project specs. Fundev governs the AI development process inside the host, covering research, the three core docs, spec, frontend, backend, testing, and delivery in one governed path.',
+      question: 'How does Fundev differ from specification tools?',
+      answer: 'Specification tools focus on what to implement. Fundev governs the AI development process inside the host, covering research, the three core documents, the specification, frontend and backend implementation, testing, and delivery.',
     },
     {
-      question: 'Non-slash hosts',
-      answer: 'Those hosts use fundev: as the text trigger, then rely on AGENTS, rules, steering, or skills to interpret and execute the Fundev flow. The user only needs to remember the trigger, not the underlying protocol details.',
+      question: 'How do I start in a host without slash commands?',
+      answer: 'Use the first prompt shown in the host matrix. Hosts that support a text trigger can use fundev:. Other entry points depend on the host integration.',
     },
   ],
 } as const;

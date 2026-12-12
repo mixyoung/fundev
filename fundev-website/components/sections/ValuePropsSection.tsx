@@ -16,12 +16,12 @@ const COPY = {
       {
         icon: ShieldCheck,
         title: 'Fundev 负责流程治理',
-        body: '需求进入后先做 research、三文档和确认，再进入 Spec、实现、质量和交付。',
+        body: '先研究需求、撰写三份核心文档并等待确认，再编写规范、实现前后端、通过质量门禁并交付。',
       },
       {
         icon: FileCheck2,
         title: '输出是可审计交付资产',
-        body: 'PRD、架构、UI/UX、Spec、运行验证、质量报告和交付归档都会落成产物。',
+        body: '三份核心文档、规范、运行验证、质量报告和交付归档都有可核对的记录。',
       },
     ],
   },
@@ -37,12 +37,12 @@ const COPY = {
       {
         icon: ShieldCheck,
         title: 'Fundev handles process governance',
-        body: 'The host moves through research, the three core docs, approval, spec, implementation, quality, and delivery.',
+        body: 'The host researches the request, writes the three core documents, and waits for approval before writing the specification, implementing, running quality checks, and delivering.',
       },
       {
         icon: FileCheck2,
         title: 'The output is auditable delivery assets',
-        body: 'PRD, architecture, UI/UX, spec, runtime validation, quality reports, and delivery archives are written as artifacts.',
+        body: 'The three core documents, specification, runtime verification, quality reports, and delivery archives stay available for review.',
       },
     ],
   },

@@ -74,7 +74,7 @@ export function TerminalWindow({ className, locale = 'zh' }: TerminalWindowProps
     >
       <div className="flex items-center gap-2 px-4 py-3 bg-terminal-header border-b border-terminal-border">
         <span className="text-xs text-terminal-muted font-mono">
-          {locale === 'zh' ? '终端演示' : 'Terminal demo'}
+          {locale === 'zh' ? '模拟终端输出' : 'Simulated terminal output'}
         </span>
       </div>
 

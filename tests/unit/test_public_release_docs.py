@@ -13,6 +13,7 @@ from fundev import __version__
 from fundev.catalogs import host_display_name, public_host_counts
 from fundev.host_entry_decisions import public_host_display_order
 from fundev.release_channel import REPOSITORY
+from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS, CANONICAL_STAGE_KINDS
 
 ROOT = Path(__file__).resolve().parents[2]
 HISTORICAL_RELEASE = "docs/releases/3.0.0.md"
@@ -152,6 +153,10 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
     )
     assert re.search(r"\bHOST_COUNT\s*=\s*HOSTS\.length\b", source)
     assert "${HOST_COUNT}" in compatibility
+    docs = (website / "components/pages/DocsPageContent.tsx").read_text(encoding="utf-8")
+    for matrix in (compatibility, docs):
+        assert "HOST_INTEGRATION_LABELS[host.integration][locale]" in matrix
+        assert "hostFirstPrompt(host, locale)" in matrix
 
     for filename, intro_header, first_host, totals, matrix in (
         (
@@ -178,3 +183,23 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         assert groups and {tuple(map(int, count)) for count in groups} == {
             (counts["cli"], counts["ide"], counts["assistant"])
         }, filename
+
+
+def test_website_workflow_copy_follows_the_canonical_workflow() -> None:
+    website = ROOT / "fundev-website"
+    source = (website / "lib/workflow-copy.ts").read_text(encoding="utf-8")
+    stage_list = source.split("export const WORKFLOW_STAGE_IDS = [", 1)[1].split("]", 1)[0]
+    assert tuple(re.findall(r"'([a-z_]+)'", stage_list)) == CANONICAL_NINE_STAGE_IDS
+
+    gate_expression = source.split("requiresApproval:", 1)[1].split(",", 1)[0]
+    assert set(re.findall(r"id\s*===\s*'([a-z_]+)'", gate_expression)) == {
+        stage for stage, kind in CANONICAL_STAGE_KINDS.items() if kind == "gate"
+    }
+    assert re.findall(r"^\s*spec: '([^']+)'", source, re.MULTILINE) == ["规范", "Specification"]
+
+    for surface in (
+        "components/pages/DocsPageContent.tsx",
+        "components/sections/PipelineSection.tsx",
+        "components/sections/WorkflowPreview.tsx",
+    ):
+        assert "getWorkflowStages(locale)" in (website / surface).read_text(encoding="utf-8")

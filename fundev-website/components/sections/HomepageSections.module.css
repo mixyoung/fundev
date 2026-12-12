@@ -185,29 +185,3 @@
 .hostTable td {
   border-bottom: 1px solid theme('colors.border-muted');
 }
-
-.darkBand {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-top-color: theme('colors.terminal-border');
-  background-color: theme('colors.terminal-surface');
-  color: theme('colors.terminal-ink');
-}
-
-.darkBand h2 {
-  color: theme('colors.bg-secondary');
-}
-
-.installOrnament {
-  width: min(100%, 21rem);
-  height: clamp(5.5rem, 10vw, 8.5rem);
-  margin-inline: auto;
-}
-
-.installDeck {
-  width: min(100%, 40rem);
-  margin-inline: auto;
-  border-color: theme('colors.terminal-border');
-  background-color: theme('colors.terminal-header');
-}

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { FileText, Folder, History, LayoutDashboard, Settings, Terminal } from 'lucide-react';
 import { assetPath, type SiteLocale } from '@/lib/site-locale';
+import { getWorkflowStages } from '@/lib/workflow-copy';
 import styles from './HeroSection.module.css';
 
 const ICONS = [LayoutDashboard, History, FileText, Settings, Terminal];
@@ -15,10 +16,9 @@ const COPY = {
     navigation: ['工作流概览', '运行历史', '待审文档', '项目配置', '宿主生态'],
     pending: '当前待办',
     review: '三份文档已生成，等待确认',
-    reviewNote: '人工确认通过后进入实施方案。',
+    reviewNote: '人工确认后，宿主会整理任务清单和验收标准。',
     progress: '流水线进度',
     pipeline: '流水线',
-    stages: ['需求研究', '文档生成', '三文档确认', '实施方案', '前端实现', '预览确认', '后端实现', '质量门禁', '交付'],
     statuses: ['已完成', '待确认', '未开始'],
     docs: '待审文档',
     documents: ['产品需求', '技术架构', '界面设计'],
@@ -34,10 +34,9 @@ const COPY = {
     navigation: ['Workflow overview', 'Run history', 'Documents', 'Project settings', 'Hosts'],
     pending: 'Next step',
     review: 'Three documents ready for approval',
-    reviewNote: 'Approve the documents to move on to the implementation plan.',
+    reviewNote: 'After approval, the host prepares a task list and acceptance criteria.',
     progress: 'Pipeline progress',
     pipeline: 'Pipeline',
-    stages: ['Research', 'Draft documents', 'Document approval', 'Implementation plan', 'Frontend', 'Preview approval', 'Backend', 'Quality gate', 'Delivery'],
     statuses: ['Complete', 'Awaiting approval', 'Not started'],
     docs: 'Documents to review',
     documents: ['Product requirements', 'Architecture', 'UI design'],
@@ -50,7 +49,8 @@ const COPY = {
 
 export function WorkflowPreview({ locale }: { locale: SiteLocale }) {
   const copy = COPY[locale];
-  const stageTotal = String(copy.stages.length).padStart(2, '0');
+  const stages = getWorkflowStages(locale);
+  const stageTotal = String(stages.length).padStart(2, '0');
   const progress = `${String(COMPLETED_STAGES).padStart(2, '0')} / ${stageTotal}`;
   const mark = assetPath('/fundev-icon.svg');
 
@@ -88,9 +88,9 @@ export function WorkflowPreview({ locale }: { locale: SiteLocale }) {
                 </div>
                 <div className={styles.progress}>
                   <div className={styles.progressLabel}><span>{copy.progress}</span><code>{progress}</code></div>
-                  <div className={styles.progressBars} style={{ gridTemplateColumns: `repeat(${copy.stages.length}, 1fr)` }}>
-                    {copy.stages.map((stage, index) => (
-                      <span key={stage} data-status={index < COMPLETED_STAGES ? 'done' : index === COMPLETED_STAGES ? 'waiting' : 'pending'} />
+                  <div className={styles.progressBars} style={{ gridTemplateColumns: `repeat(${stages.length}, 1fr)` }}>
+                    {stages.map(({ id }, index) => (
+                      <span key={id} data-status={index < COMPLETED_STAGES ? 'done' : index === COMPLETED_STAGES ? 'waiting' : 'pending'} />
                     ))}
                   </div>
                 </div>
@@ -100,12 +100,12 @@ export function WorkflowPreview({ locale }: { locale: SiteLocale }) {
                 <div className={styles.panel}>
                   <div className={styles.panelTitle}><strong>{copy.pipeline}</strong><code>{stageTotal}</code></div>
                   <ol className={styles.stages}>
-                    {copy.stages.map((stage, index) => {
+                    {stages.map(({ id, label }, index) => {
                       const status = index < COMPLETED_STAGES ? 0 : index === COMPLETED_STAGES ? 1 : 2;
                       return (
-                        <li key={stage} data-current={status === 1}>
+                        <li key={id} data-current={status === 1}>
                           <code>{String(index + 1).padStart(2, '0')}</code>
-                          <span>{stage}</span>
+                          <span>{label}</span>
                           <span className={styles.statusPill} data-status={status}>{copy.statuses[status]}</span>
                         </li>
                       );
@@ -138,12 +138,6 @@ export function WorkflowPreview({ locale }: { locale: SiteLocale }) {
           </div>
         </div>
       </div>
-
-      <div
-        className={styles.dock}
-        style={{ backgroundImage: `url("${assetPath('/liquid-dock.webp')}")` }}
-        aria-hidden="true"
-      />
 
       <figcaption className={styles.caption}>
         <span>{copy.caption}</span>

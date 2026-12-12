@@ -1,36 +1,27 @@
 import { Badge } from '@/components/ui/Badge';
-import { HOST_COUNT, HOST_MATRIX_GROUPS, HOSTS, PREFERRED_HOST, type HostCategory, type HostStatus } from '@/lib/constants';
+import { HOST_CATEGORY_TITLES, HOST_COUNT, HOST_INTEGRATION_LABELS, HOST_MATRIX_GROUPS, HOSTS, PREFERRED_HOST, hostFirstPrompt, hostTriggerLabel, type HostStatus } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
 
-type DisplayStatus = 'recommended' | 'compatible';
-
-const DISPLAY_BADGE_VARIANT: Record<DisplayStatus, 'certified' | 'compatible'> = {
-  recommended: 'certified',
-  compatible: 'compatible',
-};
-
-const CATEGORY_LABELS: Record<HostCategory, string> = {
-  cli: 'CLI',
-  ide: 'IDE',
-  assistant: 'Desktop assistants',
-};
-
 const COPY = {
   zh: {
-    title: `${HOST_COUNT} 个宿主的接入方式与首句`,
-    body: '查看宿主分类、接入后会读取的内容，以及回到宿主时使用的第一句。',
+    title: `${HOST_COUNT} 个宿主的接入方式与首句提示`,
+    body: '查看每类宿主的接入方式、接入时读取的内容，以及启动流程的首句提示。',
     matrixTitle: '宿主矩阵',
     host: '宿主',
     protocol: '会先读什么',
     category: '分组',
-    trigger: '宿主第一句',
+    trigger: '首句提示',
     fit: '最适合',
-    readiness: '状态',
-    labels: { recommended: '推荐', compatible: '兼容' },
+    readiness: '接入等级',
     dshTitle: PREFERRED_HOST.name,
     preferred: '首选宿主',
-    dshBody: '已在 DSH 0.2.3-alpha.4 桌面验证插件装载、原生命令、写入门禁、回执与从研究到文档的流程。遮挡场景与 computer-use 授权目前受阻，待单独复核。',
+    dshBody: '已在 DeepSeek Harness 0.2.3-alpha.4 桌面端验证插件加载、原生命令、写入门禁、回执，以及从需求研究到文档的流程。窗口遮挡场景与计算机操作授权目前受阻，待单独复核。',
+    groups: {
+      cli: '安装后可以回到当前终端或配套应用的会话，提交首句提示。',
+      ide: '适合在同一工作区内持续实现、返工和联调。',
+      assistant: '适合使用项目指令和项目知识，以及跨会话继续项目。',
+    },
   },
   en: {
     title: `Onboarding and first prompts for ${HOST_COUNT} hosts`,
@@ -41,17 +32,17 @@ const COPY = {
     category: 'Group',
     trigger: 'First prompt',
     fit: 'Best for',
-    readiness: 'Status',
-    labels: { recommended: 'Recommended', compatible: 'Compatible' },
+    readiness: 'Integration rating',
     dshTitle: PREFERRED_HOST.name,
     preferred: 'Preferred host',
-    dshBody: 'Plugin loading, native commands, write gates, receipts, and the research-to-docs flow were verified on DSH 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization remain blocked and require separate verification.',
+    dshBody: 'Plugin loading, native commands, write gates, receipts, and the workflow from research through documentation were verified on DeepSeek Harness 0.2.3-alpha.4 Desktop. Obscured-window scenarios and computer-use authorization remain blocked and require separate verification.',
+    groups: {
+      cli: 'After installation, give the first prompt in your current terminal or companion app session.',
+      ide: 'Best for implementation, revisions, and integration work in the same workspace.',
+      assistant: 'Best for project instructions, project knowledge, and continuing across sessions.',
+    },
   },
 } as const;
-
-function hostDisplayStatus(host: { integration: HostStatus; runtime: HostStatus }): DisplayStatus {
-  return host.integration === 'certified' || host.runtime === 'certified' ? 'recommended' : 'compatible';
-}
 
 function HostChip({ label }: { label: string }) {
   return <span className="rounded-full border border-border-default bg-bg-secondary px-3 py-1.5 text-sm text-text-primary">{label}</span>;
@@ -80,23 +71,11 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           {HOST_MATRIX_GROUPS.map((group) => (
             <article key={group.key} className={`${styles.surface} p-5 sm:p-6`}>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-xl font-semibold text-text-primary">{group.title}</h3>
-                <Badge variant="version">{group.label}</Badge>
+                <h3 className="text-xl font-semibold text-text-primary">{HOST_CATEGORY_TITLES[group.key][locale]}</h3>
+                <Badge variant="version">{group.hosts.length}</Badge>
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
-                {group.key === 'cli' ? (
-                  locale === 'en'
-                    ? 'CLI hosts are best when you want the shortest install-to-first-prompt path and a clear terminal or app companion workflow.'
-                    : 'CLI 宿主最适合“装完就回当前会话开始做事”的路径，入口最短。'
-                ) : group.key === 'ide' ? (
-                  locale === 'en'
-                    ? 'IDE hosts keep workspace context, rules, commands, and longer-running implementation loops together.'
-                    : 'IDE 宿主更适合长时间停留在同一个工作区里做实现、返工和联调。'
-                ) : (
-                  locale === 'en'
-                    ? 'Desktop assistants are better for project instructions, knowledge-heavy work, and continuity across broader conversations.'
-                    : '桌面助手更适合 Project Instructions、知识注入和跨会话继续项目。'
-                )}
+                {copy.groups[group.key]}
               </p>
               <div className="flex flex-wrap gap-2">
                 {group.hosts.map((host) => (
@@ -111,8 +90,8 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 id="host-matrix-title" className="text-xl font-semibold text-text-primary">{copy.matrixTitle}</h3>
             <div className="flex flex-wrap gap-2">
-              {(Object.keys(copy.labels) as DisplayStatus[]).map((status) => (
-                <Badge key={status} variant={DISPLAY_BADGE_VARIANT[status]}>{copy.labels[status]}</Badge>
+              {(Object.keys(HOST_INTEGRATION_LABELS) as HostStatus[]).map((status) => (
+                <Badge key={status} variant={status}>{HOST_INTEGRATION_LABELS[status][locale]}</Badge>
               ))}
             </div>
           </div>
@@ -130,18 +109,24 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                 </tr>
               </thead>
               <tbody>
-                {HOSTS.map((host) => (
-                  <tr key={host.name}>
-                    <td className="rounded-l-xl whitespace-nowrap px-3 py-3 font-mono text-text-primary">{host.name}</td>
-                    <td className="px-3 py-3"><Badge variant="default">{CATEGORY_LABELS[host.category]}</Badge></td>
-                    <td className="whitespace-nowrap px-3 py-3 font-mono text-accent-blue">{host.triggerLabel ?? host.firstPrompt}</td>
-                    <td className="px-3 py-3 text-text-secondary">{host.protocol}</td>
-                    <td className="px-3 py-3 text-text-secondary">{host.bestFor}</td>
-                    <td className="rounded-r-xl whitespace-nowrap px-3 py-3">
-                      <Badge variant={DISPLAY_BADGE_VARIANT[hostDisplayStatus(host)]}>{copy.labels[hostDisplayStatus(host)]}</Badge>
-                    </td>
-                  </tr>
-                ))}
+                {HOSTS.map((host) => {
+                  const entry = hostTriggerLabel(host, locale);
+                  return (
+                    <tr key={host.name}>
+                      <td className="rounded-l-xl whitespace-nowrap px-3 py-3 font-mono text-text-primary">{host.name}</td>
+                      <td className="px-3 py-3"><Badge variant="default">{HOST_CATEGORY_TITLES[host.category][locale]}</Badge></td>
+                      <td className="min-w-[10rem] px-3 py-3">
+                        <code className="whitespace-nowrap text-accent-blue">{hostFirstPrompt(host, locale)}</code>
+                        {entry && <p className="mt-1 text-xs text-text-secondary">{entry}</p>}
+                      </td>
+                      <td className="px-3 py-3 text-text-secondary">{host.protocol[locale]}</td>
+                      <td className="px-3 py-3 text-text-secondary">{host.bestFor[locale]}</td>
+                      <td className="rounded-r-xl whitespace-nowrap px-3 py-3">
+                        <Badge variant={host.integration}>{HOST_INTEGRATION_LABELS[host.integration][locale]}</Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
