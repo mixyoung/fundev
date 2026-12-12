@@ -2,9 +2,11 @@
 
 <div align="center">
 
-<img src="fundev-website/public/fundev-lockup.png" alt="Fundev logo" width="440">
+<img src="docs/assets/fundev-cover-en.png" alt="Fundev cover, host integrations, and the nine-stage development workflow" width="100%">
 
-### Enjoy building a complete project with step-by-step guidance
+### A joyful way to guide AI development
+
+Step-by-step guidance through a professional development workflow
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)

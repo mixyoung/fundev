@@ -2,9 +2,11 @@
 
 <div align="center">
 
-<img src="fundev-website/public/fundev-lockup.png" alt="Fundev 标识" width="440">
+<img src="docs/assets/fundev-logo.png" alt="Fundev 品牌封面、宿主适配和九阶段开发流程" width="100%">
 
-### 手把手带你快乐地开发完整项目
+### 令人快乐的AI研发驾驭工具
+
+手把手带你走过专业研发流水线的每一步
 
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)

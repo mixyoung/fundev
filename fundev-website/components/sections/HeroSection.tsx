@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { CopyCommand } from '@/components/ui/CopyCommand';
-import { HOSTS, INSTALL_COMMAND, PUBLIC_TAGLINE_PARTS, RELEASE_TAG, STATS } from '@/lib/constants';
+import { HOSTS, INSTALL_COMMAND, PUBLIC_BRAND_COPY, RELEASE_TAG, STATS } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 import { HostMarquee } from './HostMarquee';
 import { WorkflowPreview } from './WorkflowPreview';
@@ -27,7 +27,7 @@ const COPY = {
 
 export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
-  const [lead, highlight] = PUBLIC_TAGLINE_PARTS[locale];
+  const brand = PUBLIC_BRAND_COPY[locale];
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
@@ -42,9 +42,10 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           </ul>
 
           <h1 className={styles.heading} id="hero-title">
-            {lead}{locale === 'zh' && <br aria-hidden="true" />}
-            <span className={styles.highlight}>{highlight}</span>
+            {brand.lead}{locale === 'zh' && <br aria-hidden="true" />}
+            <span className={styles.highlight}>{brand.emphasis}</span>
           </h1>
+          <p className={styles.subtitle}>{brand.subtitle}</p>
           <p className={styles.description}>{copy.body}</p>
 
           <div className={styles.actions}>
