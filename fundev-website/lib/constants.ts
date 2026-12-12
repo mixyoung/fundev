@@ -8,7 +8,7 @@
 
 import type { SiteLocale } from './site-locale';
 
-export const RELEASE_TAG = 'v3.0.1';
+export const RELEASE_TAG = 'v4.0.0';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install fundev`;
 
@@ -208,6 +208,7 @@ const DEMO_HOST_NAMES = HOSTS.slice(0, 4).map((host) => host.name);
 
 export const TERMINAL_LINES = {
   zh: [
+    { type: 'input', text: `# 在 ${RELEASE_VERSION} 源码环境核对版本` },
     { type: 'input', text: 'fundev --version' },
     { type: 'success', text: `Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
@@ -222,6 +223,7 @@ export const TERMINAL_LINES = {
     { type: 'output', text: `开始输入提示词：${hostFirstPrompt(PREFERRED_HOST, 'zh')}` },
   ],
   en: [
+    { type: 'input', text: `# Check the version in the ${RELEASE_VERSION} source environment` },
     { type: 'input', text: 'fundev --version' },
     { type: 'success', text: `Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },

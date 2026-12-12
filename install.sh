@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-FUNDEV_VERSION="3.0.1"
+FUNDEV_VERSION="4.0.0"
 INSTALL_COMMAND="uv tool install --default-index https://pypi.org/simple \"fundev==${FUNDEV_VERSION}\""
 
 RED='\033[0;31m'
@@ -445,7 +445,7 @@ if [[ "$GUIDED" == "false" && "$TARGETS_EXPLICIT" == "false" ]]; then
 fi
 
 if ! command -v fundev >/dev/null 2>&1; then
-  warning "未检测到 fundev 命令。请先运行以下安装命令，再打开向导。"
+  warning "未检测到 fundev 命令。以下固定版本命令仅在 PyPI 已提供对应版本时可用。使用本地源码可先运行 uv sync，再用 uv run fundev 打开向导。"
   printf '%s\n' "$INSTALL_COMMAND"
   exit 1
 fi

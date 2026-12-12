@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RELEASE_VERSION } from '@/lib/constants';
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { Badge } from '@/components/ui/Badge';
@@ -6,6 +7,17 @@ import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 const CHANGELOG = {
   zh: [
+    {
+      version: RELEASE_VERSION,
+      date: '',
+      type: 'major' as const,
+      summary: '源码已定版，尚未对外发布。',
+      changes: [
+        '一个 fundev-dsh 插件提供原生命令、状态查询和写入门禁。',
+        '已接入项目的会话必须先绑定工作项才能写入。普通 DSH 项目沿用宿主权限。',
+        '项目交付包使用产品自身版本，并与产品文档、变更记录和发布说明逐项核对。',
+      ],
+    },
     {
       version: '3.0.1',
       date: '2026-12-11',
@@ -296,6 +308,17 @@ const CHANGELOG = {
     { version: '1.0.0', date: '2025-12-29', type: 'major' as const, changes: ['首次发布', '基础流水线框架（research / documents / spec / implement）', 'Spec-Driven Development 模块', '支持 Claude Code、Cursor、Windsurf 宿主', 'PyPI 正式发布'] },
   ],
   en: [
+    {
+      version: RELEASE_VERSION,
+      date: '',
+      type: 'major' as const,
+      summary: 'Source version finalized. Public packages are not yet available for this version.',
+      changes: [
+        'The fundev-dsh plugin combines native commands, status checks and write gates.',
+        'Enrolled projects require a bound work item before writes. Other DSH projects retain host permissions.',
+        'Delivery uses the product version and checks it against project documents, the changelog and release notes.',
+      ],
+    },
     {
       version: '3.0.1',
       date: '2026-12-11',
@@ -629,7 +652,7 @@ export function ChangelogPageContent({ locale = 'zh' }: { locale?: SiteLocale })
                   <header className="flex items-center gap-3 mb-4">
                     <h2 className="text-lg font-mono font-bold text-text-primary">v{release.version}</h2>
                     {typeBadge[release.type]}
-                    <time dateTime={release.date} className="text-sm text-text-muted">{release.date}</time>
+                    {release.date && <time dateTime={release.date} className="text-sm text-text-muted">{release.date}</time>}
                   </header>
                   {showExpandedMajorView && 'summary' in release ? (
                     <p className="mb-5 text-sm leading-7 text-text-secondary">

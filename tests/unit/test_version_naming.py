@@ -18,6 +18,7 @@ from fundev import __version__
 from fundev.creators.document_generator import DocumentGenerator
 from fundev.creators.prompt_templates import PromptTemplateManager
 from fundev.deployers.delivery import DeliveryPackager
+from fundev.integrations import IntegrationManager
 from fundev.project_version import SEMVER, inspect_release
 from fundev.reviewers.quality_gate import QualityGateChecker
 from fundev.reviewers.quality_gate_models import CheckStatus
@@ -40,6 +41,33 @@ def test_fundev_version_surfaces():
     assert re.search(r"^## \[([0-9][^]]*)\]", changes, re.M)[1] == version
     notes = ROOT / f"docs/releases/{version}.md"
     assert notes.read_text(encoding="utf-8").splitlines()[0] == f"# Fundev {version}"
+
+
+@pytest.mark.parametrize(
+    ("host", "marketplace", "manifest"),
+    [
+        (
+            "claude-code",
+            ".claude-plugin/marketplace.json",
+            "plugins/fundev-claude/.claude-plugin/plugin.json",
+        ),
+        (
+            "codex-cli",
+            ".agents/plugins/marketplace.json",
+            "plugins/fundev-codex/.codex-plugin/plugin.json",
+        ),
+    ],
+)
+def test_plugin_versions_in_repository_and_installed_json(tmp_path, host, marketplace, manifest):
+    IntegrationManager(tmp_path).setup(host)
+    for project in (ROOT, tmp_path):
+        catalog = json.loads((project / marketplace).read_text(encoding="utf-8"))
+        plugin = json.loads((project / manifest).read_text(encoding="utf-8"))
+        entry = next(item for item in catalog["plugins"] if item["name"] == plugin["name"])
+        assert plugin["version"] == __version__
+        if host == "claude-code":
+            assert catalog["owner"]["name"] == "Fundev"
+            assert entry["version"] == __version__
 
 
 @pytest.mark.parametrize("value", ["0.0.1", "3.0.1", "10.1.0-rc.2"])

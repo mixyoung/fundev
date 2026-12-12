@@ -10,14 +10,14 @@ const primaryHosts = HOSTS.slice(0, 3).map((host) => host.name);
 
 const COPY = {
   zh: {
-    released: '已发布',
+    versionLabel: '源码定版',
     openSource: 'MIT 开源',
     body: `宿主继续写代码。Fundev 为 ${primaryHosts.join('、')} 等宿主补上研究、三份核心文档、两道人工确认、质量门禁与交付证据。`,
     install: '安装 Fundev',
     pipeline: '看九阶段怎么走',
   },
   en: {
-    released: 'Released',
+    versionLabel: 'Source version',
     openSource: 'MIT Open Source',
     body: `Your host keeps writing the code. Fundev brings research, three core documents, two human approvals, quality gates, and delivery evidence to ${primaryHosts.join(', ')}, and other hosts.`,
     install: 'Install Fundev',
@@ -34,7 +34,7 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
       <div className={styles.content}>
         <div className={styles.copy}>
           <ul className={styles.badges}>
-            <li><span className={styles.releaseDot} aria-hidden="true" />{RELEASE_TAG} · {copy.released}</li>
+            <li><span className={styles.releaseDot} aria-hidden="true" />{RELEASE_TAG} · {copy.versionLabel}</li>
             <li>{copy.openSource}</li>
             <li className={styles.stats}>
               {STATS[locale].map(({ value, label }) => <span key={label}>{value} {label}</span>)}
