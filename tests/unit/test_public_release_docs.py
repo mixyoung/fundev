@@ -195,7 +195,14 @@ def test_website_workflow_copy_follows_the_canonical_workflow() -> None:
     assert set(re.findall(r"id\s*===\s*'([a-z_]+)'", gate_expression)) == {
         stage for stage, kind in CANONICAL_STAGE_KINDS.items() if kind == "gate"
     }
-    assert re.findall(r"^\s*spec: '([^']+)'", source, re.MULTILINE) == ["规范", "Specification"]
+    assert re.findall(r"^\s*docs_confirm: '([^']+)'", source, re.MULTILINE) == [
+        "核心文档确认",
+        "Core document approval",
+    ]
+    assert re.findall(r"^\s*spec: '([^']+)'", source, re.MULTILINE) == [
+        "规范生成",
+        "Specification creation",
+    ]
 
     for surface in (
         "components/pages/DocsPageContent.tsx",

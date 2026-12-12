@@ -10,8 +10,8 @@ const STAGE_LABELS = {
   zh: {
     research: '需求研究',
     docs: '文档生成',
-    docs_confirm: '三文档确认',
-    spec: '规范',
+    docs_confirm: '核心文档确认',
+    spec: '规范生成',
     frontend: '前端实现',
     preview_confirm: '预览确认',
     backend: '后端实现',
@@ -21,8 +21,8 @@ const STAGE_LABELS = {
   en: {
     research: 'Research',
     docs: 'Core documents',
-    docs_confirm: 'Document approval',
-    spec: 'Specification',
+    docs_confirm: 'Core document approval',
+    spec: 'Specification creation',
     frontend: 'Frontend',
     preview_confirm: 'Preview approval',
     backend: 'Backend',
