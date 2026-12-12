@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> 当前版本 `3.0.1` 已发布，见 [PyPI](https://pypi.org/project/fundev/3.0.1/)。
+> 本分支的 [4.0.0](releases/4.0.0.md) 已定版，尚未发布。当前公开版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)，安装步骤见[安装方式](INSTALL_OPTIONS.md)。
 
 ## 1. 一句话理解
 

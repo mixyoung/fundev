@@ -1,17 +1,14 @@
 {
   "name": "fundev-local",
+  "owner": {
+    "name": "Fundev"
+  },
+  "description": "Fundev project workflows and delivery checks for Claude Code.",
   "plugins": [
     {
       "name": "fundev-claude",
       "source": "./plugins/fundev-claude",
-      "version": "3.0.1"
+      "version": "4.0.0"
     }
   ]
 }
-
-## Fundev System Flow Contract
-- FUNDEV_FLOW_CONTRACT_V1
-- PHASE_CHAIN: research>docs>docs_confirm>spec>frontend>preview_confirm>backend>quality>delivery
-- DOC_CONFIRM_GATE: required
-- PREVIEW_CONFIRM_GATE: required
-- HOST_PARITY: required

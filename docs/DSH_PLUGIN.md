@@ -2,7 +2,7 @@
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
-本页对应包含该插件的 Fundev 构建。先运行 `fundev install --help` 核对是否有 `--with-dsh-plugin`。已有同版本发布记录不能证明当前安装包含本次改造。插件清单要求 DSH `>=0.2.2 <0.3.0`。桌面加载结果需要在所用配置档中实测。
+本页适用于 Fundev 4.0.0。先运行 `fundev --version` 和 `fundev install --help`，确认当前环境提供 `--with-dsh-plugin`。公开版本与源码试用方法见[版本说明](releases/4.0.0.md)。插件清单要求 DSH `>=0.2.2 <0.3.0`。桌面加载结果需要在所用配置档中实测。
 
 ## 路径一　由 Fundev 准备副本
 

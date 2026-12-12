@@ -115,7 +115,7 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。用 uv 安装 Fundev，再运行 fundev 打开宿主安装引导。`,
+    `本页介绍 Fundev ${RELEASE_VERSION}。该版本尚未发布，默认命令安装 PyPI 当前公开版本。`,
   installBullets: [
     '首页和主文档使用同一条 uv 安装命令。',
     `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
@@ -274,14 +274,12 @@ const zhContent: Content = {
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
   highlightsTitle: `${RELEASE_TAG} 当前版本重点`,
-  highlightsBody: '发行包、模块、命令行入口、配置、状态、环境变量、技能和宿主接入均使用 Fundev 名称。',
+  highlightsBody: '一个可选插件提供 DSH 命令和状态查询。项目的版本从需求一直核对到交付包。',
   highlightsCards: [
-    { title: '统一产品与包名', body: 'Python 发行包、模块和唯一终端入口统一为 Fundev；安装后只提供 fundev 命令。' },
-    { title: '配置与环境一次性切换', body: '项目配置、当前状态目录和环境变量前缀只使用 Fundev 名称，不回退读取旧名称。' },
-    { title: '宿主与插件同步', body: '技能、代理、命令、插件清单、宿主触发词和安装目录统一为 Fundev。' },
-    { title: '配置边界', body: '只读取当前 Fundev 项目配置、状态与环境变量，不自动清理或覆盖宿主自定义文件。' },
-    { title: '文档与官网同步', body: '维护脚本、CI、部署配置、文档、官网、品牌图片、演示视频和架构图均切换到 Fundev。' },
-    { title: '历史证据保留', body: '既有发布说明、历史变更回执和历史渲染测试样例沿用原记录，仓库名和 Pages 路径保持一致。' },
+    { title: '启用 DSH 插件', body: '在项目目录运行 fundev install --host deepseek-harness --with-dsh-plugin。在 DSH 添加输出目录并启用插件，然后重启。' },
+    { title: '绑定工作项', body: '在已接入项目中，用 /fundev 或 /fundev-jam 绑定工作项。未绑定时可以查看状态，不能直接写入。' },
+    { title: '只读检查', body: '调用 fundev_status 查看项目规则、技能和工作项状态。查询不会推进流程。' },
+    { title: '核对产品版本', body: '打包时从项目清单获取版本，与 PRD、架构、变更记录和发布说明逐项核对。' },
   ],
   smokeTitle: '安装自检',
   smokeCode:
@@ -317,7 +315,7 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    `Fundev ${RELEASE_VERSION} is available on PyPI. Install Fundev with uv, then run fundev to open the host installer.`,
+    `This page covers Fundev ${RELEASE_VERSION}, which has not been published. The default command installs the current public version from PyPI.`,
   installBullets: [
     'The homepage and the documentation use the same uv install command.',
     `Install your host application first, such as ${PREFERRED_HOST.name}, Claude Code, or Codex.`,
@@ -476,14 +474,12 @@ const enContent: Content = {
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
   highlightsTitle: `${RELEASE_TAG} Release Highlights`,
-  highlightsBody: 'The distribution, module, CLI, configuration, state, environment variables, skills, and host registrations all use Fundev.',
+  highlightsBody: 'One optional plugin combines DSH commands and status checks. Product versions are checked from requirements through delivery.',
   highlightsCards: [
-    { title: 'One Product and Package Name', body: 'The Python distribution, module, and sole terminal entry point use Fundev; installation provides only the fundev command.' },
-    { title: 'One-Way Configuration Migration', body: 'Project configuration, current state, and environment variables use only Fundev names and never fall back to legacy names.' },
-    { title: 'Host and Plugin Alignment', body: 'Skills, Agent/Command surfaces, plugin manifests, host triggers, and installation directories use Fundev.' },
-    { title: 'Configuration Boundary', body: 'Fundev reads only current project configuration, state, and environment variables. It does not clean up or overwrite customized host files.' },
-    { title: 'Docs and Website Alignment', body: 'Maintenance scripts, CI, deployment configuration, docs, website, brand images, demo video, and architecture diagrams use Fundev.' },
-    { title: 'Historical Evidence Preserved', body: 'Existing release notes, historical change receipts, and genuine historical rendering fixtures remain unchanged; the repository slug and Pages path stay intact.' },
+    { title: 'Enable the DSH plugin', body: 'Run fundev install --host deepseek-harness --with-dsh-plugin. Add the printed directory in DSH, enable the plugin and restart.' },
+    { title: 'Bind a work item', body: 'Use /fundev or /fundev-jam in an enrolled project. Until the session has a work item, status checks are available and writes are blocked.' },
+    { title: 'Inspect project status', body: 'Use fundev_status to inspect rules, skills and the work item without advancing the workflow.' },
+    { title: 'Verify the product version', body: 'Packaging checks the project manifest against the PRD, architecture, changelog and release notes.' },
   ],
   smokeTitle: 'Smoke validation',
   smokeCode:
@@ -535,7 +531,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">{RELEASE_TAG} · {locale === 'en' ? 'Released' : '已发布'}</Badge>
+                <Badge variant="certified">{RELEASE_TAG} · {locale === 'en' ? 'Source version' : '源码定版'}</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">
@@ -575,8 +571,8 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? `Install Fundev ${RELEASE_VERSION} from PyPI, then run fundev to open the host installer.`
-                  : `从 PyPI 安装 Fundev ${RELEASE_VERSION}，然后运行 fundev 打开宿主安装引导。`}
+                  ? `Install the public version from PyPI, then run fundev to open the host installer.`
+                  : `从 PyPI 安装公开版本，然后运行 fundev 打开宿主安装引导。`}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary p-4">
                 <CopyCommand command={INSTALL_COMMAND} locale={locale} className="w-full" />

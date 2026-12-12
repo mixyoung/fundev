@@ -189,6 +189,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _append_flow_contract(self, *, content: str, relative: str) -> str:
         normalized = content or ""
+        if str(relative).endswith(".json"):
+            return normalized
         if "FUNDEV_FLOW_CONTRACT_V1" in normalized or "FUNDEV_JAM_FLOW_CONTRACT_V1" in normalized:
             return normalized
         if str(relative).endswith(".toml"):

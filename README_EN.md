@@ -22,7 +22,9 @@ Step-by-step guidance through a professional development workflow
 
 Fundev brings governed software delivery to hosts such as DeepSeek Harness, Claude Code, and Codex. The host supplies the model and executes the work. Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-`3.0.1` ships a React-based Web Console. Install from [PyPI](https://pypi.org/project/fundev/3.0.1/) by default. The same release artifacts and checksums are also available from [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1).
+The [4.0.0 source version](docs/releases/4.0.0.md) combines DSH commands, project status and write gates in one optional plugin. Sessions in enrolled projects must bind a work item before writing.
+
+The default command installs the public version from [PyPI](https://pypi.org/project/fundev/), currently [3.0.1](https://pypi.org/project/fundev/3.0.1/). Version 4.0.0 has not been published. See [GitHub Releases](https://github.com/mixyoung/fundev/releases) for packages and checksums.
 
 - [3.0.1 release notes](docs/releases/3.0.1.md)
 - [3.0.0 release notes](docs/releases/3.0.0.md)
