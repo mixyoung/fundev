@@ -197,7 +197,7 @@ The Web Console displays the following information.
 2. The user submits a requirement through the host's supported `/fundev`, `fundev:`, or skill entry.
 3. The host enters the Fundev flow, reads relevant knowledge, and receives stage-specific constraints from the 11 experts.
 4. The host handles research, reasoning, coding, and execution. Fundev owns workflow state, approval gates, and recovery rules.
-5. The specification and task list are created after document approval. In the standard workflow, projects with a frontend go through frontend runtime verification and preview approval before backend work, testing, and delivery.
+5. In the standard workflow, core document approval comes before specification creation, which produces the change proposal and task list. Projects with a frontend go through frontend runtime verification and preview approval before backend work, testing, and delivery.
 6. Project state and evidence live in `.fundev/` and `output/`; the local CLI can generate or refresh quality reports and delivery artifacts.
 
 ## Architecture Overview

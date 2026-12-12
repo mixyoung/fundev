@@ -17,7 +17,7 @@ const COPY = {
     stages: {
       research: { description: '先读取本地知识，再研究同类产品，明确边界条件、异常路径和验收口径。', output: '研究记录', rule: '研究结论已记录' },
       docs: { description: '撰写产品需求、技术架构和界面设计三份核心文档，供后续审阅和确认。', output: '产品需求文档、技术架构文档、界面设计文档', rule: '三份文档齐全' },
-      docs_confirm: { description: '审阅需求、架构和界面设计。文档确认后，宿主可以创建规范和任务清单。', output: '三文档确认记录', rule: '用户确认三份文档' },
+      docs_confirm: { description: '审阅并确认产品需求、技术架构和界面设计三份核心文档。确认后进入规范生成。', output: '核心文档确认记录', rule: '用户确认三份核心文档' },
       spec: { description: '把已确认的文档整理成规范、任务清单与逐项验收标准。', output: 'proposal.md、tasks.md', rule: '实施任务与验收标准可核对' },
       frontend: { description: '先交付能运行的页面，记录运行验证结果，并准备供用户检查的前端预览。', output: '前端预览、运行验证记录', rule: '前端运行验证通过' },
       preview_confirm: { description: '查看实际运行的前端页面，确认交互与界面符合预期，再进入后端和联调。', output: '前端预览确认记录', rule: '用户确认前端预览' },
@@ -37,7 +37,7 @@ const COPY = {
     stages: {
       research: { description: 'Read local knowledge, research comparable products, and record scope, edge cases, and acceptance criteria.', output: 'Research notes', rule: 'Record the research findings' },
       docs: { description: 'Write the product requirements, technical architecture, and interface design documents for review.', output: 'Product requirements, technical architecture, interface design', rule: 'Complete all three documents' },
-      docs_confirm: { description: 'Review the requirements, architecture, and interface design. Once approved, the host can create the specification and task list.', output: 'Document approval record', rule: 'User approves all three documents' },
+      docs_confirm: { description: 'Review and approve the product requirements, technical architecture, and interface design documents before specification creation.', output: 'Core document approval record', rule: 'User approves all three core documents' },
       spec: { description: 'Turn the approved documents into a proposal, task list, and acceptance criteria that can be checked during implementation.', output: 'proposal.md, tasks.md', rule: 'Tasks and criteria are ready to check' },
       frontend: { description: 'Build runnable pages, record the runtime verification, and prepare the frontend preview for review.', output: 'Working preview, runtime record', rule: 'Frontend runtime verification passes' },
       preview_confirm: { description: 'Review the running frontend and confirm the interface and interactions before backend integration begins.', output: 'Frontend preview approval record', rule: 'User approves the preview' },
