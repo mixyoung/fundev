@@ -1,10 +1,7 @@
-import type { Metadata } from 'next';
 import { ChangelogPageContent } from '@/components/pages/ChangelogPageContent';
+import { getPageMetadata } from '@/lib/site-metadata';
 
-export const metadata: Metadata = {
-  title: '更新日志',
-  description: 'Fundev 版本更新历史',
-};
+export const metadata = getPageMetadata('zh', 'changelog');
 
 export default function ChangelogPage() {
   return <ChangelogPageContent locale="zh" />;

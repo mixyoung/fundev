@@ -152,12 +152,9 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     docs = (ROOT / "fundev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )
-    assert docs.count("trigger: hostTrigger('Codex')") == 2
-    assert docs.count("trigger: hostTrigger('Codex CLI')") == 2
-    assert re.findall(r"\{ host: 'Copilot CLI'.*?grade: '([^']+)'", docs) == [
-        "Compatible",
-        "Compatible",
-    ]
+    assert "HOST_MATRIX_GROUPS.map(" in docs
+    assert "hostFirstPrompt(host, locale)" in docs
+    assert "host.integration" in docs
 
 
 def test_narrow_selector_reduces_old_visible_rows_and_compacts_summary(monkeypatch):

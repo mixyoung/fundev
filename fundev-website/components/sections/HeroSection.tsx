@@ -21,7 +21,7 @@ const COPY = {
     released: 'Released',
     openSource: 'MIT Open Source',
     title: ['Turn AI-generated code', 'into a ', 'shippable', ' project.'],
-    body: `Your host keeps writing the code. Fundev gives ${primaryHosts.join(', ')}, and other hosts research, core docs, two human approvals, quality gates, and delivery evidence.`,
+    body: `Your host keeps writing the code. Fundev brings research, three core documents, two human approvals, quality gates, and delivery evidence to ${primaryHosts.join(', ')}, and other hosts.`,
     install: 'Install Fundev',
     pipeline: 'Explore the nine stages',
   },
