@@ -9,7 +9,6 @@ import { PipelineSection } from '@/components/sections/PipelineSection';
 import { HostCompatSection } from '@/components/sections/HostCompatSection';
 import { CodeDemoSection } from '@/components/sections/CodeDemoSection';
 import { FaqSection } from '@/components/sections/FaqSection';
-import { BottomCta } from '@/components/sections/BottomCta';
 import { getPageMetadata } from '@/lib/site-metadata';
 
 export const metadata = getPageMetadata('zh', 'home');
@@ -28,7 +27,6 @@ export default function HomePage() {
         <UseCasesSection locale="zh" />
         <CodeDemoSection locale="zh" />
         <FaqSection locale="zh" />
-        <BottomCta locale="zh" />
       </main>
       <Footer locale="zh" />
     </>

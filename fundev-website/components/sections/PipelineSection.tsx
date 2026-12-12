@@ -105,7 +105,6 @@ export function PipelineSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           return (
             <div key={phase} id={`pipeline-panel-${phase}`} role="tabpanel" aria-labelledby={`pipeline-tab-${phase}`} hidden={active !== phase} tabIndex={0} className={`${styles.surface} ${styles.stagePanel}`}>
               <div>
-                <p className="mb-2 font-mono text-xs text-accent-blue">{phase}</p>
                 <h3 className="mb-2 text-xl font-semibold text-text-primary">{label}</h3>
                 <p className="max-w-xl text-sm leading-7 text-text-secondary">{stage.description}</p>
               </div>

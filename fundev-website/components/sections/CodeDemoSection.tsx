@@ -98,11 +98,13 @@ const COPY = {
   zh: {
     title: '从终端接入，回宿主开始开发',
     body: '安装器会给出推荐宿主、标准流程和竞赛流程的首句提示，以及接入后可运行的检查。回到宿主后，从需求研究开始。',
+    installer: '启动安装器',
     docs: '查看完整文档',
   },
   en: {
     title: 'Set up in the terminal, then work in your host',
     body: 'The installer prints a recommended host, the first prompts for standard and competition workflows, and the checks to run after setup. Return to your host to begin research.',
+    installer: 'Start the installer',
     docs: 'Read full docs',
   },
 } as const;
@@ -130,7 +132,7 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   }
 
   return (
-    <section className={styles.section} aria-labelledby="workflow-demo-title">
+    <section className={styles.section} id="install" aria-labelledby="workflow-demo-title">
       <div className={styles.shell}>
         <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
           <h2 id="workflow-demo-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
@@ -170,7 +172,12 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
             {active.id === 'five-minute' ? (
               <div className="grid gap-4">
                 <TerminalWindow locale={locale} />
-                <CopyCommand command={INSTALL_COMMAND} locale={locale} className="max-w-full sm:justify-self-start" />
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  <CopyCommand command={INSTALL_COMMAND} locale={locale} className="max-w-full" />
+                  <div className="max-w-full" role="group" aria-label={copy.installer}>
+                    <CopyCommand command="fundev" locale={locale} />
+                  </div>
+                </div>
               </div>
             ) : (
               <CodeBlock code={active.code} filename={active.filename} locale={locale} />

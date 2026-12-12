@@ -209,8 +209,6 @@ a.hostChip:hover {
 }
 
 .preview {
-  position: relative;
-  isolation: isolate;
   width: min(100%, 64rem);
   margin: 0 auto;
   text-align: start;
@@ -504,16 +502,6 @@ a.hostChip:hover {
 
 .activity li:nth-child(even) > span {
   background: #245bd3;
-}
-
-.dock {
-  position: relative;
-  z-index: -1;
-  width: 100%;
-  height: clamp(4.5rem, 11vw, 9rem);
-  margin-top: clamp(-3rem, -4vw, -1.45rem);
-  pointer-events: none;
-  background: center / contain no-repeat;
 }
 
 .caption {

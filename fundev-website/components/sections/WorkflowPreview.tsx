@@ -139,12 +139,6 @@ export function WorkflowPreview({ locale }: { locale: SiteLocale }) {
         </div>
       </div>
 
-      <div
-        className={styles.dock}
-        style={{ backgroundImage: `url("${assetPath('/liquid-dock.webp')}")` }}
-        aria-hidden="true"
-      />
-
       <figcaption className={styles.caption}>
         <span>{copy.caption}</span>
         <a href="#pipeline">{copy.link}</a>

@@ -20,6 +20,8 @@ const COPY = {
     home: 'Fundev 首页',
     brand: 'AI 编码工具的流程治理层',
     source: '在 GitHub 查看源代码',
+    openSource: 'MIT 开源',
+    license: '采用 MIT 许可证。',
     sections: [
       {
         title: '产品',
@@ -33,7 +35,7 @@ const COPY = {
         title: '资源',
         links: [
           { label: '文档中心', href: '/docs' },
-          { label: 'README', href: 'https://github.com/mixyoung/fundev#readme', external: true },
+          { label: '项目说明', href: 'https://github.com/mixyoung/fundev#readme', external: true },
           { label: '发布', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
       },
@@ -41,7 +43,7 @@ const COPY = {
         title: '项目',
         links: [
           { label: 'GitHub', href: 'https://github.com/mixyoung/fundev', external: true },
-          { label: 'Issues', href: 'https://github.com/mixyoung/fundev/issues', external: true },
+          { label: '问题反馈', href: 'https://github.com/mixyoung/fundev/issues', external: true },
           { label: 'MIT 许可证', href: 'https://github.com/mixyoung/fundev/blob/main/LICENSE', external: true },
         ],
       },
@@ -59,6 +61,8 @@ const COPY = {
     home: 'Fundev home',
     brand: 'The governance layer for AI coding tools',
     source: 'View source on GitHub',
+    openSource: 'MIT Open Source',
+    license: 'MIT License.',
     sections: [
       {
         title: 'Product',
@@ -72,7 +76,7 @@ const COPY = {
         title: 'Resources',
         links: [
           { label: 'Docs', href: '/docs' },
-          { label: 'README', href: 'https://github.com/mixyoung/fundev#readme', external: true },
+          { label: 'README', href: 'https://github.com/mixyoung/fundev/blob/main/README_EN.md', external: true },
           { label: 'Releases', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
       },
@@ -128,7 +132,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
               aria-label={copy.source}
             >
               <Github size={14} aria-hidden="true" />
-              MIT Open Source
+              {copy.openSource}
             </a>
           </div>
 
@@ -162,7 +166,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
         </div>
 
         <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-border-muted pt-4 font-mono text-xs text-text-muted">
-          <p>&copy; {currentYear} mixyoung. MIT License.</p>
+          <p>&copy; {currentYear} mixyoung. {copy.license}</p>
           <Link href={localizedPath(locale, '/changelog')} className="transition-colors hover:text-accent-blue">
             {RELEASE_TAG}
           </Link>
