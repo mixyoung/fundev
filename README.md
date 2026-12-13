@@ -6,8 +6,6 @@
 
 # 驾驭 AI 开发，让结果如你所愿
 
-**用专业研发流水线，带你快乐地从产品构想走到软件交付。**
-
 [九阶段研发流程](#workflow) · [快速开始](#install) · [官方网站](https://mixyoung.github.io/fundev/) · [使用文档](https://mixyoung.github.io/fundev/docs/) · [English](https://github.com/mixyoung/fundev/blob/main/README_EN.md)
 
 </div>

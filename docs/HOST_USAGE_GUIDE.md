@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-[Fundev 4.0.1](releases/4.0.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.1/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+[Fundev 4.0.2](releases/4.0.2.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.2/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 

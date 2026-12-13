@@ -283,7 +283,9 @@ def test_brand_is_consistent_across_languages_and_installation_channels() -> Non
         copy = copy.split(f"  {locale}: {{", 1)[1].split("  },", 1)[0]
         parts = dict(re.findall(r"(\w+): '([^']+)'", copy))
         assert parts["lead"] + parts["emphasis"] in document
-        assert parts["subtitle"] in document
+        assert "subtitle" not in parts
+        hero = document.split("# " + parts["lead"] + parts["emphasis"], 1)[1]
+        assert hero.lstrip().startswith("[")
         assert parts["intro"] in document
         assert "docs/CONTRIBUTION_POLICY.md" in document
     for filename in ("pyproject.toml", "npm/fundev/package.json"):

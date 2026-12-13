@@ -104,16 +104,6 @@
   color: #174bb9;
 }
 
-.subtitle {
-  max-width: 46rem;
-  margin: clamp(1.25rem, 3vw, 2.5rem) auto 0;
-  color: #174bb9;
-  font-size: clamp(1.05rem, 1.85vw, 1.45rem);
-  font-weight: 650;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-
 .description {
   max-width: 54rem;
   margin: 1.35rem auto 0;
@@ -570,7 +560,7 @@ a.hostChip:hover {
 }
 
 @media (max-width: 740px) {
-  .hero .lead, .hero .highlight, .hero .subtitleTail {
+  .hero .lead, .hero .highlight {
     display: block;
     margin-inline: auto;
   }

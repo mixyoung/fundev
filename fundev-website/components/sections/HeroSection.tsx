@@ -7,7 +7,6 @@ import styles from './HeroSection.module.css';
 export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
   const brand = PUBLIC_BRAND_COPY[locale];
   const zh = locale === 'zh';
-  const subtitleBreak = brand.subtitle.indexOf('，') + 1;
   const introBreak = brand.body.indexOf('，') + 1;
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
@@ -17,14 +16,6 @@ export function HeroSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           <h1 className={styles.heading} id="hero-title">
             <span className={styles.lead}>{brand.lead}</span><span className={styles.highlight}>{brand.emphasis}</span>
           </h1>
-          <p className={styles.subtitle}>
-            {zh ? (
-              <>
-                {brand.subtitle.slice(0, subtitleBreak)}
-                <span className={styles.subtitleTail}>{brand.subtitle.slice(subtitleBreak)}</span>
-              </>
-            ) : brand.subtitle}
-          </p>
           <p className={styles.description}>
             {brand.intro}
             {zh ? (

@@ -10,6 +10,12 @@ const CHANGELOG = {
       version: RELEASE_VERSION,
       date: '2026-12-13',
       type: 'patch' as const,
+      changes: ['中英文首页和 README 从主标题直接进入产品介绍，搜索和分享摘要同步更新。'],
+    },
+    {
+      version: '4.0.1',
+      date: '2026-12-13',
+      type: 'patch' as const,
       changes: [
         '用预约示例讲解专业研发流水线，统一九阶段名称和交付与发布的验收边界。',
         '公开目录列出 31 个宿主，保留默认接入范围。知识条目与仓库导航更清晰。',
@@ -53,6 +59,12 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-13',
+      type: 'patch' as const,
+      changes: ['The English and Chinese homepages and READMEs lead directly into the product overview. Search and sharing descriptions now use the same introduction.'],
+    },
+    {
+      version: '4.0.1',
       date: '2026-12-13',
       type: 'patch' as const,
       changes: [

@@ -4,8 +4,6 @@
 
 **驾驭 AI 开发，让结果如你所愿**
 
-用专业研发流水线，带你快乐地从产品构想走到软件交付。
-
 Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
 将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。
@@ -13,8 +11,6 @@ Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 ## 英文品牌文案
 
 **Steer AI development. Build what you envisioned.**
-
-Enjoy the journey from idea to delivery with a professional engineering workflow.
 
 Fundev helps you guide AI as it builds your software. It brings engineering practices, technical guidance and quality checks into the coding tools you already use. You make the key decisions and review the results.
 

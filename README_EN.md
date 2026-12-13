@@ -6,8 +6,6 @@
 
 # Steer AI development. Build what you envisioned.
 
-**Enjoy the journey from idea to delivery with a professional engineering workflow.**
-
 [Workflow](#workflow) · [Quick start](#install) · [Website](https://mixyoung.github.io/fundev/en/) · [Documentation](https://mixyoung.github.io/fundev/en/docs/) · [简体中文](https://github.com/mixyoung/fundev/blob/main/README.md)
 
 </div>
