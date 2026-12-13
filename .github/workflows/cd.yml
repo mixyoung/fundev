@@ -44,7 +44,7 @@ jobs:
 
       - name: Deploy to Kubernetes
         run: |
-          kubectl apply -f k8s/ -n dev
+          kubectl apply -f deploy/k8s/ -n dev
           kubectl rollout restart deployment/fundev -n dev
 
       - name: Verify deployment
@@ -76,7 +76,7 @@ jobs:
 
       - name: Deploy to Kubernetes
         run: |
-          kubectl apply -f k8s/ -n prod
+          kubectl apply -f deploy/k8s/ -n prod
           kubectl rollout restart deployment/fundev -n prod
 
       - name: Verify deployment

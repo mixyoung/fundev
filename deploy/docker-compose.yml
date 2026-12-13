@@ -1,11 +1,9 @@
-version: "3.8"
-
 services:
   # ========== Fundev API ==========
   fundev-api:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: deploy/Dockerfile
     ports:
       - "${FUNDEV_PORT:-8000}:8000"
     environment:
@@ -14,8 +12,8 @@ services:
       - FUNDEV_LOG_FORMAT=${FUNDEV_LOG_FORMAT:-text}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     volumes:
-      - ./output:/app/output
-      - ./.fundev:/app/.fundev
+      - ../output:/app/output
+      - ../.fundev:/app/.fundev
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 30s

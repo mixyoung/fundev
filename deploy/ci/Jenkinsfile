@@ -20,8 +20,8 @@ pipeline {
                 stage('Frontend') {
                     steps {
                         script {
-                            if (fileExists('frontend/package.json')) {
-                                sh 'npm --prefix frontend ci'
+                            if (fileExists('examples/full-stack/frontend/package.json')) {
+                                sh 'npm --prefix examples/full-stack/frontend ci'
                             }
                         }
                     }
@@ -29,10 +29,10 @@ pipeline {
                 stage('Backend') {
                     steps {
                         script {
-                            if (fileExists('backend/package.json')) {
-                                sh 'npm --prefix backend ci'
+                            if (fileExists('examples/full-stack/backend/package.json')) {
+                                sh 'npm --prefix examples/full-stack/backend ci'
                             }
-                            if (fileExists('requirements.txt') || fileExists('backend/requirements.txt') || fileExists('pyproject.toml')) {
+                            if (fileExists('requirements.txt') || fileExists('examples/full-stack/backend/requirements.txt') || fileExists('pyproject.toml')) {
                                 sh 'pip install -e ".[dev]"'
                             }
                         }
@@ -44,11 +44,11 @@ pipeline {
         stage('Lint') {
             steps {
                 script {
-                    if (fileExists('frontend/package.json')) {
-                        sh 'npm --prefix frontend run lint --if-present'
+                    if (fileExists('examples/full-stack/frontend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/frontend run lint --if-present'
                     }
-                    if (fileExists('backend/package.json')) {
-                        sh 'npm --prefix backend run lint --if-present'
+                    if (fileExists('examples/full-stack/backend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/backend run lint --if-present'
                     }
                     if (fileExists('fundev')) {
                         sh 'ruff check fundev tests'
@@ -60,11 +60,11 @@ pipeline {
         stage('Type Check') {
             steps {
                 script {
-                    if (fileExists('frontend/package.json')) {
-                        sh 'npm --prefix frontend run type-check --if-present'
+                    if (fileExists('examples/full-stack/frontend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/frontend run type-check --if-present'
                     }
-                    if (fileExists('backend/package.json')) {
-                        sh 'npm --prefix backend run type-check --if-present'
+                    if (fileExists('examples/full-stack/backend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/backend run type-check --if-present'
                     }
                     if (fileExists('fundev')) {
                         sh 'mypy fundev'
@@ -76,11 +76,11 @@ pipeline {
         stage('Test') {
             steps {
                 script {
-                    if (fileExists('frontend/package.json')) {
-                        sh 'npm --prefix frontend run test --if-present'
+                    if (fileExists('examples/full-stack/frontend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/frontend run test --if-present'
                     }
-                    if (fileExists('backend/package.json')) {
-                        sh 'npm --prefix backend run test --if-present'
+                    if (fileExists('examples/full-stack/backend/package.json')) {
+                        sh 'npm --prefix examples/full-stack/backend run test --if-present'
                     }
                     if (fileExists('tests')) {
                         sh 'pytest -q'
@@ -110,7 +110,7 @@ pipeline {
             }
             steps {
                 script {
-                    docker.build("${DOCKER_IMAGE}:${DOCKER_TAG}")
+                    docker.build("${DOCKER_IMAGE}:${DOCKER_TAG}", "-f deploy/Dockerfile .")
                     docker.withRegistry("https://your-registry", "docker-credentials") {
                         docker.image("${DOCKER_IMAGE}:${DOCKER_TAG}").push()
                         docker.image("${DOCKER_IMAGE}:${DOCKER_TAG}").push("latest")
@@ -126,7 +126,7 @@ pipeline {
             steps {
                 sh '''
                     echo ${KUBECONFIG_DEV} > kubeconfig
-                    kubectl --kubeconfig=kubeconfig apply -f k8s/ -n dev
+                    kubectl --kubeconfig=kubeconfig apply -f deploy/k8s/ -n dev
                     kubectl --kubeconfig=kubeconfig set image deployment/fundev fundev=${DOCKER_IMAGE}:${DOCKER_TAG} -n dev
                     kubectl --kubeconfig=kubeconfig rollout status deployment/fundev -n dev
                 '''
@@ -141,7 +141,7 @@ pipeline {
                 input message: 'Deploy to production?', ok: 'Deploy'
                 sh '''
                     echo ${KUBECONFIG_PROD} > kubeconfig
-                    kubectl --kubeconfig=kubeconfig apply -f k8s/ -n prod
+                    kubectl --kubeconfig=kubeconfig apply -f deploy/k8s/ -n prod
                     kubectl --kubeconfig=kubeconfig set image deployment/fundev fundev=${DOCKER_IMAGE}:${DOCKER_TAG} -n prod
                     kubectl --kubeconfig=kubeconfig rollout status deployment/fundev -n prod
                 '''
