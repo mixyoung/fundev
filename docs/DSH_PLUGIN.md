@@ -18,11 +18,13 @@ fundev install --host deepseek-harness --with-dsh-plugin
 
 省略插件参数时，交互安装只询问一次，回车默认跳过。非交互安装和 `--yes` 不自动选装。重复安装相同内容会复用当前版本的副本。
 
-## 路径二　直接加载本地包
+## 路径二　从 npm 安装插件
 
-适用于维护者或已取得独立插件包的用户。在 DSH 的插件管理中选择同版源代码的 `fundev/integrations/dsh_plugin/` 或同版包的解包目录。目录中应有 `package.json` 和 `cordis.patch.yml`。保证该路径稳定，启用插件行并重启。若 DSH 的包源已提供同版 `fundev-dsh`，也可从包源选择该包。引导器 `npx fundev` 只用于安装 Python CLI。
+先安装 [Python 核心 4.0.0](https://pypi.org/project/fundev/4.0.0/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.0`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.0)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
 
-自管目录需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
+维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。仓库提供 [DSH 索引文件](plugin-market/index.json)，站点静态构建输出为 `plugin-market/index.json`。安装 npm 包无需添加自定义索引。
+
+从 npm 或自管目录添加时，需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
 插件首先使用加载行的 `config.pythonExecutable`。留空时读取用户配置 `~/.fundev/dsh.json`，例如下列 Windows 路径。Linux 和 macOS 请填写本机实际绝对路径。
 

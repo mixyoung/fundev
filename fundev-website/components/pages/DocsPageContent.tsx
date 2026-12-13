@@ -115,7 +115,7 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    `本页介绍 Fundev ${RELEASE_VERSION}。该版本尚未发布，默认命令安装 PyPI 当前公开版本。`,
+    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。使用 uv 安装后，在项目目录运行 fundev 打开宿主安装引导。`,
   installBullets: [
     '首页和主文档使用同一条 uv 安装命令。',
     `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
@@ -315,7 +315,7 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    `This page covers Fundev ${RELEASE_VERSION}, which has not been published. The default command installs the current public version from PyPI.`,
+    `Fundev ${RELEASE_VERSION} is available on PyPI. Install it with uv and run fundev in your project directory to set up your host.`,
   installBullets: [
     'The homepage and the documentation use the same uv install command.',
     `Install your host application first, such as ${PREFERRED_HOST.name}, Claude Code, or Codex.`,
@@ -531,7 +531,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
             <div className="max-w-[860px]">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <Badge variant="version">{content.heroKicker}</Badge>
-                <Badge variant="certified">{RELEASE_TAG} · {locale === 'en' ? 'Source version' : '源码定版'}</Badge>
+                <Badge variant="certified">{RELEASE_TAG} · {locale === 'en' ? 'Released' : '已发布'}</Badge>
                 <Badge variant="compatible">{locale === 'en' ? 'Bilingual' : '中英双语'}</Badge>
               </div>
               <h1 className="max-w-[900px] text-4xl font-bold leading-[1.08] tracking-tight text-text-primary sm:text-5xl lg:text-[3.5rem]">

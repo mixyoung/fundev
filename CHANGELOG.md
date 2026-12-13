@@ -6,8 +6,9 @@
 
 JAM 是 Fundev 的冲刺模式，入口为 `fundev-jam`，变体值为 `jam`。不支持的 `flow_variant` 值会被拒绝。
 
-## [4.0.0] - 已定版，尚未发布
+## [4.0.0] - 2026-12-13
 
+- [PyPI](https://pypi.org/project/fundev/4.0.0/) 和 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 已发布。npm 提供 [fundev-dsh 4.0.0](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) 和 [fundev 0.0.1 引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
 - **破坏性变更**：DSH 使用 `dsh-v1` 绑定工作项。无法核实当前绑定时，已接入项目的会话须先用 `/fundev` 或 `/fundev-jam` 绑定工作项才能写入。普通 DSH 项目沿用宿主权限。
 - `fundev-dsh` 在一个插件中提供两个原生命令、`fundev_status` 查询和写入门禁。安装器支持 `--with-dsh-plugin`，诊断可检查副本、版本、配置和登记。
 - 交付项目独立定版。打包器依据项目清单核对产品文档、变更记录和发布说明，拒绝版本冲突。

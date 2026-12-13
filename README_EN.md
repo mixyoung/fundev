@@ -22,9 +22,9 @@ Step-by-step guidance through a professional development workflow
 
 Fundev brings governed software delivery to hosts such as DeepSeek Harness, Claude Code, and Codex. The host supplies the model and executes the work. Fundev supplies documents, stage gates, quality checks, and delivery evidence.
 
-The [4.0.0 source version](docs/releases/4.0.0.md) combines DSH commands, project status and write gates in one optional plugin. Sessions in enrolled projects must bind a work item before writing.
+[Fundev 4.0.0](docs/releases/4.0.0.md) combines DSH commands, project status and write gates in one [optional plugin](docs/DSH_PLUGIN.md). Sessions in enrolled projects must bind a work item before writing.
 
-The default command installs the public version from [PyPI](https://pypi.org/project/fundev/), currently [3.0.1](https://pypi.org/project/fundev/3.0.1/). Version 4.0.0 has not been published. See [GitHub Releases](https://github.com/mixyoung/fundev/releases) for packages and checksums.
+Get 4.0.0 from [PyPI](https://pypi.org/project/fundev/4.0.0/) or [GitHub Releases](https://github.com/mixyoung/fundev/releases/tag/v4.0.0). npm hosts the [DSH plugin](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) and the [CLI installer](https://www.npmjs.com/package/fundev/v/0.0.1).
 
 - [3.0.1 release notes](docs/releases/3.0.1.md)
 - [3.0.0 release notes](docs/releases/3.0.0.md)
@@ -271,7 +271,7 @@ Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
 - [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
 - [Product audit](docs/PRODUCT_AUDIT.md)
 - [External reference knowledge board](docs/references/README.md)
-- [Current 3.0.1 release notes](docs/releases/3.0.1.md) · [Historical 3.0.0 release notes](docs/releases/3.0.0.md)
+- [Current 4.0.0 release notes](docs/releases/4.0.0.md) · [Historical 3.0.1 release notes](docs/releases/3.0.1.md)
 - [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
 
 ## License

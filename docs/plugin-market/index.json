@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Fundev plugins",
+    "zh": "Fundev 插件"
+  },
+  "plugins": [
+    {
+      "name": "fundev-dsh",
+      "title": {
+        "en": "Fundev",
+        "zh": "Fundev"
+      },
+      "description": {
+        "en": "Start a workflow with /fundev or /fundev-jam, check project status and gate writes by work item. Requires the Fundev Python CLI.",
+        "zh": "使用 /fundev 或 /fundev-jam 启动流程，查看项目状态并按工作项限制写入。需安装 Fundev Python 核心。"
+      },
+      "icon": "https://raw.githubusercontent.com/mixyoung/fundev/v4.0.0/fundev/integrations/dsh_plugin/icon.png",
+      "author": "mixyoung",
+      "homepage": "https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md",
+      "repository": {
+        "url": "https://github.com/mixyoung/fundev",
+        "directory": "fundev/integrations/dsh_plugin"
+      },
+      "versions": [
+        {
+          "version": "4.0.0",
+          "publishTimestamp": 1797128161,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}

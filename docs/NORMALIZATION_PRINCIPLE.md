@@ -41,7 +41,7 @@
 
 - **判定问题**：这份内容是否是手抄进多个位置的？如果是，是否存在生成它的唯一模板？
 - **合规例子**：`.claude/`、`.agents/`、`plugins/`、`~/.codex` 各宿主 Skill 副本由唯一模板渲染，运行 `python scripts/sync_fundev_skills.py` 校验一致性。
-- **违规例子（曾在快速开始出现）**：`docs/QUICKSTART.md` 的“方式 A”和“方式 B”曾使用两条相同的安装命令，B 节没有体现指定版本或回滚。当前 A 节安装 [PyPI 已发布的固定版本](https://pypi.org/project/fundev/3.0.1/)，B 节引用对应的历史发布说明。官网从共享常量生成安装命令，公开文档的命令由测试对照运行时版本。GitHub 固定标签命令集中在 [安装方式](INSTALL_OPTIONS.md) 的源码安装一节。
+- **违规例子（曾在快速开始出现）**：`docs/QUICKSTART.md` 的“方式 A”和“方式 B”曾使用两条相同的安装命令，B 节没有体现指定版本或回滚。当前 A 节从 [PyPI](https://pypi.org/project/fundev/) 安装公开版本，B 节引用对应的历史发布说明。官网从共享常量生成安装命令，公开文档的命令由测试对照运行时版本。GitHub 固定标签命令集中在 [安装方式](INSTALL_OPTIONS.md) 的源码安装一节。
 - **发现方式**：副本同步检查（复用 `sync_fundev_skills.py` 的“渲染结果与磁盘内容逐字节比对”模式）+ 文档重复段落扫描。
 
 ## 3. 例外与豁免

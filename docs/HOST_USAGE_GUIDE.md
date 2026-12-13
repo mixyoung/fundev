@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-本分支的 [4.0.0](releases/4.0.0.md) 已定版，尚未发布。当前公开版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)，安装步骤见[安装方式](INSTALL_OPTIONS.md)。
+[Fundev 4.0.0](releases/4.0.0.md) 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 发布。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 

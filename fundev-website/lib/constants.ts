@@ -208,7 +208,7 @@ const DEMO_HOST_NAMES = HOSTS.slice(0, 4).map((host) => host.name);
 
 export const TERMINAL_LINES = {
   zh: [
-    { type: 'input', text: `# 在 ${RELEASE_VERSION} 源码环境核对版本` },
+    { type: 'input', text: `# 核对安装版本` },
     { type: 'input', text: 'fundev --version' },
     { type: 'success', text: `Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
@@ -223,7 +223,7 @@ export const TERMINAL_LINES = {
     { type: 'output', text: `开始输入提示词：${hostFirstPrompt(PREFERRED_HOST, 'zh')}` },
   ],
   en: [
-    { type: 'input', text: `# Check the version in the ${RELEASE_VERSION} source environment` },
+    { type: 'input', text: `# Check the installed version` },
     { type: 'input', text: 'fundev --version' },
     { type: 'success', text: `Fundev ${RELEASE_VERSION}` },
     { type: 'blank', text: '' },
