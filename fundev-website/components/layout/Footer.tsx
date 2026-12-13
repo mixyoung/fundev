@@ -8,7 +8,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Github } from 'lucide-react';
-import { publicTagline, RELEASE_TAG } from '@/lib/constants';
+import { CONTACT_EMAIL, publicTagline, RELEASE_TAG } from '@/lib/constants';
 import { assetPath, localizedPath, type SiteLocale } from '@/lib/site-locale';
 
 interface FooterProps {
@@ -34,6 +34,7 @@ const COPY = {
         title: '资源',
         links: [
           { label: '文档中心', href: '/docs' },
+          { label: '专属福利', href: '/benefits' },
           { label: '项目说明', href: 'https://github.com/mixyoung/fundev#readme', external: true },
           { label: '发布', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
@@ -49,7 +50,7 @@ const COPY = {
       {
         title: '联系',
         links: [
-          { label: 'mixyoung@gmail.com', href: 'mailto:mixyoung@gmail.com' },
+          { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
           { label: '贡献指南', href: 'https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md', external: true },
           { label: 'mixyoung', href: 'https://github.com/mixyoung', external: true },
         ],
@@ -74,6 +75,7 @@ const COPY = {
         title: 'Resources',
         links: [
           { label: 'Docs', href: '/docs' },
+          { label: 'Partner offers', href: '/benefits' },
           { label: 'README', href: 'https://github.com/mixyoung/fundev/blob/main/README_EN.md', external: true },
           { label: 'Releases', href: 'https://github.com/mixyoung/fundev/releases', external: true },
         ],
@@ -89,7 +91,7 @@ const COPY = {
       {
         title: 'Contact',
         links: [
-          { label: 'mixyoung@gmail.com', href: 'mailto:mixyoung@gmail.com' },
+          { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
           { label: 'Contributing', href: 'https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md', external: true },
           { label: 'mixyoung', href: 'https://github.com/mixyoung', external: true },
         ],
@@ -164,7 +166,7 @@ export function Footer({ locale = 'zh' }: FooterProps) {
         </div>
 
         <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-border-muted pt-4 font-mono text-xs text-text-muted">
-          <p>&copy; {currentYear} mixyoung. {copy.license}</p>
+          <p>&copy; 2025–{currentYear} mixyoung. {copy.license}</p>
           <Link href={localizedPath(locale, '/changelog')} className="transition-colors hover:text-accent-blue">
             {RELEASE_TAG}
           </Link>

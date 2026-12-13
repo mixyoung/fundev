@@ -1,7 +1,4 @@
-'use client';
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { FaqList } from '@/components/ui/FaqList';
 import type { SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
 
@@ -52,46 +49,15 @@ const FAQ_ITEMS = {
   ]
 } as const;
 
-function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string; answer: string; isOpen: boolean; onToggle: () => void; id: string; }) {
-  return (
-    <div className="border-b border-border-muted last:border-0">
-      <h3>
-        <button
-          id={`faq-btn-${id}`}
-          aria-expanded={isOpen}
-          aria-controls={`faq-content-${id}`}
-          onClick={onToggle}
-          className={cn('flex w-full items-center justify-between py-5 text-left', 'text-base font-medium transition-colors duration-150', isOpen ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary')}
-        >
-          {question}
-          <ChevronDown size={18} aria-hidden="true" className={cn('ml-4 shrink-0 text-text-muted transition-transform duration-200', isOpen && 'rotate-180')} />
-        </button>
-      </h3>
-      <div id={`faq-content-${id}`} role="region" aria-labelledby={`faq-btn-${id}`} hidden={!isOpen}>
-        <p className="pb-5 text-sm leading-7 text-text-secondary">{answer}</p>
-      </div>
-    </div>
-  );
-}
-
 export function FaqSection({ locale = 'zh' }: { locale?: SiteLocale }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-  function handleToggle(index: number) {
-    setOpenIndex((prev) => (prev === index ? null : index));
-  }
-
   return (
     <section id="faq" className={`${styles.section} ${styles.soft}`} aria-labelledby="faq-title">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className={styles.sectionHeader}>
           <h2 id="faq-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{locale === 'en' ? 'Frequently asked questions' : '常见问题'}</h2>
         </div>
-        <div role="list" className={`${styles.surface} px-4 sm:px-6`}>
-          {FAQ_ITEMS[locale].map((item, index) => (
-            <div key={item.question} role="listitem">
-              <FaqItem id={String(index)} question={item.question} answer={item.answer} isOpen={openIndex === index} onToggle={() => handleToggle(index)} />
-            </div>
-          ))}
+        <div className={`${styles.surface} px-4 sm:px-6`}>
+          <FaqList items={FAQ_ITEMS[locale]} />
         </div>
         <div className="mt-14 text-center" id="delivery">
           <h2 className="text-3xl font-semibold">{locale === 'zh' ? '从完成开发，到交付与发布' : 'From implementation to delivery and release'}</h2>

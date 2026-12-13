@@ -16,6 +16,10 @@ const PAGE_COPY = {
       title: '更新日志',
       description: '查看 Fundev 版本、功能变化、宿主接入要求及可下载制品。',
     },
+    benefits: {
+      title: '专属福利',
+      description: '查看 Fundev 合作伙伴提供的专属福利、领取链接、优惠码和使用条件。',
+    },
   },
   en: {
     home: {
@@ -29,6 +33,10 @@ const PAGE_COPY = {
     changelog: {
       title: 'Changelog',
       description: 'Explore Fundev releases, integration requirements and downloadable packages.',
+    },
+    benefits: {
+      title: 'Partner offers',
+      description: 'Explore offers for Fundev users, copy a promo code or follow a partner link to claim a deal.',
     },
   },
 } as const;
