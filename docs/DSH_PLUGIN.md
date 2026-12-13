@@ -22,7 +22,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 
 先安装 [Python 核心 4.0.0](https://pypi.org/project/fundev/4.0.0/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.0`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.0)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
 
-维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。仓库提供 [DSH 索引文件](plugin-market/index.json)，站点静态构建输出为 `plugin-market/index.json`。安装 npm 包无需添加自定义索引。
+维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。安装 npm 包无需添加自定义索引。
 
 从 npm 或自管目录添加时，需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
@@ -35,6 +35,16 @@ fundev install --host deepseek-harness --with-dsh-plugin
 ```
 
 两处均未配置、所填路径无效或解释器位于项目内时，查询受阻。显式填写有误时须修正该行。两种路径都不自动编辑 DSH 配置档。
+
+## 在 DSH 发现页查看插件
+
+在插件页启用「自定义插件索引」，进入「发现」管理索引源。添加下列 [Fundev 官方索引](https://mixyoung.github.io/fundev/plugin-market/index.json)，刷新后搜索 `fundev-dsh`。
+
+```text
+https://mixyoung.github.io/fundev/plugin-market/index.json
+```
+
+核对条目中的包名、版本和来源，选择与 Python 核心一致的版本。索引只提供插件信息，Python 核心需另行安装。可在仓库中查看[索引源文件](plugin-market/index.json)。
 
 ## 四种组合
 
