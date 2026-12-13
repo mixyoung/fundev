@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-[Fundev 4.0.0](releases/4.0.0.md) 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 发布。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+[Fundev 4.0.1](releases/4.0.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.1/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 
@@ -14,7 +14,7 @@
 
 - 宿主负责搜索、写代码、跑命令、改文件
 - `Fundev` 负责图纸、流程、设计约束、质量门和交付标准
-- `Fundev` 更像宿主教练系统，不是再给宿主额外挂一层命令壳或低层接入面
+- Fundev 是 AI 开发驾驭工具（AI Coding Harness）。你决定产品方向，宿主执行开发，Fundev 组织阶段、确认和验证。
 
 当前默认采用统一宿主矩阵。
 当前公开矩阵按 `CLI / IDE / 桌面助手` 分组。
@@ -104,7 +104,9 @@
 
 ---
 
-## 先看矩阵
+## 公开宿主矩阵
+
+31 个宿主按 12 个 CLI、13 个 IDE 和 6 个桌面助手分组。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
 
 ### 首选宿主：DeepSeek Harness
 
@@ -113,7 +115,7 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 认证等级说明：
 
 - `Certified`：已按宿主真实能力完成专门适配，当前优先推荐。
-- `Compatible`：接入链路完整，可以稳定使用，但还缺更长期的运行级认证。
+- `Compatible`：具备相应的接入方式，运行情况仍需按版本和配置核实。
 - `Experimental`：已接入并可试用，但仍需更多真实项目验证。
 
 ### CLI 宿主（12）
@@ -133,7 +135,7 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Kimi Code | Compatible | 不支持项目级 `/fundev` | 在 Kimi Code 会话中优先输入 `fundev: 你的需求`；显式入口可用 `/skill:fundev 你的需求` | 是 |
 | Qwen Code | Compatible | 支持 | 在 Qwen Code 会话中输入 `/fundev 你的需求` | 否 |
 
-### IDE 宿主（9）
+### IDE 宿主（13）
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
@@ -142,10 +144,19 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Windsurf | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | Kiro | Experimental | 支持 | 在 Kiro IDE Agent Chat 中输入 `/fundev 你的需求` | 是 |
 | Trae | Compatible | 不支持 | 在 Trae Agent Chat 中输入 `fundev: 你的需求` | 是 |
-| TraeCN | Compatible | 不支持 | 在 TraeCN 工作区中输入 `fundev: 你的需求` | 是 |
+| TraeCN | Experimental | 不支持 | 在 TraeCN 工作区中输入 `fundev: 你的需求` | 是 |
 | CodeBuddy | Experimental | 支持 | 在 CodeBuddy 的 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | CodeBuddyCN | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | Qoder | Experimental | 支持 | 在 Qoder IDE Agent Chat 中输入 `/fundev 你的需求` | 否 |
+
+以下四项通过指定宿主接入。具体命令见[完整矩阵](HOST_MATRIX.md)。
+
+| 宿主 | 接入等级 | 是否支持 `/fundev` | 触发方式 | 接入后是否需要重启 |
+| --- | --- | --- | --- | --- |
+| Cline | Experimental | 不支持 | `fundev: 你的需求` | 否 |
+| Kilo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
+| Roo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
+| Copilot（VS Code） | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 
 ### 桌面助手（6）
 

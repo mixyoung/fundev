@@ -85,12 +85,12 @@ export interface Artifact {
 
 export const stageGroups = [
   { name: '方案准备', stages: [
-    ['research', '需求研究'], ['docs', '文档生成'], ['docs_confirm', '三文档确认'],
+    ['research', '需求研究'], ['docs', '核心文档'], ['docs_confirm', '核心文档确认'],
   ] },
   { name: '宿主实施', stages: [
-    ['spec', '实施方案'], ['frontend', '前端实现'], ['preview_confirm', '预览确认'], ['backend', '后端实现'],
+    ['spec', '开发规格与任务拆解'], ['frontend', '前端实现与运行验证'], ['preview_confirm', '预览确认'], ['backend', '后端实现与联调'],
   ] },
-  { name: '验证交付', stages: [['quality', '质量门禁'], ['delivery', '交付']] },
+  { name: '验证交付', stages: [['quality', '质量验证'], ['delivery', '交付与发布']] },
 ] as const;
 
 export const phases = stageGroups.flatMap<readonly [string, string]>(({ stages }) => stages);

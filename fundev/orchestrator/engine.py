@@ -2145,16 +2145,15 @@ class WorkflowEngine:
     def _print_workflow_start(self, phases: list[Phase]) -> None:
         if self.console:
             try:
-                from ..branding import banner, progress_bar
+                from ..branding import banner
 
                 self.console.print(banner(f"项目: {self.config_manager.config.name}"))
-                self.console.print(progress_bar(0, len(phases), "准备中..."))
             except ImportError:
                 self.console.print(
                     Panel.fit(
                         f"[bold cyan]Fundev 工作流引擎[/bold cyan]\n\n"
                         f"项目: {self.config_manager.config.name}\n"
-                        f"阶段: {len(phases)} 个",
+                        f"内部步骤: {len(phases)} 个",
                         title="启动",
                     )
                 )
@@ -2163,10 +2162,9 @@ class WorkflowEngine:
         """输出阶段开始标识。"""
         if self.console:
             try:
-                from ..branding import phase_start, progress_bar
+                from ..branding import phase_start
 
                 self.console.print(phase_start(phase.value))
-                self.console.print(progress_bar(phase_index, total, phase.value))
             except ImportError:
                 self.console.print(f"\n[cyan]▶[/cyan] {phase.value}: 开始执行...")
 

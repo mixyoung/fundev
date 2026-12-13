@@ -35,24 +35,24 @@ stages:
             displayName: 'Install Node.js'
 
           - script: |
-              if [ -f frontend/package.json ]; then
-                npm --prefix frontend ci
+              if [ -f examples/full-stack/frontend/package.json ]; then
+                npm --prefix examples/full-stack/frontend ci
               fi
-              if [ -f backend/package.json ]; then
-                npm --prefix backend ci
+              if [ -f examples/full-stack/backend/package.json ]; then
+                npm --prefix examples/full-stack/backend ci
               fi
-              if [ -f requirements.txt ] || [ -f backend/requirements.txt ] || [ -f pyproject.toml ]; then
+              if [ -f requirements.txt ] || [ -f examples/full-stack/backend/requirements.txt ] || [ -f pyproject.toml ]; then
                 python -m pip install -e ".[dev]"
               fi
             displayName: 'Install dependencies'
 
           - script: |
-              if [ -f frontend/package.json ]; then
-                npm --prefix frontend run lint --if-present
-                npm --prefix frontend run type-check --if-present
+              if [ -f examples/full-stack/frontend/package.json ]; then
+                npm --prefix examples/full-stack/frontend run lint --if-present
+                npm --prefix examples/full-stack/frontend run type-check --if-present
               fi
-              if [ -f backend/package.json ]; then
-                npm --prefix backend run lint --if-present
+              if [ -f examples/full-stack/backend/package.json ]; then
+                npm --prefix examples/full-stack/backend run lint --if-present
               fi
               if [ -d fundev ]; then
                 ruff check fundev tests
@@ -61,11 +61,11 @@ stages:
             displayName: 'Run quality checks'
 
           - script: |
-              if [ -f frontend/package.json ]; then
-                npm --prefix frontend run test --if-present
+              if [ -f examples/full-stack/frontend/package.json ]; then
+                npm --prefix examples/full-stack/frontend run test --if-present
               fi
-              if [ -f backend/package.json ]; then
-                npm --prefix backend run test --if-present
+              if [ -f examples/full-stack/backend/package.json ]; then
+                npm --prefix examples/full-stack/backend run test --if-present
               fi
               if [ -d tests ]; then
                 pytest -q
@@ -85,7 +85,7 @@ stages:
             displayName: 'Publish test results'
 
           - script: |
-              docker build -t $(dockerRegistry)/$(imageName):$(Build.BuildId) .
+              docker build -f deploy/Dockerfile -t $(dockerRegistry)/$(imageName):$(Build.BuildId) .
               docker tag $(dockerRegistry)/$(imageName):$(Build.BuildId) $(dockerRegistry)/$(imageName):latest
             displayName: 'Build Docker image'
 
@@ -94,7 +94,7 @@ stages:
             inputs:
               command: push
               repository: $(imageName)
-              dockerfile: Dockerfile
+              dockerfile: deploy/Dockerfile
               containerRegistry: 'your-acr-service-connection'
               tags: |
                 $(Build.BuildId)
@@ -118,8 +118,8 @@ stages:
                     action: 'deploy'
                     kubernetesServiceConnection: 'dev-k8s-connection'
                     manifests: |
-                      k8s/deployment.yaml
-                      k8s/service.yaml
+                      deploy/k8s/deployment.yaml
+                      deploy/k8s/service.yaml
                     containers: |
                       $(imageName):$(Build.BuildId)
 
@@ -141,8 +141,8 @@ stages:
                     action: 'deploy'
                     kubernetesServiceConnection: 'prod-k8s-connection'
                     manifests: |
-                      k8s/deployment.yaml
-                      k8s/service.yaml
-                      k8s/ingress.yaml
+                      deploy/k8s/deployment.yaml
+                      deploy/k8s/service.yaml
+                      deploy/k8s/ingress.yaml
                     containers: |
                       $(imageName):$(Build.BuildId)

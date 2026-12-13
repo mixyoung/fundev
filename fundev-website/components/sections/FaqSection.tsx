@@ -6,42 +6,50 @@ import type { SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
 
 const FAQ_ITEMS = {
-  zh: [
+  "zh": [
     {
-      question: '宿主和 Fundev 的关系到底是什么？',
-      answer: '宿主负责模型、联网、调用工具、改代码和运行项目。Fundev 管理需求研究、三份核心文档、两道人工确认、前端运行验证、质量门禁和交付标准。',
+      "question": "需要换模型或编辑器吗？",
+      "answer": "可以继续使用原有工具和模型。项目会增加相应的规则、技能和工作记录。"
     },
     {
-      question: '和提示词模板有什么区别？',
-      answer: '提示词模板只作用于当前对话。Fundev 接入宿主后，会持续记录人工确认、运行验证、质量门禁、交付状态和发布就绪检查。',
+      "question": "已有项目和修复任务怎样开始？",
+      "answer": "先确认现有工程、复用范围和风险。派生产品明确继承边界，修复缺陷则聚焦复现和回归。"
     },
     {
-      question: '和项目规范工具有什么区别？',
-      answer: '项目规范工具着重说明要实现什么。Fundev 管理宿主里的整个 AI 开发过程，将需求研究、三份核心文档、规范、前后端实现、测试和交付放在同一条流水线上。',
+      "question": "所有项目都要走九个阶段吗？",
+      "answer": "标准流程按范围判断适用阶段。无界面项目可不适用前端与预览。JAM 保留文档确认，合并前后端冲刺，不单独等待预览确认。"
     },
     {
-      question: '宿主不支持斜杠命令时怎么启动？',
-      answer: '按宿主矩阵给出的首句提示启动。支持文本触发的宿主可以使用 fundev:，其他入口以对应宿主的接入方式为准。',
+      "question": "需要修改方案或恢复工作怎么办？",
+      "answer": "提出修改意见，更新相关设计，重新核对确认和验证。中断后先查看当前工作项与会话简报，从有效记录继续。"
     },
+    {
+      "question": "Fundev 会限制所有写入吗？",
+      "answer": "工具级约束取决于接入方式。DSH 插件需匹配版本的 Python 核心。在已接入项目中，命令文字不能代替正式确认。"
+    }
   ],
-  en: [
+  "en": [
     {
-      question: 'Host and Fundev',
-      answer: 'The host handles the model, browsing, tool calls, file edits, and execution. Fundev governs research, the three core documents, two human approvals, frontend runtime verification, quality gates, and delivery standards.',
+      "question": "Do I need a new model or editor?",
+      "answer": "Keep your current tools and models. Fundev adds project instructions, skills and workflow records."
     },
     {
-      question: 'Prompt template vs Fundev',
-      answer: 'A prompt template only affects one conversation. Fundev installs into host protocol surfaces and persists approval gates, runtime validation, quality gates, delivery state, and release readiness.',
+      "question": "How do I extend or fix existing software?",
+      "answer": "Review the baseline and scope first. Define inherited behavior for variants, or reproduce a bug and check for regressions."
     },
     {
-      question: 'How does Fundev differ from specification tools?',
-      answer: 'Specification tools focus on what to implement. Fundev governs the AI development process inside the host, covering research, the three core documents, the specification, frontend and backend implementation, testing, and delivery.',
+      "question": "Are all nine stages required?",
+      "answer": "Applicability depends on scope. UI-free projects may omit frontend and preview. JAM keeps document approval and combines implementation without a separate preview gate."
     },
     {
-      question: 'How do I start in a host without slash commands?',
-      answer: 'Use the first prompt shown in the host matrix. Hosts that support a text trigger can use fundev:. Other entry points depend on the host integration.',
+      "question": "Can I revise or resume work?",
+      "answer": "Request changes, revisit the affected design and recheck approval. Resume from the active item and recorded state."
     },
-  ],
+    {
+      "question": "Are writes always restricted?",
+      "answer": "Controls depend on the integration. The DSH plugin requires matching Python Core. Command text cannot grant formal approval."
+    }
+  ]
 } as const;
 
 function FaqItem({ question, answer, isOpen, onToggle, id }: { question: string; answer: string; isOpen: boolean; onToggle: () => void; id: string; }) {
@@ -84,6 +92,11 @@ export function FaqSection({ locale = 'zh' }: { locale?: SiteLocale }) {
               <FaqItem id={String(index)} question={item.question} answer={item.answer} isOpen={openIndex === index} onToggle={() => handleToggle(index)} />
             </div>
           ))}
+        </div>
+        <div className="mt-14 text-center" id="delivery">
+          <h2 className="text-3xl font-semibold">{locale === 'zh' ? '从完成开发，到交付与发布' : 'From implementation to delivery and release'}</h2>
+          <p className="mt-4 leading-7 text-text-secondary">{locale === 'zh' ? '用 fundev web 查看确认、质量报告和交付证据。测试通过后还要核对需求、运行说明与演练结果。交付就绪、正式发布和生产部署分别验证。下一次改动从已确认的基线继续。' : 'Use fundev web to check decisions and evidence. Review requirements, setup instructions and applicable rehearsals. Verify delivery readiness, publication and deployment separately. Continue from the confirmed baseline.'}</p>
+          <a className="liquid-action-primary mt-6 inline-flex rounded-xl px-5 py-3" href="#get-started">{locale === 'zh' ? '开始使用 Fundev' : 'Get started with Fundev'}</a>
         </div>
       </div>
     </section>

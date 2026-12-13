@@ -89,7 +89,6 @@ contract StorageLayout {
 ### 1. 合约结构最佳实践
 
 ```solidity
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
@@ -98,7 +97,6 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
  * @title Vault
- * @author Team
  * @notice 安全的资金管理合约
  * @dev 使用 Checks-Effects-Interactions 模式
  */
@@ -192,7 +190,6 @@ contract Vault is Ownable, ReentrancyGuard, Pausable {
 #### 代理模式（Proxy Pattern - UUPS）
 
 ```solidity
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
@@ -778,7 +775,6 @@ contract SafePricing {
 
 ```solidity
 // test/Vault.t.sol
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "forge-std/Test.sol";
@@ -1301,5 +1297,4 @@ forge build --sizes
 **类型**: standards
 **难度**: advanced
 **质量分**: 93
-**维护者**: blockchain-team@fundev.com
 **最后更新**: 2026-03-28

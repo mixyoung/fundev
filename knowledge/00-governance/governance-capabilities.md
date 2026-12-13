@@ -238,7 +238,6 @@ fundev/templates/
 id: prd_generation
 version: 2
 created: 2026-03-15
-author: fundev
 variables:
   - name: project_name
     required: true

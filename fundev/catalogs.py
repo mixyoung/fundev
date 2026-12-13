@@ -249,12 +249,17 @@ SPECIAL_INSTALL_HOST_TOOL_IDS: tuple[str, ...] = ()
 PRODUCT_HOST_TOOL_IDS: tuple[str, ...] = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
 
 
+# The public directory includes every registered integration. Installation defaults
+# stay on the primary list so publishing an entry never expands install permissions.
+PUBLIC_HOST_TOOL_IDS = tuple(dict.fromkeys((*PRIMARY_HOST_TOOL_IDS, *HOST_TOOL_IDS)))
+
+
 def public_host_counts() -> dict[str, int]:
     """Count the public matrix by host category."""
     return {
-        "cli": len(PRIMARY_CLI_HOST_TOOL_IDS),
-        "ide": len(PRIMARY_IDE_HOST_TOOL_IDS),
-        "assistant": len(DESKTOP_ASSISTANT_HOST_TOOL_IDS),
+        "cli": len(CLI_HOST_TOOL_IDS),
+        "ide": len(IDE_HOST_TOOL_IDS),
+        "assistant": len(ASSISTANT_HOST_TOOL_IDS),
     }
 
 

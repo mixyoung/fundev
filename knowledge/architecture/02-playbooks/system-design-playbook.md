@@ -2,12 +2,10 @@
 title: 系统设计作战手册
 version: 1.0.0
 last_updated: 2026-03-28
-owner: architecture-team
 tags: [system-design, architecture, capacity-planning, availability, data-model, API-design]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：系统设计全流程作战手册
 # 作用：指导架构师完成从需求分析到详细设计的系统设计全过程
 # 创建时间：2026-03-28

@@ -16,22 +16,22 @@ quality:
     - apk add --no-cache nodejs npm git
   script:
     - |
-      if [ -f frontend/package.json ]; then
-        npm --prefix frontend ci
+      if [ -f examples/full-stack/frontend/package.json ]; then
+        npm --prefix examples/full-stack/frontend ci
       fi
-      if [ -f backend/package.json ]; then
-        npm --prefix backend ci
+      if [ -f examples/full-stack/backend/package.json ]; then
+        npm --prefix examples/full-stack/backend ci
       fi
-      if [ -f backend/requirements.txt ] || [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+      if [ -f examples/full-stack/backend/requirements.txt ] || [ -f requirements.txt ] || [ -f pyproject.toml ]; then
         pip install -e ".[dev]"
       fi
     - |
-      if [ -f frontend/package.json ]; then
-        npm --prefix frontend run lint --if-present
-        npm --prefix frontend run type-check --if-present
+      if [ -f examples/full-stack/frontend/package.json ]; then
+        npm --prefix examples/full-stack/frontend run lint --if-present
+        npm --prefix examples/full-stack/frontend run type-check --if-present
       fi
-      if [ -f backend/package.json ]; then
-        npm --prefix backend run lint --if-present
+      if [ -f examples/full-stack/backend/package.json ]; then
+        npm --prefix examples/full-stack/backend run lint --if-present
       fi
       if [ -d fundev ]; then
         ruff check fundev tests
@@ -39,8 +39,8 @@ quality:
       fi
   cache:
     paths:
-      - frontend/node_modules/
-      - backend/node_modules/
+      - examples/full-stack/frontend/node_modules/
+      - examples/full-stack/backend/node_modules/
   only:
     - merge_requests
     - main
@@ -62,13 +62,13 @@ test:
     REDIS_HOST: redis
   script:
     - |
-      if [ -f frontend/package.json ]; then
-        npm --prefix frontend ci
-        npm --prefix frontend run test --if-present
+      if [ -f examples/full-stack/frontend/package.json ]; then
+        npm --prefix examples/full-stack/frontend ci
+        npm --prefix examples/full-stack/frontend run test --if-present
       fi
-      if [ -f backend/package.json ]; then
-        npm --prefix backend ci
-        npm --prefix backend run test --if-present
+      if [ -f examples/full-stack/backend/package.json ]; then
+        npm --prefix examples/full-stack/backend ci
+        npm --prefix examples/full-stack/backend run test --if-present
       fi
       if [ -d tests ]; then
         pip install -e ".[dev]"
@@ -76,17 +76,17 @@ test:
       fi
   cache:
     paths:
-      - frontend/node_modules/
-      - backend/node_modules/
+      - examples/full-stack/frontend/node_modules/
+      - examples/full-stack/backend/node_modules/
   artifacts:
     reports:
       coverage_report:
         coverage_format: cobertura
-        path: frontend/coverage/cobertura-coverage.xml
+        path: examples/full-stack/frontend/coverage/cobertura-coverage.xml
     paths:
       - coverage/
-      - frontend/coverage/
-      - backend/coverage/
+      - examples/full-stack/frontend/coverage/
+      - examples/full-stack/backend/coverage/
     expire_in: 1 week
   only:
     - merge_requests
@@ -117,7 +117,7 @@ build:
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - docker build -t $DOCKER_IMAGE:$CI_COMMIT_SHA .
+    - docker build -f deploy/Dockerfile -t $DOCKER_IMAGE:$CI_COMMIT_SHA .
     - docker push $DOCKER_IMAGE:$CI_COMMIT_SHA
     - docker tag $DOCKER_IMAGE:$CI_COMMIT_SHA $DOCKER_IMAGE:latest
     - docker push $DOCKER_IMAGE:latest
@@ -131,7 +131,7 @@ deploy:dev:
   image: bitnami/kubectl:latest
   script:
     - kubectl config use-context $KUBE_CONTEXT_DEV
-    - kubectl apply -f k8s/ -n dev
+    - kubectl apply -f deploy/k8s/ -n dev
     - kubectl set image deployment/fundev fundev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n dev
     - kubectl rollout status deployment/fundev -n dev
   environment:
@@ -146,7 +146,7 @@ deploy:prod:
   image: bitnami/kubectl:latest
   script:
     - kubectl config use-context $KUBE_CONTEXT_PROD
-    - kubectl apply -f k8s/ -n prod
+    - kubectl apply -f deploy/k8s/ -n prod
     - kubectl set image deployment/fundev fundev=$DOCKER_IMAGE:$CI_COMMIT_SHA -n prod
     - kubectl rollout status deployment/fundev -n prod
   environment:

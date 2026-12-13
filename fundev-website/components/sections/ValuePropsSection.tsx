@@ -5,45 +5,21 @@ import styles from './HomepageSections.module.css';
 
 const COPY = {
   zh: {
-    title: '从 AI 编码到可审查的交付',
-    body: '宿主负责执行开发。Fundev 把研究、确认和交付要求组织成统一的工作流程。',
+    title: 'AI 能写代码，软件怎样才算完成？',
+    body: '一节课只剩一个名额，两个人同时预约。页面能打开，能证明最后只会有一个人预约成功吗？',
     cards: [
-      {
-        icon: Bot,
-        title: '宿主负责模型和编码',
-        body: `${PREFERRED_HOST.name}、Claude Code、Codex、Grok Build 和 Trae 等宿主负责联网、调用工具、改代码和运行项目。`,
-      },
-      {
-        icon: ShieldCheck,
-        title: 'Fundev 负责流程治理',
-        body: '先研究需求、撰写三份核心文档并等待确认，再编写规范、实现前后端、通过质量门禁并交付。',
-      },
-      {
-        icon: FileCheck2,
-        title: '输出是可审计交付资产',
-        body: '三份核心文档、规范、运行验证、质量报告和交付归档都有可核对的记录。',
-      },
+      { icon: Bot, title: '你决定产品规则', body: '谁先取得名额？另一位学员能否候补？先把选择写进需求和验收标准。' },
+      { icon: ShieldCheck, title: 'Fundev 管理研发流程', body: '把工程知识带到每个阶段，明确当前任务、必需成果和继续条件。需要确认时，流程停下来等你决定。' },
+      { icon: FileCheck2, title: 'AI 实现并验证', body: `在 ${PREFERRED_HOST.name}、Claude Code 或 Codex 中实现预约逻辑，检查并发结果，留下供你验收的记录。` },
     ],
   },
   en: {
-    title: 'From AI coding to reviewable delivery',
-    body: 'The host carries out the development work. Fundev gives research, approvals, and delivery requirements a shared workflow.',
+    title: 'AI can write code. How do you know the software works?',
+    body: 'Two people try to book the last seat. A page that loads tells you little about who gets it.',
     cards: [
-      {
-        icon: Bot,
-        title: 'The host handles models and coding',
-        body: `Hosts such as ${PREFERRED_HOST.name}, Claude Code, Codex, Grok Build, and Trae handle browsing, tool calls, file edits, and runtime execution.`,
-      },
-      {
-        icon: ShieldCheck,
-        title: 'Fundev handles process governance',
-        body: 'The host researches the request, writes the three core documents, and waits for approval before writing the specification, implementing, running quality checks, and delivering.',
-      },
-      {
-        icon: FileCheck2,
-        title: 'The output is auditable delivery assets',
-        body: 'The three core documents, specification, runtime verification, quality reports, and delivery archives stay available for review.',
-      },
+      { icon: Bot, title: 'You decide the rules', body: 'Who gets the seat? Can the other person join a waiting list? Define the expected behavior before building.' },
+      { icon: ShieldCheck, title: 'Fundev guides the work', body: 'Apply engineering practices at each stage. Review the required outputs and decide when the work can proceed.' },
+      { icon: FileCheck2, title: 'Your coding tool runs the checks', body: `Use ${PREFERRED_HOST.name}, Claude Code or Codex to build the feature, test concurrent requests and record the results.` },
     ],
   },
 } as const;

@@ -16,7 +16,7 @@ from tests.support.shadow_plan_harness import (
     evaluate_shadow_scenario,
     plan_shadow_scenario,
 )
-from tools.shadow_comparison import build_representative_validation_report
+from tests.tools.shadow_comparison import build_representative_validation_report
 
 
 def _coordinator() -> AgentAssignment:

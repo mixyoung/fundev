@@ -1166,7 +1166,7 @@ class IntegrationManagerContentMixin:
             )
         return (
             f"# Fundev Integration for {target}\n\n"
-            "Fundev 是“超级开发战队”，一个流水线式 AI Coding 辅助工具。\n"
+            "Fundev 是 AI 开发驾驭工具（AI Coding Harness），为宿主提供专业研发流程、阶段约束与质量验证。\n"
             "Fundev does not provide model inference or coding APIs.\n"
             "The host remains responsible for model execution, tools, and actual code generation.\n"
             "Use the host model/runtime as-is; Fundev only enforces the delivery protocol.\n"

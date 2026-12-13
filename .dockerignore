@@ -35,12 +35,18 @@ env/
 
 # Documentation
 *.md
+!README.md
+!knowledge/**/*.md
+!fundev/**/*.md
 docs/
 
 # CI/CD
 .github/
-.gitlab-ci.yml
-Jenkinsfile
+deploy/ci/
+**/node_modules
+.venv/
+output/
+.fundev/
 
 # Tests
 tests/

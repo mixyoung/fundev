@@ -6,7 +6,6 @@ category: 03-checklists
 difficulty: intermediate
 tags: [security, web, checklist]
 quality_score: 90
-maintainer: security-team@fundev.com
 last_updated: 2026-03-29
 ---
 

@@ -31,7 +31,6 @@
 #### 智能合约开发
 
 ```solidity
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
 contract SimpleStorage {
@@ -178,7 +177,6 @@ func main() {
 #### 工厂模式
 
 ```solidity
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
 contract TokenFactory {
@@ -543,5 +541,4 @@ contract Safe {
 **类型**: standards  
 **难度**: beginner  
 **质量分**: 88  
-**维护者**: blockchain-team@fundev.com
 **最后更新**: 2026-03-28

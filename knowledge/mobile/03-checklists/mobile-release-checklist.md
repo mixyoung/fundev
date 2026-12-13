@@ -3,11 +3,9 @@ title: 移动应用发布检查清单
 category: mobile/checklists
 version: 1.0.0
 last_updated: 2026-03-20
-maintainer: Excellent（11964948@qq.com）
 knowledge_score: 9.1/10
 ---
 
-# 开发：Excellent（11964948@qq.com）
 
 ## 移动应用发布检查清单
 

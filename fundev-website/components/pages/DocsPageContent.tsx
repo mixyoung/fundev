@@ -20,6 +20,7 @@ import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import {
   HOST_CATEGORY_TITLES,
+  HOST_COUNT,
   HOST_INTEGRATION_LABELS,
   HOST_MATRIX_GROUPS,
   INSTALL_COMMAND,
@@ -88,14 +89,14 @@ type Content = {
 
 const zhContent: Content = {
   heroKicker: '文档中心',
-  heroTitle: '先装上，再回宿主开始真正的开发。',
+  heroTitle: '使用 Fundev 驾驭 AI 开发',
   heroBody:
-    '安装 Fundev 后回到宿主，用首句提示发起需求研究，然后审阅三份核心文档并确认。',
+    '从安装与接入开始，了解如何确认方案、验证软件并准备交付与发布。',
   sections: [
     { id: 'highlights', label: `${RELEASE_TAG} 版本重点`, icon: Zap },
     { id: 'governance', label: '核心路径', icon: BookOpen },
     { id: 'install', label: '安装方式', icon: Package },
-    { id: 'first-minutes', label: '安装后 5 分钟', icon: Sparkles },
+    { id: 'first-minutes', label: '首次使用', icon: Sparkles },
     { id: 'surfaces', label: '安装器会写什么', icon: Boxes },
     { id: 'triggers', label: '首句提示', icon: Command },
     { id: 'hosts', label: '宿主矩阵', icon: Terminal },
@@ -107,7 +108,7 @@ const zhContent: Content = {
   ],
   governanceTitle: '回到宿主开始开发',
   governanceBody:
-    '在终端完成安装、升级和清理。需求研究、核心文档确认、规范生成、前端预览确认和后续交付都在宿主中推进。',
+    '在终端完成安装、升级和清理。需求研究、核心文档确认、开发规格与任务拆解、前端预览确认和后续交付都在宿主中推进。',
   governanceCards: [
     { title: '终端只做接入', body: '安装器负责把当前宿主接好，让用户知道下一句该怎么说。' },
     { title: '宿主里完成第一轮', body: '在宿主中发起需求研究、确认三份文档，并审阅前端预览。' },
@@ -124,7 +125,7 @@ const zhContent: Content = {
   ],
   installCode:
     `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 清理宿主接入文件\nfundev uninstall`,
-  firstMinutesTitle: '安装后 5 分钟',
+  firstMinutesTitle: '首次使用',
   firstMinutesBody:
     '安装完成后，重开宿主并新建会话。复制首句提示，再用安装自检确认宿主已加载 Fundev。',
   firstMinutesCards: [
@@ -188,9 +189,9 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。下方列出各宿主的接入方式、首句提示和接入等级。`,
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。接入等级与运行等级分别列出。`,
   pipelineTitle: '流水线',
-  pipelineBody: '在宿主中按九个阶段推进，由用户分别确认三份核心文档和前端预览。',
+  pipelineBody: '标准 UI 流程需要确认核心文档和实际预览。无界面项目按范围判断适用阶段。JAM 采用八阶段冲刺，保留文档确认，合并前后端实施，单独进行演示打磨和快速质量检查。',
   pipelineDescriptions: {
     research: '用宿主的联网工具研究同类产品、交互方式和差异化机会，同时补足需求边界、异常路径与验收标准。',
     docs: '编写产品需求文档（PRD）、架构设计和界面与交互设计（UI/UX）三份核心文档。',
@@ -212,13 +213,13 @@ const zhContent: Content = {
     },
     {
       title: '继续当前阶段',
-      body: '界面改版、接口调整、交付前复检，都优先在宿主里继续当前流程，不再把普通用户赶回终端。',
+      body: '界面改版、接口调整、交付前复检，都优先在宿主里继续当前流程，按当前工作项确认变更范围。',
       code: '/fundev 继续当前流程\n/fundev 现在下一步是什么\n\nfundev: 继续当前流程，不要重新开题',
     },
     {
       title: '确认关键门',
-      body: '文档确认、前端预览确认、界面改版闭环、架构返工闭环、质量整改闭环，都优先在宿主里明确回复。',
-      code: '/fundev 文档确认，可以继续\n/fundev 前端预览确认，可以继续\n\nfundev: 界面改版已完成，继续当前流程\nfundev: 质量整改已完成，继续当前流程',
+      body: '先检查当前工作项及成果，再提交确认。DSH 原生命令中的文字不能代替 Core 操作者批准。',
+      code: '请列出待确认的文档、预览证据和当前工作项。确认后再继续。',
     },
   ],
   operationsTitle: '研究、预览与交付门',
@@ -288,28 +289,28 @@ const zhContent: Content = {
 
 const enContent: Content = {
   heroKicker: 'Documentation Center',
-  heroTitle: 'Install once, then go back to the host and start the real work.',
+  heroTitle: 'Guide AI development with Fundev',
   heroBody:
-    'This page is not a protocol dictionary. It exists to move you from install to the host first prompt and the first five minutes. What matters is simple: install, go back to the host, start with research, then generate the three core docs and wait for approval.',
+    'Connect your coding tool. Follow the nine stages, review designs and verify the delivered software against your requirements.',
   sections: [
     { id: 'highlights', label: `${RELEASE_TAG} Release Highlights`, icon: Zap },
     { id: 'governance', label: 'Core path', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
-    { id: 'first-minutes', label: 'First 5 Minutes', icon: Sparkles },
+    { id: 'first-minutes', label: 'First project', icon: Sparkles },
     { id: 'surfaces', label: 'What the installer writes', icon: Boxes },
     { id: 'triggers', label: 'First prompt', icon: Command },
     { id: 'hosts', label: 'Host Matrix', icon: Terminal },
     { id: 'pipeline', label: 'Pipeline', icon: Workflow },
     { id: 'control', label: 'How to continue in-host', icon: RefreshCw },
     { id: 'operations', label: 'Research, preview, and delivery gates', icon: FolderTree },
-    { id: 'commands', label: 'The only entrypoints to remember', icon: Package },
+    { id: 'commands', label: 'Quick reference', icon: Package },
     { id: 'troubleshooting', label: 'Troubleshooting', icon: LifeBuoy },
   ],
   governanceTitle: 'The real development loop starts after you return to the host.',
   governanceBody:
     'Use the terminal for installation, upgrades, and removal. Start the workflow in the host, approve the three core documents, and confirm the frontend preview before backend implementation.',
   governanceCards: [
-    { title: 'The terminal only onboards', body: 'The installer connects the current host and tells the user what to type next.' },
+    { title: 'Connect your project', body: 'The installer connects the current host and tells the user what to type next.' },
     { title: 'The first pass happens in-host', body: 'Research, the three core docs, approval gates, and the first frontend preview stay in the host conversation.' },
     { title: 'Key artifacts stay on disk', body: 'Research, PRD, Architecture, UI/UX, specification, runtime reports, and delivery evidence are written back into the repo.' },
   ],
@@ -324,9 +325,9 @@ const enContent: Content = {
   ],
   installCode:
     `${INSTALL_COMMAND}\n\n# Open the installer\nfundev\n\n# ${PREFERRED_HOST.name}, Claude Code, Codex, and other hosts use the same installer\n\n# Remove installed host integration files\nfundev uninstall`,
-  firstMinutesTitle: 'The first 5 minutes after install',
+  firstMinutesTitle: 'Your first project',
   firstMinutesBody:
-    'This is where the product either feels sharp or feels like just another setup page. After install, the terminal should get out of the way. Users should go straight back into the host, copy the first prompt, read the framework coaching focus, and confirm the host really enters the commercial delivery flow.',
+    'Choose your host and try the suggested prompt. New projects start with research. Review the baseline for existing projects or resume from a recorded checkpoint.',
   firstMinutesCards: [
     {
       title: 'Leave the terminal',
@@ -388,9 +389,9 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. See each host's integration details, first prompt, and integration rating below.`,
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The ${HOST_COUNT} entries include four opt-in experimental integrations. Integration and runtime ratings are separate.`,
   pipelineTitle: 'Pipeline',
-  pipelineBody: 'The nine-stage pipeline runs in the host, with separate user approvals for the three core documents and the frontend preview.',
+  pipelineBody: 'Standard UI work requires document and preview approval. UI-free work follows applicable stages. The eight-stage JAM sprint retains document approval and combines implementation, followed by demo polish and rapid quality checks.',
   pipelineDescriptions: {
     research: 'Use the host’s web tools to study comparable products, interactions, and opportunities. Clarify boundaries, edge cases, and acceptance criteria.',
     docs: 'Write the product requirements (PRD), architecture, and UI/UX design documents.',
@@ -403,7 +404,7 @@ const enContent: Content = {
     delivery: 'Package the deliverables and verification evidence, then complete the final checks.',
   },
   controlTitle: 'Workflow control',
-  controlBody: 'The public path no longer expects end users to memorize a long list of terminal workflow commands. After install, continue, revise, confirm, and recover primarily inside the host conversation.',
+  controlBody: 'Ask your coding tool to explain the current stage, revise a proposal or resume recorded work. Use the supported approval controls for your environment.',
   controlCards: [
     {
       title: 'Keep revising the three core docs',
@@ -416,9 +417,9 @@ const enContent: Content = {
       code: '/fundev Continue the current flow\n/fundev What is the next step right now?\n\nfundev: Continue the current flow. Do not restart the project from scratch.',
     },
     {
-      title: 'Clear the key gates in-host',
-      body: 'Docs approval, preview approval, UI revision closure, architecture revision closure, and quality remediation closure should all be expressed inside the host first.',
-      code: '/fundev The core docs are approved. Continue.\n/fundev The frontend preview is approved. Continue.\n\nfundev: UI revision is finished. Continue the current flow.\nfundev: Quality remediation is finished. Continue the current flow.',
+      title: 'Review pending approvals',
+      body: 'Review the active work item and its artifacts before approval. DSH command text cannot substitute for Core operator approval.',
+      code: 'Show the current work item, review evidence and wait for recorded approval.',
     },
   ],
   operationsTitle: 'Knowledge and gates',
@@ -450,7 +451,7 @@ const enContent: Content = {
       bullets: ['UI Review', 'Screenshot-level visual gate', 'Specification quality', 'Final delivery checks'],
     },
   ],
-  commandsTitle: 'The only entrypoints to remember',
+  commandsTitle: 'Quick reference',
   commandsBody: 'To upgrade, choose the target PyPI release and change the version pin in the install command.',
   commands: [
     {
@@ -543,7 +544,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   href="#first-minutes"
                   className="liquid-action-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                 >
-                  {locale === 'en' ? 'Open the first 5 minutes' : '先看安装后 5 分钟'}
+                  {locale === 'en' ? 'Open the first 5 minutes' : '先看首次使用'}
                   <ArrowRight size={16} />
                 </Link>
                 <Link
@@ -735,6 +736,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                                 {HOST_INTEGRATION_LABELS[host.integration][locale]}
                               </Badge>
                             </div>
+                            <p className="mb-2 text-xs text-text-secondary">{locale === 'zh' ? '运行等级' : 'Runtime'} · {HOST_INTEGRATION_LABELS[host.runtime][locale]}</p>
                             <div className="mb-2 font-mono text-xs text-accent-blue">{hostFirstPrompt(host, locale)}</div>
                             {entry && <p className="mb-2 text-xs text-text-secondary">{entry}</p>}
                             <div className="text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">{host.protocol[locale]}</div>

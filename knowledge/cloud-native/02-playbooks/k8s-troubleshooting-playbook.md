@@ -2,12 +2,10 @@
 title: Kubernetes 故障排查作战手册
 version: 1.0.0
 last_updated: 2026-03-28
-owner: platform-team
 tags: [kubernetes, troubleshooting, diagnostics, pod, network, storage, node]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Kubernetes 全场景故障排查作战手册
 # 作用：指导 K8s 集群各类故障的诊断、根因分析与修复
 # 创建时间：2026-03-28

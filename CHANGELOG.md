@@ -6,6 +6,13 @@
 
 JAM 是 Fundev 的冲刺模式，入口为 `fundev-jam`，变体值为 `jam`。不支持的 `flow_variant` 值会被拒绝。
 
+## [4.0.1] - 2026-12-13
+
+- 明确 Fundev 的 AI Coding Harness 定位。中英文 README 和官网以课程预约示例解释从需求到验收的全过程。
+- 统一九阶段公开名称。第九阶段为「交付与发布」，内部步骤单独记录。
+- 公开目录列出 31 个宿主，默认安装范围保持不变。示例与部署配置分别集中在 `examples/`、`deploy/`。
+- 知识条目以技术主题作为标题，去除个人与团队落款。更新说明见 [4.0.1](docs/releases/4.0.1.md)。
+
 ## [4.0.0] - 2026-12-13
 
 - [PyPI](https://pypi.org/project/fundev/4.0.0/) 和 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 已发布。npm 提供 [fundev-dsh 4.0.0](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) 和 [fundev 0.0.1 引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。

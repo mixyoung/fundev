@@ -20,10 +20,10 @@ export default function HomePageEn() {
       <main id="main-content" lang="en">
         <HeroSection locale="en" />
         <ValuePropsSection locale="en" />
+        <WhoItsForSection locale="en" />
         <PipelineSection locale="en" />
         <SocialProofBand locale="en" />
         <HostCompatSection locale="en" />
-        <WhoItsForSection locale="en" />
         <UseCasesSection locale="en" />
         <CodeDemoSection locale="en" />
         <FaqSection locale="en" />

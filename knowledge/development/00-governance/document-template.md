@@ -1,4 +1,4 @@
-# 开发：Excellent（11964948@qq.com）
+# 知识条目模板
 
 ```yaml
 id: KB-DEV-XXXX
@@ -6,8 +6,6 @@ title: 标题
 domain: development
 topic: 主题
 asset_type: standard
-owner: owner_name
-reviewers: [reviewer_name]
 status: draft
 version: v1.0
 created_at: 2026-03-06

@@ -3,34 +3,23 @@
 from __future__ import annotations
 
 from . import __version__
+from .workflow_contract import STANDARD_PHASE_CHAIN
+from .workflow_stage_truth import canonical_stage_for_engine_phase
 
 LOGO_COMPACT = "Fundev"
 VERSION = __version__
 
-# 阶段编号和名称映射
-PHASE_NAMES: dict[str, str] = {
-    "research": "研究调研",
-    "prd": "需求文档",
-    "architecture": "架构设计",
-    "uiux": "UI/UX 设计",
-    "spec": "Spec 拆解",
-    "frontend": "前端开发",
-    "backend": "后端开发",
-    "quality": "质量门禁",
-    "delivery": "交付打包",
-}
+PHASE_NAMES = {stage.key: stage.title for stage in STANDARD_PHASE_CHAIN}
+PHASE_NUMBERS = {key: i for i, key in enumerate(PHASE_NAMES, start=1)}
+_DOCUMENT_STEPS = {"prd", "architecture", "uiux"}
 
-PHASE_NUMBERS: dict[str, int] = {
-    "research": 1,
-    "prd": 2,
-    "architecture": 3,
-    "uiux": 4,
-    "spec": 5,
-    "frontend": 6,
-    "backend": 7,
-    "quality": 8,
-    "delivery": 9,
-}
+
+def _stage_label(phase: str) -> str:
+    key = "docs" if phase in _DOCUMENT_STEPS else canonical_stage_for_engine_phase(phase)
+    if key not in PHASE_NAMES:
+        return phase
+    return f"[{PHASE_NUMBERS[key]}/{len(PHASE_NAMES)}] {PHASE_NAMES[key]}"
+
 
 PHASE_EXPERTS: dict[str, str] = {
     "research": "PM + ARCHITECT",
@@ -50,10 +39,8 @@ def banner(title: str = "", phase: str = "") -> str:
     lines = []
     lines.append(f"{'=' * 60}")
     if phase:
-        num = PHASE_NUMBERS.get(phase, "?")
-        name = PHASE_NAMES.get(phase, phase)
         expert = PHASE_EXPERTS.get(phase, "")
-        lines.append(f"  {LOGO_COMPACT} v{VERSION} | Phase {num}/9: {name}")
+        lines.append(f"  {LOGO_COMPACT} v{VERSION} | {_stage_label(phase)}")
         if expert:
             lines.append(f"  Expert: {expert}")
     elif title:
@@ -66,13 +53,11 @@ def banner(title: str = "", phase: str = "") -> str:
 
 def phase_start(phase: str) -> str:
     """阶段开始标识。"""
-    num = PHASE_NUMBERS.get(phase, "?")
-    name = PHASE_NAMES.get(phase, phase)
     expert = PHASE_EXPERTS.get(phase, "")
     lines = [
         "",
         f"{'─' * 50}",
-        f"  {LOGO_COMPACT} | [{num}/9] {name} 开始",
+        f"  {LOGO_COMPACT} | {_stage_label(phase)} 开始",
     ]
     if expert:
         lines.append(f"  主导专家: {expert}")
@@ -82,11 +67,10 @@ def phase_start(phase: str) -> str:
 
 def phase_complete(phase: str, success: bool = True, score: float = 0.0) -> str:
     """阶段完成标识。"""
-    num = PHASE_NUMBERS.get(phase, "?")
-    name = PHASE_NAMES.get(phase, phase)
-    status = "完成" if success else "失败"
+    # An engine operation can finish while its public stage still has pending work.
+    status = "本步完成" if success else "本步失败"
     icon = "[OK]" if success else "[FAIL]"
-    line = f"  {LOGO_COMPACT} | [{num}/9] {name} {status}"
+    line = f"  {LOGO_COMPACT} | {_stage_label(phase)} {status}"
     if score > 0:
         line += f" (质量: {score:.1f}分)"
     return f"\n{icon} {line}"
@@ -106,7 +90,7 @@ def progress_bar(current: int, total: int, label: str = "") -> str:
 
 # 宿主应该在聊天中显示的阶段宣告模板
 PHASE_ANNOUNCEMENT_TEMPLATE = """
-**{logo} Pipeline | Phase {num}/9: {name}**
+**{logo} Pipeline | [{num}/9] {name}**
 主导专家: {expert}
 {description}
 """

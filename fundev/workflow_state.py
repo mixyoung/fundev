@@ -38,7 +38,7 @@ from .shadow_ledger_store import build_shadow_ledger_summary
 from .state_store import StateStore
 from .work_mode import detect_work_mode
 from .work_mode import work_mode_label as describe_work_mode
-from .workflow_contract import normalize_flow_variant
+from .workflow_contract import STANDARD_PHASE_CHAIN, normalize_flow_variant
 from .workflow_guard import docs_gate_status, preview_gate_status
 from .workflow_stage_truth import (
     active_experts_for_stage,
@@ -52,16 +52,15 @@ BASELINE_STAGE: tuple[str, str, str] = (
     "已有项目必须先识别现状、边界、约束和差量范围，再进入后续文档与实现阶段。",
 )
 
-PHASE_CHAIN: tuple[tuple[str, str, str], ...] = (
-    ("research", "同类产品研究", "让宿主先联网研究同类产品，并沉淀 research 文档。"),
-    ("core_docs", "三份核心文档", "生成 PRD、架构、UIUX 三份核心文档。"),
-    ("confirmation_gate", "等待用户确认", "三文档生成后，必须先向用户汇报并等待确认或修改。"),
-    ("spec", "Spec 与任务清单", "用户确认后，创建 proposal 与 tasks.md。"),
-    ("frontend", "前端实现与运行验证", "先实现前端主流程，并运行验证可演示状态。"),
-    ("preview_gate", "等待预览确认", "前端可演示后，必须先等待用户确认预览或继续修改。"),
-    ("backend", "后端实现与联调", "在前端预览确认后，再进入后端、认证、数据层与联调。"),
-    ("quality", "质量门禁", "执行红队审查、UI 审查与质量门禁。"),
-    ("delivery", "交付与发布", "生成交付包、部署配置和审计产物。"),
+# Retain the original state keys for readers of saved workflow snapshots.
+_STATE_KEYS = {
+    "docs": "core_docs",
+    "docs_confirm": "confirmation_gate",
+    "preview_confirm": "preview_gate",
+}
+PHASE_CHAIN: tuple[tuple[str, str, str], ...] = tuple(
+    (_STATE_KEYS.get(stage.key, stage.key), stage.title, stage.description)
+    for stage in STANDARD_PHASE_CHAIN
 )
 
 WORKFLOW_MODE_LABELS: dict[str, str] = {
@@ -1239,7 +1238,7 @@ def detect_pipeline_summary(
             {
                 "id": "research",
                 "canonical_id": "research",
-                "name": "同类产品研究",
+                "name": PHASE_CHAIN[0][1],
                 "status": _stage_status(
                     research_done,
                     running=canonical_stage_for_engine_phase(running_phase_name) == "research"
@@ -1251,7 +1250,7 @@ def detect_pipeline_summary(
             {
                 "id": "core_docs",
                 "canonical_id": "docs",
-                "name": "三份核心文档",
+                "name": PHASE_CHAIN[1][1],
                 "status": _stage_status(
                     docs_done,
                     running=canonical_stage_for_engine_phase(running_phase_name) == "docs"
@@ -1263,7 +1262,7 @@ def detect_pipeline_summary(
             {
                 "id": "confirmation_gate",
                 "canonical_id": "docs_confirm",
-                "name": "等待用户确认",
+                "name": PHASE_CHAIN[2][1],
                 "status": _stage_status(
                     docs_confirmed,
                     waiting=docs_confirmation_waiting or explicit_docs_revision_requested,
@@ -1274,7 +1273,7 @@ def detect_pipeline_summary(
             {
                 "id": "spec",
                 "canonical_id": "spec",
-                "name": "Spec 与任务清单",
+                "name": PHASE_CHAIN[3][1],
                 "status": _stage_status(
                     spec_done,
                     running=canonical_stage_for_engine_phase(running_phase_name) == "docs"
@@ -1288,7 +1287,7 @@ def detect_pipeline_summary(
             {
                 "id": "frontend",
                 "canonical_id": "frontend",
-                "name": "前端实现与运行验证",
+                "name": PHASE_CHAIN[4][1],
                 "status": (
                     "not_applicable"
                     if not frontend_required
@@ -1305,7 +1304,7 @@ def detect_pipeline_summary(
             {
                 "id": "preview_gate",
                 "canonical_id": "preview_confirm",
-                "name": "等待预览确认",
+                "name": PHASE_CHAIN[5][1],
                 "status": (
                     "not_applicable"
                     if not preview_required
@@ -1320,7 +1319,7 @@ def detect_pipeline_summary(
             {
                 "id": "backend",
                 "canonical_id": "backend",
-                "name": "后端实现与联调",
+                "name": PHASE_CHAIN[6][1],
                 "status": (
                     "not_applicable"
                     if not backend_required
@@ -1338,7 +1337,7 @@ def detect_pipeline_summary(
             {
                 "id": "quality",
                 "canonical_id": "quality",
-                "name": "质量门禁",
+                "name": PHASE_CHAIN[7][1],
                 "status": _stage_status(
                     quality_done,
                     running=canonical_stage_for_engine_phase(running_phase_name) == "quality"
@@ -1351,7 +1350,7 @@ def detect_pipeline_summary(
             {
                 "id": "delivery",
                 "canonical_id": "delivery",
-                "name": "交付与发布",
+                "name": PHASE_CHAIN[8][1],
                 "status": _stage_status(
                     delivery_done,
                     running=canonical_stage_for_engine_phase(running_phase_name) == "delivery"

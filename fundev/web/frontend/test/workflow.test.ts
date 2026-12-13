@@ -13,8 +13,8 @@ test('the display follows the nine canonical stages', () => {
 test('action cards reflect pending gates from server status', () => {
   const summary: PipelineSummary = {
     workflow_status: 'waiting_docs_confirmation',
-    current_stage_id: 'confirmation_gate', current_stage_name: '等待用户确认',
-    stages: [{ id: 'confirmation_gate', canonical_id: 'docs_confirm', name: '三文档确认', status: 'waiting' }],
+    current_stage_id: 'confirmation_gate', current_stage_name: '核心文档确认',
+    stages: [{ id: 'confirmation_gate', canonical_id: 'docs_confirm', name: '核心文档确认', status: 'waiting' }],
   };
   assert.equal(pendingGate(summary), 'docs');
   assert.equal(pendingGate({ ...summary, workflow_status: 'waiting_preview_confirmation' }), 'preview');

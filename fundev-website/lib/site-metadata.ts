@@ -5,8 +5,8 @@ import { assetPath, localizedPath, SITE_URL, type SiteLocale } from '@/lib/site-
 const PAGE_COPY = {
   zh: {
     home: {
-      title: `Fundev — ${publicTagline('zh')}`,
-      description: `${PUBLIC_BRAND_COPY.zh.subtitle}。${PUBLIC_INTRO.zh}`,
+      title: `Fundev · AI 开发驾驭工具｜${publicTagline('zh')}`,
+      description: `${PUBLIC_BRAND_COPY.zh.subtitle}${PUBLIC_INTRO.zh}`,
     },
     docs: {
       title: '文档中心',
@@ -14,13 +14,13 @@ const PAGE_COPY = {
     },
     changelog: {
       title: '更新日志',
-      description: 'Fundev 版本更新历史。',
+      description: '查看 Fundev 版本、功能变化、宿主接入要求及可下载制品。',
     },
   },
   en: {
     home: {
-      title: `Fundev — ${publicTagline('en')}`,
-      description: `${PUBLIC_BRAND_COPY.en.subtitle}. ${PUBLIC_INTRO.en}`,
+      title: `Fundev · AI Coding Harness | ${publicTagline('en')}`,
+      description: `${PUBLIC_BRAND_COPY.en.subtitle} ${PUBLIC_INTRO.en}`,
     },
     docs: {
       title: 'Documentation',
@@ -28,7 +28,7 @@ const PAGE_COPY = {
     },
     changelog: {
       title: 'Changelog',
-      description: 'Version history for Fundev.',
+      description: 'Explore Fundev releases, integration requirements and downloadable packages.',
     },
   },
 } as const;
@@ -39,6 +39,7 @@ export function getLayoutMetadata(locale: SiteLocale): Metadata {
   return {
     metadataBase: new URL(SITE_URL),
     keywords: [
+      'AI Coding Harness', 'Harness Engineering', 'Spec-driven development',
       PREFERRED_HOST.name,
       'Claude Code',
       'Codex',
@@ -46,7 +47,7 @@ export function getLayoutMetadata(locale: SiteLocale): Metadata {
       'Windsurf',
       'Fundev',
       ...(locale === 'zh'
-        ? ['AI 编程', 'AI 开发流程', '代码质量门禁', '工程交付']
+        ? ['AI 开发驾驭工具', '九阶段研发流水线', 'AI 编程', 'AI 开发流程', '代码质量门禁', '工程交付']
         : ['AI coding', 'AI development workflow', 'code quality gates', 'engineering delivery']),
     ],
     authors: [{ name: 'mixyoung' }],
@@ -84,7 +85,7 @@ export function getPageMetadata(locale: SiteLocale, page: SitePage): Metadata {
     description: copy.description,
     alternates: {
       canonical: url,
-      languages: { 'zh-CN': pageUrl('zh', page), en: pageUrl('en', page) },
+      languages: { 'zh-CN': pageUrl('zh', page), en: pageUrl('en', page), 'x-default': pageUrl('zh', page) },
     },
     openGraph: {
       type: 'website',

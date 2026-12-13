@@ -1,7 +1,7 @@
 {
   "name": "fundev-claude",
-  "version": "4.0.0",
-  "description": "Claude Code enhancement bundle for the full Fundev pipeline.",
+  "version": "4.0.1",
+  "description": "Fundev AI Coding Harness for Claude Code. Guide development through approvals, quality checks and delivery.",
   "author": {
     "name": "Shangyan Technology",
     "email": "11964948@qq.com"

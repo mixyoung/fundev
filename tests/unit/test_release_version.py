@@ -118,7 +118,7 @@ def test_legacy_dependency_pins_and_container_inputs_match_current_metadata():
         assert len(versions) == 1 and versions[0].operator == "=="
         assert versions[0].version in requirement.specifier
         assert pinned.marker == requirement.marker
-    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    dockerfile = (root / "deploy/Dockerfile").read_text(encoding="utf-8")
     build_inputs = next(
         line for line in dockerfile.splitlines() if line.startswith("COPY pyproject.toml")
     )

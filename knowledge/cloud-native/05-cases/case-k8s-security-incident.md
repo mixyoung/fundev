@@ -2,12 +2,10 @@
 title: 案例：Kubernetes 安全事件
 version: 1.0.0
 last_updated: 2025-03-20
-owner: security-team
 tags: [kubernetes, security, incident, case-study]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Kubernetes 安全事件响应实战案例
 # 作用：分享 K8s 安全事件的处理经验
 # 创建时间：2025-03-20

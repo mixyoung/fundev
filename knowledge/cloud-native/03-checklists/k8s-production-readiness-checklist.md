@@ -2,12 +2,10 @@
 title: Kubernetes 生产就绪检查清单
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [kubernetes, production, readiness, checklist]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Kubernetes 生产环境部署前检查清单
 # 作用：确保应用具备生产环境运行条件
 # 创建时间：2025-03-20

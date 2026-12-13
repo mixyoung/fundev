@@ -25,7 +25,7 @@ def test_knowledge_gates_fail_when_required_files_missing(temp_project_dir: Path
 
 def test_knowledge_gates_pass_with_required_assets(temp_project_dir: Path):
     run = _load_module().run
-    required_md = "# 开发：Excellent（11964948@qq.com）\n\n## 内容\n"
+    required_md = "# 工程实践\n\n## 内容\n"
     required_files = [
         "knowledge/development/11-ui-excellence/ui-aesthetic-system.md",
         "knowledge/development/11-ui-excellence/ui-component-excellence-standard.md",
@@ -177,7 +177,7 @@ def test_knowledge_gates_pass_with_required_assets(temp_project_dir: Path):
 
 def test_knowledge_gates_detects_duplicate_titles(temp_project_dir: Path):
     module = _load_module()
-    required_md = "# 开发：Excellent（11964948@qq.com）\n"
+    required_md = "# 工程实践\n"
     _write(temp_project_dir / "knowledge/development/11-ui-excellence/alpha-doc.md", required_md)
     _write(temp_project_dir / "knowledge/development/12-scenarios/alpha_doc.md", required_md)
     duplicates = module._collect_duplicate_titles(temp_project_dir)

@@ -1742,7 +1742,7 @@ class CliHostCommandsMixin:
                 )
         if isinstance(framework_playbook, dict) and framework_playbook:
             self.console.print(
-                f"[cyan]框架教练焦点[/cyan]: {framework_playbook.get('framework', '-')}"
+                f"[cyan]框架指导重点[/cyan]: {framework_playbook.get('framework', '-')}"
             )
             validation_surfaces = framework_playbook.get("validation_surfaces", [])
             if isinstance(validation_surfaces, list) and validation_surfaces:

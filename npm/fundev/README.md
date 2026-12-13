@@ -1,5 +1,7 @@
 # Fundev 安装引导器
 
+Fundev 是一款 AI 开发驾驭工具（AI Coding Harness）。本包检查 uv 和 Python 版 Fundev 的安装情况，经你确认后安装 Python CLI。
+
 请勿运行 `npm i -g fundev`。全局安装会与 Python 版 Fundev 的同名命令冲突。
 
 - `npx fundev` 检查 uv 和其中的 Fundev 安装记录，显示下一步。

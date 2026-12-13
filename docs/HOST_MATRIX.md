@@ -1,15 +1,15 @@
 # Fundev 统一接入宿主矩阵
 
-> 从项目 README 迁出的完整宿主清单与逐宿主用法。普通用户先运行 `fundev` 完成项目级接入；主 README 只保留入口摘要。
+> 在项目根目录运行 `fundev`，选择正在使用的 AI 编程工具。下表列出接入方式和首次使用入口。
 
 [返回项目 README](../README.md) · [宿主使用指南](./HOST_USAGE_GUIDE.md) · [宿主接入面说明](./HOST_INSTALL_SURFACES.md)
 
-正式产品口径：
+公开目录覆盖 31 个宿主。默认安装候选包括 27 项，其余 4 项为按需接入的实验性 IDE 适配。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
 
 - 当前矩阵按 `CLI / IDE / 桌面助手` 分组
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
 - 默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面
-- Cursor 已更名为 Grok Build，终端产品为 Grok Build TUI；`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容
+- Grok Build 和 Grok Build TUI 对应内部标识 `cursor` 和 `cursor-cli`，沿用 `.cursor/` 配置路径。
 
 ### 首选宿主：DeepSeek Harness
 
@@ -32,7 +32,7 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Kimi Code | `fundev: 需求`；显式入口 `/skill:fundev 需求` | `fundev` |
 | Qwen Code | `/fundev 需求` | `fundev` |
 
-### IDE 宿主（9 个）
+### IDE 宿主（13 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
@@ -45,6 +45,15 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | CodeBuddy | `/fundev 需求` | `fundev` |
 | CodeBuddyCN | `/fundev 需求` | `fundev` |
 | Qoder | `/fundev 需求` | `fundev` |
+
+以下四项通过指定宿主接入，先在目标工作区核对生成的规则和首次响应。
+
+| 实验性 IDE | 触发方式 | 按需接入 |
+| --- | --- | --- |
+| Cline | `fundev: 需求` | `fundev install --host cline` |
+| Kilo Code | `fundev: 需求` | `fundev install --host kilo-code` |
+| Roo Code | `fundev: 需求` | `fundev install --host roo-code` |
+| Copilot（VS Code） | `fundev: 需求` | `fundev install --host vscode-copilot` |
 
 ### 桌面助手（6 个）
 
@@ -441,7 +450,7 @@ fundev
 
 安装：
 ```bash
-fundev
+fundev install --host vscode-copilot
 ```
 
 触发位置：
@@ -463,7 +472,7 @@ fundev: 你的需求
 
 安装：
 ```bash
-fundev
+fundev install --host roo-code
 ```
 
 触发位置：
@@ -485,7 +494,7 @@ fundev: 你的需求
 
 安装：
 ```bash
-fundev
+fundev install --host kilo-code
 ```
 
 触发位置：
@@ -507,7 +516,7 @@ fundev: 你的需求
 
 安装：
 ```bash
-fundev
+fundev install --host cline
 ```
 
 触发位置：

@@ -18,6 +18,9 @@ This is the practical handbook for running Fundev in real projects. It covers:
 
 ## 1. Start Here
 
+The [standard nine stages](PRODUCT_TERMS.md) cover research, documents, approval, specification and tasks, frontend verification, preview approval, backend integration, quality verification, and delivery and release. Internal operations have their own progress records. Publishing requires a separate decision.
+
+
 ### Recommended entrypoint
 
 Use the [pinned PyPI release in the installation instructions](../README_EN.md#first-time-installation).

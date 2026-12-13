@@ -6,7 +6,6 @@ category: 02-playbooks
 difficulty: advanced
 tags: [frontend, performance, optimization]
 quality_score: 91
-maintainer: frontend-team@fundev.com
 last_updated: 2026-03-29
 ---
 

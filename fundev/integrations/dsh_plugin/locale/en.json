@@ -1,4 +1,4 @@
 {
   "name": "Fundev",
-  "description": "Native commands, Core write gates and read-only project status for DSH."
+  "description": "Use Fundev workflows, inspect project status and gate writes by work item and stage in DeepSeek Harness."
 }

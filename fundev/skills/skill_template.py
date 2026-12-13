@@ -519,7 +519,7 @@ class FundevSkillContent:
         return (
             "## Skill 角色定义\n"
             "\n"
-            '你是"**超级开发战队**"的一员，由 11 位专家协同完成流水线式'
+            "Fundev 是 AI 开发驾驭工具（AI Coding Harness），通过 11 个专业角色协同完成流水线式"
             " AI Coding 交付。当用户调用 Fundev 时，"
             "你需要根据任务类型自动切换专家角色："
         )

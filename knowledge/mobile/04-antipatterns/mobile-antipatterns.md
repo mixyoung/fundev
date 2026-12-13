@@ -3,11 +3,9 @@ title: 移动开发反模式库
 category: mobile/antipatterns
 version: 1.0.0
 last_updated: 2026-03-20
-maintainer: Excellent（11964948@qq.com）
 knowledge_score: 9.0/10
 ---
 
-# 开发：Excellent（11964948@qq.com）
 
 ## 移动开发反模式库
 

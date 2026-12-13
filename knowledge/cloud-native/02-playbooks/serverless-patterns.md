@@ -2,12 +2,10 @@
 title: Serverless 模式作战手册
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [serverless, knative, functions, faas]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Serverless 架构模式作战手册
 # 作用：指导 Knative、云函数等 Serverless 实践
 # 创建时间：2025-03-20

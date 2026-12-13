@@ -3,12 +3,12 @@
   "owner": {
     "name": "Fundev"
   },
-  "description": "Fundev project workflows and delivery checks for Claude Code.",
+  "description": "Fundev AI Coding Harness for Claude Code. Review plans, guide implementation and verify delivery.",
   "plugins": [
     {
       "name": "fundev-claude",
       "source": "./plugins/fundev-claude",
-      "version": "4.0.0"
+      "version": "4.0.1"
     }
   ]
 }

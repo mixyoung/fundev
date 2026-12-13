@@ -2,12 +2,10 @@
 title: 容器安全标准
 version: 1.0.0
 last_updated: 2025-03-20
-owner: security-team
 tags: [container, security, docker, hardening]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：容器安全完整标准
 # 作用：为容器镜像、运行时、编排提供安全规范
 # 创建时间：2025-03-20

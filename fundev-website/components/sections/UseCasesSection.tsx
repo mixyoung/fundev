@@ -1,51 +1,49 @@
-import { Boxes, RefreshCw, Rocket, ShieldAlert } from 'lucide-react';
+import { getWorkflowStages } from '@/lib/workflow-copy';
 import type { SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
 
-const COPY = {
-  zh: {
-    title: '使用场景',
-    cards: [
-      { icon: Rocket, title: '从零做出最小可行产品', body: '先研究同类产品，再撰写三份核心文档和规范，最后运行并验证可供演示的前端。'},
-      { icon: RefreshCw, title: '接手已有项目继续开发', body: '先生成代码库地图、依赖图和改动影响范围，再补文档、回归守卫和约束，让宿主按流水线接手。'},
-      { icon: Boxes, title: '统一团队里的 AI 开发流程', body: '不同成员可以继续使用各自习惯的宿主，但 Fundev 统一触发方式、协议面、质量门禁、交付产物，以及跨阶段回退与恢复命令。'},
-      { icon: ShieldAlert, title: '让宿主按流程交付', body: '先完成需求研究和三份核心文档，等用户确认后才开始实现。修复缺陷可走独立的轻量补丁流程。'},
-    ],
-  },
-  en: {
-    title: 'Use cases',
-    cards: [
-      { icon: Rocket, title: 'Build a minimum viable product', body: 'Research comparable products, write the three core documents and specification, and verify that the frontend runs as a working demo.'},
-      { icon: RefreshCw, title: 'Take over an existing project', body: 'Generate a repo map, inspect the dependency graph and impact radius, then rebuild constraints, regression guard, and docs before the host starts changing code.'},
-      { icon: Boxes, title: 'Standardize AI development across a team', body: 'Different members can keep their preferred hosts while Fundev standardizes triggers, protocol surfaces, quality gates, delivery outputs, and workflow control commands.'},
-      { icon: ShieldAlert, title: 'Keep delivery on a defined workflow', body: 'Complete research and the three core documents, then wait for approval before implementation. Bug fixes can follow a separate, lightweight patch workflow.'},
-    ],
-  },
-} as const;
+const example = {
+  zh: [
+    '每节陶艺课限 12 人。先查明重复报名、候补顺序和取消时间的规则。',
+    '把课程容量写进需求，设计并发处理方式，画出预约、候补和取消状态。',
+    '你选择按登记顺序自动递补。首版不收款，学员在预约记录中查看结果。',
+    '把容量、重复报名和候补顺序分别写成任务，约定每项验收结果。',
+    '在手机上运行预约页，分别查看有余位和已满员的课程。',
+    '你发现候补看起来像报名成功。调整状态文案，重新运行，再请你确认。',
+    '接入真实数据，处理并发预约、取消和递补，让学员与管理员看到一致的结果。',
+    '模拟两人争抢最后一个名额。若两人都成功，修正并发处理，再测重复取消和递补。',
+    '你核对正式名单最多 12 人，取消仅递补一次。查看测试记录和运行说明，再决定是否发布。',
+  ],
+  en: [
+    'A pottery class has 12 seats. Clarify duplicate bookings, queue order and cancellation deadlines.',
+    'Document capacity, design concurrency handling and sketch the three booking states.',
+    'You choose automatic promotion in queue order. Leave payments out and show updates in booking history.',
+    'Turn capacity, duplicate handling and queue order into tasks with separate acceptance checks.',
+    'Try booking on a phone with both available and full classes.',
+    'A waiting-list entry looks confirmed. Revise the wording, rerun the preview and request approval again.',
+    'Connect the database and keep student and staff views consistent across bookings and cancellations.',
+    'Send two requests for the last seat. If both succeed, fix concurrency and repeat the tests, including duplicate cancellations.',
+    'Check for at most 12 confirmed students and one promotion per cancellation. Review evidence and decide whether to release.',
+  ],
+};
 
-export function UseCasesSection({ locale = 'zh' }: { locale?: SiteLocale }) {
-  const copy = COPY[locale];
+export function UseCasesSection({ locale }: { locale: SiteLocale }) {
+  const zh = locale === 'zh';
   return (
-    <section className={`${styles.section} ${styles.soft}`} aria-labelledby="use-cases-title">
+    <section id="example" className={styles.section} aria-labelledby="example-title">
       <div className={styles.shell}>
         <div className={styles.sectionHeader}>
-          <h2 id="use-cases-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
+          <h2 id="example-title" className="text-3xl font-semibold sm:text-4xl">{zh ? '最后一个名额，两个人同时预约怎么办？' : 'One seat left. Two people try to book it.'}</h2>
+          <p className="text-text-secondary">{zh ? '陶艺工作室预约系统 · 流程示例' : 'Pottery studio bookings · Illustrative workflow'}</p>
         </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          {copy.cards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <article key={card.title} className={`${styles.surface} p-5 sm:p-6`}>
-                <div className={`${styles.iconWell} mb-4 text-accent-blue`}>
-                  <Icon size={20} aria-hidden="true" />
-                </div>
-                <h3 className="mb-3 text-xl font-semibold text-text-primary">{card.title}</h3>
-                <p className="text-sm leading-7 text-text-secondary">{card.body}</p>
-              </article>
-            );
-          })}
-        </div>
+        <ol className="mx-auto max-w-4xl divide-y divide-border-muted">
+          {getWorkflowStages(locale).map((stage, i) => (
+            <li key={stage.id} className="grid items-baseline gap-2 py-4 sm:grid-cols-[3rem_12rem_1fr]">
+              <span className="font-mono text-accent-blue">{String(i + 1).padStart(2, '0')}</span>
+              <strong>{stage.label}</strong><p className="leading-7 text-text-secondary">{example[locale][i]}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

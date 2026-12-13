@@ -80,8 +80,8 @@ function HostLogo({ name }: { name: string }) {
 }
 
 const COPY = {
-  zh: { hosts: `${HOST_COUNT} 个受支持的宿主`, all: '查看完整宿主矩阵', scroll: '受支持的宿主列表，可横向滚动' },
-  en: { hosts: `${HOST_COUNT} supported hosts`, all: 'View full host matrix', scroll: 'Supported hosts, scroll horizontally' },
+  zh: { hosts: `${HOST_COUNT} 个公开接入项`, all: '查看完整宿主矩阵', scroll: '受支持的宿主列表，可横向滚动' },
+  en: { hosts: `${HOST_COUNT} host integrations`, all: 'View full host matrix', scroll: 'Supported hosts, scroll horizontally' },
 } as const;
 
 export function HostMarquee({ locale = 'zh' }: { locale?: SiteLocale }) {
@@ -91,7 +91,7 @@ export function HostMarquee({ locale = 'zh' }: { locale?: SiteLocale }) {
     <section className={styles.hostStrip} aria-labelledby="host-strip-title">
       <div className={styles.hostStripHeader}>
         <h2 id="host-strip-title">{copy.hosts}</h2>
-        <a href="#hosts">
+        <a href="#host-directory">
           {copy.all}<ArrowDown size={13} aria-hidden="true" />
         </a>
       </div>

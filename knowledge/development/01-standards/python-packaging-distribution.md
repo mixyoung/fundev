@@ -38,16 +38,11 @@ name = "my-awesome-tool"
 version = "1.2.0"
 description = "一个示例Python工具"
 readme = "README.md"
-license = {text = "MIT"}
 requires-python = ">=3.10"
-authors = [
-    {name = "Dev Team", email = "dev@example.com"},
-]
 keywords = ["tool", "automation", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -107,9 +102,7 @@ my_awesome_tool = ["templates/*.html", "static/*.css", "py.typed"]
 name = "my-awesome-tool"
 version = "1.2.0"
 description = "一个示例Python工具"
-authors = ["Dev Team <dev@example.com>"]
 readme = "README.md"
-license = "MIT"
 packages = [{include = "my_awesome_tool"}]
 
 [tool.poetry.dependencies]

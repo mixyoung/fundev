@@ -2,12 +2,10 @@
 title: 容器安全检查清单
 version: 1.0.0
 last_updated: 2025-03-20
-owner: security-team
 tags: [container, security, docker, checklist]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：容器安全全面检查清单
 # 作用：确保容器镜像和运行时满足安全标准
 # 创建时间：2025-03-20

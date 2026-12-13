@@ -1,73 +1,73 @@
-# Fundev
-
 <div align="center">
 
-<img src="docs/assets/fundev-cover-en.png" alt="Fundev cover, host integrations, and the nine-stage development workflow" width="100%">
+<img src="https://raw.githubusercontent.com/mixyoung/fundev/main/fundev-website/public/fundev-lockup.png" alt="Fundev" width="326">
 
-### A joyful way to guide AI development
+**AI Coding Harness**
 
-Step-by-step guidance through a professional development workflow
+# Steer AI development. Build what you envisioned.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
-[![Type Checks](https://img.shields.io/badge/type%20checks-mypy-success)](https://mypy-lang.org/)
-[![Lint](https://img.shields.io/badge/lint-ruff-success)](https://docs.astral.sh/ruff/)
-[![CI / Actions](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/fundev/actions)
+**Enjoy the journey from idea to delivery with a professional engineering workflow.**
 
-[简体中文](README.md) | English
+[Workflow](#workflow) · [Quick start](#install) · [Website](https://mixyoung.github.io/fundev/en/) · [Documentation](https://mixyoung.github.io/fundev/en/docs/) · [简体中文](https://github.com/mixyoung/fundev/blob/main/README.md)
 
 </div>
 
-## Introduction and Version
+## What is Fundev?
 
-Fundev brings governed software delivery to hosts such as DeepSeek Harness, Claude Code, and Codex. The host supplies the model and executes the work. Fundev supplies documents, stage gates, quality checks, and delivery evidence.
+Fundev helps you guide AI as it builds your software. It brings engineering practices, technical guidance and quality checks into the coding tools you already use. You make the key decisions and review the results.
 
-[Fundev 4.0.0](docs/releases/4.0.0.md) combines DSH commands, project status and write gates in one [optional plugin](docs/DSH_PLUGIN.md). Sessions in enrolled projects must bind a work item before writing.
+## Why use it?
 
-Get 4.0.0 from [PyPI](https://pypi.org/project/fundev/4.0.0/) or [GitHub Releases](https://github.com/mixyoung/fundev/releases/tag/v4.0.0). npm hosts the [DSH plugin](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) and the [CLI installer](https://www.npmjs.com/package/fundev/v/0.0.1).
+Imagine a pottery class with one seat left. Two people click Book at the same time. A working interface tells you very little about who gets the seat, who joins the waiting list or what happens when someone cancels.
 
-- [3.0.1 release notes](docs/releases/3.0.1.md)
-- [3.0.0 release notes](docs/releases/3.0.0.md)
-- [CI and inspection runs](https://github.com/mixyoung/fundev/actions)
-- Before contributing to this repository, read the [contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md). These rules do not change the end-user workflow.
+Decisions like these affect the interface, the data model and the tests. Fundev helps you agree on the rules early, review the experience during development and verify the outcome before accepting it.
 
-## What Is Fundev
+## Who does what?
 
-Fundev is not another command collection, scaffolding shell, or standalone model service. It turns a host's existing reasoning, research, and coding capabilities into a consistent, transparent, and auditable delivery process for commercial software.
+- **You** define the goal, decide between options, request changes and accept the result.
+- **Your AI coding tool** supplies the model, project context and tools that research, implement and run the software.
+- **Fundev** provides engineering guidance, stage requirements, approval checkpoints and quality checks. It records progress and helps explain what is blocking the next step.
 
-- **The host executes**: model inference, web research, code generation, terminal commands, and file edits.
-- **Fundev governs** the three core documents, workflow, and approval gates. It checks design constraints, quality gates, and delivery standards, and retains audit evidence.
+Ask your coding agent what has been completed, which decisions are yours and which requirements still need evidence. Use the project records to review its answer.
 
-It addresses the gap between writing code and delivering reliably:
+<a id="workflow"></a>
 
-- Turns requirements into traceable documents, a specification, a task list, and a delivery manifest.
-- Organizes work around explicit stages and approval gates, with support for resume, existing projects, and governed rework.
-- Runs security, interface, testing, and release checks at the relevant stages.
-- Gives 27 CLI, IDE, and desktop hosts the same project-first onboarding and delivery standards.
+## The nine-stage engineering workflow
 
-## Core Features
+The standard UI workflow includes two key human approvals. Here is how each stage contributes to a class booking application.
 
-### 1. Resumable Workflows and Approval Gates
+| Stage | What happens | What to review before moving on |
+| --- | --- | --- |
+| 01 Requirements research | Explore comparable products and clarify booking rules | Findings, assumptions and unresolved choices |
+| 02 Core documents | Specify the 12-seat limit, concurrency handling and waiting-list states | Requirements, architecture and UI/UX agree |
+| **03 Core document approval** | Choose automatic promotion and defer payments | You approve the current documents |
+| 04 Specification & tasks | Break capacity, queue order and cancellation into tasks | Each requirement has an acceptance check |
+| 05 Frontend & runtime verification | Run the interface with available and full classes | A working preview and runtime evidence |
+| **06 Preview approval** | Make waiting-list entries clearly distinct from confirmed seats | You try the revised experience and approve it |
+| 07 Backend & integration | Connect bookings, cancellations and staff views to the database | Check real requests and stored records |
+| 08 Quality verification | Test simultaneous bookings and repeated cancellations | Resolve failures and rerun applicable checks |
+| 09 Delivery & release | Review the roster, version, instructions and results | Check the manifest and applicable rehearsals. Authorize and verify publication separately |
 
-- New work: `research -> docs -> docs_confirm -> spec -> frontend -> preview_confirm -> backend -> quality -> delivery`.
-- Existing projects: complete `baseline -> baseline_confirm` before delta research, the three core documents, and later stages.
-- Document and frontend-preview approvals are explicit gates. Document changes, preview changes, UI redesign, architecture rework, and quality remediation stay in one state machine.
-- `new / evolve / variant / patch / resume` cover greenfield work, iteration, derivatives, fixes, and recovery. `.fundev/SESSION_BRIEF.md` and the workflow state provide the recovery context.
-- JAM sprint mode retains research, the three core documents, document approval, and the specification, then moves into an integrated full-stack sprint without a separate preview gate.
+### How the workflow is enforced
 
-### 2. Three Core Documents, Specification, and Expert Collaboration
+Skills and project instructions guide AI. On managed paths, Fundev Core checks the work item, the current artifacts and applicable approvals. Missing approvals can block progression. Changes to approved work require rechecking the evidence. Failed quality checks call for correction and fresh verification.
 
-| Artifact | Primary content |
-| --- | --- |
-| Product requirements document (PRD) | User profiles, feature matrix, acceptance criteria, competitive research, and business rules |
-| Technical architecture document | System architecture, data models, API contracts, security strategy, and deployment plan |
-| Interface design document (UI/UX) | Design tokens, page skeletons, component inventory, interaction states, and responsive behavior |
-| Specification and task list | Implementation scope, tasks, and verification derived from the approved documents |
+Tool-level restrictions depend on the host, version and active integration. A skill alone cannot intercept every write.
 
-Eleven domain experts cover product, project management, architecture, interface design, user experience, security, engineering, databases, quality, operations, and root-cause analysis. Each has guidelines for applicability, inputs, outputs, authority limits, evidence, and handoff, with knowledge and rules supplied by stage. Switching roles within one model remains self-review.
+### Your decisions
+
+Review the business rules and technical trade-offs before approving the proposal. Try the running interface and request changes before approving the preview. At acceptance, compare actual behavior with your requirements.
+
+Existing projects begin with a baseline review when applicable. Define inherited behavior for variants, reproduce bugs before fixing them and resume interrupted work from its recorded checkpoint. Frontend and preview may be inapplicable to projects without a UI.
+
+**JAM sprint mode** uses eight stages. Focused research, compact documents, approval and a sprint specification lead to integrated frontend and backend development, demo polish, rapid quality checks and handoff. JAM has no separate preview approval.
+
+[Workflow guide](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE_EN.md)
 
 <details>
-<summary>View the 11 experts and their stages</summary>
+<summary>Engineering roles by stage</summary>
+
+These roles represent areas of expertise. A model reviewing its own work is a self-check. Independent review needs separate evidence. The table includes baseline checks and JAM sprint steps.
 
 | Expert ID | Role | Stages |
 | --- | --- | --- |
@@ -85,195 +85,78 @@ Eleven domain experts cover product, project management, architecture, interface
 
 </details>
 
-Bug fixes use a lightweight patch path that still records symptoms, reproduction conditions, blast radius, and regression risk. Analysis excludes non-source directories such as `.venv`, `site-packages`, and `node_modules` by default.
+## Keep the tools you already use
 
-### 3. Knowledge-Driven Governance
+Fundev works in DeepSeek Harness, Claude Code, Codex and other coding environments. Keep your editor, project, technology stack and available models. Setup adds project instructions, skills and workflow records.
 
-- Retrieves relevant local architecture, security, design, testing, operations, and other domain knowledge from the project's `knowledge/` directory.
-- Loads L1 indexes, L2 files, and L3 passages progressively to manage model context usage.
-- Carries matched standards, scenario packs, and checklists into the three core documents, specification, and implementation. Existing knowledge-bundle caches can be reused.
-- Combines host-side web research with local knowledge, while usage tracking informs later knowledge weighting.
+The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **31 hosts** across 12 CLI hosts, 13 IDE hosts, and 6 desktop assistants. Cline, Kilo Code, Roo Code and Copilot in VS Code are experimental, opt-in entries. Check actual behavior in your environment.
 
-### 4. Interface Design Contracts and Frontend Runtime Verification
+The optional **DeepSeek Harness plugin** requires a matching Fundev Python Core. In enrolled projects with the plugin enabled, new sessions can read, search and check status. Writes, edits, patches and shell calls are restricted. Bind a work item to obtain the permissions allowed for its stage. Status checks leave the session unbound. Command text cannot grant formal approval. Other projects retain host permissions.
 
-- 119 color palettes, 39 component libraries, and 17 typography presets across 11 frontend stacks and 10 industry directions.
-- Freezes color scales, typography, spacing, shadows, motion, component states, and page skeletons, including dark mode, responsive behavior, and accessibility.
-- `output/*-uiux.md`, `output/*-ui-contract.json`, and `output/frontend/design-tokens.css` record the interface design contract.
-- Interface reviews, frontend runtime verification, quality gates, delivery evidence packs, and release readiness checks compare source code and runtime results against the contract.
+[DSH setup, screenshots and controls](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 
-### 5. Quality Gates and Auditable Delivery
+## A worked example
 
-- Uses declarative YAML rules and `default / balanced / enterprise` policies to check specification quality and consistency with the code.
-- Accessibility, performance budgets, and security/architecture red-team review, with prioritized remediation guidance.
-- `product-audit` distinguishes a completed pipeline from a completed scope and feeds scope gaps into remediation and release decisions.
-- Delivery evidence packs (`proof-pack`), delivery manifests, traceability matrices, frontend runtime evidence, and release readiness checks (`release readiness`) support delivery verification.
+> Each pottery class has 12 seats. When it fills up, allow waiting-list entries. Promote the first eligible person after a cancellation and give staff a live roster.
 
-### 6. Host Onboarding and Maintenance Boundaries
+Compare automatic and manual promotion. A small studio might prefer automatic promotion to save staff time. Review the preview to make sure students can tell whether they have a seat. Capture that decision in the design, tasks and tests.
 
-- Onboards 12 CLI hosts, 9 IDE hosts, and 6 desktop assistants through one matrix. Project surfaces come first; user-level or global surfaces require an explicit choice.
-- The installer and diagnostics provide host recommendations, first prompts, restart requirements, host readiness, and repair guidance, with preview (`--dry-run`), stable-only, and custom-path options.
-- Installed does not mean verified. Acceptance requires a real host trigger and runtime evidence.
-- `doctor / review / quality / release / spec / task` remain maintenance surfaces rather than everyday end-user commands.
+Now start with 11 confirmed students. Submit two bookings simultaneously. Exactly one person should get a confirmed seat. Cancel one valid booking twice. Only one waiting-list entry should be promoted. If the behavior differs, correct it and repeat the checks.
 
-## 5-Minute Start
+This example illustrates the process. Your acceptance decision depends on evidence from your own project.
 
-Complete the installation below, then start onboarding from the target project root:
+<a id="install"></a>
 
-```bash
-cd /your/projects/folder
-fundev
-```
+## Installation and quick start
 
-1. Select the target hosts in the installer. Project-level surfaces are the default; add user-level or global surfaces only when you explicitly want them shared across projects.
-2. Open the post-onboarding check guide at `output/maintenance/host-onboard-smoke-*.md`. Copy the first prompt for the standard workflow or JAM sprint and review the onboarding, framework, and official workflow checks.
-3. Send that prompt in the host. Follow the entry listed in the post-onboarding check guide. Common entries are shown below.
-
-```text
-/fundev your requirement
-fundev: your requirement
-/fundev-jam your competition brief
-```
-
-4. Confirm that the first response starts requirement research (`research`) and waits for approval once the three core documents are ready. Existing projects must complete baseline approval first. To resume, ask the host to continue the current workflow.
-
-Use the terminal to onboard hosts, start the Web Console, or uninstall Fundev. Requirements, documents, approvals, coding, and delivery stay in the host. Run `fundev uninstall --dry-run` to preview cleanup.
-
-## Install
-
-### First-Time Installation
-
-Python 3.10+ and `uv` are required.
-
-Install Fundev from [PyPI](https://pypi.org/project/fundev/).
+Prepare Python 3.10+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv tool install fundev
+fundev --version
 ```
 
-Run `fundev --version` to verify the installed version, then follow the 5-minute start to onboard a project. Windows, macOS, and Linux all use the `fundev` entry point. After installing Fundev on macOS or Linux, you can also run the repository’s `install.sh` to open the host onboarding wizard.
+Run `fundev` in your project directory, select your coding environment and follow the generated onboarding guide. Reopen the session if required.
 
-### Dependency Boundaries and Optional Initialization
+| Environment | Start in your coding tool |
+| --- | --- |
+| DeepSeek Harness | Select the project skill or use the enabled plugin with `/fundev Build a class booking app` |
+| Claude Code | `/fundev Build a class booking app` |
+| Codex desktop | Select Fundev from the skill menu, then describe your goal |
+| Codex CLI | `$fundev Build a class booking app` |
+| Text-based integrations | `fundev: Build a class booking app` |
 
-`uv` installs Fundev's own Python dependencies, including `rich`, `pyyaml`, `ddgs`, `requests`, `fastapi`, and `uvicorn`.
+New projects start with research. Review the baseline for existing projects. Check that the agent identifies the current stage and waits at the applicable approval points.
 
-It does not install host applications, Node.js, Docker, databases, or project-specific dependencies. It also does not provide host accounts, sign-in state, network permission, or browser capabilities.
+[Installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [Host guide](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [Releases and checksums](https://github.com/mixyoung/fundev/releases)
 
-To initialize the project contract explicitly before onboarding:
+## Verification, delivery and maintenance
 
-```bash
-fundev init my-project --platform web --frontend next --backend node
-```
+Run `fundev web` in the project directory to review progress, pending decisions and available delivery evidence.
 
-This generates `.fundev/WORKFLOW.md` and `output/*-bootstrap.md`, fixing the initialization rules, trigger method, and stage order.
+| Question | Where to look |
+| --- | --- |
+| Where did work stop? | `.fundev/SESSION_BRIEF.md` and `.fundev/workflow-state.json` |
+| What did we agree to build? | Research and core documents under `output/` |
+| Which tasks cover it? | Proposals and tasks under `.fundev/changes/` |
+| What passed? | Current runtime, quality, rehearsal and delivery records under `output/` |
 
-See [installation options](docs/INSTALL_OPTIONS.md) for switching sources, the GitHub source alternative, and local development. See [update boundaries and recovery](docs/FORK_UPDATES.md) for refresh scope, backups, and recovery.
+Implementation, passing tests, delivery readiness, publication and deployment are separate milestones. Commercial use requires additional evidence for your business and operating environment. For future changes, revisit the current baseline and check which prior results still apply.
 
-For DeepSeek Harness, the optional [DSH plugin](docs/DSH_PLUGIN.md) adds native commands, Core write gates and the read-only `fundev_status` tool.
+For PyPI installations use `uv tool upgrade fundev`. For the GitHub release channel, review `fundev update --help` and the [update guide](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md).
 
-## Local Web Console
+## Frequently asked questions
 
-Run this command from the project root:
+**Do I need prior software engineering experience?** Start with a business need. Ask for the options, their implications and how you can evaluate the delivered behavior.
 
-```bash
-fundev web
-```
+**Can I change my requirements?** Describe the new goal, update the affected design and tasks, then repeat applicable approvals and checks.
 
-The default address is `http://127.0.0.1:7890`; occupied ports are incremented automatically. The service runs in the foreground, so keep the terminal open while using it. Pressing `Ctrl+C` or closing the window stops the service.
+**Why is a write blocked?** With the DSH plugin, use `fundev_status` to check the project, session and work item. Check the permissions for the active stage.
 
-```bash
-# Use explicit command-line options
-fundev web --host 127.0.0.1 --port 8080
+## Community and contributions
 
-# Or set the port for this command
-FUNDEV_API_PORT=8080 fundev web
-```
+[Documentation](https://mixyoung.github.io/fundev/en/docs/) · [Project structure](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [Issues](https://github.com/mixyoung/fundev/issues) · [Contributing](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [Contribution policy](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [Changelog](https://mixyoung.github.io/fundev/en/changelog/)
 
-The Web Console displays the following information.
+<img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev community on WeChat and Feishu">
 
-1. The current workflow stage and approval status for the three core documents and frontend preview.
-2. Documents awaiting review, the expert directory, run artifacts, and available interface and red-team review results.
-3. Readiness of project delivery evidence, along with report and evidence paths.
-
-## How It Works
-
-1. The user runs `fundev` in the project directory. The onboarding wizard writes rules, skills, and applicable command mappings to the selected hosts.
-2. The user submits a requirement through the host's supported `/fundev`, `fundev:`, or skill entry.
-3. The host enters the Fundev flow, reads relevant knowledge, and receives stage-specific constraints from the 11 experts.
-4. The host handles research, reasoning, coding, and execution. Fundev owns workflow state, approval gates, and recovery rules.
-5. In the standard workflow, core document approval comes before specification creation, which produces the change proposal and task list. Projects with a frontend go through frontend runtime verification and preview approval before backend work, testing, and delivery.
-6. Project state and evidence live in `.fundev/` and `output/`; the local CLI can generate or refresh quality reports and delivery artifacts.
-
-## Architecture Overview
-
-Fundev has five cooperating responsibility areas: host onboarding, contracts and orchestration, knowledge and expert injection, generation and implementation guidance, and verification and delivery audit.
-
-### System Flow Architecture
-
-Shows the relationships among users, host tools, the orchestration engine, and final artifacts.
-
-[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.archify.json)
-
-![System flow architecture](docs/assets/architecture/en/system-overview.png)
-
-### Standard Nine-Stage Workflow
-
-Shows stage progression, approval gates, and recovery after each host trigger.
-
-[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
-
-![Standard nine-stage workflow](docs/assets/architecture/en/pipeline-12-phase.png)
-
-### Core Module Topology
-
-Shows the responsibility boundaries and call relationships among the core source directories under `fundev`.
-
-[Interactive diagram](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.html) · [Archify source](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.archify.json)
-
-![Core module topology](docs/assets/architecture/en/module-topology.png)
-
-## Unified Host Matrix
-
-DeepSeek Harness (DSH) is the first recommended host and has a **Compatible** integration rating. Plugin loading, native commands, write gates, receipts, and the workflow from requirement research to document creation were verified on DSH 0.2.3-alpha.4 Desktop. Checks for obscured windows and Computer Use authorization remain blocked. [2.7.1 release notes](docs/releases/2.7.1.md)
-
-The current public matrix contains 12 CLI hosts, 9 IDE hosts, and 6 desktop assistants: 27 in total. Project-first onboarding is the default. `Codex` and `Codex CLI` are separate hosts, as are `Claude` and `Claude Code`.
-
-- **Certified**: tailored to the host's capabilities.
-- **Compatible**: complete integration path, with more long-term runtime validation still needed.
-- **Experimental**: available for evaluation, with broader real-project validation still needed.
-
-The public host name is Grok Build, and the terminal version is Grok Build TUI. The `cursor` / `cursor-cli` internal identifiers, `.cursor/` configuration paths, and existing `agent` automations remain compatible.
-
-The full inventory, per-host triggers, restart requirements, and integration surfaces are maintained in one place rather than duplicated here:
-
-- [Unified host matrix](docs/HOST_MATRIX.md)
-- [Host usage guide](docs/HOST_USAGE_GUIDE.md)
-- [Host integration surfaces](docs/HOST_INSTALL_SURFACES.md)
-
-## Community
-
-<div align="center">
-
-<img src="docs/assets/fundev-community-qr.jpg" alt="QR codes for the Fundev AI technical community on WeChat and Feishu" width="420">
-
-Scan a QR code to join the Fundev AI technical community on WeChat or Feishu.
-
-</div>
-
-## Documentation
-
-- [Documentation overview](docs/README.md)
-- [Quick start](docs/QUICKSTART.md)
-- [Installation options](docs/INSTALL_OPTIONS.md)
-- [Workflow guide](docs/WORKFLOW_GUIDE_EN.md)
-- [Integration guide](docs/INTEGRATION_GUIDE.md)
-- [Host usage guide](docs/HOST_USAGE_GUIDE.md)
-- [Host capability audit](docs/HOST_CAPABILITY_AUDIT.md)
-- [Host runtime validation matrix](docs/HOST_RUNTIME_VALIDATION.md)
-- [Product audit](docs/PRODUCT_AUDIT.md)
-- [External reference knowledge board](docs/references/README.md)
-- [Current 4.0.0 release notes](docs/releases/4.0.0.md) · [Historical 3.0.1 release notes](docs/releases/3.0.1.md)
-- [Contribution guide](CONTRIBUTING.md) and [repository evolution policy](docs/CONTRIBUTION_POLICY.md)
-
-## License
-
-[MIT](LICENSE)
+[MIT License](https://github.com/mixyoung/fundev/blob/main/LICENSE)
