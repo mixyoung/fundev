@@ -61,6 +61,16 @@ https://mixyoung.github.io/fundev/plugin-market/index.json
 
 已接入项目的新会话可以查询状态、读取文件、检索和查看技能。写入、编辑、补丁、终端和其他未经确认的工具调用会受阻。先用 `/fundev` 或 `/fundev-jam` 绑定工作项，后续按 Core 当前阶段授权。仅调用 `fundev_status` 不会绑定工作项。普通 DSH 项目继续由宿主决定工具权限。
 
+## 实机示例
+
+在新会话中调用 `fundev_status`，可以看到两套技能和项目规则的检查结果。即使三项都通过，当前会话也可能尚未绑定工作项。
+
+![DSH 状态工具显示两个入口和项目规则均通过，当前未记录工作项](assets/dsh-status.png)
+
+在已接入项目中直接尝试写入时，展开工具卡查看拒绝原因。先通过 `/fundev` 或 `/fundev-jam` 绑定工作项，再按当前阶段允许的范围操作。
+
+![DSH 写入工具返回未绑定工作项的拒绝原因和操作提示](assets/dsh-write-gate.png)
+
 ## 诊断和卸载
 
 运行 `fundev doctor --host deepseek-harness --json`。`dsh_plugin` 中的 `copy_ok` 比较受管副本和安装包，`version` 与 `expected_version` 核对版本，`config_ok` 检查用户配置中的路径，`registered` 与 `profiles` 展示可读配置档中的登记。自管包或仅在加载行配置时，对应的副本或用户配置检查可能为 false。诊断不改写配置档，登记本身也无法证明插件已在当前会话运行。
