@@ -1301,7 +1301,7 @@ class TestWebAPI:
         assert resp.status_code == 200
         payload = resp.json()
         assert payload["pipeline_summary"]["current_stage_id"] == "confirmation_gate"
-        assert "等待用户确认" in payload["pipeline_summary"]["current_stage_name"]
+        assert payload["pipeline_summary"]["current_stage_name"] == "核心文档确认"
         assert "等待用户确认" in payload["pipeline_summary"]["blocker"]
         confirmation_stage = next(
             item

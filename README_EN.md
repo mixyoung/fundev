@@ -64,6 +64,27 @@ Existing projects begin with a baseline review when applicable. Define inherited
 
 [Workflow guide](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE_EN.md)
 
+<details>
+<summary>Engineering roles by stage</summary>
+
+These roles represent areas of expertise. A model reviewing its own work is a self-check. Independent review needs separate evidence. The table includes baseline checks and JAM sprint steps.
+
+| Expert ID | Role | Stages |
+| --- | --- | --- |
+| PRODUCT | Product Lead | baseline, research, docs_confirm, preview_confirm, quality, delivery, polish |
+| PM | Product Manager | research, docs, docs_confirm, spec, build_fullstack |
+| ARCHITECT | System Architect | baseline, research, docs, spec, backend, build_fullstack |
+| UI | Interface Designer | docs, frontend, preview_confirm, build_fullstack, polish |
+| UX | Interaction Designer | docs, frontend, preview_confirm, polish |
+| SECURITY | Security Engineer | quality |
+| CODE | Software Engineer | baseline, spec, frontend, backend, build_fullstack |
+| DBA | Database Architect | backend |
+| QA | Quality Assurance | frontend, backend, quality, delivery, build_fullstack, polish |
+| DEVOPS | DevOps Engineer | delivery |
+| RCA | Root Cause Analyst | quality |
+
+</details>
+
 ## Keep the tools you already use
 
 Fundev works in DeepSeek Harness, Claude Code, Codex and other coding environments. Keep your editor, project, technology stack and available models. Setup adds project instructions, skills and workflow records.

@@ -68,6 +68,27 @@ Fundev 帮你在开发前确定业务规则，开发中检查实际效果，交�
 
 [阅读工作流指南](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE.md)
 
+<details>
+<summary>各阶段使用的专业知识</summary>
+
+这些角色代表不同的专业视角。同一模型切换角色属于自检，独立评审需要另有证据。表格同时列出基线检查和 JAM 冲刺的适用步骤。
+
+| 专家标识 | 角色 | 参与阶段 |
+| --- | --- | --- |
+| PRODUCT | 产品负责人 | baseline, research, docs_confirm, preview_confirm, quality, delivery, polish |
+| PM | 产品经理 | research, docs, docs_confirm, spec, build_fullstack |
+| ARCHITECT | 系统架构师 | baseline, research, docs, spec, backend, build_fullstack |
+| UI | 界面设计师 | docs, frontend, preview_confirm, build_fullstack, polish |
+| UX | 交互设计师 | docs, frontend, preview_confirm, polish |
+| SECURITY | 安全工程师 | quality |
+| CODE | 开发工程师 | baseline, spec, frontend, backend, build_fullstack |
+| DBA | 数据库工程师 | backend |
+| QA | 质量工程师 | frontend, backend, quality, delivery, build_fullstack, polish |
+| DEVOPS | 运维工程师 | delivery |
+| RCA | 根因分析师 | quality |
+
+</details>
+
 ## 继续使用你熟悉的 AI 编程工具
 
 Fundev 在 DeepSeek Harness、Claude Code、Codex 等工具中发挥作用。保留已有的编辑器、项目目录、技术栈和宿主提供的模型选择。接入后，项目会增加相应的技能、规则、阶段记录和验证要求。

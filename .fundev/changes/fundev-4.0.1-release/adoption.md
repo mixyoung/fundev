@@ -16,6 +16,7 @@
 
 ## 改动范围
 
+- tests/integration/test_web_api.py
 - .agents/skills/fundev-jam/SKILL.md
 - .agents/skills/fundev/SKILL.md
 - .azure-pipelines.yml
