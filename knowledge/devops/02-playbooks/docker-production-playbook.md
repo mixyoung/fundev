@@ -6,7 +6,6 @@ category: 02-playbooks
 difficulty: intermediate
 tags: [docker, containerization, devops, production]
 quality_score: 91
-maintainer: devops-team@fundev.com
 last_updated: 2026-03-29
 version: 2.0
 related_knowledge:
@@ -144,7 +143,6 @@ WORKDIR /app
 COPY --chown=1000:1000 app .
 
 # 安全标签
-LABEL maintainer="devops@company.com"
 LABEL version="1.0.0"
 LABEL security="high"
 
@@ -948,5 +946,4 @@ docker run --rm -it --network myapp_backend postgres:15-alpine \
 **类型**: playbooks  
 **难度**: intermediate  
 **质量分**: 91  
-**维护者**: devops-team@fundev.com
 **最后更新**: 2026-03-29

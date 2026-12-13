@@ -284,5 +284,4 @@ class User:
 **类型**: standards  
 **难度**: intermediate  
 **质量分**: 93  
-**维护者**: api-team@fundev.com
 **最后更新**: 2026-03-28

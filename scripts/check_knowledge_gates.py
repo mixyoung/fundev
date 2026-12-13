@@ -460,7 +460,7 @@ def _build_advice(report: dict) -> list[str]:
     if report["missing_ui_gates"]:
         advice.append("在ui-kpi-and-quality-gates.yaml补齐缺失UI门禁项。")
     if report["missing_headers_total"] > 0:
-        advice.append("为缺失头信息的文档补齐“# 开发：”首行规范。")
+        advice.append("为缺少标题的文档补充概括主题的一级标题。")
     if report["missing_lifecycle_stages"]:
         advice.append("在stage-exit-criteria.yaml补齐缺失流程阶段定义。")
     if report["missing_template_files"] or report["missing_template_stages"]:

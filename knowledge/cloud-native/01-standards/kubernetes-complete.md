@@ -2,12 +2,10 @@
 title: Kubernetes 完整标准
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [kubernetes, container-orchestration, cloud-native]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Kubernetes 完整开发与运维标准
 # 作用：为 K8s 集群管理、应用部署、安全治理提供统一规范
 # 创建时间：2025-03-20

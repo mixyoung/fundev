@@ -2,12 +2,10 @@
 title: 系统迁移作战手册
 version: 1.0.0
 last_updated: 2026-03-28
-owner: architecture-team
 tags: [migration, blue-green, canary, strangler-fig, database-migration, zero-downtime]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：系统迁移全流程作战手册
 # 作用：指导团队完成系统迁移的评估、规划、执行、验证与切换
 # 创建时间：2026-03-28

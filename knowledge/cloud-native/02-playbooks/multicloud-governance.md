@@ -2,12 +2,10 @@
 title: 多云治理作战手册
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [multicloud, governance, aws, azure, gcp]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：多云环境治理作战手册
 # 作用：指导多云架构的统一管理、成本优化和风险控制
 # 创建时间：2025-03-20

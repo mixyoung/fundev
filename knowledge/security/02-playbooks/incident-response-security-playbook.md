@@ -2,12 +2,10 @@
 title: 安全事件响应作战手册
 version: 1.0.0
 last_updated: 2026-03-28
-owner: security-team
 tags: [incident-response, forensics, SIEM, containment, recovery, post-mortem]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：安全事件响应全流程作战手册
 # 作用：指导安全团队完成安全事件的检测、遏制、取证、修复、通报与复盘
 # 创建时间：2026-03-28

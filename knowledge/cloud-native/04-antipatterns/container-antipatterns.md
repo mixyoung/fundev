@@ -2,12 +2,10 @@
 title: 容器反模式库
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [container, docker, antipatterns, best-practices]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：容器常见反模式识别与修正
 # 作用：帮助团队避免容器化常见错误
 # 创建时间：2025-03-20

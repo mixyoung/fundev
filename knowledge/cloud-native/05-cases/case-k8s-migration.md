@@ -2,12 +2,10 @@
 title: 案例：Kubernetes 迁移
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [kubernetes, migration, case-study]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：Kubernetes 迁移实战案例
 # 作用：分享传统应用到 Kubernetes 的迁移经验
 # 创建时间：2025-03-20

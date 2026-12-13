@@ -28,7 +28,6 @@
 ```
 Project:        [Project Name]
 Version:        [Document Version]
-Author:         [Author Name]
 Date:           [YYYY-MM-DD]
 Status:         [Draft | Review | Approved]
 Stakeholders:   [List of stakeholders]
@@ -344,7 +343,6 @@ Type:           [Feature | Bugfix | Refactor | Hotfix | Chore]
 Project:        [Project Name]
 Release:        [Version]
 Test Period:    [Start Date] - [End Date]
-Author:         [QA Lead Name]
 Status:         [In Progress | Complete]
 ```
 
@@ -625,7 +623,6 @@ Incident ID:    [INC-XXXX]
 Severity:       [P0 | P1 | P2]
 Date:           [YYYY-MM-DD]
 Duration:       [Start time - End time (total duration)]
-Author:         [Postmortem author]
 Reviewers:      [List of reviewers]
 Status:         [Draft | Reviewed | Final]
 ```

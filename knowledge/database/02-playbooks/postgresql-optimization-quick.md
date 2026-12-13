@@ -6,7 +6,6 @@ category: 02-playbooks
 difficulty: intermediate
 tags: [postgresql, database, optimization]
 quality_score: 90
-maintainer: dba-team@fundev.com
 last_updated: 2026-03-29
 ---
 

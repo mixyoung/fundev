@@ -1,6 +1,6 @@
 # 知识维护：证据驱动的增量吸纳
 
-> 原知识条目：Excellent（11964948@qq.com）。维护 Fundev 本身时，准入与权限以 [项目贡献准则](../../docs/CONTRIBUTION_POLICY.md) 为准；本知识不另建阶段或运行系统。
+> 维护 Fundev 本身时，准入与权限以 [项目贡献准则](../../docs/CONTRIBUTION_POLICY.md) 为准；本知识不另建阶段或运行系统。
 
 ## 目标与职责
 

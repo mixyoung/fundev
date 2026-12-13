@@ -2,12 +2,10 @@
 title: 云原生词汇表
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [cloud-native, glossary, terminology]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：云原生核心术语定义
 # 作用：统一术语理解，便于沟通和学习
 # 创建时间：2025-03-20

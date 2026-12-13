@@ -2,12 +2,10 @@
 title: 渗透测试作战手册
 version: 1.0.0
 last_updated: 2026-03-28
-owner: security-team
 tags: [penetration-testing, OWASP, Burp-Suite, Nmap, ZAP, API-security, web-security]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：渗透测试全流程作战手册
 # 作用：指导安全团队完成 Web 应用、API、基础设施的渗透测试及报告编写
 # 创建时间：2026-03-28

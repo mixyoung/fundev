@@ -2,12 +2,10 @@
 title: 服务网格作战手册
 version: 1.0.0
 last_updated: 2025-03-20
-owner: platform-team
 tags: [service-mesh, istio, traffic-management, observability]
 status: production
 ---
 
-# 开发：Excellent（11964948@qq.com）
 # 功能：服务网格实施与运维作战手册
 # 作用：指导 Istio/Linkerd 服务网格的部署、配置和运维
 # 创建时间：2025-03-20
