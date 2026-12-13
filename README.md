@@ -1,279 +1,145 @@
-# Fundev
-
 <div align="center">
 
-<img src="docs/assets/fundev-logo.png" alt="Fundev 品牌封面、宿主适配和九阶段开发流程" width="100%">
+<img src="https://raw.githubusercontent.com/mixyoung/fundev/main/fundev-website/public/fundev-lockup.png" alt="Fundev" width="326">
 
-### 令人快乐的AI研发驾驭工具
+**AI 开发驾驭工具 · AI Coding Harness**
 
-手把手带你走过专业研发流水线的每一步
+# 驾驭 AI 开发，让结果如你所愿
 
-[![MIT 许可证](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
-[![类型检查](https://img.shields.io/badge/type%20checks-mypy-success)](https://mypy-lang.org/)
-[![代码检查](https://img.shields.io/badge/lint-ruff-success)](https://docs.astral.sh/ruff/)
-[![持续集成与巡检](https://img.shields.io/badge/Actions-CI%20%26%20Watcher-brightgreen)](https://github.com/mixyoung/fundev/actions)
+**用专业研发流水线，带你快乐地从产品构想走到软件交付。**
 
-[English](README_EN.md) | 简体中文
+[九阶段研发流程](#workflow) · [快速开始](#install) · [官方网站](https://mixyoung.github.io/fundev/) · [使用文档](https://mixyoung.github.io/fundev/docs/) · [English](https://github.com/mixyoung/fundev/blob/main/README_EN.md)
 
 </div>
 
-## 简介与版本
+## Fundev 是什么
 
-Fundev 在 DeepSeek Harness、Claude Code、Codex 等宿主内提供研发流程治理。宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
+Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
-[Fundev 4.0.0](docs/releases/4.0.0.md) 将 DSH 命令、状态查询和写入门禁整合为一个[可选插件](docs/DSH_PLUGIN.md)。已接入项目的会话需先绑定工作项才能写入。
+将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。
 
-4.0.0 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 和 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 发布。npm 提供 [DSH 插件](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) 和[安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
+## 为什么需要 Fundev
 
-- [3.0.1 版本说明](docs/releases/3.0.1.md)
-- [3.0.0 版本说明](docs/releases/3.0.0.md)
-- [流水线与巡检动态](https://github.com/mixyoung/fundev/actions)
-- 参与本仓库开发前，请阅读 [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)；这些规则不改变普通用户的使用方式。
+假设你要给陶艺工作室做一套预约系统。AI 很快写出了预约页面，按钮也能点击。可是，一节课只剩一个名额，两个人同时报名，谁能预约成功？如果有人取消，候补名单会怎样变化？
 
-## 项目介绍
+这些决定会影响界面、数据和测试。等到交付时才发现双方理解不同，往往需要同时修改好几个地方。
 
-Fundev 不是另一套命令集合或脚手架壳，也不是独立的模型服务。它把宿主已有的推理、搜索和编码能力组织成稳定、清晰、可审计的商业软件交付流程。
+Fundev 帮你在开发前确定业务规则，开发中检查实际效果，交付时逐项验证。你可以从一个想法开始，也可以带着已有项目和明确的工程规范继续迭代。
 
-- **宿主负责执行**：模型调用、联网研究、代码生成、终端命令和文件修改。
-- **Fundev 负责治理**：管理三份核心文档、工作流与确认门，核对设计约束、质量门禁及交付标准，并保留审计证据。
+## 怎样驾驭 AI 开发
 
-它重点解决“宿主会写代码，但交付过程不稳定”的问题：
+- **你决定目标。** 确定产品方向，选择方案，提出修改，验收软件。
+- **AI 编程工具执行工作。** 使用你选择的模型、项目上下文和开发工具，研究问题、编写代码、运行应用与测试。
+- **Fundev 组织研发流程。** 提供软件工程知识、阶段要求、确认节点和质量检查，记录当前工作、阻断原因和下一步。
 
-- 把需求整理为可追踪的文档、规范、任务清单和交付清单。
-- 用固定阶段与确认门组织开发，支持中断恢复、已有项目迭代和正式返工。
-- 在相应开发阶段完成安全、界面、测试与发布检查。
-- 让 27 个 CLI、IDE 和桌面宿主共享同一套项目优先的接入与交付标准。
+你可以随时询问「目前完成了什么，哪些选择需要我决定？」或「还有哪些需求没有验证？」让 AI 结合当前项目记录解释选项、影响和剩余工作。
 
-## 核心功能
+<a id="workflow"></a>
 
-### 1. 可恢复的工作流与确认门
+## 九阶段专业研发流水线
 
-- 新项目：`research -> docs -> docs_confirm -> spec -> frontend -> preview_confirm -> backend -> quality -> delivery`。
-- 已有项目：先完成 `baseline -> baseline_confirm`，再进入差量研究、三份核心文档与后续阶段。
-- 三份核心文档和前端预览设有明确的确认门。文档、预览、界面改版、架构返工和质量整改留在同一状态机中。
-- `new / evolve / variant / patch / resume` 覆盖新建、迭代、派生、修复与恢复；`.fundev/SESSION_BRIEF.md` 和工作流状态保存恢复依据。
-- JAM 冲刺模式保留研究、三份核心文档、文档确认和规范，随后进入前后端一体化冲刺，不另设预览确认门。
+以陶艺课预约系统为例，标准 UI 开发流程设有两次关键人工确认。每个阶段都给下一步提供具体依据。
 
-### 2. 三份核心文档、规范与专家协作
-
-| 产物 | 主要内容 |
-| --- | --- |
-| 产品需求文档（PRD） | 用户画像、功能矩阵、验收标准、竞品研究与商业规则 |
-| 技术架构文档 | 系统架构、数据模型、接口契约、安全策略与部署方案 |
-| 界面设计文档（UI/UX） | 设计令牌、页面骨架、组件清单、交互状态与响应式策略 |
-| 规范与任务清单 | 已确认文档对应的实施范围、任务和验证要求 |
-
-11 个领域专家覆盖产品、项目管理、架构、界面设计、用户体验、安全、开发、数据库、质量、运维和根因分析。每个专家都有适用条件、输入输出、权限边界、证据和交接约定，并按阶段获得知识与规则。同一模型切换角色仍属于自检。
-
-<details>
-<summary>查看 11 位专家及其参与阶段</summary>
-
-| 专家标识 | 角色 | 参与阶段 |
+| 阶段 | 预约系统里要做的事 | 成果与继续条件 |
 | --- | --- | --- |
-| PRODUCT | 产品负责人 | baseline, research, docs_confirm, preview_confirm, quality, delivery, polish |
-| PM | 产品经理 | research, docs, docs_confirm, spec, build_fullstack |
-| ARCHITECT | 系统架构师 | baseline, research, docs, spec, backend, build_fullstack |
-| UI | 界面设计师 | docs, frontend, preview_confirm, build_fullstack, polish |
-| UX | 交互设计师 | docs, frontend, preview_confirm, polish |
-| SECURITY | 安全工程师 | quality |
-| CODE | 开发工程师 | baseline, spec, frontend, backend, build_fullstack |
-| DBA | 数据库工程师 | backend |
-| QA | 质量工程师 | frontend, backend, quality, delivery, build_fullstack, polish |
-| DEVOPS | 运维工程师 | delivery |
-| RCA | 根因分析师 | quality |
+| 01 需求研究 | 调研同类产品，明确容量、重复报名和取消规则 | 研究报告列明场景、依据与待决定的问题 |
+| 02 核心文档 | 写明每节课限 12 人，设计并发处理和候补界面 | 产品需求、技术架构和 UI/UX 设计相互一致 |
+| **03 核心文档确认** | 你决定自动递补，首版不收款 | 确认当前版本的三份文档，再拆分任务 |
+| 04 开发规格与任务拆解 | 把容量、候补顺序和取消行为分别列为任务 | 提案和任务清单覆盖约定的验收条件 |
+| 05 前端实现与运行验证 | 在手机上体验有余位和已满员两种状态 | 前端可运行，有相应的运行证据 |
+| **06 预览确认** | 你发现候补容易被误解为预约成功，要求改清楚 | 修正界面、重新运行，由你确认实际预览 |
+| 07 后端实现与联调 | 存储预约、处理取消和递补，接通管理员名单 | 核对真实接口、数据变化和前端状态 |
+| 08 质量验证 | 同时请求最后一个名额，重复提交取消操作 | 修正异常，重跑相关测试并通过适用质量门禁 |
+| 09 交付与发布 | 对照名单、版本、运行说明和测试记录验收 | 准备交付清单，完成适用演练。正式发布需另行决定并核实 |
 
-</details>
+### 怎样约束开发过程
 
-缺陷修复使用轻量补丁路径，仍记录现象、复现条件、影响范围和回归风险；分析阶段默认排除 `.venv`、`site-packages`、`node_modules` 等非项目源码目录。
+技能和项目规则告诉 AI 应遵循的流程。Fundev 核心程序在受管入口核对工作项、当前成果、确认记录和验证条件。缺少必要确认时，流程等待。成果有变化时，重新检查原确认是否适用。质量不符合要求时，先修正再验证。
 
-### 3. 知识驱动治理
+工具调用能否在执行前被拦截，取决于宿主、版本和启用的插件。仅加载技能无法保证约束每次文件写入。
 
-- 从项目 `knowledge/` 检索与当前需求相关的架构、安全、设计、测试、运维等本地知识。
-- 通过 L1 索引、L2 文件内容和 L3 段落引用逐层加载，控制模型上下文用量。
-- 匹配到的标准、场景包和检查清单可用于三份核心文档、规范和实现阶段。已有知识包缓存可继续使用。
-- 支持把宿主联网研究与本地知识结合；知识使用跟踪为后续权重优化提供依据。
+### 哪些决定由你作出
 
-### 4. 界面设计契约与前端运行验证
+方案确认时，可以修改范围、技术方案或业务规则。预览确认时，可以要求调整界面并重新演示。发布前，你仍然可以拒绝不符合原定需求的成果。
 
-- 119 套配色、39 个组件库、17 套字体预设，覆盖 11 个前端技术栈和 10 个行业方向。
-- 冻结色阶、排版、间距、阴影、动效、组件状态和页面骨架，并覆盖暗色、响应式与无障碍要求。
-- `output/*-uiux.md`、`output/*-ui-contract.json` 和 `output/frontend/design-tokens.css` 共同记录界面设计契约。
-- 界面审查、前端运行验证、质量门禁、交付证据包和发布就绪检查共同核对源码和运行结果是否符合契约。
+已有项目通常先确认现状和影响范围。缺陷修复聚焦复现与回归，派生产品明确继承边界。无 UI 项目按适用范围处理前端和预览。中断后，从当前工作项及有效阶段记录恢复。
 
-### 5. 质量门禁与可审计交付
+**JAM 冲刺模式**采用八阶段流程。研究、精简文档、文档确认和冲刺规格之后，进入前后端一体化开发、演示打磨、快速质量检查与交付讲解，不单独等待预览确认。
 
-- 使用 YAML 声明式规则和 `default / balanced / enterprise` 策略，检查规范质量及其与代码的一致性。
-- 覆盖无障碍、性能预算、安全与架构红队审查，并给出按优先级排序的修复建议。
-- `product-audit` 区分“流水线走完”和“范围真正完成”，把范围缺口交给质量整改与发布判断。
-- 结合交付证据包（`proof-pack`）、交付清单、追溯矩阵、前端运行证据和发布就绪检查（`release readiness`）核对交付结果。
+[阅读工作流指南](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE.md)
 
-### 6. 宿主接入与维护边界
+## 继续使用你熟悉的 AI 编程工具
 
-- 统一接入 12 个 CLI、9 个 IDE 和 6 个桌面助手，默认先写项目级接入面，用户级或全局面需显式选择。
-- 安装器与诊断报告提供宿主推荐、首句提示、重启要求、宿主就绪状态和修复指引，并支持预演（`--dry-run`）、稳定宿主筛选及自定义路径。
-- 在真实宿主中提交首句提示，并用运行证据验收接入结果。
-- `doctor / review / quality / release / spec / task` 等保留为维护面，不作为普通用户的日常开发入口。
+Fundev 在 DeepSeek Harness、Claude Code、Codex 等工具中发挥作用。保留已有的编辑器、项目目录、技术栈和宿主提供的模型选择。接入后，项目会增加相应的技能、规则、阶段记录和验证要求。
 
-## 5 分钟上手
+[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **31 个宿主**，包括 12 个 CLI、13 个 IDE 和 6 个桌面助手。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
 
-先完成下方安装，然后在目标项目根目录启动接入：
+**DeepSeek Harness 可选插件** `fundev-dsh` 需要同版 Python 核心。在插件生效且项目已接入时，新会话可以读取、检索和查询状态，编辑、写入、补丁与终端调用受到限制。绑定工作项后，按阶段授权范围执行。查询状态不会自动绑定，命令中的文字也不能代替正式批准。普通未接入项目沿用宿主权限。
 
-```bash
-cd /your/projects/folder
-fundev
-```
+[查看插件安装、实机截图与权限说明](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 
-1. 在安装器中选择目标宿主，默认写入项目级接入面；只有明确需要跨项目复用时才增加用户级或全局面。
-2. 打开接入后自检指南 `output/maintenance/host-onboard-smoke-*.md`，复制“标准流第一句”或“比赛流第一句”，并查看接入后自检、框架焦点和官方工作流检查。
-3. 回到宿主发送首句提示。以接入后自检指南列出的入口为准，常见入口见下方。
+## 实际使用示例
 
-```text
-/fundev your requirement
-fundev: your requirement
-/fundev-jam your competition brief
-```
+> 每节陶艺课限 12 人，满员后开放候补。取消时自动递补，工作人员能看到正式名单和候补顺序。
 
-4. 确认首次回复进入需求研究（`research`），并在三份核心文档完成后等待确认。已有项目应先完成基线确认，恢复工作时直接在宿主里说“继续当前流程”。
+你可以要求 AI 比较人工和自动递补。工作室人手有限，选择自动递补能减少日常操作，但要让学员看清自己是否已经取得名额。确认这个取舍后，它同时进入产品要求、界面设计和验收用例。
 
-终端主要负责宿主接入、启动 Web 控制台和卸载。需求、文档、确认、编码与交付都回到宿主。清理前可运行 `fundev uninstall --dry-run` 查看范围。
+交付时，用一节已有 11 人的课验证。最后两位同时报名，正式名单只能增加一人。取消一份有效预约后，只应递补一人。再次提交相同取消请求，名单应保持不变。如果结果不符，修复后重新验证。
 
-## 安装
+这是业务流程示例，实际验收以你的项目运行结果为准。
 
-### 首次安装
+<a id="install"></a>
 
-要求 Python 3.10+，并已安装 `uv`。
+## 安装与快速开始
 
-从 [PyPI](https://pypi.org/project/fundev/) 安装 Fundev。
+准备 Python 3.10+ 和 [uv](https://docs.astral.sh/uv/)。安装并核对版本。
 
 ```bash
 uv tool install fundev
+fundev --version
 ```
 
-用 `fundev --version` 核对安装版本，再按“5 分钟上手”完成项目接入。Windows、macOS 和 Linux 使用同一个 `fundev` 入口。macOS 和 Linux 用户安装 Fundev 后，也可从仓库运行 `install.sh` 打开宿主接入向导。
+进入项目根目录运行 `fundev`，选择正在使用的 AI 编程工具。按生成的接入指南重新打开相应会话。
 
-### 依赖边界与可选初始化
+| 工具 | 在工具里提出需求 |
+| --- | --- |
+| DeepSeek Harness | 选择项目技能，或通过已启用的插件输入 `/fundev 开发陶艺课预约系统` |
+| Claude Code | `/fundev 开发陶艺课预约系统` |
+| Codex 桌面端 | 在技能菜单选择 Fundev，再输入需求 |
+| Codex CLI | `$fundev 开发陶艺课预约系统` |
+| 支持文本触发的工具 | `fundev: 开发陶艺课预约系统` |
 
-`uv` 会安装 Fundev 自己的 Python 依赖，包括 `rich`、`pyyaml`、`ddgs`、`requests`、`fastapi` 和 `uvicorn`。
+新项目先研究需求，已有项目先核对基线。第一次使用时，检查 AI 是否说明当前阶段，并在需要确认的地方停下来。
 
-它不会替用户安装宿主软件、Node.js、Docker、数据库或项目业务依赖，也不会准备宿主账号登录、联网权限和浏览器能力。
+[安装选项](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [宿主使用指南](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [正式版本与校验文件](https://github.com/mixyoung/fundev/releases)
 
-如需在接入前显式初始化项目契约：
+## 验证、交付与持续维护
 
-```bash
-fundev init my-project --platform web --frontend next --backend node
-```
+在项目根目录运行 `fundev web`，查看本地控制台中的项目进度、待确认文档和交付证据。
 
-这会生成 `.fundev/WORKFLOW.md` 和 `output/*-bootstrap.md`，固定初始化规范、触发方式和阶段顺序。
+| 想了解的事 | 去哪里查看 |
+| --- | --- |
+| 现在做到哪一步，为什么停下 | `.fundev/SESSION_BRIEF.md` 和 `.fundev/workflow-state.json` |
+| 承诺过哪些功能 | `output/` 中的研究和核心文档 |
+| 具体实施了哪些任务 | `.fundev/changes/` 中的提案与任务清单 |
+| 验证是否通过，交付还缺什么 | `output/` 中当前工作项的运行、质量、演练和交付记录 |
 
-切换安装来源、GitHub 源码备选与本地开发见[安装方式](docs/INSTALL_OPTIONS.md)。更新范围、备份与恢复见[更新边界与恢复](docs/FORK_UPDATES.md)。
+功能实现、测试通过、交付就绪、正式发布和生产部署分别需要证据。商业可用性还要结合目标业务、可靠性与运营要求判断。后续迭代时，先核对当前版本和变更范围，再复用有效的成果。
 
-DeepSeek Harness 可选装 [DSH 插件](docs/DSH_PLUGIN.md)，在同一会话使用原生命令、写入门禁和只读状态工具。
+维护已安装版本时，先查看 [更新与恢复](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md)。PyPI 安装使用 `uv tool upgrade fundev`，使用 GitHub 发布渠道时先核对 `fundev update --help`。
 
-## 本地 Web 控制台
+## 常见问题
 
-在项目根目录运行：
+**不熟悉软件工程也能使用吗？** 可以从业务问题开始。让 AI 解释本阶段的方案、取舍和验收方法，你负责作出决定。
 
-```bash
-fundev web
-```
+**中途可以改需求吗？** 可以。说明改变的目标，先更新受影响的方案与任务，重新确认和验证。
 
-默认访问 `http://127.0.0.1:7890`；端口被占用时会自动递增探测。服务在当前终端前台运行，使用期间需保持终端开启，按 `Ctrl+C` 或关闭窗口会停止服务。
+**为什么已安装却不能写入？** 使用 DSH 插件时，先查询 `fundev_status`，核对项目、当前会话和工作项，再查看相应阶段允许的操作。
 
-```bash
-# 通过命令行选项指定地址和端口
-fundev web --host 127.0.0.1 --port 8080
+## 社区与贡献
 
-# 通过环境变量为本次启动指定端口
-FUNDEV_API_PORT=8080 fundev web
-```
+[文档中心](https://mixyoung.github.io/fundev/docs/) · [项目结构与技术资料](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [提交问题](https://github.com/mixyoung/fundev/issues) · [贡献指南](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [项目演进与贡献准则](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [更新日志](https://mixyoung.github.io/fundev/changelog/)
 
-在控制台可查看以下内容。
+<img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev 微信与飞书交流社群">
 
-1. 当前工作流阶段，以及三份核心文档和前端预览的确认状态。
-2. 待审文档、专家目录和运行产物，以及已生成的界面审查和红队审查结果。
-3. 项目交付证据的就绪状态，以及报告和证据路径。
-
-## 系统如何工作
-
-1. 用户在项目目录运行 `fundev`，安装引导把规则、技能（Skill）和适用的命令映射写入目标宿主。
-2. 用户通过宿主支持的 `/fundev`、`fundev:` 或对应技能入口提出需求。
-3. 宿主进入 Fundev 流程，读取相关知识，由 11 个专家按阶段约束产物。
-4. 宿主负责研究、推理、编码和实际执行。Fundev 统一维护工作流状态、确认门和恢复规则。
-5. 标准流水线先进行核心文档确认，之后进入规范生成，形成变更提案和任务清单。前端项目经过前端运行验证与预览确认后，再进入后端、测试和交付。
-6. 项目状态与证据落在 `.fundev/` 和 `output/`，质量报告和交付产物可通过本地 CLI 生成或刷新。
-
-## 架构概览
-
-Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识与专家注入、生成与实现指导、验证与交付审计。每张静态图都保留 Archify JSON 图源和可交互 HTML。
-
-### 系统高阶流转架构
-
-展示用户、宿主工具、编排引擎与最终产物之间的关系。
-
-[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/system-overview.archify.json)
-
-![系统高阶流转架构](docs/assets/architecture/system-overview.png)
-
-### 标准九阶段核心工作流
-
-展示每次宿主触发后的阶段推进、确认门与恢复路径。
-
-[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/pipeline-12-phase.archify.json)
-
-![标准九阶段核心工作流](docs/assets/architecture/pipeline-12-phase.png)
-
-### 核心模块调用拓扑
-
-展示 `fundev` 下核心源码目录的职责边界和调用关系。
-
-[交互原图](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.html) · [Archify 图源](https://github.com/mixyoung/fundev/blob/main/docs/assets/architecture/module-topology.archify.json)
-
-![核心模块调用拓扑](docs/assets/architecture/module-topology.png)
-
-## 宿主接入矩阵
-
-首选宿主为 DeepSeek Harness（DSH），接入等级为**兼容**。此前在 DSH 0.2.3-alpha.4 桌面版验证了插件加载、原生命令、写入门禁、回执，以及从需求研究到文档生成的流程。遮挡窗口场景及计算机操作授权的复核仍受阻。[2.7.1 发布说明](docs/releases/2.7.1.md)
-
-当前公开矩阵为 12 个 CLI、9 个 IDE 和 6 个桌面助手，共 27 个宿主。默认采用项目优先接入。`Codex` 与 `Codex CLI`、`Claude` 与 `Claude Code` 分别作为不同宿主处理。
-
-- **已认证**：已完成针对该宿主的专门适配。
-- **兼容**：接入链路完整，仍需更多长期运行验证。
-- **实验性**：可接入试用，仍需更广泛的真实项目验证。
-
-公开宿主名称为 Grok Build，终端版本为 Grok Build TUI。`cursor` / `cursor-cli` 内部标识、`.cursor/` 配置路径与现有 `agent` 自动化保持兼容。
-
-完整清单、逐宿主触发方式、重启要求和接入面说明不在主页重复维护：
-
-- [统一接入宿主矩阵](docs/HOST_MATRIX.md)
-- [宿主使用指南](docs/HOST_USAGE_GUIDE.md)
-- [宿主接入面说明](docs/HOST_INSTALL_SURFACES.md)
-
-## 社群
-
-<div align="center">
-
-<img src="docs/assets/fundev-community-qr.jpg" alt="Fundev AI 技术交流微信群和飞书群二维码" width="420">
-
-扫码加入 Fundev AI 技术交流微信群或飞书群。
-
-</div>
-
-## 关键文档
-
-- [文档总览](docs/README.md)
-- [快速开始](docs/QUICKSTART.md)
-- [安装方式](docs/INSTALL_OPTIONS.md)
-- [工作流指南](docs/WORKFLOW_GUIDE.md)
-- [集成指南](docs/INTEGRATION_GUIDE.md)
-- [宿主使用指南](docs/HOST_USAGE_GUIDE.md)
-- [宿主能力审计](docs/HOST_CAPABILITY_AUDIT.md)
-- [宿主运行时验收矩阵](docs/HOST_RUNTIME_VALIDATION.md)
-- [产品审查](docs/PRODUCT_AUDIT.md)
-- [外部参考知识库看板](docs/references/README.md)
-- [当前版本 4.0.0 说明](docs/releases/4.0.0.md) · [历史版本 3.0.1 说明](docs/releases/3.0.1.md)
-- [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)
-
-## 许可证
-
-[MIT](LICENSE)
+[MIT 许可证](https://github.com/mixyoung/fundev/blob/main/LICENSE)

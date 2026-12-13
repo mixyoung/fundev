@@ -1,5 +1,7 @@
 # 在 DSH 中使用 Fundev
 
+Fundev 将专业研发流程带入 DeepSeek Harness。你决定方案和验收结果，插件按工作项与阶段限制受管写入。
+
 在安装 Fundev 的环境执行以下命令，按输出的绝对路径安装本地组合包。
 
     fundev install --host deepseek-harness --with-dsh-plugin

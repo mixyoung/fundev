@@ -145,10 +145,8 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     assert list(entries) == expected_names
     assert entries["Codex"] == codex.trigger_command
     assert entries["Codex CLI"] == codex_cli.trigger_command
-    assert (
-        integrations["Copilot CLI"]
-        == manager.get_adapter_profile("copilot-cli").certification_level
-    )
+    for target, name in zip(public_host_display_order(), expected_names, strict=True):
+        assert integrations[name] == manager.get_adapter_profile(target).certification_level
     docs = (ROOT / "fundev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )

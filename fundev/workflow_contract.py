@@ -384,22 +384,22 @@ class WorkflowContractSpec:
 STANDARD_PHASE_CHAIN: tuple[WorkflowPhase, ...] = (
     WorkflowPhase(
         key="research",
-        title="同类产品研究",
+        title="需求研究",
         description="先研究同类产品、页面结构与关键交互，再进入文档阶段。",
     ),
     WorkflowPhase(
         key="docs",
-        title="三份核心文档",
+        title="核心文档",
         description="生成 PRD、架构与 UI/UX 三份核心文档。",
     ),
     WorkflowPhase(
         key="docs_confirm",
-        title="等待用户确认",
+        title="核心文档确认",
         description="三文档生成后先汇报并等待确认或修改。",
     ),
     WorkflowPhase(
         key="spec",
-        title="Spec 与任务清单",
+        title="开发规格与任务拆解",
         description="用户确认后创建 proposal 与 tasks.md。",
     ),
     WorkflowPhase(
@@ -409,7 +409,7 @@ STANDARD_PHASE_CHAIN: tuple[WorkflowPhase, ...] = (
     ),
     WorkflowPhase(
         key="preview_confirm",
-        title="等待预览确认",
+        title="预览确认",
         description="前端可演示后，先等待用户确认预览或继续修改。",
     ),
     WorkflowPhase(
@@ -419,13 +419,13 @@ STANDARD_PHASE_CHAIN: tuple[WorkflowPhase, ...] = (
     ),
     WorkflowPhase(
         key="quality",
-        title="质量门禁",
+        title="质量验证",
         description="执行红队审查、UI 审查与质量门禁。",
     ),
     WorkflowPhase(
         key="delivery",
         title="交付与发布",
-        description="生成交付包、部署配置和审计产物。",
+        description="核对交付清单和验收证据，正式发布需另行授权和核实。",
     ),
 )
 

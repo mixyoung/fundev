@@ -9,10 +9,27 @@
 3. [统一接入宿主矩阵](./HOST_MATRIX.md)
 4. [宿主使用指南](./HOST_USAGE_GUIDE.md)
 
+## 仓库导航
+
+| 我要找的内容 | 位置 |
+| --- | --- |
+| Python 核心与命令行 | [fundev](../fundev/) |
+| 官方网站 | [fundev-website](../fundev-website/) |
+| 本地控制台 | [fundev/web/frontend](../fundev/web/frontend/) |
+| 研发方法与知识 | [knowledge](../knowledge/) |
+| 宿主插件 | [Claude 和 Codex](../plugins/) · [DeepSeek Harness](../fundev/integrations/dsh_plugin/) |
+| 安装引导器 | [npm/fundev](../npm/fundev/) |
+| 示例与模板 | [示例](../examples/) · [工程骨架](../examples/full-stack/) · [模板](../templates/) |
+| 部署与流水线配置 | [deploy](../deploy/) · [GitHub Actions](../.github/workflows/) |
+| 开发辅助与验证 | [scripts](../scripts/) · [tests](../tests/) |
+| 设计与技术资料 | [架构图](assets/architecture/) · [历史图表](charts/)，当前阶段以产品用语表为准 |
+| 产品用语与阶段 | [中英文术语](PRODUCT_TERMS.md) |
+
 ## 用户文档
 
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
+- [4.0.1 发布说明](./releases/4.0.1.md) · [PyPI](https://pypi.org/project/fundev/4.0.1/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.1)
 - [4.0.0 发布说明](./releases/4.0.0.md) · [PyPI](https://pypi.org/project/fundev/4.0.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) · [DSH 插件安装与排障](./DSH_PLUGIN.md)
 - [3.0.1 发布说明](./releases/3.0.1.md) · [PyPI](https://pypi.org/project/fundev/3.0.1/) · [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)
 - [3.0.0 历史发布说明](./releases/3.0.0.md)

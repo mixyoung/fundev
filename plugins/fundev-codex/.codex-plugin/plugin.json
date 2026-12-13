@@ -1,7 +1,7 @@
 {
   "name": "fundev-codex",
-  "version": "4.0.0",
-  "description": "Codex App/Desktop enhancement bundle for the full Fundev pipeline.",
+  "version": "4.0.1",
+  "description": "Fundev AI Coding Harness for Codex. Follow a structured workflow with human approvals and quality checks.",
   "author": {
     "name": "Shangyan Technology",
     "email": "11964948@qq.com",

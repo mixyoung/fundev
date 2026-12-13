@@ -1,7 +1,7 @@
 {
   "name": "fundev",
-  "version": "0.0.1",
-  "description": "Check Fundev installation and set up the Python CLI using uv",
+  "version": "0.0.2",
+  "description": "Setup helper for Fundev, the AI Coding Harness. Check uv and install the Python CLI with confirmation.",
   "license": "MIT",
   "bin": { "fundev": "./bin/fundev.cjs" },
   "files": ["bin/fundev.cjs", "README.md"],

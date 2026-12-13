@@ -20,10 +20,10 @@ export default function HomePage() {
       <main id="main-content" lang="zh">
         <HeroSection locale="zh" />
         <ValuePropsSection locale="zh" />
+        <WhoItsForSection locale="zh" />
         <PipelineSection locale="zh" />
         <SocialProofBand locale="zh" />
         <HostCompatSection locale="zh" />
-        <WhoItsForSection locale="zh" />
         <UseCasesSection locale="zh" />
         <CodeDemoSection locale="zh" />
         <FaqSection locale="zh" />

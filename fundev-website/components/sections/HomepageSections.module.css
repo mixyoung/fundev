@@ -28,7 +28,7 @@
 
 .sectionHeader > p {
   max-width: 40em;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .sectionHeader > h2 {
@@ -92,6 +92,12 @@
   border: 1px solid transparent;
   border-radius: .9rem;
   text-align: center;
+}
+
+.stageTab > span {
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .stageTab:hover {

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundev"
-version = "4.0.0"
-description = "Fundev - Pipeline AI Coding Assistant"
+version = "4.0.1"
+description = "AI Coding Harness with a nine-stage engineering workflow, human approvals and quality gates"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -13,12 +13,9 @@ authors = [
     {name = "Excellent", email = "11964948@qq.com"}
 ]
 keywords = [
-    "ai",
-    "development",
-    "agent",
-    "workflow",
-    "claude",
-    "cli"
+    "ai-coding", "coding-agents", "harness-engineering", "software-engineering",
+    "spec-driven-development", "workflow", "quality-gates", "deepseek-harness",
+    "claude-code", "codex"
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -100,8 +97,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mixyoung/fundev"
-Documentation = "https://github.com/mixyoung/fundev#readme"
+Homepage = "https://mixyoung.github.io/fundev/"
+Documentation = "https://mixyoung.github.io/fundev/docs/"
 Repository = "https://github.com/mixyoung/fundev"
 Issues = "https://github.com/mixyoung/fundev/issues"
 

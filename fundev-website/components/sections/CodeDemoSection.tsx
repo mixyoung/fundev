@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import { TerminalWindow } from '@/components/ui/TerminalWindow';
-import { PREFERRED_HOST } from '@/lib/constants';
+import { INSTALL_COMMAND, PREFERRED_HOST } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
@@ -17,14 +17,14 @@ const TABS = {
   zh: [
     {
       id: 'five-minute',
-      label: '5 分钟上手',
+      label: '安装与接入',
     },
     {
       id: 'host-first',
       label: '宿主首句提示',
       filename: '首句提示示例',
       code: `# ${PREFERRED_HOST.name}（斜杠命令）
-/fundev 开发一个可交付的项目
+/fundev 开发陶艺课预约系统，每节课 12 个名额，满员后开放候补
 
 # Codex CLI
 $fundev
@@ -33,7 +33,7 @@ $fundev
 # 从 / 列表选择 fundev
 
 # 支持文本触发的宿主
-fundev: 开发一个可交付的项目
+fundev: 开发陶艺课预约系统，每节课 12 个名额，满员后开放候补
 
 # 1. 完成需求研究
 # 2. 拟定三份核心文档：产品需求、技术架构和界面设计
@@ -50,20 +50,20 @@ output/<project>-uiux.md
 .fundev/changes/<change>/proposal.md
 .fundev/changes/<change>/tasks.md
 output/<project>-frontend-runtime.json
-output/delivery/manifest.json`,
+output/delivery/<project>-delivery-manifest.json`,
     },
   ],
   en: [
     {
       id: 'five-minute',
-      label: 'Five-minute path',
+      label: 'Installation',
     },
     {
       id: 'host-first',
       label: 'First prompt in your host',
       filename: 'Example first prompts',
       code: `# ${PREFERRED_HOST.name} (slash entry)
-/fundev Build a shippable product
+/fundev Build a pottery class booking app with 12 seats and a waiting list
 
 # Codex CLI
 $fundev
@@ -72,7 +72,7 @@ $fundev
 # choose fundev from the / list
 
 # Text-first hosts
-fundev: Build a shippable product
+fundev: Build a pottery class booking app with 12 seats and a waiting list
 
 # 1. Complete research
 # 2. Draft the three core documents: product requirements, architecture, and UI/UX
@@ -89,21 +89,21 @@ output/<project>-uiux.md
 .fundev/changes/<change>/proposal.md
 .fundev/changes/<change>/tasks.md
 output/<project>-frontend-runtime.json
-output/delivery/manifest.json`,
+output/delivery/<project>-delivery-manifest.json`,
     },
   ],
 } as const;
 
 const COPY = {
   zh: {
-    title: '从终端接入，回宿主开始开发',
-    body: '安装器会给出推荐宿主、标准流程和竞赛流程的首句提示，以及接入后可运行的检查。回到宿主后，从需求研究开始。',
+    title: '在你的项目中开始使用 Fundev',
+    body: '准备好 Python 3.10+ 和 uv。安装后，在项目根目录运行 fundev，选择开发工具，再按接入指南提出需求。',
     installer: '启动安装器',
     docs: '查看完整文档',
   },
   en: {
     title: 'Set up in the terminal, then work in your host',
-    body: 'The installer prints a recommended host, the first prompts for standard and competition workflows, and the checks to run after setup. Return to your host to begin research.',
+    body: 'Install with uv and Python 3.10+. Run fundev in your project folder, select your coding tool and follow its activation guide.',
     installer: 'Start the installer',
     docs: 'Read full docs',
   },
@@ -135,6 +135,7 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
     <section className={styles.section} id="install" aria-labelledby="workflow-demo-title">
       <div className={styles.shell}>
         <div className={`${styles.sectionHeader} ${styles.splitHeader}`}>
+          <span id="get-started" className="scroll-mt-24" />
           <h2 id="workflow-demo-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">{copy.title}</h2>
           <p className="text-base leading-relaxed text-text-secondary">{copy.body}</p>
         </div>
@@ -171,6 +172,7 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           <div id="workflow-demo-panel" role="tabpanel" aria-labelledby={`workflow-demo-tab-${active.id}`} tabIndex={0}>
             {active.id === 'five-minute' ? (
               <div className="grid gap-4">
+                <CopyCommand command={INSTALL_COMMAND} tone="liquid" locale={locale} />
                 <TerminalWindow locale={locale} />
                 <div className="flex min-w-0 flex-wrap gap-2">
                   <div className="max-w-full" role="group" aria-label={copy.installer}>

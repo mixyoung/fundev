@@ -1,6 +1,6 @@
 # Fundev 安装方式
 
-> [Fundev 4.0.0](releases/4.0.0.md) 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 发布。
+> [Fundev 4.0.1](releases/4.0.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.1/)。
 
 安装后运行 `fundev --version` 核对版本。要复现 3.0.1 环境，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。
 
@@ -15,20 +15,20 @@
 
 ## 方式 1：从 PyPI 安装固定版本
 
-以下示例固定安装 4.0.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 下载同版 wheel、源码包和 `SHA256SUMS`。
+以下示例固定安装 4.0.1。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.1) 下载同版 wheel、源码包和 `SHA256SUMS`。
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==4.0.0"
+uv tool install --default-index https://pypi.org/simple "fundev==4.0.1"
 ```
 
-这个命令适合需要精确复现 4.0.0 环境的用户。升级步骤见本页「升级到已发布版本」。
+这个命令适合需要精确复现 4.0.1 环境的用户。升级步骤见本页「升级到已发布版本」。
 
 ### GitHub 同版本切换到 PyPI
 
-如果已经通过 GitHub 标签安装了 `4.0.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
+如果已经通过 GitHub 标签安装了 `4.0.1`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-uv tool install --force --default-index https://pypi.org/simple "fundev==4.0.0"
+uv tool install --force --default-index https://pypi.org/simple "fundev==4.0.1"
 ```
 
 ## 方式 2：安装指定版本（复现/回滚）
@@ -111,14 +111,14 @@ fundev
 6. 再看 `接入后自检`、`框架焦点`、`官方工作流检查`
 7. 回到宿主触发第一句，确认宿主真的进入 `research -> 三文档 -> 等待确认`
 
-这 5 分钟路径比“看到了安装成功提示”更重要，因为它验证的是宿主是否已经被训练成当前项目的教练系统。
+用一次真实需求检查项目规则是否加载、当前阶段是否正确，以及到达确认节点时能否等待你的决定。
 
 ## 方式 3：从 GitHub 源码安装与开发
 
-从 [v4.0.0 标签](https://github.com/mixyoung/fundev/tree/v4.0.0) 安装对应源码。
+从 [v4.0.1 标签](https://github.com/mixyoung/fundev/tree/v4.0.1) 安装对应源码。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.0.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.0.1" fundev
 ```
 
 二次开发和调试使用本地源码环境。
@@ -132,20 +132,20 @@ uv run fundev --help
 
 ## 方式 4　使用 npm 引导器
 
-[npm 引导器 fundev 0.0.1](https://www.npmjs.com/package/fundev/v/0.0.1) 可通过 `npx fundev` 检查 uv 的安装记录。运行 `npx fundev setup` 并确认后，引导器执行 `uv tool install fundev`。缺少 uv 时按提示安装。请勿使用 `npm i -g fundev`，避免同名命令冲突。
+[npm 引导器 fundev 0.0.2](https://www.npmjs.com/package/fundev/v/0.0.2) 可通过 `npx fundev` 检查 uv 的安装记录。运行 `npx fundev setup` 并确认后，引导器执行 `uv tool install fundev`。缺少 uv 时按提示安装。请勿使用 `npm i -g fundev`，避免同名命令冲突。
 
 ## 方式 5　离线安装
 
 在与目标环境的系统、架构和 Python 版本相同的联网机器上准备 Fundev 及全部依赖的 wheel。核对来源与校验和后，将整个 `wheelhouse` 复制到已装好 Python 和 uv 的目标机器。
 
 ```sh
-python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.0.0"
+python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.0.1"
 ```
 
 在目标机器的 wheelhouse 父目录执行以下命令。
 
 ```sh
-uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.0.0"
+uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.0.1"
 ```
 
 需要 DSH 原生命令时，另见[插件安装与重启](DSH_PLUGIN.md)。项目技能可单独使用。
@@ -198,7 +198,7 @@ fundev uninstall --dry-run
 
 默认安装可使用 `uv tool upgrade fundev`。指定版本安装时，`==` 会锁定 Fundev 的版本。`uv tool upgrade` 会保留原来的版本约束。要升级 Fundev，先核对[目标版本已在 PyPI 发布](https://pypi.org/project/fundev/#history)，再将方式 1 命令中的版本号改为目标版本并重新安装。
 
-按 GitHub Release 渠道维护的安装，见[更新边界与恢复](FORK_UPDATES.md)。
+使用 GitHub Release 渠道时，先运行 `fundev update --help` 查看选项，参阅[更新边界与恢复](FORK_UPDATES.md)。
 
 升级后建议立刻做两件事：
 

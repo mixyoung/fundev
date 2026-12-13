@@ -9,7 +9,7 @@
 }
 
 .copy {
-  width: min(100%, 53rem);
+  width: min(100%, 63rem);
   margin-inline: auto;
 }
 
@@ -63,7 +63,7 @@
 }
 
 .hero .heading {
-  margin: clamp(1rem, 2.1vw, 1.55rem) auto 0;
+  margin: clamp(1.6rem, 4vw, 3.25rem) auto 0;
   color: #071a33;
   font-size: clamp(2rem, 4.25vw, 3.8rem);
   font-weight: 750;
@@ -72,9 +72,32 @@
   text-wrap: balance;
 }
 
+@media (min-width: 960px) {
+  [lang='en'] .hero .highlight {
+    margin-inline-start: 0;
+  }
+
+  [lang='en'] .hero .heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: .24em;
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+}
+
 [lang='zh'] .hero .heading {
-  font-size: clamp(2rem, 4.25vw, 3.8rem);
+  font-size: clamp(2rem, 4.5vw, 3.8rem);
   letter-spacing: -0.025em;
+}
+
+.lead,
+.highlight {
+  display: inline-block;
+}
+
+.hero .highlight {
+  margin-inline-start: .2em;
 }
 
 .highlight {
@@ -83,7 +106,7 @@
 
 .subtitle {
   max-width: 46rem;
-  margin: clamp(0.65rem, 1.6vw, 1.2rem) auto 0;
+  margin: clamp(1.25rem, 3vw, 2.5rem) auto 0;
   color: #174bb9;
   font-size: clamp(1.05rem, 1.85vw, 1.45rem);
   font-weight: 650;
@@ -92,12 +115,28 @@
 }
 
 .description {
-  max-width: 44rem;
-  margin: 0.9rem auto 0;
-  color: #31455e;
-  font-size: clamp(1rem, 1.4vw, 1.14rem);
+  max-width: 54rem;
+  margin: 1.35rem auto 0;
+  color: #263d58;
+  font-size: clamp(1rem, 1.36vw, 1.08rem);
+  font-weight: 550;
   line-height: 1.75;
+  text-align: start;
   text-wrap: pretty;
+}
+
+[lang='zh'] .hero .description {
+  font-size: clamp(1rem, 1.34vw, 1.025rem);
+}
+
+@media (min-width: 960px) {
+  [lang='zh'] .hero .description {
+    width: fit-content;
+  }
+
+  .continuation {
+    display: block;
+  }
 }
 
 .actions {
@@ -105,7 +144,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.65rem;
-  margin-top: 1.9rem;
+  margin-top: clamp(1.8rem, 3.6vw, 3rem);
 }
 
 .actions a {
@@ -219,7 +258,7 @@ a.hostChip:hover {
 
 .preview {
   width: min(100%, 64rem);
-  margin: 0 auto;
+  margin: 2rem auto 0;
   text-align: start;
 }
 
@@ -528,6 +567,17 @@ a.hostChip:hover {
   color: #174bb9;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+@media (max-width: 740px) {
+  .hero .lead, .hero .highlight, .hero .subtitleTail {
+    display: block;
+    margin-inline: auto;
+  }
+
+  .hero .highlight {
+    margin-inline-start: 0;
+  }
 }
 
 @media (max-width: 680px) {

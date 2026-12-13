@@ -10,17 +10,28 @@ import pytest
 from markdown_it import MarkdownIt
 
 from fundev import __version__
-from fundev.catalogs import host_display_name, public_host_counts
+from fundev.catalogs import (
+    HOST_TOOL_IDS,
+    PRIMARY_HOST_TOOL_IDS,
+    host_display_name,
+    public_host_counts,
+)
 from fundev.host_entry_decisions import public_host_display_order
 from fundev.release_channel import REPOSITORY
-from fundev.workflow_contract import CANONICAL_NINE_STAGE_IDS, CANONICAL_STAGE_KINDS
+from fundev.workflow_contract import (
+    CANONICAL_NINE_STAGE_IDS,
+    CANONICAL_STAGE_KINDS,
+    STANDARD_PHASE_CHAIN,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 HISTORICAL_RELEASE = "docs/releases/3.0.0.md"
 SOURCE_INSTALL_DOC = "docs/INSTALL_OPTIONS.md"
 PYPI_INSTALL = f'uv tool install --default-index https://pypi.org/simple "fundev=={__version__}"'
 DEFAULT_INSTALL = "uv tool install fundev"
-OFFLINE_INSTALL = f'uv tool install --offline --no-index --find-links ./wheelhouse "fundev=={__version__}"'
+OFFLINE_INSTALL = (
+    f'uv tool install --offline --no-index --find-links ./wheelhouse "fundev=={__version__}"'
+)
 ENTRY_DOCS = {"README.md", "README_EN.md", "docs/QUICKSTART.md", "docs/WORKFLOW_GUIDE.md"}
 PUBLIC_DOCS = (
     "README.md",
@@ -52,9 +63,7 @@ CURRENT_DOCS = (
 INSTALL_RECIPE = re.compile(
     r"""\buv tool install[ \t]+(?=(?:--|["']?(?:fundev\b|git\+|https?://|\./)))[^`\r\n]+"""
 )
-PENDING_RELEASE = re.compile(
-    r"\b3\.0\.\d+[^。\n]{0,20}(?:待发布|pending release)", re.IGNORECASE
-)
+PENDING_RELEASE = re.compile(r"\b3\.0\.\d+[^。\n]{0,20}(?:待发布|pending release)", re.IGNORECASE)
 
 
 class _RenderedDoc(HTMLParser):
@@ -124,7 +133,7 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
 
     installer = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert f'FUNDEV_VERSION="{__version__}"' in installer.splitlines()
-    sh_template = PYPI_INSTALL.replace(__version__, "${FUNDEV_VERSION}").replace('"', r'\"')
+    sh_template = PYPI_INSTALL.replace(__version__, "${FUNDEV_VERSION}").replace('"', r"\"")
     assert f'INSTALL_COMMAND="{sh_template}"' in installer.splitlines()
     assert not PENDING_RELEASE.search(installer)
 
@@ -145,8 +154,11 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
             )
     assert recipes == [(constants, template)], recipes
     sections = website / "components/sections"
-    assert (sections / "HeroSection.tsx").read_text("utf-8").count("command={INSTALL_COMMAND}") == 1
-    assert "INSTALL_COMMAND" not in (sections / "CodeDemoSection.tsx").read_text("utf-8")
+    hero = (sections / "HeroSection.tsx").read_text("utf-8")
+    demo = (sections / "CodeDemoSection.tsx").read_text("utf-8")
+    assert 'href="#get-started"' in hero and "INSTALL_COMMAND" not in hero
+    assert 'id="get-started"' in demo
+    assert demo.count("command={INSTALL_COMMAND}") == 1
     assert "text: INSTALL_COMMAND" not in source
 
     rows = re.findall(r"\{\s*name:\s*'([^']+)',\s*category:\s*'(cli|ide|assistant)'", source)
@@ -168,27 +180,32 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         assert "HOST_INTEGRATION_LABELS[host.integration][locale]" in matrix
         assert "hostFirstPrompt(host, locale)" in matrix
 
-    for filename, intro_header, first_host, totals, matrix in (
+        assert "HOST_INTEGRATION_LABELS[host.runtime][locale]" in matrix
+    assert set(order) == set(HOST_TOOL_IDS)
+    assert set(order) - set(PRIMARY_HOST_TOOL_IDS) == {
+        "cline",
+        "kilo-code",
+        "roo-code",
+        "vscode-copilot",
+    }
+    for filename, tagline, totals, matrix in (
         (
             "README.md",
-            "简介与版本",
-            r"Fundev 在\s+DeepSeek Harness[、，,]",
-            r"(\d+)\s*个\s*(?:CLI、IDE 和桌面宿主|宿主)",
+            "驾驭 AI 开发，让结果如你所愿",
+            r"(\d+) 个宿主",
             r"(\d+) 个 CLI、(\d+) 个 IDE 和 (\d+) 个桌面助手",
         ),
         (
             "README_EN.md",
-            "Introduction and Version",
-            r"Fundev\b[^.\n]*?\b(?:to(?: hosts such as)?|in|inside)\s+DeepSeek Harness,",
-            r"(\d+)\s+(?:CLI, IDE, and desktop hosts|in total)",
+            "Steer AI development. Build what you envisioned.",
+            r"(\d+) hosts\b",
             r"(\d+) CLI hosts, (\d+) IDE hosts, and (\d+) desktop assistants",
         ),
     ):
         text = (ROOT / filename).read_text(encoding="utf-8")
-        intro = text.split(f"## {intro_header}\n", 1)[1].lstrip().split("\n", 1)[0]
-        assert re.match(first_host, intro), filename
-        totals_in_doc = [int(number) for number in re.findall(totals, text)]
-        assert len(totals_in_doc) >= 2 and set(totals_in_doc) == {len(rows)}, filename
+        assert "AI Coding Harness" in text and tagline in text
+        assert text.index("DeepSeek Harness") < text.index("Claude Code") < text.index("Codex")
+        assert [int(number) for number in re.findall(totals, text)] == [len(rows)]
         groups = re.findall(matrix, text)
         assert groups and {tuple(map(int, count)) for count in groups} == {
             (counts["cli"], counts["ide"], counts["assistant"])
@@ -205,14 +222,14 @@ def test_website_workflow_copy_follows_the_canonical_workflow() -> None:
     assert set(re.findall(r"id\s*===\s*'([a-z_]+)'", gate_expression)) == {
         stage for stage, kind in CANONICAL_STAGE_KINDS.items() if kind == "gate"
     }
-    assert re.findall(r"^\s*docs_confirm: '([^']+)'", source, re.MULTILINE) == [
-        "核心文档确认",
-        "Core document approval",
-    ]
-    assert re.findall(r"^\s*spec: '([^']+)'", source, re.MULTILINE) == [
-        "规范生成",
-        "Specification creation",
-    ]
+    console = (ROOT / "fundev/web/frontend/src/workflow.ts").read_text(encoding="utf-8")
+    for stage in STANDARD_PHASE_CHAIN:
+        labels = re.findall(rf"^\s*{stage.key}: '([^']+)'", source, re.MULTILINE)
+        assert len(labels) == 2 and labels[0] == stage.title
+        assert f"['{stage.key}', '{stage.title}']" in console
+        for language, filename in enumerate(("README.md", "README_EN.md")):
+            assert labels[language] in (ROOT / filename).read_text(encoding="utf-8")
+    assert STANDARD_PHASE_CHAIN[-1].title == "交付与发布"
 
     for surface in (
         "components/pages/DocsPageContent.tsx",
@@ -220,3 +237,69 @@ def test_website_workflow_copy_follows_the_canonical_workflow() -> None:
         "components/sections/WorkflowPreview.tsx",
     ):
         assert "getWorkflowStages(locale)" in (website / surface).read_text(encoding="utf-8")
+
+
+def test_internal_steps_do_not_define_another_public_pipeline() -> None:
+    from fundev.branding import PHASE_NUMBERS, phase_start
+    from fundev.workflow_state import PHASE_CHAIN
+
+    assert list(PHASE_NUMBERS) == list(CANONICAL_NINE_STAGE_IDS)
+    assert [item[1] for item in PHASE_CHAIN] == [stage.title for stage in STANDARD_PHASE_CHAIN]
+    for phase in ("prd", "architecture", "uiux", "drafting"):
+        assert "[2/9] 核心文档" in phase_start(phase)
+    assert "[3/9] 核心文档确认" in phase_start("docs_confirm")
+    assert "[6/9] 预览确认" in phase_start("preview_confirm")
+    assert "[9/9] 交付与发布" in phase_start("deployment")
+    assert "/9" not in phase_start("build_fullstack")
+
+
+def test_repository_keeps_product_entry_points_and_samples_separate() -> None:
+    rules = (ROOT / ".github/CODEOWNERS").read_text(encoding="utf-8").splitlines()
+    assert [row.split() for row in rules if row.strip() and not row.startswith("#")] == [
+        ["*", "@mixyoung"]
+    ]
+    assert not (ROOT / "CODEOWNERS").exists()
+    assert (ROOT / "fundev/web/frontend/src/workflow.ts").is_file()
+    assert (ROOT / "fundev/integrations/dsh_plugin/package.json").is_file()
+    assert (ROOT / "docs/charts/images").is_dir()
+    assert (ROOT / "examples/full-stack/frontend/src/App.tsx").is_file()
+    assert (ROOT / "examples/full-stack/backend/src/app.js").is_file()
+    assert (ROOT / "examples/full-stack/prisma/schema.prisma").is_file()
+    for name in ("azure-pipelines.yml", "gitlab-ci.yml", "bitbucket-pipelines.yml", "Jenkinsfile"):
+        ci = (ROOT / "deploy/ci" / name).read_text(encoding="utf-8")
+        assert "examples/full-stack/frontend" in ci
+        assert "examples/full-stack/backend" in ci
+        assert "deploy/k8s/" in ci and "deploy/Dockerfile" in ci
+    workflow = (ROOT / ".github/workflows/cd.yml").read_text(encoding="utf-8")
+    assert workflow.count("kubectl apply -f deploy/k8s/") == 2
+
+
+def test_brand_is_consistent_across_languages_and_installation_channels() -> None:
+    website = ROOT / "fundev-website"
+    constants = (website / "lib/constants.ts").read_text(encoding="utf-8")
+    for filename, locale in (("README.md", "zh"), ("README_EN.md", "en")):
+        document = (ROOT / filename).read_text(encoding="utf-8")
+        copy = constants.split("export const PUBLIC_BRAND_COPY = {", 1)[1]
+        copy = copy.split(f"  {locale}: {{", 1)[1].split("  },", 1)[0]
+        parts = dict(re.findall(r"(\w+): '([^']+)'", copy))
+        assert parts["lead"] + parts["emphasis"] in document
+        assert parts["subtitle"] in document
+        assert parts["intro"] in document
+        assert "docs/CONTRIBUTION_POLICY.md" in document
+    for filename in ("pyproject.toml", "npm/fundev/package.json"):
+        assert "AI Coding Harness" in (ROOT / filename).read_text(encoding="utf-8")
+
+
+def test_knowledge_uses_topic_headings_and_no_document_bylines() -> None:
+    # Code examples may need business fields such as author and owner.
+    for path in (ROOT / "knowledge").rglob("*.md"):
+        text = path.read_text(encoding="utf-8-sig")
+        if text.startswith("---\n"):
+            header, _, text = text[4:].partition("\n---\n")
+            assert not re.search(
+                r"(?im)^(?:author|maintainer|owner|copyright|license):", header
+            ), path
+        assert not re.search(
+            r"(?im)^(?:# 开发[:：].*@|> 原知识条目[:：]|\*\*维护者\*\*[:：]|#? ?©|copyright\b)",
+            text,
+        ), path

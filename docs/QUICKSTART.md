@@ -1,10 +1,10 @@
 # Fundev 快速开始
 
-> [Fundev 4.0.0](releases/4.0.0.md) 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 发布。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+> [Fundev 4.0.1](releases/4.0.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.1/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 1. 一句话理解
 
-`Fundev` 不是给宿主再塞一堆脚手架命令，而是把宿主训练成当前项目的交付教练系统。
+Fundev 是一款帮助你驾驭 AI 开发的专业工具。它把专业研发流水线、关键确认和质量验证融入你熟悉的 AI 编程工具。
 
 - 终端只负责接入、升级、卸载
 - 真正开发回到宿主里
@@ -109,7 +109,7 @@ fundev-jam: 比赛需求
 4. `官方工作流检查`
 5. `修复优先级`
 
-如果当前项目已经冻结了 `framework playbook`，smoke guide 会直接告诉你框架教练焦点、必验场景和交付证据，不需要你自己翻 UI 合同或 runtime 报告。
+如果当前项目已经冻结了 `framework playbook`，smoke guide 会直接告诉你框架指导重点、必验场景和交付证据，不需要你自己翻 UI 合同或 runtime 报告。
 
 如果第一轮 UI 看起来过平、过空、模板味太重，不要把它留到最后再“补美化”。截图级视觉门会继续在：
 

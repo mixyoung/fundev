@@ -614,7 +614,7 @@ class CliParserMixin:
         update_parser = subparsers.add_parser(
             "update",
             help="升级到最新版本",
-            description="检查本 fork GitHub 稳定发布并升级当前隔离安装，不回退原版 PyPI",
+            description="检查 Fundev 的 GitHub 稳定版本并升级当前隔离安装",
         )
         update_parser.add_argument(
             "--check", action="store_true", help="只检查最新版本，不执行升级"

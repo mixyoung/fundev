@@ -2,7 +2,7 @@
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
-本页适用于 Fundev 4.0.0。先运行 `fundev --version` 和 `fundev install --help`，确认当前环境提供 `--with-dsh-plugin`。公开版本与源码试用方法见[版本说明](releases/4.0.0.md)。插件清单要求 DSH `>=0.2.2 <0.3.0`。桌面加载结果需要在所用配置档中实测。
+本页适用于 Fundev 4.0.1。先运行 `fundev --version` 和 `fundev install --help`，确认当前环境提供 `--with-dsh-plugin`。公开版本与源码试用方法见[版本说明](releases/4.0.1.md)。插件清单要求 DSH `>=0.2.2 <0.3.0`。桌面加载结果需要在所用配置档中实测。
 
 ## 路径一　由 Fundev 准备副本
 
@@ -20,7 +20,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 
 ## 路径二　从 npm 安装插件
 
-先安装 [Python 核心 4.0.0](https://pypi.org/project/fundev/4.0.0/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.0`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.0)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
+先安装 [Python 核心 4.0.1](https://pypi.org/project/fundev/4.0.1/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.1`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.1)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.2)。
 
 维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。安装 npm 包无需添加自定义索引。
 

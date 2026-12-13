@@ -30,7 +30,8 @@ interface NavProps {
 const COPY = {
   zh: {
     nav: [
-      { label: '功能', href: '/#features' },
+      { label: '研发流程', href: '/#pipeline' },
+      { label: '约束机制', href: '/#enforcement' },
       { label: '宿主', href: '/#hosts' },
       { label: '文档', href: '/docs' },
       { label: '更新', href: '/changelog' },
@@ -46,7 +47,8 @@ const COPY = {
   },
   en: {
     nav: [
-      { label: 'Features', href: '/#features' },
+      { label: 'Workflow', href: '/#pipeline' },
+      { label: 'Controls', href: '/#enforcement' },
       { label: 'Hosts', href: '/#hosts' },
       { label: 'Docs', href: '/docs' },
       { label: 'Changelog', href: '/changelog' },

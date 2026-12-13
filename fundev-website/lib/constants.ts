@@ -8,13 +8,27 @@
 
 import type { SiteLocale } from './site-locale';
 
-export const RELEASE_TAG = 'v4.0.0';
+export const RELEASE_TAG = 'v4.0.1';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install fundev`;
 
 export const PUBLIC_BRAND_COPY = {
-  zh: { lead: '令人快乐的', emphasis: 'AI研发驾驭工具', subtitle: '手把手带你走过专业研发流水线的每一步' },
-  en: { lead: 'A joyful way to ', emphasis: 'guide AI development', subtitle: 'Step-by-step guidance through a professional development workflow' },
+  zh: {
+    category: 'AI 开发驾驭工具 · AI Coding Harness',
+    lead: '驾驭 AI 开发，',
+    emphasis: '让结果如你所愿',
+    subtitle: '用专业研发流水线，带你快乐地从产品构想走到软件交付。',
+    intro: 'Fundev 是一款帮助你驾驭 AI 开发的专业工具。',
+    body: '将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。',
+  },
+  en: {
+    category: 'AI Coding Harness',
+    lead: 'Steer AI development. ',
+    emphasis: 'Build what you envisioned.',
+    subtitle: 'Enjoy the journey from idea to delivery with a professional engineering workflow.',
+    intro: 'Fundev helps you guide AI as it builds your software.',
+    body: 'Bring engineering practices, technical guidance and quality checks into the coding tools you already use. You make the key decisions and review the results.',
+  },
 } as const;
 
 export function publicTagline(locale: SiteLocale): string {
@@ -59,7 +73,7 @@ export const HOSTS: Host[] = [
     protocol: { zh: 'AGENTS.md、官方技能和 $skill 命令行入口', en: 'AGENTS.md + official skills + CLI $skill entry' },
     bestFor: { zh: '在命令行显式调用 Fundev 技能', en: 'Invoke the Fundev skill explicitly from the command line.' },
   },
-  { name: 'Droid CLI', category: 'cli', abbr: 'D', integration: 'certified', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+  { name: 'Droid CLI', category: 'cli', abbr: 'D', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
     protocol: { zh: 'AGENTS.md、.factory/rules、.factory/skills，并兼容命令入口', en: 'AGENTS.md + .factory/rules + .factory/skills (+ commands compatibility)' },
     bestFor: { zh: '在 Factory 会话中启动标准流程或竞赛冲刺模式', en: 'Start the standard workflow or competition sprint in a Factory session.' },
   },
@@ -119,7 +133,7 @@ export const HOSTS: Host[] = [
     protocol: { zh: 'AGENTS.md、规则、命令和技能，代理作为补充', en: 'AGENTS.md + rules + commands + skills (+ agents enhancement)' },
     bestFor: { zh: '让同一工作区共享规则、命令和技能', en: 'Keep rules, commands, and skills together in the Qoder workspace.' },
   },
-  { name: 'CodeBuddy', category: 'ide', abbr: 'C', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
+  { name: 'CodeBuddy', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
     protocol: { zh: 'CODEBUDDY.md、规则、技能和工作区续接', en: 'CODEBUDDY.md + rules + skills + workspace continuity' },
     bestFor: { zh: '在同一工作区内持续迭代团队项目', en: 'Iterate on team projects in the same workspace.' },
   },
@@ -127,7 +141,7 @@ export const HOSTS: Host[] = [
     protocol: { zh: '推荐先载入项目上下文，再使用兼容规则和可选技能', en: 'recommended project context + compatibility rules + optional skills' },
     bestFor: { zh: '通过项目上下文接手已有工作区', en: 'Use project context when taking over an existing workspace.' },
   },
-  { name: 'TraeCN', category: 'ide', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+  { name: 'TraeCN', category: 'ide', abbr: 'T', integration: 'experimental', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
     protocol: { zh: '推荐使用中文工作区技能及 /plan 和 /spec 入口', en: 'recommended CN workspace skills + /plan /spec model' },
     bestFor: { zh: '在中文工作区使用 /plan 和 /spec 组织文本交互', en: 'Use /plan and /spec for text-based work in a Chinese workspace.' },
   },
@@ -139,7 +153,7 @@ export const HOSTS: Host[] = [
     protocol: { zh: 'Projects（项目）、项目指令、项目知识和桌面扩展或 MCP', en: 'Projects + project instructions + project knowledge + desktop extensions/MCP' },
     bestFor: { zh: '在桌面端围绕项目指令、项目知识和 MCP 工作', en: 'Work with project instructions, project knowledge, and MCP on the desktop.' },
   },
-  { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+  { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'experimental', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
     protocol: { zh: '推荐使用任务工作台、技能和 MCP', en: 'recommended task workbench + skills + MCP model' },
     bestFor: { zh: '通过桌面任务工作台继续多阶段流程', en: 'Continue a multi-stage workflow from the desktop task workbench.' },
   },
@@ -150,6 +164,22 @@ export const HOSTS: Host[] = [
   { name: 'Trae SOLOCN', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
     protocol: { zh: '推荐使用中文工作区的 MTC、Code 和技能', en: 'recommended CN workspace MTC / Code + skills model' },
     bestFor: { zh: '在中文 SOLO 工作区完成竞赛和短周期交付', en: 'Use a Chinese SOLO workspace for competitions and short delivery cycles.' },
+  },
+  { name: 'Cline', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '.clinerules、技能与项目规则', en: '.clinerules, skills and project instructions' },
+    bestFor: { zh: '按需接入，先在当前工作区验证入口及文档确认。', en: 'Opt in and check activation and document approval in your workspace.' },
+  },
+  { name: 'Kilo Code', category: 'ide', abbr: 'K', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '.kilocode 项目规则与命令', en: '.kilocode project rules and commands' },
+    bestFor: { zh: '按需接入，先在当前工作区验证入口及文档确认。', en: 'Opt in and check activation and document approval in your workspace.' },
+  },
+  { name: 'Roo Code', category: 'ide', abbr: 'R', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: '.roo 项目规则与命令', en: '.roo project rules and commands' },
+    bestFor: { zh: '按需接入，先在当前工作区验证入口及文档确认。', en: 'Opt in and check activation and document approval in your workspace.' },
+  },
+  { name: 'Copilot', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
+    protocol: { zh: 'VS Code 的 Copilot 项目指令与 AGENTS.md', en: 'VS Code Copilot instructions and AGENTS.md' },
+    bestFor: { zh: '按需接入，先在当前工作区验证入口及文档确认。', en: 'Opt in and check activation and document approval in your workspace.' },
   },
 ];
 
@@ -168,10 +198,9 @@ export const TEXT_TRIGGER_HOSTS = HOSTS.filter((host) => host.trigger === 'text'
 export const PREFERRED_HOST = HOSTS[0];
 export const HOST_COUNT = HOSTS.length;
 
-const INTRO_HOSTS = HOSTS.slice(0, 3).map((host) => host.name);
 export const PUBLIC_INTRO = {
-  zh: `Fundev 为 ${INTRO_HOSTS.join('、')} 等 AI 编程宿主提供研发流程、质量门禁与交付追溯。`,
-  en: `Fundev brings engineering workflows, quality gates, and delivery traceability to ${INTRO_HOSTS.join(', ')}, and other AI coding hosts.`,
+  zh: '在 DeepSeek Harness、Claude Code、Codex 等工具里，沿九阶段专业研发流水线确认方案、预览体验、验证成果。',
+  en: 'Guide AI through nine engineering stages in DeepSeek Harness, Claude Code or Codex, with approvals and verifiable results.',
 } as const;
 
 export const HOST_CATEGORY_TITLES = {
@@ -190,19 +219,6 @@ export const HOST_MATRIX_GROUPS = Array.from(new Set(HOSTS.map((host) => host.ca
   key,
   hosts: HOSTS.filter((host) => host.category === key),
 }));
-
-export const STATS = {
-  zh: [
-    { value: String(HOST_COUNT), label: '支持宿主' },
-    { value: '9', label: '治理阶段' },
-    { value: '2', label: '强制确认门' },
-  ],
-  en: [
-    { value: String(HOST_COUNT), label: 'Supported hosts' },
-    { value: '9', label: 'Governed stages' },
-    { value: '2', label: 'Required approval gates' },
-  ],
-} as const;
 
 const DEMO_HOST_NAMES = HOSTS.slice(0, 4).map((host) => host.name);
 
