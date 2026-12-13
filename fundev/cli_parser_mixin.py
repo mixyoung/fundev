@@ -504,6 +504,11 @@ class CliParserMixin:
             action="store_true",
             help="为 deepseek-harness 复制用户级 DSH 插件并写入 Python 配置",
         )
+        install_parser.add_argument(
+            "--enable-dsh-plugin",
+            action="store_true",
+            help="准备同版插件并调用 DSH 官方 CLI 启用到 desktop，需先完全退出桌面端",
+        )
         install_parser.add_argument("--skip-doctor", action="store_true", help="跳过安装后诊断")
         install_parser.add_argument(
             "--force", action="store_true", help="覆盖已存在文件并重装 Skill"

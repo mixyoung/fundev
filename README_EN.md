@@ -12,7 +12,53 @@
 
 ## What is Fundev?
 
-Fundev helps you guide AI as it builds your software. It brings engineering practices, technical guidance and quality checks into the coding tools you already use. You make the key decisions and review the results.
+Fundev helps you guide AI as it builds your software. In the coding tool you already use, you can review the design, try a working preview and check the finished software against your original requirements.
+
+> **[9fun.dev](https://9fun.dev/) — Enterprise AI Gateway** · Ad
+>
+> - Access OpenAI models, Claude, Gemini and more through a single gateway.
+> - Keep using the native OpenAI, Anthropic Messages and Google Gemini APIs.
+> - Stream responses and call tools. Pay as you go or choose a monthly plan.
+>
+> [Visit 9fun.dev →](https://9fun.dev/)
+
+<a id="install"></a>
+
+## Installation and quick start
+
+You’ll need Python 3.10 or later and [uv](https://docs.astral.sh/uv/). Run these commands in your terminal.
+
+```bash
+uv tool install fundev
+fundev --version
+```
+
+Run `fundev` from the root of your project and select your coding tool. Follow the prompts to reload the project, then start a new session. If you use DeepSeek Harness, you can go straight to the plugin setup below.
+
+### Using DeepSeek Harness
+
+**Install and enable `fundev-dsh` for native commands, status checks and stage-based write permissions.** You can skip the plugin if you only need project skills.
+
+- **Version 4.0.2** — Run `fundev install --host dsh --with-dsh-plugin` in your project. In DSH, open **Plugins → Add plugin**, select the directory shown in your terminal, enable the plugin and restart DSH.
+- **Latest source** — Add and enable the local plugin in DSH, then approve setup when you send your first request. If you prefer the terminal, open DSH once, quit it completely and run `fundev install --host dsh --enable-dsh-plugin`.
+
+Use matching versions of the plugin and Python core. Reopen your project and run `fundev_status` in a new session to check the connection. [Setup instructions and screenshots](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
+
+[Installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [Host guide](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [Releases and checksums](https://github.com/mixyoung/fundev/releases)
+
+## Supported coding tools
+
+The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **31 hosts** across 12 CLI hosts, 13 IDE hosts, and 6 desktop assistants. Cline, Kilo Code, Roo Code and Copilot in VS Code are experimental, opt-in entries. Check actual behavior in your environment.
+
+| Environment | Start in your coding tool |
+| --- | --- |
+| DeepSeek Harness | Choose the project skill or, with the plugin enabled, type `/fundev Build a class booking app` |
+| Claude Code | `/fundev Build a class booking app` |
+| Codex desktop | Select Fundev from the skill menu, then describe your goal |
+| Codex CLI | `$fundev Build a class booking app` |
+| Text-based integrations | `fundev: Build a class booking app` |
+
+For a new project, start by exploring the requirements. For an existing one, review what’s already there and agree on the scope of the change. Fundev pauses when it needs your approval.
 
 ## Why use it?
 
@@ -83,16 +129,6 @@ These roles represent areas of expertise. A model reviewing its own work is a se
 
 </details>
 
-## Keep the tools you already use
-
-Fundev works in DeepSeek Harness, Claude Code, Codex and other coding environments. Keep your editor, project, technology stack and available models. Setup adds project instructions, skills and workflow records.
-
-The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **31 hosts** across 12 CLI hosts, 13 IDE hosts, and 6 desktop assistants. Cline, Kilo Code, Roo Code and Copilot in VS Code are experimental, opt-in entries. Check actual behavior in your environment.
-
-The optional **DeepSeek Harness plugin** requires a matching Fundev Python Core. In enrolled projects with the plugin enabled, new sessions can read, search and check status. Writes, edits, patches and shell calls are restricted. Bind a work item to obtain the permissions allowed for its stage. Status checks leave the session unbound. Command text cannot grant formal approval. Other projects retain host permissions.
-
-[DSH setup, screenshots and controls](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
-
 ## A worked example
 
 > Each pottery class has 12 seats. When it fills up, allow waiting-list entries. Promote the first eligible person after a cancellation and give staff a live roster.
@@ -103,34 +139,9 @@ Now start with 11 confirmed students. Submit two bookings simultaneously. Exactl
 
 This example illustrates the process. Your acceptance decision depends on evidence from your own project.
 
-<a id="install"></a>
-
-## Installation and quick start
-
-Prepare Python 3.10+ and [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv tool install fundev
-fundev --version
-```
-
-Run `fundev` in your project directory, select your coding environment and follow the generated onboarding guide. Reopen the session if required.
-
-| Environment | Start in your coding tool |
-| --- | --- |
-| DeepSeek Harness | Select the project skill or use the enabled plugin with `/fundev Build a class booking app` |
-| Claude Code | `/fundev Build a class booking app` |
-| Codex desktop | Select Fundev from the skill menu, then describe your goal |
-| Codex CLI | `$fundev Build a class booking app` |
-| Text-based integrations | `fundev: Build a class booking app` |
-
-New projects start with research. Review the baseline for existing projects. Check that the agent identifies the current stage and waits at the applicable approval points.
-
-[Installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [Host guide](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [Releases and checksums](https://github.com/mixyoung/fundev/releases)
-
 ## Verification, delivery and maintenance
 
-Run `fundev web` in the project directory to review progress, pending decisions and available delivery evidence.
+Run `fundev web` in your project directory to see what’s done, what needs your input and which checks have passed.
 
 | Question | Where to look |
 | --- | --- |
@@ -149,11 +160,11 @@ For PyPI installations use `uv tool upgrade fundev`. For the GitHub release chan
 
 **Can I change my requirements?** Describe the new goal, update the affected design and tasks, then repeat applicable approvals and checks.
 
-**Why is a write blocked?** With the DSH plugin, use `fundev_status` to check the project, session and work item. Check the permissions for the active stage.
+**Why can't I edit files after enabling the DSH plugin?** In a project set up with Fundev, new sessions can read files and check status. Start a task with `/fundev` or `/fundev-jam` followed by your request. The current stage determines which files you can edit. Running `fundev_status` alone doesn’t start a task.
 
 ## Community and contributions
 
-[Documentation](https://mixyoung.github.io/fundev/en/docs/) · [Project structure](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [Issues](https://github.com/mixyoung/fundev/issues) · [Contributing](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [Contribution policy](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [Changelog](https://mixyoung.github.io/fundev/en/changelog/)
+[Documentation](https://mixyoung.github.io/fundev/en/docs/) · [Partner offers](https://mixyoung.github.io/fundev/en/benefits/) · [Project structure](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [Issues](https://github.com/mixyoung/fundev/issues) · [Contributing](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [Contribution policy](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [Changelog](https://mixyoung.github.io/fundev/en/changelog/)
 
 <img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev community on WeChat and Feishu">
 

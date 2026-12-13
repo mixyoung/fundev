@@ -127,3 +127,94 @@ def test_doctor_checks_configured_executable_against_project_root(tmp_path):
     state = plugin.diagnose(tmp_path)
     assert not state["config_ok"] and state["errors"]
     assert settings.read_bytes() == original
+
+
+def _desktop_project(tmp_path, monkeypatch):
+    project = tmp_path / "work"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    desktop = UserDirectoryContext.current().dsh_home / "profiles/desktop"
+    desktop.mkdir(parents=True)
+    data = {"dependencies": {}, "dsh": {"profile": {"bundles": ["base"]}}}
+    (desktop / "package.json").write_text(json.dumps(data))
+    return desktop, data
+
+
+def test_desktop_cli_uses_official_command_once_and_checks_result(tmp_path, monkeypatch):
+    desktop, data = _desktop_project(tmp_path, monkeypatch)
+    calls = []
+    command = str(tmp_path / "bin" / "dsh")
+    monkeypatch.setattr(plugin.shutil, "which", lambda name, path: command)
+
+    def add(args, **options):
+        calls.append(args)
+        assert options["cwd"] == UserDirectoryContext.current().home / ".fundev/dsh-plugin"
+        assert not options.get("shell")
+        data["dependencies"]["fundev-dsh"] = "link:bundle"
+        data["dsh"]["profile"]["bundles"].append("fundev-dsh")
+        (desktop / "package.json").write_text(json.dumps(data))
+        target = desktop / "node_modules/fundev-dsh"
+        target.mkdir(parents=True)
+        (target / "package.json").write_bytes((plugin.source_dir() / "package.json").read_bytes())
+        return plugin.subprocess.CompletedProcess(args, 0)
+
+    cli = FundevCLI()
+    monkeypatch.setattr(cli, "_render_install_intro", lambda **kwargs: None)
+    monkeypatch.setattr(cli, "_cmd_onboard", lambda args: 0)
+    monkeypatch.setattr(plugin.subprocess, "run", add)
+    args = ["install", "--host", "dsh", "--yes", "--skip-doctor"]
+    assert cli.run(args) == 0
+    assert not calls and not plugin.read_config()
+    assert cli.run([*args, "--enable-dsh-plugin"]) == 0
+    assert cli.run([*args, "--enable-dsh-plugin"]) == 0
+    assert calls == [[command, "plugin", "--profile", "desktop", "add", f"./{__version__}"]]
+    assert plugin.read_config()["pythonExecutable"] == sys.executable
+
+
+@pytest.mark.parametrize("mode", ["disabled", "missing", "wrong-version", "empty-success"])
+def test_desktop_no_false_success_or_silent_replacement(tmp_path, monkeypatch, mode):
+    desktop, data = _desktop_project(tmp_path, monkeypatch)
+    if mode != "empty-success":
+        data["dependencies"]["fundev-dsh"] = "link:managed-by-user"
+    if mode in ("missing", "wrong-version"):
+        data["dsh"]["profile"]["bundles"].append("fundev-dsh")
+    if mode == "wrong-version":
+        target = desktop / "node_modules/fundev-dsh"
+        target.mkdir(parents=True)
+        (target / "package.json").write_text('{"name":"fundev-dsh","version":"0.1.0"}')
+    profile = desktop / "package.json"
+    profile.write_text(json.dumps(data))
+    original = profile.read_bytes()
+    calls = []
+
+    def simulate(args, **options):
+        calls.append(args)
+        return plugin.subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(plugin.shutil, "which", lambda name, path: str(tmp_path / "dsh"))
+    monkeypatch.setattr(plugin.subprocess, "run", simulate)
+    if mode != "empty-success":
+        with pytest.raises(ValueError):
+            plugin.prepare_plugin(Path.cwd(), desktop=True)
+        assert not plugin.read_config()
+    with pytest.raises(ValueError):
+        plugin.enable_desktop(plugin.install_copy(), Path.cwd())
+    assert len(calls) == int(mode == "empty-success")
+    assert profile.read_bytes() == original
+
+
+def test_wizard_can_enable_and_refuses_unrelated_hosts(tmp_path, monkeypatch):
+    from rich.prompt import Confirm
+
+    _desktop_project(tmp_path, monkeypatch)
+    cli = FundevCLI()
+    calls = []
+    monkeypatch.setattr(cli, "_render_install_intro", lambda **kwargs: None)
+    monkeypatch.setattr(cli, "_cmd_onboard", lambda args: 0)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(Confirm, "ask", lambda *a, **kw: True)
+    monkeypatch.setattr(plugin, "enable_desktop", lambda path, root: calls.append(path))
+    assert cli.run(["install", "--host", "codex", "--enable-dsh-plugin"]) == 1
+    assert not calls
+    assert cli.run(["install", "--host", "dsh", "--skip-doctor"]) == 0
+    assert calls == [Path(plugin.diagnose()["path"])]

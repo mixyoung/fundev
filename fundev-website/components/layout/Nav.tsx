@@ -14,12 +14,11 @@ import { Github, Menu, X, Star, Users, Copy, Check, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { LocaleSwitch } from '@/components/ui/LocaleSwitch';
-import { RELEASE_TAG } from '@/lib/constants';
+import { CONTACT_EMAIL, RELEASE_TAG } from '@/lib/constants';
 import { formatStarCount, GITHUB_REPO_URL } from '@/lib/github';
 import { useGithubStars } from '@/lib/useGithubStars';
 import { assetPath, localizedPath, type SiteLocale } from '@/lib/site-locale';
 
-const CONTACT_EMAIL = 'mixyoung@gmail.com';
 const NAV_LINK_STYLE =
   'liquid-action-secondary inline-flex items-center whitespace-nowrap rounded-lg font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:underline-offset-4 aria-[current=page]:[border-image-source:var(--liquid-secondary-pressed)]';
 
@@ -35,6 +34,7 @@ const COPY = {
       { label: '宿主', href: '/#hosts' },
       { label: '文档', href: '/docs' },
       { label: '更新', href: '/changelog' },
+      { label: '专属福利', href: '/benefits' },
     ],
     start: '联系开发者',
     contactTitle: '联系 Fundev 开发者',
@@ -52,6 +52,7 @@ const COPY = {
       { label: 'Hosts', href: '/#hosts' },
       { label: 'Docs', href: '/docs' },
       { label: 'Changelog', href: '/changelog' },
+      { label: 'Perks', href: '/benefits' },
     ],
     start: 'Contact',
     contactTitle: 'Contact the Fundev Developer',

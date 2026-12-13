@@ -1172,26 +1172,42 @@ class CliHostCommandsMixin:
         if getattr(args, "_plugin_install", False) and (
             "deepseek-harness" in (selected_targets or [args.host])
         ):
-            from .integrations.dsh_plugin_copy import install_copy, write_config
+            from .integrations.dsh_plugin_copy import enable_desktop, prepare_plugin
 
             requested = args.with_dsh_plugin
+            enable = args.enable_dsh_plugin
             if not requested and not args.yes and sys.stdin.isatty():
                 from rich.prompt import Confirm
 
-                requested = Confirm.ask("同时安装用户级 DSH 插件？", default=False)
+                enable = Confirm.ask(
+                    "已启动过并完全退出 DSH 桌面端？同时准备并启用 desktop 插件"
+                    "（调用 dsh plugin，可能联网）",
+                    default=False,
+                )
+                requested = enable
             if requested:
                 try:
-                    directory = install_copy()
-                    settings = write_config()
+                    directory, settings = prepare_plugin(Path.cwd(), desktop=enable)
                 except (ValueError, OSError) as exc:
                     self.console.print(f"DSH 插件安装受阻 {exc}", markup=False)
                     return 1
                 self.console.print(f"DSH 插件目录 {directory}", markup=False, soft_wrap=True)
                 self.console.print(f"Python 配置 {settings}", markup=False, soft_wrap=True)
-                self.console.print(
-                    "在 DSH 的插件管理中选择本地组合包，选取上面的插件目录，"
-                    "启用 fundev-dsh 并重启 DSH，然后调用 fundev_status。"
-                )
+                if enable:
+                    try:
+                        enable_desktop(directory, Path.cwd())
+                    except (ValueError, OSError) as exc:
+                        self.console.print(f"DSH 桌面启用未完成。{exc}", markup=False)
+                        return 1
+                    self.console.print(
+                        "desktop 已登记同版 fundev-dsh 并选中加载。"
+                        "重新打开 DSH，在新会话调用 fundev_status 验证。"
+                    )
+                else:
+                    self.console.print(
+                        "在 DSH 的插件管理中选择本地组合包，选取上面的插件目录，"
+                        "启用 fundev-dsh 并重启 DSH，然后调用 fundev_status。"
+                    )
 
         if args.skip_doctor:
             return 0
@@ -1236,9 +1252,12 @@ class CliHostCommandsMixin:
 
     def _cmd_install(self, args) -> int:
         """面向 PyPI 用户的一键安装入口"""
-        with_plugin = bool(getattr(args, "with_dsh_plugin", False))
+        enable = bool(getattr(args, "enable_dsh_plugin", False))
+        with_plugin = enable or bool(getattr(args, "with_dsh_plugin", False))
         if with_plugin and args.host != "deepseek-harness":
-            self.console.print("--with-dsh-plugin 需要 --host deepseek-harness")
+            self.console.print(
+                "--with-dsh-plugin 或 --enable-dsh-plugin 需要 --host deepseek-harness"
+            )
             return 1
         self._render_install_intro(args=args)
         if self._is_manual_install_host(getattr(args, "host", None)):
@@ -1250,6 +1269,7 @@ class CliHostCommandsMixin:
         setup_args = argparse.Namespace(
             _plugin_install=True,
             with_dsh_plugin=with_plugin,
+            enable_dsh_plugin=enable,
             host=args.host,
             all=bool(args.all),
             auto=bool(args.auto),

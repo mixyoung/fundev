@@ -102,7 +102,7 @@ const zhContent: Content = {
     { id: 'hosts', label: '宿主矩阵', icon: Terminal },
     { id: 'pipeline', label: '流水线', icon: Workflow },
     { id: 'control', label: '宿主里怎么继续', icon: RefreshCw },
-    { id: 'operations', label: '研究、预览与交付门', icon: FolderTree },
+    { id: 'operations', label: '调研、预览与交付检查', icon: FolderTree },
     { id: 'commands', label: '只需要记住的入口', icon: Package },
     { id: 'troubleshooting', label: '排障', icon: LifeBuoy },
   ],
@@ -116,58 +116,55 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。使用 uv 安装后，在项目目录运行 fundev 打开宿主安装引导。`,
+    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。用 uv 安装后，进入项目根目录，运行 fundev 打开安装向导。`,
   installBullets: [
-    '首页和主文档使用同一条 uv 安装命令。',
-    `请先安装需要使用的宿主，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
-    '运行 fundev 后，安装器会先写入当前宿主需要的项目级文件。可选的用户级文件由你确认后写入。',
-    '安装完成后会显示推荐宿主、标准流程与比赛模式的首句提示，以及接入后自检。',
+    `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
+    '在项目根目录启动安装向导，选择要接入的工具。默认只在当前项目写入技能和规则。',
+    '按提示重新打开项目，在新会话中输入你的需求。',
   ],
   installCode:
-    `${INSTALL_COMMAND}\n\n# 打开安装引导\nfundev\n\n# ${PREFERRED_HOST.name}、Claude Code、Codex 等宿主由同一安装器接入\n\n# 清理宿主接入文件\nfundev uninstall`,
-  firstMinutesTitle: '首次使用',
-  firstMinutesBody:
-    '安装完成后，重开宿主并新建会话。复制首句提示，再用安装自检确认宿主已加载 Fundev。',
+    `${INSTALL_COMMAND}\nfundev --version\n\n# 在项目根目录打开安装向导\nfundev`,
+  firstMinutesTitle: '第一次用 Fundev 开发',
+  firstMinutesBody: '回到你的 AI 编程工具，打开项目并新建会话。可以先用一个小需求试试。',
   firstMinutesCards: [
     {
-      title: '先离开终端',
-      body: '完成安装和接入后，回到宿主继续开发。',
-      bullets: ['完全关闭宿主并重开项目', '用新会话加载项目规则', '复制适合该宿主的启动提示词'],
+      title: '描述你想要的结果',
+      body: '例如，给陶艺工作室做一个预约页面，满员后允许学员加入候补名单。',
+      bullets: ['告诉 AI 谁会使用这个功能', '说明什么情况算预约成功'],
     },
     {
-      title: '直接复制宿主第一句',
-      body: '用安装器提供的首句提示启动标准流程或比赛模式。',
-      bullets: ['标准项目复制标准流程的首句提示', '比赛项目复制比赛模式的首句提示', '宿主应说明先做需求研究，再生成三份核心文档并等待确认'],
+      title: '选择开发方式',
+      body: '按安装向导给出的提示开始。普通项目用标准流程，比赛项目可以选 JAM 冲刺模式。',
+      bullets: ['新项目先调研需求', '已有项目先核对现状和影响范围'],
     },
     {
-      title: '检查宿主是否已接入',
-      body: '用自检提示词核对宿主的首轮回复。',
-      bullets: ['复制安装自检提示词', '检查回复是否说明需求研究、三份文档和文档确认'],
+      title: '确认方案',
+      body: '查看产品需求、技术架构和界面设计，确认它们对同一条规则的描述一致。',
+      bullets: ['满员后如何排队', '取消预约时由谁递补'],
     },
     {
-      title: '在首轮方案中确定界面设计方向',
-      body: '界面视觉评审属于交付质量检查，从首轮界面方案开始约定可验收的设计方向。',
-      bullets: ['先确定视觉方向，再实现页面', '用实际页面截图检查设计质量'],
+      title: '试用实际界面',
+      body: '在标准流程中，先试用可以操作的预览。发现问题就提出修改，满意后再确认。',
+      bullets: ['在手机和电脑上各试一次', '检查学员能否分清预约成功和候补'],
     },
   ],
-  surfacesTitle: '安装器会写什么',
-  surfacesBody:
-    '你不需要记住每个宿主的文件路径。安装器会把当前宿主需要的项目级接入文件写好，可选的用户级接入文件只有在你显式选择时才补。',
+  surfacesTitle: '安装后，文件存在哪里？',
+  surfacesBody: '安装向导会列出写入的文件。你可以按项目检查，也可以查看自己选择启用的用户配置。',
   surfaces: [
     {
-      title: '当前项目里的接入文件',
-      body: '默认先写当前项目真正需要的文件，让宿主在这个项目里知道什么时候进入 Fundev。',
-      points: ['优先当前项目', '先让这个仓库跑通', '默认只写项目级文件'],
+      title: '项目配置',
+      body: 'AI 编程工具通过项目里的技能和规则识别 Fundev。不同工具读取的路径各有不同。',
+      points: ['默认仅接入当前项目', '重新打开会话后检查是否生效'],
     },
     {
-      title: '可选的用户级接入文件',
-      body: '明确选择后，安装器会写入常用宿主的用户级接入文件，减少后续重复配置。',
-      points: ['不是默认路径', '面向常用宿主和个人习惯', '先以项目级为主'],
+      title: '用户配置',
+      body: '部分工具允许你在多个项目间共用配置。启用前，向导会提示你确认。',
+      points: ['按需开启', '安装 DSH 插件时会记录 Python 解释器路径'],
     },
     {
-      title: '真正会持续累积的项目产物',
-      body: '项目会逐步沉淀需求研究、三份核心文档、规范、运行验证和交付证据。',
-      points: ['knowledge/', 'output/*', '.fundev/changes/*'],
+      title: '开发记录',
+      body: '需求、方案、任务和验证报告保存在项目中，方便你回顾决策、继续开发和验收成果。',
+      points: ['output/', '.fundev/changes/', '.fundev/SESSION_BRIEF.md'],
     },
   ],
   triggerTitle: '首句提示',
@@ -252,11 +249,11 @@ const zhContent: Content = {
     },
   ],
   commandsTitle: '只需要记住的入口',
-  commandsBody: '升级时，选择目标 PyPI 版本，并将安装命令中的版本号改为目标版本。',
+  commandsBody: '通过 PyPI 安装后，运行 fundev 查看接入选项，运行 uv tool upgrade fundev 升级。',
   commands: [
     {
-      title: '终端公开入口',
-      code: `${INSTALL_COMMAND}\n\nfundev           # 进入宿主安装引导\nfundev uninstall # 清理宿主接入文件`,
+      title: '安装与维护',
+      code: `${INSTALL_COMMAND}\n\nfundev           # 进入宿主安装引导\n# fundev uninstall 仅在需要移除项目配置时运行`,
       filename: '终端',
     },
     {
@@ -275,9 +272,9 @@ const zhContent: Content = {
     '如果宿主直接开始开发，优先判断当前会话没有重新加载规则。',
   ],
   highlightsTitle: `${RELEASE_TAG} 当前版本重点`,
-  highlightsBody: '一个可选插件提供 DSH 命令和状态查询。项目的版本从需求一直核对到交付包。',
+  highlightsBody: '用 DSH 插件查看任务进度、按阶段控制文件写入。打包时，Fundev 还会核对各处的版本号。',
   highlightsCards: [
-    { title: '启用 DSH 插件', body: '在项目目录运行 fundev install --host deepseek-harness --with-dsh-plugin。在 DSH 添加输出目录并启用插件，然后重启。' },
+    { title: '启用 DSH 插件', body: '安装与 Python 核心同版的 fundev-dsh 插件，在 DSH 插件页启用后重启。只使用项目技能时可以跳过。' },
     { title: '绑定工作项', body: '在已接入项目中，用 /fundev 或 /fundev-jam 绑定工作项。未绑定时可以查看状态，不能直接写入。' },
     { title: '只读检查', body: '调用 fundev_status 查看项目规则、技能和工作项状态。查询不会推进流程。' },
     { title: '核对产品版本', body: '打包时从项目清单获取版本，与 PRD、架构、变更记录和发布说明逐项核对。' },
@@ -294,97 +291,94 @@ const enContent: Content = {
     'Connect your coding tool. Follow the nine stages, review designs and verify the delivered software against your requirements.',
   sections: [
     { id: 'highlights', label: `${RELEASE_TAG} Release Highlights`, icon: Zap },
-    { id: 'governance', label: 'Core path', icon: BookOpen },
+    { id: 'governance', label: 'How it works', icon: BookOpen },
     { id: 'install', label: 'Installation', icon: Package },
     { id: 'first-minutes', label: 'First project', icon: Sparkles },
     { id: 'surfaces', label: 'What the installer writes', icon: Boxes },
     { id: 'triggers', label: 'First prompt', icon: Command },
     { id: 'hosts', label: 'Host Matrix', icon: Terminal },
     { id: 'pipeline', label: 'Pipeline', icon: Workflow },
-    { id: 'control', label: 'How to continue in-host', icon: RefreshCw },
+    { id: 'control', label: 'Resume work', icon: RefreshCw },
     { id: 'operations', label: 'Research, preview, and delivery gates', icon: FolderTree },
     { id: 'commands', label: 'Quick reference', icon: Package },
     { id: 'troubleshooting', label: 'Troubleshooting', icon: LifeBuoy },
   ],
-  governanceTitle: 'The real development loop starts after you return to the host.',
+  governanceTitle: 'Work in the coding tool you already use',
   governanceBody:
     'Use the terminal for installation, upgrades, and removal. Start the workflow in the host, approve the three core documents, and confirm the frontend preview before backend implementation.',
   governanceCards: [
-    { title: 'Connect your project', body: 'The installer connects the current host and tells the user what to type next.' },
-    { title: 'The first pass happens in-host', body: 'Research, the three core docs, approval gates, and the first frontend preview stay in the host conversation.' },
-    { title: 'Key artifacts stay on disk', body: 'Research, PRD, Architecture, UI/UX, specification, runtime reports, and delivery evidence are written back into the repo.' },
+    { title: 'Connect your project', body: 'Choose your coding tool in the installer and follow the prompts to start your first task.' },
+    { title: 'Review the work as it progresses', body: 'Discuss the research, approve the three design documents and try the first working preview in your coding tool.' },
+    { title: 'Keep a record in your project', body: 'Fundev saves the research, requirements, architecture, UI design, task list and verification reports alongside your code.' },
   ],
   installTitle: 'Installation',
   installBody:
-    `Fundev ${RELEASE_VERSION} is available on PyPI. Install it with uv and run fundev in your project directory to set up your host.`,
+    `Install Fundev ${RELEASE_VERSION} from PyPI with uv. Then run fundev in your project directory to open the setup wizard.`,
   installBullets: [
-    'The homepage and the documentation use the same uv install command.',
-    `Install your host application first, such as ${PREFERRED_HOST.name}, Claude Code, or Codex.`,
-    'Running fundev opens the installer and writes project-first host files by default; user/global enhancements are explicit opt-ins.',
-    'The installer displays the recommended host, first prompts, and post-onboarding checks.',
+    `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
+    'Select your coding tool in the setup wizard. By default, the wizard adds skills and instructions only to the current project.',
+    'Reopen your project when prompted and start a new session to describe what you want to build.',
   ],
   installCode:
-    `${INSTALL_COMMAND}\n\n# Open the installer\nfundev\n\n# ${PREFERRED_HOST.name}, Claude Code, Codex, and other hosts use the same installer\n\n# Remove installed host integration files\nfundev uninstall`,
+    `${INSTALL_COMMAND}\nfundev --version\n\n# Run from the root of your project\nfundev`,
   firstMinutesTitle: 'Your first project',
-  firstMinutesBody:
-    'Choose your host and try the suggested prompt. New projects start with research. Review the baseline for existing projects or resume from a recorded checkpoint.',
+  firstMinutesBody: 'Open your project in a new session and try a small, concrete request.',
   firstMinutesCards: [
     {
-      title: 'Leave the terminal',
-      body: 'After installation and onboarding, return to your host to start the project.',
-      bullets: ['Close the host completely and reopen the project', 'Start a fresh host session to load the project rules', 'Copy the first prompt for that host'],
+      title: 'Describe the outcome',
+      body: 'For example, ask for a booking page where students can join a waiting list when a pottery class fills up.',
+      bullets: ['Explain who will use it', 'Describe what a successful booking looks like'],
     },
     {
-      title: 'Copy the first prompt exactly',
-      body: 'Do not paraphrase. Do not preload your own background. Start with the standard-flow or competition-flow first prompt from the smoke guide so the host enters Fundev precisely.',
-      bullets: ['Use the standard-flow first prompt for normal projects', 'Use the competition-flow first prompt for JAM work', 'The first host reply must explicitly promise research and the three-core-doc gate'],
+      title: 'Choose a workflow',
+      body: 'Start with the prompt the installer suggests for your tool. Use the standard workflow for everyday projects or JAM for a competition sprint.',
+      bullets: ['Explore requirements for a new project', 'Check what already works before changing an existing one'],
     },
     {
-      title: 'Follow the smoke guide and the first prompt first',
-      body: 'Do not paraphrase the workflow. Start with the exact standard-flow or competition-flow first prompt from the installer, then use the smoke guide to confirm the host really enters the research → three core docs → approval path.',
-      bullets: ['Copy the first prompt instead of rewriting it', 'Use the smoke guide to inspect the first reply', 'Confirm that research, the three core docs, and approval are all explicit'],
+      title: 'Review the plan',
+      body: 'Check that the requirements, architecture and interface design agree on the rules before you approve them.',
+      bullets: ['How does the waiting list work?', 'Who gets the next seat after a cancellation?'],
     },
     {
-      title: 'Treat UI as a delivery gate, not decoration',
-      body: 'The screenshot-grade visual gate now blocks flat, empty, template-looking pages. Users should demand stronger visual direction from the first UI pass, not after implementation is “finished.”',
-      bullets: ['Lock art direction before page implementation', 'Reject placeholder-grade flat UI', 'Expect UI review / quality / release to keep enforcing this'],
+      title: 'Try the preview',
+      body: 'In the standard workflow, test the interface yourself and ask for changes before you approve it.',
+      bullets: ['Try it on a phone and a computer', 'Make sure students can tell a confirmed booking from a spot on the waiting list'],
     },
   ],
-  surfacesTitle: 'What the installer writes',
-  surfacesBody:
-    'You should not have to memorize every host file path. The installer writes the project-level files the current host needs, and user-level enhancements stay optional.',
+  surfacesTitle: 'Where to find your files',
+  surfacesBody: 'The setup wizard lists the files it creates. Most belong to your project, while settings you choose to share live in your user account.',
   surfaces: [
     {
-      title: 'Project-level host files',
-      body: 'The installer writes the files this repository needs so the current host can recognize and enter Fundev here first.',
-      points: ['project-first by default', 'make this repo work first', 'no silent global pollution'],
+      title: 'Project settings',
+      body: 'Your coding tool reads skills and instructions from the project. The exact paths depend on the tool.',
+      points: ['Setup applies to the current project by default', 'Open a new session to check that the settings took effect'],
     },
     {
-      title: 'Optional user-level enhancements',
-      body: 'Global or user-level host surfaces are opt-ins. They are useful when you use the same host constantly, but they are no longer the default.',
-      points: ['not the default path', 'useful for repeat host setups', 'project-first still comes first'],
+      title: 'User settings',
+      body: 'Some tools can share settings across projects. The wizard asks before adding them.',
+      points: ['Enable only what you need', 'DSH plugin setup saves the path to your Python interpreter'],
     },
     {
-      title: 'The project artifacts that keep accumulating',
-      body: 'Research, the three core docs, the specification, runtime verification, and delivery evidence are what actually carry the workflow forward.',
-      points: ['knowledge/', 'output/*', '.fundev/changes/*'],
+      title: 'Project records',
+      body: 'Fundev keeps plans, tasks and test results with your project so you can pick up where you left off.',
+      points: ['output/', '.fundev/changes/', '.fundev/SESSION_BRIEF.md'],
     },
   ],
   triggerTitle: 'First prompt',
-  triggerBody: 'Most users only need to remember the first prompt for their host. Slash hosts use /fundev, Codex CLI uses $fundev, and text-first hosts use fundev:. The matrix handles the edge cases.',
+  triggerBody: 'Start your request with /fundev in tools that support slash commands, $fundev in Codex CLI or fundev: in tools that accept plain text. Check the list below for your tool.',
   triggerCards: [
     {
-      title: 'Slash hosts',
+      title: 'Slash commands',
       command: '/fundev your requirement',
       hosts: SLASH_HOST_NAMES,
-      note: 'When the installer has already written the right project-level files for the current host, this is the shortest way to enter Fundev. Codex App/Desktop also exposes the enabled fundev Skill in the `/` list.',
+      note: 'Type /fundev followed by your request. In the Codex desktop app, open the / menu and select the Fundev skill.',
       variant: 'certified',
     },
     {
-      title: 'Text-trigger hosts',
+      title: 'Plain text',
       command: 'fundev: your requirement',
       hosts: TEXT_TRIGGER_HOST_NAMES,
-      note: 'Text-first hosts do not depend on a slash list. They treat this line as the project entrypoint, and the installer tells you whether that host is already ready.',
+      note: 'Type fundev: followed by a short description of what you want to build. You can use this in a regular chat with your coding tool.',
       variant: 'compatible',
     },
   ],
@@ -452,11 +446,11 @@ const enContent: Content = {
     },
   ],
   commandsTitle: 'Quick reference',
-  commandsBody: 'To upgrade, choose the target PyPI release and change the version pin in the install command.',
+  commandsBody: 'For a standard PyPI installation, run uv tool upgrade fundev to get the latest release.',
   commands: [
     {
-      title: 'Public terminal entrypoints',
-      code: `${INSTALL_COMMAND}\n\nfundev           # Open the host installer\nfundev uninstall # Remove installed host integration files`,
+      title: 'Setup and maintenance',
+      code: `${INSTALL_COMMAND}\n\nfundev           # Open the host installer\n# Run fundev uninstall only to remove the integration`,
       filename: 'Terminal',
     },
     {
@@ -475,9 +469,9 @@ const enContent: Content = {
     'If the host starts coding immediately, assume the current session did not reload the rules.',
   ],
   highlightsTitle: `${RELEASE_TAG} Release Highlights`,
-  highlightsBody: 'One optional plugin combines DSH commands and status checks. Product versions are checked from requirements through delivery.',
+  highlightsBody: 'The DSH plugin lets you track tasks and restrict edits by stage. Fundev also checks that version numbers match when you package a release.',
   highlightsCards: [
-    { title: 'Enable the DSH plugin', body: 'Run fundev install --host deepseek-harness --with-dsh-plugin. Add the printed directory in DSH, enable the plugin and restart.' },
+    { title: 'Enable the DSH plugin', body: 'Match the fundev-dsh version to your Python core, enable the plugin and restart DSH. You can skip the plugin if you only need project skills.' },
     { title: 'Bind a work item', body: 'Use /fundev or /fundev-jam in an enrolled project. Until the session has a work item, status checks are available and writes are blocked.' },
     { title: 'Inspect project status', body: 'Use fundev_status to inspect rules, skills and the work item without advancing the workflow.' },
     { title: 'Verify the product version', body: 'Packaging checks the project manifest against the PRD, architecture, changelog and release notes.' },
@@ -597,7 +591,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
           <aside className="hidden xl:block">
             <div className="sticky top-24 rounded-[24px] border border-border-default bg-bg-secondary p-4">
               <div className="mb-3 text-xs font-mono uppercase tracking-[0.18em] text-text-muted">
-                {locale === 'en' ? 'Path' : '路径'}
+                {locale === 'en' ? 'On this page' : '本页目录'}
               </div>
               <nav className="space-y-1.5">
                 {content.sections.map((section) => {
@@ -653,7 +647,27 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                     ))}
                   </ul>
                 </div>
-                <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Install Flow' : '安装流程'} />
+                <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Terminal' : '终端'} />
+              </div>
+              <div id="dsh-setup" className="mt-5 scroll-mt-24 space-y-3 rounded-2xl border border-border-default bg-bg-secondary p-5 text-sm leading-7 text-text-secondary [overflow-wrap:anywhere]">
+                <h3 className="text-lg font-semibold text-text-primary">
+                  {locale === 'zh' ? '安装并启用 DeepSeek Harness 插件' : 'Set up the DeepSeek Harness plugin'}
+                </h3>
+                {locale === 'zh' ? (
+                  <>
+                    <p>在项目根目录运行 <code>fundev install --host dsh --with-dsh-plugin</code>。打开 DSH 的「插件 → 添加插件」，选择终端显示的目录，启用 <code>fundev-dsh</code> 并重启。新开会话，调用 <code>fundev_status</code> 检查接入情况。</p>
+                    <p>使用当前仓库源码时，也可以在 DSH 添加并启用本地插件，首次提交需求时确认接入。若希望从终端启用，先打开一次 DSH 并完全退出，再运行 <code>fundev install --host dsh --enable-dsh-plugin</code>。</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Run <code>fundev install --host dsh --with-dsh-plugin</code> in your project. In DSH, open <strong>Plugins → Add plugin</strong>, select the directory shown in the terminal and enable <code>fundev-dsh</code>. Restart DSH and run <code>fundev_status</code> in a new session to check that it’s working.</p>
+                    <p>Running from source? Add and enable the local plugin in DSH, then approve setup when you send your first request. For terminal setup, open DSH once, quit it completely and run <code>fundev install --host dsh --enable-dsh-plugin</code>.</p>
+                  </>
+                )}
+                <a className="inline-flex items-center gap-1 font-medium text-accent-blue hover:underline" href={`${GITHUB_REPO_URL}/blob/main/docs/DSH_PLUGIN.md`}>
+                  {locale === 'zh' ? '插件配置与故障排查' : 'Configuration and troubleshooting'}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </a>
               </div>
             </SectionShell>
 

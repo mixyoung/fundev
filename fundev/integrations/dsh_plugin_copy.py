@@ -1,10 +1,11 @@
-"""Install the packaged DSH bundle without writing to a DSH profile."""
+"""Prepare Fundev for either entry point. Only DSH manages the desktop profile."""
 
 from __future__ import annotations
 
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -89,6 +90,85 @@ def write_config(python_executable: str | Path | None = None) -> Path:
     finally:
         temp.unlink(missing_ok=True)
     return path
+
+
+def prepare_plugin(project: Path, *, desktop: bool = False) -> tuple[Path, Path]:
+    """Shared installation for CLI and first use from the desktop bundle."""
+    root = project.resolve()
+    python = Path(sys.executable)
+    if python.is_relative_to(root) or python.resolve().is_relative_to(root):
+        raise ValueError("请使用项目外的 uv 工具环境。")
+    if desktop:
+        # Refuse a conflicting desktop installation before changing its shared interpreter.
+        _desktop_enabled(_desktop_profile())
+    return install_copy(), write_config(python)
+
+
+def _desktop_enabled(profile: Path) -> bool:
+    data = json.loads((profile / "package.json").read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("无法识别 desktop 配置档。")
+    name = "fundev-dsh"
+    dsh = data.get("dsh")
+    settings = dsh.get("profile") if isinstance(dsh, dict) else None
+    bundles = settings.get("bundles") if isinstance(settings, dict) else None
+    if not isinstance(bundles, list):
+        raise ValueError("请先启动一次 DSH 桌面端，初始化后完全退出。")
+    installed = any(
+        isinstance(data.get(key), dict) and name in data[key]
+        for key in ("dependencies", "devDependencies")
+    )
+    if not installed and name not in bundles:
+        return False
+    if name not in bundles:
+        raise ValueError("已有停用的 fundev-dsh，请在插件页核对版本并启用。")
+    manifest = profile / "node_modules" / name / "package.json"
+    if not installed or not manifest.is_file():
+        raise ValueError("已有登记但缺少插件文件，请在插件页修复。")
+    package = json.loads(manifest.read_text(encoding="utf-8"))
+    if (
+        not isinstance(package, dict)
+        or package.get("name") != name
+        or package.get("version") != __version__
+    ):
+        raise ValueError(f"已有不同版本的插件，请在插件页更新到 {__version__}。")
+    return True
+
+
+def _desktop_profile() -> Path:
+    home = UserDirectoryContext.current().dsh_home
+    assert home is not None
+    profile = home / "profiles" / "desktop"
+    if not (profile / "package.json").is_file():
+        raise ValueError("请先启动一次 DSH 桌面端，初始化后完全退出，再重试。")
+    return profile
+
+
+def enable_desktop(directory: Path, project: Path) -> None:
+    profile = _desktop_profile()
+    if _desktop_enabled(profile):
+        return
+    root = project.resolve()
+    search = os.pathsep.join(
+        item
+        for item in os.get_exec_path()
+        if Path(item).is_absolute() and not Path(item).resolve().is_relative_to(root)
+    )
+    executable = shutil.which("dsh", path=search) if search else None
+    if not executable or Path(executable).resolve().is_relative_to(root):
+        raise ValueError("未找到项目外的 dsh，请在 DSH 插件页选择上面的本地目录。")
+    # Keep shell-sensitive user paths out of the Windows dsh.cmd arguments.
+    try:
+        result = subprocess.run(
+            [executable, "plugin", "--profile", "desktop", "add", f"./{directory.name}"],
+            cwd=directory.parent,
+            timeout=180,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("DSH 安装超时，请先核对桌面插件页，再决定是否重试。") from exc
+    if result.returncode or not _desktop_enabled(profile):
+        raise ValueError("未核对到已启用的同版插件，请检查 DSH 输出及桌面插件页。")
 
 
 def _registered(value: Any) -> bool:

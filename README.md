@@ -14,7 +14,53 @@
 
 Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
-将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。
+在你熟悉的 AI 编程工具里，Fundev 帮你把需求拆成可验证的任务。你可以先确认方案、试用界面，再对照最初的要求验收软件。
+
+> **[九方开发 9fun.dev](https://9fun.dev/) — 企业级AI网关** · 广告
+>
+> - 统一接入 OpenAI、Claude、Gemini 等主流大模型
+> - 兼容 OpenAI、Anthropic Messages、Google Gemini 原生接口协议
+> - 支持流式输出、工具调用，支持按量付费、月度订阅。
+>
+> [访问九方开发 →](https://9fun.dev/)
+
+<a id="install"></a>
+
+## 安装与快速开始
+
+准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)，在终端运行以下命令。
+
+```bash
+uv tool install fundev
+fundev --version
+```
+
+进入项目根目录，运行 `fundev`，选择你使用的 AI 编程工具。按提示重新打开项目，在新会话中提出需求。使用 DeepSeek Harness 的用户也可以直接按下方说明接入。
+
+### DeepSeek Harness 用户
+
+**要在 DSH 中使用原生命令、状态查询和分阶段写入控制，请安装并启用 `fundev-dsh` 插件。** 只需要项目技能的用户可以跳过这一步。
+
+- **发布版 4.0.2**　打开终端，在项目根目录运行 `fundev install --host dsh --with-dsh-plugin`。在 DSH 中打开「插件 → 添加插件」，选择终端显示的目录，启用插件并重启 DSH。
+- **当前源码版**　在 DSH 中添加并启用本地插件，首次提出需求时确认接入。也可以先打开一次 DSH 并完全退出，再运行 `fundev install --host dsh --enable-dsh-plugin` 一次完成安装和启用。
+
+插件和 Python 核心的版本需一致。重新打开项目，在新会话中调用 `fundev_status` 检查接入情况。[查看两种安装方式及实机截图](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
+
+[安装选项](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [宿主使用指南](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [正式版本与校验文件](https://github.com/mixyoung/fundev/releases)
+
+## 支持的 AI 编程工具
+
+[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **31 个宿主**，包括 12 个 CLI、13 个 IDE 和 6 个桌面助手。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
+
+| 工具 | 在工具里提出需求 |
+| --- | --- |
+| DeepSeek Harness | 选择项目技能，或通过已启用的插件输入 `/fundev 开发陶艺课预约系统` |
+| Claude Code | `/fundev 开发陶艺课预约系统` |
+| Codex 桌面端 | 在技能菜单选择 Fundev，再输入需求 |
+| Codex CLI | `$fundev 开发陶艺课预约系统` |
+| 支持文本触发的工具 | `fundev: 开发陶艺课预约系统` |
+
+新项目从需求研究开始，已有项目先核对现状和改动范围。需要你确认方案或预览时，Fundev 会停下来等你决定。
 
 ## 为什么需要 Fundev
 
@@ -87,16 +133,6 @@ Fundev 帮你在开发前确定业务规则，开发中检查实际效果，交�
 
 </details>
 
-## 继续使用你熟悉的 AI 编程工具
-
-Fundev 在 DeepSeek Harness、Claude Code、Codex 等工具中发挥作用。保留已有的编辑器、项目目录、技术栈和宿主提供的模型选择。接入后，项目会增加相应的技能、规则、阶段记录和验证要求。
-
-[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **31 个宿主**，包括 12 个 CLI、13 个 IDE 和 6 个桌面助手。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
-
-**DeepSeek Harness 可选插件** `fundev-dsh` 需要同版 Python 核心。在插件生效且项目已接入时，新会话可以读取、检索和查询状态，编辑、写入、补丁与终端调用受到限制。绑定工作项后，按阶段授权范围执行。查询状态不会自动绑定，命令中的文字也不能代替正式批准。普通未接入项目沿用宿主权限。
-
-[查看插件安装、实机截图与权限说明](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
-
 ## 实际使用示例
 
 > 每节陶艺课限 12 人，满员后开放候补。取消时自动递补，工作人员能看到正式名单和候补顺序。
@@ -106,31 +142,6 @@ Fundev 在 DeepSeek Harness、Claude Code、Codex 等工具中发挥作用。保
 交付时，用一节已有 11 人的课验证。最后两位同时报名，正式名单只能增加一人。取消一份有效预约后，只应递补一人。再次提交相同取消请求，名单应保持不变。如果结果不符，修复后重新验证。
 
 这是业务流程示例，实际验收以你的项目运行结果为准。
-
-<a id="install"></a>
-
-## 安装与快速开始
-
-准备 Python 3.10+ 和 [uv](https://docs.astral.sh/uv/)。安装并核对版本。
-
-```bash
-uv tool install fundev
-fundev --version
-```
-
-进入项目根目录运行 `fundev`，选择正在使用的 AI 编程工具。按生成的接入指南重新打开相应会话。
-
-| 工具 | 在工具里提出需求 |
-| --- | --- |
-| DeepSeek Harness | 选择项目技能，或通过已启用的插件输入 `/fundev 开发陶艺课预约系统` |
-| Claude Code | `/fundev 开发陶艺课预约系统` |
-| Codex 桌面端 | 在技能菜单选择 Fundev，再输入需求 |
-| Codex CLI | `$fundev 开发陶艺课预约系统` |
-| 支持文本触发的工具 | `fundev: 开发陶艺课预约系统` |
-
-新项目先研究需求，已有项目先核对基线。第一次使用时，检查 AI 是否说明当前阶段，并在需要确认的地方停下来。
-
-[安装选项](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md) · [宿主使用指南](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md) · [正式版本与校验文件](https://github.com/mixyoung/fundev/releases)
 
 ## 验证、交付与持续维护
 
@@ -153,11 +164,11 @@ fundev --version
 
 **中途可以改需求吗？** 可以。说明改变的目标，先更新受影响的方案与任务，重新确认和验证。
 
-**为什么已安装却不能写入？** 使用 DSH 插件时，先查询 `fundev_status`，核对项目、当前会话和工作项，再查看相应阶段允许的操作。
+**DSH 已启用插件，为什么还不能写入？** 在接入 Fundev 的项目中，新会话可以先读取文件和查询状态。用 `/fundev` 或 `/fundev-jam` 加上需求来绑定工作项，再按当前阶段的权限操作。`fundev_status` 只查询状态，不会绑定工作项。
 
 ## 社区与贡献
 
-[文档中心](https://mixyoung.github.io/fundev/docs/) · [项目结构与技术资料](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [提交问题](https://github.com/mixyoung/fundev/issues) · [贡献指南](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [项目演进与贡献准则](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [更新日志](https://mixyoung.github.io/fundev/changelog/)
+[文档中心](https://mixyoung.github.io/fundev/docs/) · [专属福利](https://mixyoung.github.io/fundev/benefits/) · [项目结构与技术资料](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [提交问题](https://github.com/mixyoung/fundev/issues) · [贡献指南](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [项目演进与贡献准则](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [更新日志](https://mixyoung.github.io/fundev/changelog/)
 
 <img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev 微信与飞书交流社群">
 

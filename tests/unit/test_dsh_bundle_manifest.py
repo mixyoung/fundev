@@ -30,6 +30,7 @@ def test_bundle_manifest_and_patch():
         "docs/DETAIL.md",
         "cordis.patch.yml",
         "index.js",
+        "setup.js",
         "icon.png",
         "locale/en.json",
         "locale/zh.json",
