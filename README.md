@@ -22,9 +22,9 @@
 
 Fundev 在 DeepSeek Harness、Claude Code、Codex 等宿主内提供研发流程治理。宿主负责模型与执行，Fundev 负责文档、阶段门禁、质量验证和交付证据。
 
-[4.0.0 版本说明](docs/releases/4.0.0.md) · 本次源码定版将 DSH 命令、状态查询和写入门禁整合为一个可选插件。已接入项目的会话需先绑定工作项才能写入。
+[Fundev 4.0.0](docs/releases/4.0.0.md) 将 DSH 命令、状态查询和写入门禁整合为一个[可选插件](docs/DSH_PLUGIN.md)。已接入项目的会话需先绑定工作项才能写入。
 
-默认安装命令获取 [PyPI](https://pypi.org/project/fundev/) 上的公开版本。4.0.0 尚未发布，当前可安装的版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)。制品和校验文件见 [GitHub Releases](https://github.com/mixyoung/fundev/releases)。
+4.0.0 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 和 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 发布。npm 提供 [DSH 插件](https://www.npmjs.com/package/fundev-dsh/v/4.0.0) 和[安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
 
 - [3.0.1 版本说明](docs/releases/3.0.1.md)
 - [3.0.0 版本说明](docs/releases/3.0.0.md)
@@ -271,7 +271,7 @@ Fundev 由五个职责面协同：宿主接入、合同与编排核心、知识�
 - [宿主运行时验收矩阵](docs/HOST_RUNTIME_VALIDATION.md)
 - [产品审查](docs/PRODUCT_AUDIT.md)
 - [外部参考知识库看板](docs/references/README.md)
-- [当前版本 3.0.1 说明](docs/releases/3.0.1.md) · [历史版本 3.0.0 说明](docs/releases/3.0.0.md)
+- [当前版本 4.0.0 说明](docs/releases/4.0.0.md) · [历史版本 3.0.1 说明](docs/releases/3.0.1.md)
 - [贡献指南](CONTRIBUTING.md) 与 [项目演进与贡献准则](docs/CONTRIBUTION_POLICY.md)
 
 ## 许可证

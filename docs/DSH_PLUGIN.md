@@ -18,11 +18,13 @@ fundev install --host deepseek-harness --with-dsh-plugin
 
 省略插件参数时，交互安装只询问一次，回车默认跳过。非交互安装和 `--yes` 不自动选装。重复安装相同内容会复用当前版本的副本。
 
-## 路径二　直接加载本地包
+## 路径二　从 npm 安装插件
 
-适用于维护者或已取得独立插件包的用户。在 DSH 的插件管理中选择同版源代码的 `fundev/integrations/dsh_plugin/` 或同版包的解包目录。目录中应有 `package.json` 和 `cordis.patch.yml`。保证该路径稳定，启用插件行并重启。若 DSH 的包源已提供同版 `fundev-dsh`，也可从包源选择该包。引导器 `npx fundev` 只用于安装 Python CLI。
+先安装 [Python 核心 4.0.0](https://pypi.org/project/fundev/4.0.0/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.0`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.0)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.1)。
 
-自管目录需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
+维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。安装 npm 包无需添加自定义索引。
+
+从 npm 或自管目录添加时，需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
 插件首先使用加载行的 `config.pythonExecutable`。留空时读取用户配置 `~/.fundev/dsh.json`，例如下列 Windows 路径。Linux 和 macOS 请填写本机实际绝对路径。
 
@@ -33,6 +35,16 @@ fundev install --host deepseek-harness --with-dsh-plugin
 ```
 
 两处均未配置、所填路径无效或解释器位于项目内时，查询受阻。显式填写有误时须修正该行。两种路径都不自动编辑 DSH 配置档。
+
+## 在 DSH 发现页查看插件
+
+在插件页启用「自定义插件索引」，进入「发现」管理索引源。添加下列 [Fundev 官方索引](https://mixyoung.github.io/fundev/plugin-market/index.json)，刷新后搜索 `fundev-dsh`。
+
+```text
+https://mixyoung.github.io/fundev/plugin-market/index.json
+```
+
+核对条目中的包名、版本和来源，选择与 Python 核心一致的版本。索引只提供插件信息，Python 核心需另行安装。可在仓库中查看[索引源文件](plugin-market/index.json)。
 
 ## 四种组合
 
@@ -48,6 +60,16 @@ fundev install --host deepseek-harness --with-dsh-plugin
 插件按会话的项目根目录判断接入范围。DSH 项目安装记录、带 Fundev 标记的 DSH 规则块、内置 DSH 技能或 Core 的 DSH 绑定记录，任一项都能识别已接入项目。全局安装和其他宿主的安装记录不会单独触发限制。
 
 已接入项目的新会话可以查询状态、读取文件、检索和查看技能。写入、编辑、补丁、终端和其他未经确认的工具调用会受阻。先用 `/fundev` 或 `/fundev-jam` 绑定工作项，后续按 Core 当前阶段授权。仅调用 `fundev_status` 不会绑定工作项。普通 DSH 项目继续由宿主决定工具权限。
+
+## 实机示例
+
+在新会话中调用 `fundev_status`，可以看到两套技能和项目规则的检查结果。即使三项都通过，当前会话也可能尚未绑定工作项。
+
+![DSH 状态工具显示两个入口和项目规则均通过，当前未记录工作项](assets/dsh-status.png)
+
+在已接入项目中直接尝试写入时，展开工具卡查看拒绝原因。先通过 `/fundev` 或 `/fundev-jam` 绑定工作项，再按当前阶段允许的范围操作。
+
+![DSH 写入工具返回未绑定工作项的拒绝原因和操作提示](assets/dsh-write-gate.png)
 
 ## 诊断和卸载
 

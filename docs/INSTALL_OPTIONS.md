@@ -1,8 +1,8 @@
 # Fundev 安装方式
 
-> [4.0.0](releases/4.0.0.md) 是本次源码定版，尚未对外发布。当前公开版本为 [3.0.1](https://pypi.org/project/fundev/3.0.1/)。
+> [Fundev 4.0.0](releases/4.0.0.md) 已在 [PyPI](https://pypi.org/project/fundev/4.0.0/) 发布。
 
-需要今天即可使用的固定版本时，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。要在本地验证 4.0.0，请在对应源码根目录运行 `uv sync --frozen`，再用 `uv run fundev --version` 核对版本。
+安装后运行 `fundev --version` 核对版本。要复现 3.0.1 环境，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。
 
 - 默认使用 `uv tool install fundev` 从 PyPI 安装。指定版本和源码开发见下文。
 - Windows、macOS、Linux 都先装包再运行 `fundev`
@@ -15,7 +15,7 @@
 
 ## 方式 1：从 PyPI 安装固定版本
 
-以下固定版本、标签和离线示例以 4.0.0 为目标。请先核对 [PyPI 版本列表](https://pypi.org/project/fundev/#history) 或 [GitHub Releases](https://github.com/mixyoung/fundev/releases)，仅在相应渠道已提供 4.0.0 后运行。
+以下示例固定安装 4.0.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) 下载同版 wheel、源码包和 `SHA256SUMS`。
 
 ```bash
 uv tool install --default-index https://pypi.org/simple "fundev==4.0.0"
@@ -115,7 +115,7 @@ fundev
 
 ## 方式 3：从 GitHub 源码安装与开发
 
-GitHub 发布 v4.0.0 标签后，可从固定标签安装对应源码。
+从 [v4.0.0 标签](https://github.com/mixyoung/fundev/tree/v4.0.0) 安装对应源码。
 
 ```bash
 uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.0.0" fundev
@@ -132,7 +132,7 @@ uv run fundev --help
 
 ## 方式 4　使用 npm 引导器
 
-引导器发布后可用 `npx fundev` 检查 uv 的安装记录。运行 `npx fundev setup` 并确认后，引导器执行 `uv tool install fundev`。缺少 uv 时按提示安装。请勿使用 `npm i -g fundev`，避免同名命令冲突。
+[npm 引导器 fundev 0.0.1](https://www.npmjs.com/package/fundev/v/0.0.1) 可通过 `npx fundev` 检查 uv 的安装记录。运行 `npx fundev setup` 并确认后，引导器执行 `uv tool install fundev`。缺少 uv 时按提示安装。请勿使用 `npm i -g fundev`，避免同名命令冲突。
 
 ## 方式 5　离线安装
 

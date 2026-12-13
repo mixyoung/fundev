@@ -10,14 +10,14 @@ const primaryHosts = HOSTS.slice(0, 3).map((host) => host.name);
 
 const COPY = {
   zh: {
-    versionLabel: '源码定版',
+    versionLabel: '已发布',
     openSource: 'MIT 开源',
     body: `宿主继续写代码。Fundev 为 ${primaryHosts.join('、')} 等宿主补上研究、三份核心文档、两道人工确认、质量门禁与交付证据。`,
     install: '安装 Fundev',
     pipeline: '看九阶段怎么走',
   },
   en: {
-    versionLabel: 'Source version',
+    versionLabel: 'Released',
     openSource: 'MIT Open Source',
     body: `Your host keeps writing the code. Fundev brings research, three core documents, two human approvals, quality gates, and delivery evidence to ${primaryHosts.join(', ')}, and other hosts.`,
     install: 'Install Fundev',

@@ -9,9 +9,9 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
-      date: '',
+      date: '2026-12-13',
       type: 'major' as const,
-      summary: '源码已定版，尚未对外发布。',
+      summary: 'Python 核心已在 PyPI 发布，GitHub Release 提供安装包和校验和。npm 提供 fundev-dsh 插件和 fundev 引导器。',
       changes: [
         '一个 fundev-dsh 插件提供原生命令、状态查询和写入门禁。',
         '已接入项目的会话必须先绑定工作项才能写入。普通 DSH 项目沿用宿主权限。',
@@ -310,9 +310,9 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
-      date: '',
+      date: '2026-12-13',
       type: 'major' as const,
-      summary: 'Source version finalized. Public packages are not yet available for this version.',
+      summary: 'The Python CLI is available on PyPI, with packages and checksums on GitHub Releases. npm hosts the fundev-dsh plugin and the fundev installer.',
       changes: [
         'The fundev-dsh plugin combines native commands, status checks and write gates.',
         'Enrolled projects require a bound work item before writes. Other DSH projects retain host permissions.',
