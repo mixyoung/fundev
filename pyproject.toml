@@ -125,6 +125,7 @@ exclude = ["fundev.web.frontend", "fundev.web.frontend.*"]
 "fundev.integrations" = [
     "dsh_plugin/package.json",
     "dsh_plugin/index.js",
+    "dsh_plugin/setup.js",
     "dsh_plugin/cordis.patch.yml",
     "dsh_plugin/README.md",
     "dsh_plugin/icon.png",

@@ -4,6 +4,7 @@ import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { connectOnFirstUse } from './setup.js';
 
 export const inject = ['commands', 'tools', 'workingDirectory', 'systemPrompt', 'agents'];
 const run = promisify(execFile);
@@ -132,7 +133,7 @@ function commandKind(raw) {
   return 'start';
 }
 
-function activationFromHistory(session) {
+function activationFromHistory(session, currentCommandId) {
   // Use the public command lifecycle. Experimental plugin records are not
   // available to outside plugins in this DSH version.
   const starts = new Map();
@@ -141,6 +142,9 @@ function activationFromHistory(session) {
   for (const event of session.snapshotEvents()) {
     const data = event.data;
     if (event.type === 'command/run' && data?.source?.kind === 'user' && Object.hasOwn(MODES, data.name)) {
+      // DSH appends command/run before invoking the handler. That pending event
+      // is a guard for other callers, not an earlier binding for this install.
+      if (currentCommandId != null && data.commandId === currentCommandId) continue;
       const args = typeof data.args === 'string' ? data.args.trim() : '';
       starts.set(data.commandId, { mode: MODES[data.name], starting: commandKind(args) === 'start' });
     } else if (event.type === 'command/done') {
@@ -204,6 +208,7 @@ const REASONS = {
   workspace: '没有已绑定的本地项目，或当前目录不在该项目内。',
   not_setup: '当前项目未发现可核对的 Fundev 接入或任务记录。',
   bridge_unavailable: '尚未配置项目之外的可信 Fundev Python，或该解释器不可用。'
+    + '首次接入可发送 /fundev 加开发需求，在 DSH 中确认安装。'
     + '请检查插件行 pythonExecutable 或 ~/.fundev/dsh.json。'
     + '如需重建用户配置，请在项目目录运行 fundev install --host deepseek-harness --with-dsh-plugin。',
   bridge_failed: '只读查询失败或超时；请核对同版 Fundev 核心。',
@@ -605,6 +610,14 @@ export function apply(ctx, config = {}) {
             agent.followup(message(`本轮仅做项目内只读审查，不激活实施或变更流程状态。${raw}`));
             return success(describe(reply));
           } else if (action === 'start') {
+            if ((config.pythonExecutable == null || config.pythonExecutable === '')
+                && !sessions.has(agent.id) && !activationFromHistory(agent.session, invocation.commandId)) {
+              const issue = await connectOnFirstUse(ctx, agent, root, signal);
+              if (issue) return error(issue);
+              if (signal?.aborted || await workspace(ctx, agent) !== root) {
+                return error('会话已取消或项目已切换，未启动任务。');
+              }
+            }
             startDispatched = true;
             reply = await core('start', root, agent, mode, existing?.item ?? '', '', signal);
             cache(agent, root, reply);

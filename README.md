@@ -95,7 +95,7 @@ Fundev 在 DeepSeek Harness、Claude Code、Codex 等工具中发挥作用。保
 
 **DeepSeek Harness 可选插件** `fundev-dsh` 需要同版 Python 核心。在插件生效且项目已接入时，新会话可以读取、检索和查询状态，编辑、写入、补丁与终端调用受到限制。绑定工作项后，按阶段授权范围执行。查询状态不会自动绑定，命令中的文字也不能代替正式批准。普通未接入项目沿用宿主权限。
 
-[查看插件安装、实机截图与权限说明](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
+当前源码支持从 DSH 插件页或 Fundev 终端向导接入。两种方式任选一种。[查看安装步骤、已发布版本的用法和实机截图](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 
 ## 实际使用示例
 

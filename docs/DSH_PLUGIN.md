@@ -2,11 +2,31 @@
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
-本页适用于 Fundev 4.0.2。先运行 `fundev --version` 和 `fundev install --help`，确认当前环境提供 `--with-dsh-plugin`。公开版本与源码试用方法见[版本说明](releases/4.0.2.md)。插件清单要求 DSH `>=0.2.2 <0.3.0`。桌面加载结果需要在所用配置档中实测。
+以下快捷接入适用于当前源码。已发布的 [4.0.2](releases/4.0.2.md) 用户请使用下文的手动接入。插件要求 DSH `>=0.2.2 <0.3.0`，并需要同版 Fundev 核心。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
 
-## 路径一　由 Fundev 准备副本
+## 从 DSH 插件页开始
 
-在要接入的项目根目录执行以下命令。
+1. 在「插件 → 添加插件」中输入 `fundev-dsh`，安装并启用，按提示重启。使用源码时选择本地目录 `fundev/integrations/dsh_plugin/`。两种方式都不需要添加索引。
+2. 打开目标项目，发送 `/fundev 开发陶艺课预约系统` 或 `/fundev-jam 你的参赛需求`。首次没有配置解释器时，核对安装提示里的 uv 路径和项目目录，选择「安装并接入」。
+3. 插件通过 `uv tool dir` 查找当前用户的 Fundev，缺少时从 PyPI 安装匹配版本。接入成功会继续原需求，取消则不启动任务。已有其他版本时保留原安装，请先统一版本。
+
+插件调用 [DSH 用户问答服务](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/interaction/user-questions/README.zh.md) 征求本次安装许可。这次许可只用于接入，文档和预览仍需分别确认。查询、只读审查、恢复任务和加载插件本身都不会安装软件。没有问答服务时使用终端入口。
+
+## 从终端开始
+
+先打开一次 DSH 桌面端，初始化后完全退出。在项目根目录运行 `fundev`，选择 DeepSeek Harness 并同意启用插件。也可在 `fundev install --help` 包含以下选项时直接执行。
+
+```sh
+fundev install --host dsh --enable-dsh-plugin
+```
+
+两个入口共用同一个 Fundev 安装器，写入项目技能、规则、用户级插件副本和解释器配置。终端快捷入口还调用 [DSH 桌面端官方命令](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md) 将本地组合包加入 `desktop` 配置档。已启用的同版插件直接复用。已有停用记录、版本不符或安装不完整时，请在插件页核对处理。单独指定 `--yes` 不会选装插件。
+
+重新打开 DSH，在项目新会话中调用 `fundev_status` 检查项目技能和规则。成功登记只能说明配置档选中了插件，实际加载以会话中的命令和工具为准。以后换项目可以直接发送开发需求，原生命令能独立启动流程。如需新项目也有技能菜单和规则，在其根目录运行 `fundev install --host dsh --yes`。
+
+## 手动接入与旧版兼容
+
+已安装同版核心时，在项目根目录运行以下命令，只准备文件，保留 DSH 配置档。
 
 ```sh
 fundev install --host deepseek-harness --with-dsh-plugin
@@ -16,15 +36,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 2. 打开 DSH 的插件管理，以本地组合包方式选择该目录。核对并启用 `fundev-dsh` 行，然后重启 DSH。
 3. 在此项目新开会话，检查原生命令列表，调用无参数的 `fundev_status`。确认输出属于当前项目。
 
-省略插件参数时，交互安装只询问一次，回车默认跳过。非交互安装和 `--yes` 不自动选装。重复安装相同内容会复用当前版本的副本。
-
-## 路径二　从 npm 安装插件
-
-先安装 [Python 核心 4.0.2](https://pypi.org/project/fundev/4.0.2/)，在 DSH 插件页选择“添加插件”，输入 `fundev-dsh@4.0.2`。核对[包名与版本](https://www.npmjs.com/package/fundev-dsh/v/4.0.2)，配置解释器后启用插件并重启。`npx fundev` 是单独的 [CLI 安装引导器](https://www.npmjs.com/package/fundev/v/0.0.2)。
-
-维护者也可选择同版源码的 `fundev/integrations/dsh_plugin/` 或解包目录。保持目录路径稳定。安装 npm 包无需添加自定义索引。
-
-从 npm 或自管目录添加时，需要自行配置解释器。已安装 Fundev 的 Python 必须位于工作项目之外。可从其环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
+旧版也可以在 DSH 中直接添加 [fundev-dsh@4.0.2](https://www.npmjs.com/package/fundev-dsh/v/4.0.2)，配合 [Python 核心 4.0.2](https://pypi.org/project/fundev/4.0.2/)。手动指定解释器时，请在工作项目之外的 Fundev 环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
 插件首先使用加载行的 `config.pythonExecutable`。留空时读取用户配置 `~/.fundev/dsh.json`，例如下列 Windows 路径。Linux 和 macOS 请填写本机实际绝对路径。
 
@@ -34,7 +46,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 }
 ```
 
-两处均未配置、所填路径无效或解释器位于项目内时，查询受阻。显式填写有误时须修正该行。两种路径都不自动编辑 DSH 配置档。
+两处均未配置、所填路径无效或解释器位于项目内时，查询受阻。已有配置文件或指定了解释器时，插件不会自动查找替代环境。请修正原配置后重试。
 
 ## 在 DSH 发现页查看插件
 
@@ -44,7 +56,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 https://mixyoung.github.io/fundev/plugin-market/index.json
 ```
 
-核对条目中的包名、版本和来源，选择与 Python 核心一致的版本。索引只提供插件信息，Python 核心需另行安装。可在仓库中查看[索引源文件](plugin-market/index.json)。
+核对条目中的包名、版本和来源，选择与 Python 核心一致的版本。索引只提供插件信息。可在仓库中查看[索引源文件](plugin-market/index.json)。
 
 ## 四种组合
 

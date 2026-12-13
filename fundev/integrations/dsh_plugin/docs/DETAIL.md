@@ -2,12 +2,13 @@
 
 Fundev 将专业研发流程带入 DeepSeek Harness。你决定方案和验收结果，插件按工作项与阶段限制受管写入。
 
-在安装 Fundev 的环境执行以下命令，按输出的绝对路径安装本地组合包。
+先安装 uv，再启用本插件并按提示重启。打开目标项目，发送 `/fundev 你的需求`。首次未设置解释器时，核对项目和安装来源，选择「安装并接入」。插件会复用同版核心，缺少时通过 uv 从 PyPI 安装，然后接入项目并继续需求。
+
+如需手动接入，可在项目外安装同版 Fundev，进入项目根目录执行以下命令。
 
     fundev install --host deepseek-harness --with-dsh-plugin
 
-启用 fundev-dsh 行后重启 DSH。行配置 pythonExecutable 优先于 ~/.fundev/dsh.json。
-解释器必须位于工作项目外，并能导入同版 Fundev。未配置时命令和工具返回受阻原因。
+插件行配置 pythonExecutable 优先于 ~/.fundev/dsh.json。已有配置出错时请手动修正。解释器须位于项目外。查询和只读审查不会自动安装核心。
 
 - /fundev 和 /fundev-jam 使用当前会话的项目，分别启动标准和冲刺流程。
 - fundev_status 不接受参数，只读显示项目接入与已记录的任务。
