@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { PREFERRED_HOST, PUBLIC_BRAND_COPY, PUBLIC_INTRO, publicTagline } from '@/lib/constants';
+import { PREFERRED_HOST, PUBLIC_INTRO, publicTagline } from '@/lib/constants';
 import { assetPath, localizedPath, SITE_URL, type SiteLocale } from '@/lib/site-locale';
 
 const PAGE_COPY = {
   zh: {
     home: {
       title: `Fundev · AI 开发驾驭工具｜${publicTagline('zh')}`,
-      description: `${PUBLIC_BRAND_COPY.zh.subtitle}${PUBLIC_INTRO.zh}`,
+      description: PUBLIC_INTRO.zh,
     },
     docs: {
       title: '文档中心',
@@ -20,7 +20,7 @@ const PAGE_COPY = {
   en: {
     home: {
       title: `Fundev · AI Coding Harness | ${publicTagline('en')}`,
-      description: `${PUBLIC_BRAND_COPY.en.subtitle} ${PUBLIC_INTRO.en}`,
+      description: PUBLIC_INTRO.en,
     },
     docs: {
       title: 'Documentation',

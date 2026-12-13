@@ -29,6 +29,7 @@
 
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
+- [4.0.2 发布说明](./releases/4.0.2.md) · [PyPI](https://pypi.org/project/fundev/4.0.2/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.2)
 - [4.0.1 发布说明](./releases/4.0.1.md) · [PyPI](https://pypi.org/project/fundev/4.0.1/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.1)
 - [4.0.0 发布说明](./releases/4.0.0.md) · [PyPI](https://pypi.org/project/fundev/4.0.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.0.0) · [DSH 插件安装与排障](./DSH_PLUGIN.md)
 - [3.0.1 发布说明](./releases/3.0.1.md) · [PyPI](https://pypi.org/project/fundev/3.0.1/) · [GitHub Release v3.0.1](https://github.com/mixyoung/fundev/releases/tag/v3.0.1)

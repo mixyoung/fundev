@@ -65,25 +65,12 @@
 .hero .heading {
   margin: clamp(1.6rem, 4vw, 3.25rem) auto 0;
   color: #071a33;
-  font-size: clamp(2rem, 4.25vw, 3.8rem);
+  font-size: clamp(2rem, 4vw, 2.75rem);
   font-weight: 750;
-  line-height: 1.13;
+  line-height: 1.15;
   letter-spacing: -0.045em;
   text-wrap: balance;
-}
-
-@media (min-width: 960px) {
-  [lang='en'] .hero .highlight {
-    margin-inline-start: 0;
-  }
-
-  [lang='en'] .hero .heading {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: .24em;
-    font-size: clamp(2rem, 4vw, 2.75rem);
-  }
+  overflow-wrap: anywhere;
 }
 
 [lang='zh'] .hero .heading {
@@ -91,27 +78,8 @@
   letter-spacing: -0.025em;
 }
 
-.lead,
-.highlight {
-  display: inline-block;
-}
-
-.hero .highlight {
-  margin-inline-start: .2em;
-}
-
 .highlight {
   color: #174bb9;
-}
-
-.subtitle {
-  max-width: 46rem;
-  margin: clamp(1.25rem, 3vw, 2.5rem) auto 0;
-  color: #174bb9;
-  font-size: clamp(1.05rem, 1.85vw, 1.45rem);
-  font-weight: 650;
-  line-height: 1.45;
-  text-wrap: balance;
 }
 
 .description {
@@ -126,17 +94,8 @@
 }
 
 [lang='zh'] .hero .description {
+  max-width: 51rem;
   font-size: clamp(1rem, 1.34vw, 1.025rem);
-}
-
-@media (min-width: 960px) {
-  [lang='zh'] .hero .description {
-    width: fit-content;
-  }
-
-  .continuation {
-    display: block;
-  }
 }
 
 .actions {
@@ -569,17 +528,6 @@ a.hostChip:hover {
   text-underline-offset: 0.2em;
 }
 
-@media (max-width: 740px) {
-  .hero .lead, .hero .highlight, .hero .subtitleTail {
-    display: block;
-    margin-inline: auto;
-  }
-
-  .hero .highlight {
-    margin-inline-start: 0;
-  }
-}
-
 @media (max-width: 680px) {
   .rail {
     display: none;
@@ -587,10 +535,6 @@ a.hostChip:hover {
 
   .hero {
     padding-top: 5.6rem;
-  }
-
-  .hero .heading {
-    font-size: clamp(1.7rem, 8.5vw, 2.8rem);
   }
 
   .description {

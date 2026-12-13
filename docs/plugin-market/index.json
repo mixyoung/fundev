@@ -15,7 +15,7 @@
         "en": "Use Fundev engineering workflows, inspect status and gate writes by work item and stage. Requires matching Fundev Python Core.",
         "zh": "在 DeepSeek Harness 中驾驭 AI 开发，使用专业研发流水线、项目状态查询和分阶段写入门禁。需安装同版 Fundev Python 核心。"
       },
-      "icon": "https://raw.githubusercontent.com/mixyoung/fundev/v4.0.1/fundev/integrations/dsh_plugin/icon.png",
+      "icon": "https://raw.githubusercontent.com/mixyoung/fundev/v4.0.2/fundev/integrations/dsh_plugin/icon.png",
       "author": "mixyoung",
       "homepage": "https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md",
       "repository": {
@@ -23,6 +23,17 @@
         "directory": "fundev/integrations/dsh_plugin"
       },
       "versions": [
+        {
+          "version": "4.0.2",
+          "publishTimestamp": 1797161135,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
         {
           "version": "4.0.1",
           "publishTimestamp": 1797153870,
