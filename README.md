@@ -20,11 +20,7 @@ Fundev 是一款帮助你驾驭 AI 开发的专业工具。
   <tr>
     <td width="18%" align="center" valign="middle">
       <a href="https://9fun.dev/">
-        <picture>
-          <source media="(max-width: 600px)" srcset="https://9fun.dev/official-site/assets/favicon.svg">
-          <source media="(prefers-color-scheme: dark)" srcset="https://9fun.dev/official-site/assets/logo-dark.svg">
-          <img src="https://9fun.dev/official-site/assets/logo-light.svg" alt="九方开发 9fun.dev" width="150">
-        </picture>
+        <img src="https://9fun.dev/official-site/assets/favicon.svg" alt="九方开发 9fun.dev" width="64">
       </a>
     </td>
     <td valign="middle">
