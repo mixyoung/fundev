@@ -1647,7 +1647,10 @@ class TestCLISkillAndIntegrate:
             assert "hardening_results" in payload
             item = payload["hardening_results"]["codex-cli"]
             assert item["plan"]["trigger_mode"] == "text"
-            assert "skill_install" in item
+            assert item["skill_install"]["scope"] == "project"
+            assert item["skill_install"]["installed"]
+            assert item["plan"]["required_user_surfaces"] == []
+            assert not (fake_home / ".agents" / "skills" / "fundev").exists()
             assert "official_compare" in item
             assert "compatibility" in payload
             assert "official_compare_summary" in payload
@@ -1753,6 +1756,8 @@ class TestCLISkillAndIntegrate:
             payload = json.loads(capsys.readouterr().out)
             item = payload["hardening_results"]["codex-cli"]
             assert "~/.codex/AGENTS.md" in item["plan"]["required_user_surfaces"]
+            assert item["skill_install"]["scope"] == "user"
+            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").is_file()
             assert (fake_home / ".codex" / "AGENTS.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -1828,8 +1833,7 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
             assert (temp_project_dir / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
-            assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".claude" / "skills" / "fundev-jam" / "SKILL.md").exists()
+            assert not (fake_home / ".claude" / "skills").exists()
             assert not (fake_home / ".claude" / "CLAUDE.md").exists()
             assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
             assert (temp_project_dir / ".claude" / "commands" / "fundev-jam.md").exists()
@@ -1850,7 +1854,8 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             cli = FundevCLI()
-            assert cli.run(["onboard", "--host", "claude-code", "--force", "--yes"]) == 0
+            args = ["onboard", "--host", "claude-code", "--force", "--yes"]
+            assert cli.run([*args, "--with-user-surfaces"]) == 0
             assert (temp_project_dir / ".claude" / "commands" / "fundev.md").exists()
             assert (fake_home / ".claude" / "skills" / "fundev" / "SKILL.md").exists()
 
@@ -1871,7 +1876,8 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             cli = FundevCLI()
-            assert cli.run(["onboard", "--host", "claude-code", "--force", "--yes"]) == 0
+            args = ["onboard", "--host", "claude-code", "--force", "--yes"]
+            assert cli.run([*args, "--with-user-surfaces"]) == 0
             capsys.readouterr()
 
             result = cli.run(["uninstall", "--host", "claude-code", "--yes", "--dry-run", "--json"])
@@ -1915,7 +1921,7 @@ class TestCLISkillAndIntegrate:
         finally:
             os.chdir(original_cwd)
 
-    def test_onboard_antigravity_defaults_to_project_surfaces_and_skill(
+    def test_onboard_antigravity_defaults_to_project_surfaces_only(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = temp_project_dir / "fake-home"
@@ -1932,7 +1938,7 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / ".gemini" / "commands" / "fundev.toml").exists()
             assert not (fake_home / ".gemini" / "GEMINI.md").exists()
             assert not (fake_home / ".gemini" / "commands" / "fundev.toml").exists()
-            assert (fake_home / ".gemini" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (fake_home / ".gemini" / "skills" / "fundev" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -1968,7 +1974,7 @@ class TestCLISkillAndIntegrate:
         finally:
             os.chdir(original_cwd)
 
-    def test_onboard_trae_installs_project_rules_and_host_skill(
+    def test_onboard_trae_does_not_write_to_existing_user_skills_directory(
         self, temp_project_dir: Path, monkeypatch
     ):
         fake_home = temp_project_dir / "fake-home"
@@ -1986,7 +1992,7 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / ".trae" / "rules.md").exists()
             assert not (fake_home / ".trae" / "user_rules.md").exists()
             assert not (fake_home / ".trae" / "rules.md").exists()
-            assert (fake_home / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (fake_home / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
             assert not (temp_project_dir / ".trae" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -2008,8 +2014,11 @@ class TestCLISkillAndIntegrate:
             assert not (fake_home / ".trae" / "user_rules.md").exists()
             assert not (fake_home / ".trae" / "rules.md").exists()
             assert not (fake_home / ".trae" / "skills" / "fundev" / "SKILL.md").exists()
-            output = capsys.readouterr().out
-            assert "未检测到官方或兼容 Skill 目录" in output
+            assert "未检测到官方或兼容 Skill 目录" not in capsys.readouterr().out
+            args = ["onboard", "--host", "trae", "--force", "--yes", "--with-user-surfaces"]
+            assert cli.run(args) == 0
+            assert "未检测到官方或兼容 Skill 目录" in capsys.readouterr().out
+            assert not (fake_home / ".trae" / "skills").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2028,7 +2037,7 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / "AGENTS.md").exists()
             assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
             assert (temp_project_dir / ".kimi" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".kimi" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (fake_home / ".kimi" / "skills" / "fundev" / "SKILL.md").exists()
             assert not (temp_project_dir / ".kimi" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -2067,8 +2076,9 @@ class TestCLISkillAndIntegrate:
                 temp_project_dir / "plugins" / "fundev-codex" / ".codex-plugin" / "plugin.json"
             ).exists()
             assert not (fake_home / ".codex" / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".agents/skills/fundev-jam/SKILL.md").is_file()
+            assert (temp_project_dir / ".agents/skills/fundev/SKILL.md").is_file()
+            assert not (fake_home / ".agents/skills").exists()
             assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -2114,8 +2124,8 @@ class TestCLISkillAndIntegrate:
             assert (temp_project_dir / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
             assert (temp_project_dir / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
             assert not (fake_home / ".kiro" / "steering" / "fundev.md").exists()
-            assert (fake_home / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
-            assert (fake_home / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
+            assert not (fake_home / ".kiro" / "skills" / "fundev" / "SKILL.md").exists()
+            assert not (fake_home / ".kiro" / "skills" / "fundev-jam" / "SKILL.md").exists()
         finally:
             os.chdir(original_cwd)
 
@@ -2349,7 +2359,8 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["onboard", "--auto", "--yes", "--force"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".agents/skills/fundev/SKILL.md").is_file()
+            assert not (fake_home / ".agents/skills/fundev").exists()
             assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.environ["PATH"] = original_path
@@ -2723,7 +2734,8 @@ class TestCLISkillAndIntegrate:
         os.chdir(temp_project_dir)
         try:
             cli = FundevCLI()
-            onboard = cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"])
+            args = ["onboard", "--host", "codex-cli", "--force", "--yes"]
+            onboard = cli.run([*args, "--with-user-surfaces"])
             assert onboard == 0
 
             official_skill = fake_home / ".agents" / "skills" / "fundev" / "SKILL.md"
@@ -2760,7 +2772,8 @@ class TestCLISkillAndIntegrate:
             assert repaired == 0
 
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".agents/skills/fundev/SKILL.md").is_file()
+            assert not (fake_home / ".agents/skills/fundev").exists()
             assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -4068,7 +4081,8 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["setup", "--host", "codex-cli", "--force"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".agents/skills/fundev/SKILL.md").is_file()
+            assert not (fake_home / ".agents/skills/fundev").exists()
             assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)
@@ -4085,7 +4099,8 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["install", "--host", "codex-cli", "--force", "--yes"])
             assert result == 0
             assert (temp_project_dir / "AGENTS.md").exists()
-            assert (fake_home / ".agents" / "skills" / "fundev" / "SKILL.md").exists()
+            assert (temp_project_dir / ".agents/skills/fundev/SKILL.md").is_file()
+            assert not (fake_home / ".agents/skills/fundev").exists()
             assert not (temp_project_dir / ".codex" / "commands" / "fundev.md").exists()
         finally:
             os.chdir(original_cwd)

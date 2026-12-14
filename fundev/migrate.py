@@ -77,82 +77,57 @@ def migrate_project(project_dir: Path) -> list[str]:
 
         mgr = IntegrationManager(project_dir=project_dir)
         sm = SkillManager(project_dir=project_dir)
+        previous = load_install_manifest(project_dir)["targets"]
 
         for target in detected_hosts:
-            written: list[Path] = []
-            refreshed_user_skill = False
             try:
                 written = mgr.setup(target=target, force=True)
                 if written:
                     changes.append(f"已重新生成 {target} 集成配置")
             except Exception as exc:
                 changes.append(f"{target} 集成配置更新失败: {exc}")
+                continue
 
-            # 重新生成 slash command
+            # Migration may run automatically. Preserve known user entries without
+            # creating or overwriting files shared by other projects.
             try:
                 if mgr.supports_command_files(target):
                     mgr.setup_slash_command(target=target, force=True)
-                    mgr.setup_global_slash_command(target=target, force=True)
                     mgr.setup_jam_slash_command(target=target, force=True)
-                    mgr.setup_global_jam_slash_command(target=target, force=True)
-            except Exception:
-                pass
-
-            # 重新生成全局协议
-            try:
-                mgr.setup_global_protocol(target=target, force=True)
-            except Exception:
-                pass
-
-            # 重新安装 Skill
-            if mgr.requires_skill(target):
-                try:
-                    if sm.skill_surface_available(target) and (
-                        target != "deepseek-harness"
-                        or sm.default_skill_name(target) in sm.list_installed(target)
-                    ):
-                        skill_name = sm.default_skill_name(target)
-                        sm.install(
-                            source="fundev",
-                            target=target,
-                            name=skill_name,
-                            force=True,
-                        )
-                        refreshed_user_skill = True
-                        changes.append(f"已更新 {target} Skill ({skill_name})")
-                except Exception as exc:
-                    changes.append(f"{target} Skill 更新失败: {exc}")
-
-            try:
-                manifest_paths = [str(path) for path in written] if written else []
-                if target == "deepseek-harness" and refreshed_user_skill:
-                    for name in sm.managed_builtin_skill_names(target):
-                        manifest_paths.extend(
+                project_paths = {
+                    str(path)
+                    for path in mgr.collect_managed_surface_paths(
+                        target, include_user_surfaces=False
+                    ).values()
+                    if path.exists()
+                }
+                project_paths.update(str(path) for path in written)
+                entry = previous.get(target, {})
+                user_paths: set[str] = set()
+                if isinstance(entry, dict) and entry.get("scopes", {}).get("global"):
+                    known = set(entry.get("paths", []))
+                    user_paths.update(
+                        str(path)
+                        for key, path in mgr.collect_managed_surface_paths(target).items()
+                        if not key.startswith(("project:", "project-slash:"))
+                        and str(path) in known
+                        and path.exists()
+                    )
+                if target == "deepseek-harness":
+                    for name in sm.scoped_user_skill_cleanup_names(target):
+                        user_paths.update(
                             str(path)
                             for path in mgr.expected_skill_paths(target, name)
-                            if path.exists()
+                            if path.is_file()
                         )
-                global_protocol = mgr.resolve_global_protocol_path(target)
-                if global_protocol is not None and global_protocol.exists():
-                    manifest_paths.append(str(global_protocol))
-                global_slash = (
-                    mgr.resolve_slash_command_path(target=target, scope="global")
-                    if mgr.supports_command_files(target)
-                    else None
-                )
-                if global_slash is not None and global_slash.exists():
-                    manifest_paths.append(str(global_slash))
+                manifest_paths = sorted(project_paths | user_paths)
                 record_install_manifest(
                     project_dir,
                     host=target,
                     family=mgr.host_family(target),
                     scopes={
-                        "project": bool(written),
-                        "global": bool(
-                            (global_protocol is not None and global_protocol.exists())
-                            or (global_slash is not None and global_slash.exists())
-                            or (target == "deepseek-harness" and refreshed_user_skill)
-                        ),
+                        "project": bool(project_paths),
+                        "global": bool(user_paths),
                         "runtime": target == "claude-code"
                         and any(
                             path.endswith(".claude/settings.local.json") for path in manifest_paths
@@ -160,8 +135,8 @@ def migrate_project(project_dir: Path) -> list[str]:
                     },
                     paths=manifest_paths,
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                changes.append(f"{target} 迁移记录更新失败: {exc}")
 
     # 3. 创建 .fundev/memory/ 目录
     memory_dir = project_dir / ".fundev" / "memory"

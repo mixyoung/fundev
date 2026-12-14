@@ -450,15 +450,13 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             required_steps.append("setup project slash command")
             if include_user_surfaces:
                 required_steps.append("setup user-level slash command")
-        if self.requires_skill(target):
+        if self.project_skill_path(target):
+            required_steps.append("install skill in project directory")
+        user_surfaces = list(
+            dict.fromkeys([*profile.official_user_surfaces, *profile.optional_user_surfaces])
+        )
+        if include_user_surfaces and self.requires_skill(target):
             required_steps.append("install skill to host skill directory")
-        required_user_surfaces = list(profile.official_user_surfaces)
-        if include_user_surfaces:
-            required_user_surfaces.extend(
-                item
-                for item in profile.optional_user_surfaces
-                if item not in required_user_surfaces
-            )
         protocol_mode = str(profile.host_protocol_mode or "")
         if protocol_mode:
             required_steps.append(f"apply host protocol mode: {protocol_mode}")
@@ -468,9 +466,9 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "final_trigger": profile.trigger_command,
             "required_steps": required_steps,
             "required_project_surfaces": list(profile.official_project_surfaces),
-            "required_user_surfaces": required_user_surfaces,
+            "required_user_surfaces": user_surfaces if include_user_surfaces else [],
             "optional_project_surfaces": list(profile.optional_project_surfaces),
-            "optional_user_surfaces": list(profile.optional_user_surfaces),
+            "optional_user_surfaces": [] if include_user_surfaces else user_surfaces,
             "with_user_surfaces": include_user_surfaces,
         }
 
@@ -808,6 +806,13 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return self.user_directories.home / ".trae" / "rules.md"
         return None
 
+    def project_skill_path(self, target: str) -> Path | None:
+        """Resolve the primary project Skill without falling back to a user directory."""
+        for relative in self.TARGETS[target].files:
+            if relative.endswith("/skills/fundev/SKILL.md") and not relative.startswith("plugins/"):
+                return self.project_dir / relative
+        return None
+
     def expected_skill_path(
         self,
         target: str,
@@ -1039,11 +1044,11 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 surface_path = self._resolve_surface_declaration(target=target, surface=surface)
                 surfaces[f"global-agent:{surface_path}"] = surface_path
 
-        compatibility_protocol_path = self.resolve_compatibility_protocol_path(target)
-        if compatibility_protocol_path is not None:
-            surfaces[f"compatibility-protocol:{compatibility_protocol_path}"] = (
-                compatibility_protocol_path
-            )
+            compatibility_protocol_path = self.resolve_compatibility_protocol_path(target)
+            if compatibility_protocol_path is not None:
+                surfaces[f"compatibility-protocol:{compatibility_protocol_path}"] = (
+                    compatibility_protocol_path
+                )
 
         if self.supports_command_files(target):
             project_slash = self.resolve_slash_command_path(
@@ -1063,14 +1068,16 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 if global_slash is not None and global_slash != project_slash:
                     surfaces[f"global-slash:{global_slash}"] = global_slash
 
+        # Project Skills are already included in the integration files above.
+        if not include_user_surfaces:
+            return surfaces
+
         from ..skills import SkillManager
 
         managed_skill_names = SkillManager.managed_builtin_skill_names(target)
         if skill_name not in managed_skill_names:
             managed_skill_names.append(skill_name)
         for managed_skill_name in managed_skill_names:
-            if target == "deepseek-harness" and not include_user_surfaces:
-                continue
             for skill_path in self.expected_skill_paths(
                 target=target, skill_name=managed_skill_name
             ):
@@ -1451,14 +1458,14 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "usage_location": usage_location,
                 "requires_restart_after_onboard": True,
                 "post_onboard_steps": [
-                    "完成接入后重启 codex，使项目根 AGENTS.md、项目级 .agents/skills/fundev、repo marketplace `.agents/plugins/marketplace.json`、repo plugin `plugins/fundev-codex/` 与 ~/.agents/skills/fundev/SKILL.md 生效；如需跨项目用户级协议面，再显式启用 `--with-user-surfaces` 写入 CODEX_HOME/AGENTS.md。",
+                    "重启 codex 加载项目 AGENTS.md 和 .agents/skills/fundev。需要跨项目共享时，可运行 `fundev install --host codex-cli --with-user-surfaces` 额外安装用户级技能和规则。",
                     "Codex CLI 优先显式输入 `$fundev`。",
                     "已有项目做增量迭代、派生版本或缺陷修复时，先让宿主完成 baseline，再继续三文档与实现。",
                     "中断后恢复优先用 `fundev: 继续当前流程`，需要显式阶段跳转时使用 `fundev-run: resume`。",
                     "如果你已经在自然语言上下文里继续当前流程，也可以直接说 `fundev: <需求描述>`。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "Codex CLI 官方最佳接入面是项目根 AGENTS.md + 分层 `.agents/skills` + 官方用户 skills 目录 ~/.agents/skills；repo 级 `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` 作为可选 repo plugin enhancement 保留。CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）改成显式 `--with-user-surfaces` 才写入，用于跨项目复用统一宿主心智。Codex CLI 的官方显式入口是 `$fundev`；`fundev:` 作为 AGENTS 驱动的自然语言回退入口保留。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复默认按当前 workflow state 继续，而不是重新开题。",
+                "notes": "Codex CLI 默认读取项目根 AGENTS.md 和项目 `.agents/skills`。repo 级 `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` 作为可选 repo plugin enhancement 保留。仅显式使用 `--with-user-surfaces` 时才写入 ~/.agents/skills 和 CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）。Codex CLI 的官方显式入口是 `$fundev`；`fundev:` 作为 AGENTS 驱动的自然语言回退入口保留。已有项目的 `evolve / variant / patch` 必须先 baseline；恢复默认按当前 workflow state 继续，而不是重新开题。",
             }
         if target == "claude":
             return {
@@ -1558,7 +1565,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     "按 output/* 与 .fundev/changes/*/tasks.md 执行开发。",
                 ],
                 "usage_notes": usage_notes,
-                "notes": "该宿主当前默认以项目级 `.trae/project_rules.md` 与 `.trae/rules.md` 为核心接入面；用户级 `~/.trae/user_rules.md` / `~/.trae/rules.md` 改成显式 `--with-user-surfaces` 时才写入，若检测到 ~/.trae/skills，则会增强安装 fundev Skill。",
+                "notes": "该宿主当前默认以项目级 `.trae/project_rules.md` 与 `.trae/rules.md` 为核心接入面；用户级 `~/.trae/user_rules.md` / `~/.trae/rules.md` 改成显式 `--with-user-surfaces` 时才写入，此时若已存在 ~/.trae/skills，才会额外安装用户级 Skill。",
             }
         if target == "kiro":
             return {

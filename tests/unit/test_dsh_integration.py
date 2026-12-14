@@ -1243,8 +1243,16 @@ def test_rework02_native_junction_install_is_rejected(tmp_path, location):
         link = tmp_path / "home-link"
     elif location == "manifest":
         link = project / ".fundev"
-    info = _rework02_junction(link, target / "missing-target" if location == "dangling" else target)
+    destination = target / "missing-target" if location == "dangling" else target
+    if location == "dangling":
+        # Some Windows builds require an existing destination when creating a junction.
+        destination.mkdir()
+    info = _rework02_junction(link, destination)
     try:
+        if location == "dangling":
+            destination.rmdir()
+            assert not destination.exists()
+            assert link.lstat().st_reparse_tag == 0xA0000003
         with pytest.raises((ValueError, OSError)):
             if location == "home_root":
                 UserDirectoryContext.from_home(link)

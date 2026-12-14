@@ -318,7 +318,7 @@ class CliParserMixin:
         integrate_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="setup/harden/repair 时同时补齐用户级协议/命令面；默认只处理当前项目内接入面",
+            help="harden/repair 时同时补齐用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         integrate_parser.add_argument(
             "--parity-threshold",
@@ -358,7 +358,7 @@ class CliParserMixin:
         onboard_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="同时写入用户级协议/命令面；默认只写当前项目内接入面",
+            help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         onboard_parser.add_argument(
             "--yes", action="store_true", help="非交互模式（未指定 --host 时默认等价 --all）"
@@ -405,7 +405,7 @@ class CliParserMixin:
         doctor_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="repair 时也补齐用户级协议/命令面；默认只修项目内接入面",
+            help="repair 时同时补齐用户级 Skill、规则和命令，默认仅修复当前项目",
         )
         doctor_parser.add_argument("--json", action="store_true", help="输出 JSON 诊断结果")
         doctor_parser.add_argument(
@@ -455,7 +455,7 @@ class CliParserMixin:
         setup_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="同时写入用户级协议/命令面；默认只写当前项目内接入面",
+            help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         setup_parser.add_argument("--skip-doctor", action="store_true", help="跳过接入诊断")
         setup_parser.add_argument("--force", action="store_true", help="覆盖已存在文件并重装 Skill")
@@ -497,7 +497,7 @@ class CliParserMixin:
         install_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="同时写入用户级协议/命令面；默认只写当前项目内接入面",
+            help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         install_parser.add_argument(
             "--with-dsh-plugin",
@@ -570,7 +570,7 @@ class CliParserMixin:
         start_parser.add_argument(
             "--with-user-surfaces",
             action="store_true",
-            help="同时写入用户级协议/命令面；默认只写当前项目内接入面",
+            help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         start_parser.add_argument("--json", action="store_true", help="以 JSON 输出起步说明")
 

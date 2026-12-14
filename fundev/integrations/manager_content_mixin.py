@@ -376,13 +376,13 @@ class IntegrationManagerContentMixin:
         if target == "qwen-code" and relative.endswith(".qwen/agents/fundev.md"):
             return self._build_qwen_agent_content()
 
-        if target in {"trae", "trae-cn"}:
-            return self._trae_rules()
-
         if relative.endswith("/skills/fundev/SKILL.md") or relative.endswith(
             "/skills/fundev-jam/SKILL.md"
         ):
             return self._build_embedded_skill_content(target=target, relative=relative)
+
+        if target in {"trae", "trae-cn"}:
+            return self._trae_rules()
 
         if relative.endswith("/commands/fundev.toml"):
             return self._build_toml_command_content(target)
@@ -595,7 +595,7 @@ class IntegrationManagerContentMixin:
             "- `AGENTS.md`\n"
             "- `.agents/skills/fundev/SKILL.md`\n"
             "- `CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`, only when explicitly enabling `--with-user-surfaces`)\n"
-            "- `~/.agents/skills/fundev/SKILL.md`\n\n"
+            "- `~/.agents/skills/fundev/SKILL.md` (only with `--with-user-surfaces`)\n\n"
             "Use this plugin scaffold as an advanced Codex App/Desktop enhancement when you want the repository to expose a repo-local plugin entry in addition to the official AGENTS/Skills model.\n\n"
             "Plugin root:\n\n"
             "- `.codex-plugin/plugin.json`\n"
@@ -655,8 +655,8 @@ class IntegrationManagerContentMixin:
             "- `CLAUDE.md`\n"
             "- `.claude/CLAUDE.md` (compatibility mirror)\n"
             "- `.claude/skills/fundev/SKILL.md`\n"
-            "- `~/.claude/CLAUDE.md`\n"
-            "- `~/.claude/skills/fundev/SKILL.md`\n\n"
+            "- `~/.claude/CLAUDE.md` (only with `--with-user-surfaces`)\n"
+            "- `~/.claude/skills/fundev/SKILL.md` (only with `--with-user-surfaces`)\n\n"
             "Compatibility enhancement surfaces remain available:\n\n"
             "- `.claude/commands/fundev.md`\n"
             "This plugin enhancement adds a repo-local Claude plugin surface through:\n\n"

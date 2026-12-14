@@ -952,7 +952,6 @@ def _repair_host_diagnostics(
     check_slash: bool,
 ) -> dict[str, dict[str, str]]:
     integration_manager = IntegrationManager(project_dir)
-    skill_manager = SkillManager(project_dir)
     actions: dict[str, dict[str, str]] = {}
 
     hosts = report.get("hosts", {})
@@ -977,29 +976,21 @@ def _repair_host_diagnostics(
             if host_actions:
                 actions[target] = host_actions
             continue
+        repair_integration = check_integrate and "integrate" in missing
+        repair_skill = check_skill and "skill" in missing
         try:
-            if check_integrate and "integrate" in missing:
-                integration_manager.setup(target=target, force=force)
-                host_actions["integrate"] = "fixed"
+            if repair_integration or repair_skill:
+                integration_manager.setup(target=target, force=force and repair_integration)
+                if repair_integration:
+                    host_actions["integrate"] = "fixed"
+                if repair_skill:
+                    host_actions["skill"] = "fixed"
         except Exception as exc:
-            host_actions["integrate"] = f"failed: {exc}"
-
-        try:
-            if check_skill and IntegrationManager.requires_skill(target) and "skill" in missing:
-                skill_manager.install(
-                    source="fundev",
-                    target=target,
-                    name=skill_name,
-                    force=force,
-                )
-                host_actions["skill"] = "fixed"
-        except Exception as exc:
-            host_actions["skill"] = f"failed: {exc}"
+            host_actions["integrate" if repair_integration else "skill"] = f"failed: {exc}"
 
         try:
             if check_slash and integration_manager.supports_slash(target):
                 integration_manager.setup_slash_command(target=target, force=force)
-                integration_manager.setup_global_slash_command(target=target, force=force)
                 if "slash" in missing:
                     host_actions["slash"] = "fixed"
         except Exception as exc:

@@ -14,33 +14,52 @@
 
 Fundev helps you guide AI as it builds your software. In the coding tool you already use, you can review the design, try a working preview and check the finished software against your original requirements.
 
-> **[9fun.dev](https://9fun.dev/) — Enterprise AI Gateway** · Ad
->
-> - Access OpenAI models, Claude, Gemini and more through a single gateway.
-> - Keep using the native OpenAI, Anthropic Messages and Google Gemini APIs.
-> - Stream responses and call tools. Pay as you go or choose a monthly plan.
->
-> [Visit 9fun.dev →](https://9fun.dev/)
+<table>
+  <tr>
+    <td width="18%" align="center" valign="middle">
+      <a href="https://9fun.dev/">
+        <picture>
+          <source media="(max-width: 600px)" srcset="https://9fun.dev/official-site/assets/favicon.svg">
+          <source media="(prefers-color-scheme: dark)" srcset="https://9fun.dev/official-site/assets/logo-dark.svg">
+          <img src="https://9fun.dev/official-site/assets/logo-light.svg" alt="9fun.dev" width="150">
+        </picture>
+      </a>
+    </td>
+    <td valign="middle">
+      Thanks to <strong><a href="https://9fun.dev/">9fun.dev</a></strong> for supporting Fundev! Its enterprise AI gateway lets developers and teams use OpenAI models, Claude and Gemini in tools like DeepSeek Harness, Claude Code and Codex. Just enter your gateway URL and API key. The gateway supports the native OpenAI, Anthropic Messages and Google Gemini APIs, including streaming and tool calling. Pay as you go with FunKost or choose a 30-day FunPass subscription. (Ad)
+    </td>
+  </tr>
+</table>
 
 <a id="install"></a>
 
 ## Installation and quick start
 
-You’ll need Python 3.10 or later and [uv](https://docs.astral.sh/uv/). Run these commands in your terminal.
+You’ll need Python 3.10 or later and [uv](https://docs.astral.sh/uv/).
+
+**1. Install the CLI once for your user account.** All your projects share the same `fundev` command.
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-Run `fundev` from the root of your project and select your coding tool. Follow the prompts to reload the project, then start a new session. If you use DeepSeek Harness, you can go straight to the plugin setup below.
+**2. Run the wizard once at the root of each project you want to connect.** Repeat only this step for a new project.
+
+```bash
+fundev
+```
+
+Choose your coding tool, reload the project when prompted and start a new session. The wizard writes rules and supported skills to this project by default. To share user-level skills across projects as well, run `fundev install --with-user-surfaces` instead.
+
+> Upgrading preserves any user-level skills you already have. [See installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### Using DeepSeek Harness
 
 **Install and enable `fundev-dsh` for native commands, status checks and stage-based write permissions.** You can skip the plugin if you only need project skills.
 
-- **Version 4.0.2** — Run `fundev install --host dsh --with-dsh-plugin` in your project. In DSH, open **Plugins → Add plugin**, select the directory shown in your terminal, enable the plugin and restart DSH.
-- **Latest source** — Add and enable the local plugin in DSH, then approve setup when you send your first request. If you prefer the terminal, open DSH once, quit it completely and run `fundev install --host dsh --enable-dsh-plugin`.
+- **Manual setup** — Run `fundev install --host dsh --with-dsh-plugin` in your project. In DSH, open **Plugins → Add plugin**, select the directory shown in your terminal, enable the plugin and restart DSH.
+- **Quick setup** — Add and enable the local plugin in DSH, then approve setup when you send your first request. If you prefer the terminal, open DSH once, quit it completely and run `fundev install --host dsh --enable-dsh-plugin`.
 
 Use matching versions of the plugin and Python core. Reopen your project and run `fundev_status` in a new session to check the connection. [Setup instructions and screenshots](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 

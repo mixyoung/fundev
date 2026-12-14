@@ -16,33 +16,52 @@ Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
 在你熟悉的 AI 编程工具里，Fundev 帮你把需求拆成可验证的任务。你可以先确认方案、试用界面，再对照最初的要求验收软件。
 
-> **[九方开发 9fun.dev](https://9fun.dev/) — 企业级AI网关** · 广告
->
-> - 统一接入 OpenAI、Claude、Gemini 等主流大模型
-> - 兼容 OpenAI、Anthropic Messages、Google Gemini 原生接口协议
-> - 支持流式输出、工具调用，支持按量付费、月度订阅。
->
-> [访问九方开发 →](https://9fun.dev/)
+<table>
+  <tr>
+    <td width="18%" align="center" valign="middle">
+      <a href="https://9fun.dev/">
+        <picture>
+          <source media="(max-width: 600px)" srcset="https://9fun.dev/official-site/assets/favicon.svg">
+          <source media="(prefers-color-scheme: dark)" srcset="https://9fun.dev/official-site/assets/logo-dark.svg">
+          <img src="https://9fun.dev/official-site/assets/logo-light.svg" alt="九方开发 9fun.dev" width="150">
+        </picture>
+      </a>
+    </td>
+    <td valign="middle">
+      感谢 <strong><a href="https://9fun.dev/">九方开发 9fun.dev</a></strong> 对 Fundev 开源项目的支持！九方开发为开发者和团队提供企业级 AI 网关服务。在 DeepSeek Harness、Claude Code、Codex 等编程工具中配置网关地址和 API Key，即可接入 OpenAI、Claude、Gemini 等主流大模型。网关兼容 OpenAI、Anthropic Messages 和 Google Gemini 原生接口协议，支持流式输出和工具调用。你可以选择 FunKost 按量付费，也可以订阅 FunPass 30 天月卡。（广告）
+    </td>
+  </tr>
+</table>
 
 <a id="install"></a>
 
 ## 安装与快速开始
 
-准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)，在终端运行以下命令。
+准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)。
+
+**1. 为当前用户安装一次命令行工具（CLI）。** 所有项目共用这份 `fundev` 命令。
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-进入项目根目录，运行 `fundev`，选择你使用的 AI 编程工具。按提示重新打开项目，在新会话中提出需求。使用 DeepSeek Harness 的用户也可以直接按下方说明接入。
+**2. 在每个需要接入的项目根目录运行一次向导。** 换项目时只需重复这一步。
+
+```bash
+fundev
+```
+
+选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。向导默认只在当前项目写入规则和支持的技能（Skill）。希望其他项目也能使用用户级技能时，可改用 `fundev install --with-user-surfaces`。
+
+> 从旧版升级后，已有的用户级技能会保留。[查看安装范围](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### DeepSeek Harness 用户
 
 **要在 DSH 中使用原生命令、状态查询和分阶段写入控制，请安装并启用 `fundev-dsh` 插件。** 只需要项目技能的用户可以跳过这一步。
 
-- **发布版 4.0.2**　打开终端，在项目根目录运行 `fundev install --host dsh --with-dsh-plugin`。在 DSH 中打开「插件 → 添加插件」，选择终端显示的目录，启用插件并重启 DSH。
-- **当前源码版**　在 DSH 中添加并启用本地插件，首次提出需求时确认接入。也可以先打开一次 DSH 并完全退出，再运行 `fundev install --host dsh --enable-dsh-plugin` 一次完成安装和启用。
+- **手动启用**　打开终端，在项目根目录运行 `fundev install --host dsh --with-dsh-plugin`。在 DSH 中打开「插件 → 添加插件」，选择终端显示的目录，启用插件并重启 DSH。
+- **快捷接入**　在 DSH 中添加并启用本地插件，首次提出需求时确认接入。也可以先打开一次 DSH 并完全退出，再运行 `fundev install --host dsh --enable-dsh-plugin` 一次完成安装和启用。
 
 插件和 Python 核心的版本需一致。重新打开项目，在新会话中调用 `fundev_status` 检查接入情况。[查看两种安装方式及实机截图](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 

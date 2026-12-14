@@ -1153,6 +1153,12 @@ class CliHostDiscoveryMixin:
         from .integrations import IntegrationManager
 
         runtime_health = self._collect_runtime_install_health()
+        scope = (
+            "本次会同时写入项目和用户目录，其他项目也能使用用户级 Skill。"
+            if self._include_user_surfaces(args)
+            else "默认只在当前项目接入 Skill 和规则。跨项目共享请用 fundev install --with-user-surfaces。"
+        )
+        usage = "CLI 只需安装一次。换项目时，在新项目根目录运行 fundev 并选择编程工具。"
         if not RICH_AVAILABLE:
             self.console.print("[cyan]Fundev 安装入口[/cyan]")
             self.console.print("宿主负责编码与模型调用；Fundev 负责流程、门禁、审计与交付标准。")
@@ -1160,9 +1166,8 @@ class CliHostDiscoveryMixin:
             self.console.print(
                 "接入完成后，slash 宿主优先输入 /fundev；非 slash 宿主输入 fundev: 或 fundev："
             )
-            self.console.print(
-                "默认只写当前项目内接入面；如需用户级协议面，请显式加 --with-user-surfaces。"
-            )
+            self.console.print(usage)
+            self.console.print(scope)
             if not runtime_health.get("healthy", False):
                 self.console.print(
                     "[yellow]检测到 fundev 运行时安装残留，建议先执行 doctor 检查。[/yellow]"
@@ -1176,7 +1181,8 @@ class CliHostDiscoveryMixin:
             "[bold]JAM 冲刺模式[/bold]  /fundev-jam 你的需求  |  fundev-jam: 你的需求",
             "",
             f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
-            "默认只写当前项目内接入面；用户级协议面需显式使用 --with-user-surfaces。",
+            usage,
+            scope,
             "先选择宿主并核对范围；确认前不会执行安装、清理或刷新。",
         ]
         if getattr(args, "auto", False):
@@ -1843,6 +1849,8 @@ class CliHostDiscoveryMixin:
             contract_needs_repair = "contract" in missing
             user_surfaces_need_repair = include_user_surfaces and "user_surfaces" in missing
             effective_skill_name = SkillManager.default_skill_name(target)
+            repair_integration = check_integrate and "integrate" in missing
+            repair_skill = check_skill and "skill" in missing
 
             if contract_needs_repair:
                 try:
@@ -1857,7 +1865,8 @@ class CliHostDiscoveryMixin:
                                 target=target, force=True
                             )
                     if (
-                        check_skill
+                        include_user_surfaces
+                        and check_skill
                         and IntegrationManager.requires_skill(target)
                         and skill_manager.skill_surface_available(target)
                     ):
@@ -1872,11 +1881,15 @@ class CliHostDiscoveryMixin:
                     host_actions["contract"] = f"failed: {exc}"
 
             try:
-                if check_integrate and "integrate" in missing and not contract_needs_repair:
-                    integration_manager.setup(target=target, force=force)
-                    host_actions["integrate"] = "fixed"
+                if (repair_integration or repair_skill) and not contract_needs_repair:
+                    # setup() writes the host's project Skills, including the JAM variant.
+                    integration_manager.setup(target=target, force=force and repair_integration)
+                    if repair_integration:
+                        host_actions["integrate"] = "fixed"
+                    if repair_skill:
+                        host_actions["skill"] = "fixed"
             except Exception as exc:
-                host_actions["integrate"] = f"failed: {exc}"
+                host_actions["integrate" if repair_integration else "skill"] = f"failed: {exc}"
 
             try:
                 if user_surfaces_need_repair and not contract_needs_repair:
@@ -1903,23 +1916,6 @@ class CliHostDiscoveryMixin:
                         host_actions["user_surfaces"] = "fixed"
             except Exception as exc:
                 host_actions["user_surfaces"] = f"failed: {exc}"
-
-            try:
-                if (
-                    check_skill
-                    and IntegrationManager.requires_skill(target)
-                    and "skill" in missing
-                    and not contract_needs_repair
-                ):
-                    skill_manager.install(
-                        source="fundev",
-                        target=target,
-                        name=effective_skill_name,
-                        force=force,
-                    )
-                    host_actions["skill"] = "fixed"
-            except Exception as exc:
-                host_actions["skill"] = f"failed: {exc}"
 
             try:
                 if (

@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> [Fundev 4.0.2](releases/4.0.2.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.2/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+> [Fundev 4.1.0](releases/4.1.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 1. 一句话理解
 
@@ -27,7 +27,7 @@ python3 --version
 uv tool install fundev
 ```
 
-源码安装等方式见[安装选项](INSTALL_OPTIONS.md)。
+当前用户只需安装一次 CLI。换项目时只需在新项目根目录运行 `fundev` 并选择编程工具。PyPI 4.0.2 的向导可能额外写入用户级技能，使用 Codex 且只想接入当前项目时请改用 `fundev integrate setup --target codex`。详见[安装选项](INSTALL_OPTIONS.md)。
 
 ### 方式 B：安装历史指定版本（复现/回滚）
 
@@ -49,7 +49,7 @@ fundev uninstall --dry-run
 最短路径：
 
 1. 在项目目录运行 `fundev`
-2. 在安装器里选择目标宿主，让系统默认先写项目级接入面
+2. 在安装器里选择目标宿主。向导默认只接入当前项目，可改用 `fundev install --with-user-surfaces` 同时接入用户级技能和规则。
 3. 打开 `output/maintenance/host-onboard-smoke-*.md`
 4. 先看 `标准流第一句` / `比赛流第一句`
 5. 再看 `接入后自检`、`框架焦点`、`官方工作流检查`

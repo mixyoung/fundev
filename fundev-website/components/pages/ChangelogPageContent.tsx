@@ -8,6 +8,15 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-14',
+      type: 'minor' as const,
+      changes: [
+        '每个用户只需安装一次 CLI。向导默认只接入当前项目，跨项目共享技能可显式开启。',
+        'DeepSeek Harness 支持首次请求时确认接入，也可从终端启用桌面插件。',
+      ],
+    },
+    {
+      version: '4.0.2',
       date: '2026-12-13',
       type: 'patch' as const,
       changes: ['中英文首页和 README 从主标题直接进入产品介绍，搜索和分享摘要同步更新。'],
@@ -59,6 +68,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-14',
+      type: 'minor' as const,
+      changes: [
+        'Install the CLI once per user. Setup now keeps skills in each project by default, with optional sharing across projects.',
+        'Connect DeepSeek Harness on the first request or enable its desktop plugin from the terminal.',
+      ],
+    },
+    {
+      version: '4.0.2',
       date: '2026-12-13',
       type: 'patch' as const,
       changes: ['The English and Chinese homepages and READMEs lead directly into the product overview. Search and sharing descriptions now use the same introduction.'],
@@ -115,6 +133,7 @@ const COPY = {
     body: '这里展示近期版本。2.7.x 及更早版本的发布记录请查阅',
     link: 'GitHub 完整记录',
     major: '主版本',
+    minor: '功能更新',
     patch: '修复',
     fullNotes: '查看完整版本说明',
   },
@@ -123,6 +142,7 @@ const COPY = {
     body: 'For 2.7.x and earlier releases, see the',
     link: 'full GitHub changelog',
     major: 'Major',
+    minor: 'Minor',
     patch: 'Patch',
     fullNotes: 'Read full release notes',
   },
@@ -131,7 +151,7 @@ const COPY = {
 export function ChangelogPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
   const copy = COPY[locale];
   const releases = CHANGELOG[locale];
-  const typeBadge = { major: <Badge variant="certified">{copy.major}</Badge>, patch: <Badge variant="compatible">{copy.patch}</Badge> };
+  const typeBadge = { major: <Badge variant="certified">{copy.major}</Badge>, minor: <Badge variant="compatible">{copy.minor}</Badge>, patch: <Badge variant="compatible">{copy.patch}</Badge> };
   return (
     <>
       <Nav locale={locale} />

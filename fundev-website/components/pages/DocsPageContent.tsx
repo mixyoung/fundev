@@ -116,14 +116,15 @@ const zhContent: Content = {
   ],
   installTitle: '安装方式',
   installBody:
-    `Fundev ${RELEASE_VERSION} 已在 PyPI 发布。用 uv 安装后，进入项目根目录，运行 fundev 打开安装向导。`,
+    `用 uv 为当前用户安装一次 Fundev ${RELEASE_VERSION} 命令行工具（CLI）。换项目时只需重复第二步。`,
   installBullets: [
     `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
-    '在项目根目录启动安装向导，选择要接入的工具。默认只在当前项目写入技能和规则。',
-    '按提示重新打开项目，在新会话中输入你的需求。',
+    '在项目根目录运行 fundev，选择编程工具。接入完成后重新打开项目，在新会话中提出需求。',
+    '向导默认只在项目内写入规则和支持的技能。需要跨项目共享时，第二步改用 fundev install --with-user-surfaces。',
+    'PyPI 4.0.2 的向导可能同时写入用户级技能。使用 Codex 且只想接入当前项目时，第二步改用 fundev integrate setup --target codex。',
   ],
   installCode:
-    `${INSTALL_COMMAND}\nfundev --version\n\n# 在项目根目录打开安装向导\nfundev`,
+    `# 1. 每个用户只安装一次\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. 在每个项目根目录运行一次\nfundev`,
   firstMinutesTitle: '第一次用 Fundev 开发',
   firstMinutesBody: '回到你的 AI 编程工具，打开项目并新建会话。可以先用一个小需求试试。',
   firstMinutesCards: [
@@ -253,7 +254,7 @@ const zhContent: Content = {
   commands: [
     {
       title: '安装与维护',
-      code: `${INSTALL_COMMAND}\n\nfundev           # 进入宿主安装引导\n# fundev uninstall 仅在需要移除项目配置时运行`,
+      code: `# 每个用户一次\n${INSTALL_COMMAND}\n\nfundev           # 在每个项目根目录运行一次\n# fundev uninstall 仅在需要移除项目配置时运行`,
       filename: '终端',
     },
     {
@@ -313,14 +314,15 @@ const enContent: Content = {
   ],
   installTitle: 'Installation',
   installBody:
-    `Install Fundev ${RELEASE_VERSION} from PyPI with uv. Then run fundev in your project directory to open the setup wizard.`,
+    `Use uv to install the Fundev ${RELEASE_VERSION} CLI once for your account. Repeat only step 2 for each new project.`,
   installBullets: [
     `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
-    'Select your coding tool in the setup wizard. By default, the wizard adds skills and instructions only to the current project.',
-    'Reopen your project when prompted and start a new session to describe what you want to build.',
+    'Run fundev at the project root and select your coding tool. Reopen the project and start a new session.',
+    'The wizard adds rules and supported skills to this project by default. To share them across projects too, use fundev install --with-user-surfaces in step 2.',
+    'The PyPI 4.0.2 wizard may also install user-level skills. For project-only Codex setup, use fundev integrate setup --target codex in step 2.',
   ],
   installCode:
-    `${INSTALL_COMMAND}\nfundev --version\n\n# Run from the root of your project\nfundev`,
+    `# 1. Install once per user\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. Run once at each project root\nfundev`,
   firstMinutesTitle: 'Your first project',
   firstMinutesBody: 'Open your project in a new session and try a small, concrete request.',
   firstMinutesCards: [
@@ -450,7 +452,7 @@ const enContent: Content = {
   commands: [
     {
       title: 'Setup and maintenance',
-      code: `${INSTALL_COMMAND}\n\nfundev           # Open the host installer\n# Run fundev uninstall only to remove the integration`,
+      code: `# Once per user\n${INSTALL_COMMAND}\n\nfundev           # Once per project, at its root\n# Run fundev uninstall only to remove the integration`,
       filename: 'Terminal',
     },
     {
@@ -562,19 +564,19 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                   <Sparkles size={16} className="text-accent-blue" />
                   {locale === 'en' ? 'Install command' : '安装指令'}
                 </div>
-                <Badge variant="default">{locale === 'en' ? 'First step' : '第一步'}</Badge>
+                <Badge variant="default">{locale === 'en' ? 'Two steps' : '两步接入'}</Badge>
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">
                 {locale === 'en'
-                  ? `Install the public version from PyPI, then run fundev to open the host installer.`
-                  : `从 PyPI 安装公开版本，然后运行 fundev 打开宿主安装引导。`}
+                  ? `Install the CLI once per user. Run fundev at each project root to select your coding tool.`
+                  : `每个用户只需安装一次 CLI。每个项目首次接入时，在根目录运行 fundev，选择编程工具。`}
               </p>
               <div className="rounded-2xl border border-border-default bg-bg-primary p-4">
                 <CopyCommand command={INSTALL_COMMAND} locale={locale} className="w-full" />
                 <div className="mt-3">
                   <CodeBlock
                     locale={locale}
-                    code={`${INSTALL_COMMAND}\n\nfundev`}
+                    code={locale === 'en' ? '# At the project root\nfundev' : '# 在项目根目录运行\nfundev'}
                     filename={locale === 'en' ? 'Install' : '安装'}
                     className="bg-bg-primary"
                   />
@@ -656,12 +658,12 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 {locale === 'zh' ? (
                   <>
                     <p>在项目根目录运行 <code>fundev install --host dsh --with-dsh-plugin</code>。打开 DSH 的「插件 → 添加插件」，选择终端显示的目录，启用 <code>fundev-dsh</code> 并重启。新开会话，调用 <code>fundev_status</code> 检查接入情况。</p>
-                    <p>使用当前仓库源码时，也可以在 DSH 添加并启用本地插件，首次提交需求时确认接入。若希望从终端启用，先打开一次 DSH 并完全退出，再运行 <code>fundev install --host dsh --enable-dsh-plugin</code>。</p>
+                    <p>也可以在 DSH 添加并启用 fundev-dsh 插件，首次提交需求时确认接入。若希望从终端启用，先打开一次 DSH 并完全退出，再运行 <code>fundev install --host dsh --enable-dsh-plugin</code>。</p>
                   </>
                 ) : (
                   <>
                     <p>Run <code>fundev install --host dsh --with-dsh-plugin</code> in your project. In DSH, open <strong>Plugins → Add plugin</strong>, select the directory shown in the terminal and enable <code>fundev-dsh</code>. Restart DSH and run <code>fundev_status</code> in a new session to check that it’s working.</p>
-                    <p>Running from source? Add and enable the local plugin in DSH, then approve setup when you send your first request. For terminal setup, open DSH once, quit it completely and run <code>fundev install --host dsh --enable-dsh-plugin</code>.</p>
+                    <p>You can also enable fundev-dsh in DSH, then approve setup when you send your first request. For terminal setup, open DSH once, quit it completely and run <code>fundev install --host dsh --enable-dsh-plugin</code>.</p>
                   </>
                 )}
                 <a className="inline-flex items-center gap-1 font-medium text-accent-blue hover:underline" href={`${GITHUB_REPO_URL}/blob/main/docs/DSH_PLUGIN.md`}>
