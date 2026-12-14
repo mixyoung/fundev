@@ -36,7 +36,10 @@ def test_default_wizard_installs_both_skills_for_this_project_only(project, monk
         assert json.loads(report.read_text(encoding="utf-8"))["install_scope"] == "project-only"
 
 
-def test_bulk_onboarding_never_adds_user_integrations(project):
+def test_bulk_onboarding_never_adds_user_integrations(project, monkeypatch):
+    # An online release check used to leave a version cache outside the project.
+    monkeypatch.delenv("FUNDEV_DISABLE_WEB", raising=False)
+    monkeypatch.setattr("fundev.version_check._fetch_latest", lambda: "4.1.0")
     cli = FundevCLI()
     assert cli.run(["onboard", "--yes", "--force"]) == 0
     targets = load_install_manifest(project)["targets"]

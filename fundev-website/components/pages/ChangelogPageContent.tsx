@@ -9,6 +9,15 @@ const CHANGELOG = {
     {
       version: RELEASE_VERSION,
       date: '2026-12-14',
+      type: 'patch' as const,
+      changes: [
+        'Doctor 只检查项目选择的工具，启动时显示进度，并列出需要处理的文件和下一步。',
+        '修复 Windows 自更新时的文件占用，识别中断升级留下的旧版项目技能。',
+      ],
+    },
+    {
+      version: '4.1.0',
+      date: '2026-12-14',
       type: 'minor' as const,
       changes: [
         '每个用户只需安装一次 CLI。向导默认只接入当前项目，跨项目共享技能可显式开启。',
@@ -68,6 +77,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-14',
+      type: 'patch' as const,
+      changes: [
+        'Doctor checks the tools selected for this project and shows progress, issues and next steps.',
+        'Windows updates now handle locked launchers and recognize unchanged skills left behind by interrupted upgrades.',
+      ],
+    },
+    {
+      version: '4.1.0',
       date: '2026-12-14',
       type: 'minor' as const,
       changes: [

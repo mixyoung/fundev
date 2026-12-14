@@ -2814,9 +2814,7 @@ class TestWebAPI:
         assert host["usage_profile"]["certification_label"] == "Certified"
         assert host["usage_profile"]["requires_restart_after_onboard"] is False
 
-    def test_hosts_doctor_default_targets_follow_primary_product_scope(
-        self, temp_project_dir: Path
-    ):
+    def test_hosts_doctor_default_does_not_diagnose_unselected_hosts(self, temp_project_dir: Path):
         client = _make_client()
 
         resp = client.get(
@@ -2826,8 +2824,11 @@ class TestWebAPI:
 
         assert resp.status_code == 200
         payload = resp.json()
-        assert payload["selected_targets"] == list(PRIMARY_HOST_TOOL_IDS)
-        assert "openclaw" not in payload["selected_targets"]
+        assert payload["selected_targets"] == []
+        assert payload["target_scope"] == "unconfigured"
+        assert payload["report"]["hosts"] == {}
+        assert not payload["report"]["overall_ready"]
+        assert payload["compatibility"]["overall_score"] is None
 
     def test_public_host_targets_prefers_primary_product_scope(self, temp_project_dir: Path):
         integration_manager = IntegrationManager(temp_project_dir)

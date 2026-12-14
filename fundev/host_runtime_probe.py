@@ -55,9 +55,9 @@ def build_host_runtime_probe(
     workflow_state_path = project_dir / ".fundev" / "workflow-state.json"
 
     pipeline_summary = detect_pipeline_summary(project_dir)
-    workflow_harness = WorkflowHarnessBuilder(project_dir).build()
+    workflow_harness = WorkflowHarnessBuilder(project_dir).build(repair_brief=False)
     framework_harness = FrameworkHarnessBuilder(project_dir).build()
-    operational_harness = OperationalHarnessBuilder(project_dir).build()
+    operational_harness = OperationalHarnessBuilder(project_dir).build(write_reports=False)
     output_dir = project_dir / "output"
     project_name = resolve_current_artifact_prefix(project_dir, fallback_name=project_dir.name)
 

@@ -297,6 +297,7 @@ class CliHostGuidanceMixin:
         detected_targets: list[str],
         detected_meta: dict[str, list[str]],
         preferred_targets: list[str] | None = None,
+        persist_brief: bool = True,
     ) -> dict[str, Any]:
         return build_detected_host_decision_card(
             project_dir=project_dir,
@@ -312,6 +313,7 @@ class CliHostGuidanceMixin:
                 lambda current_project_dir, target: self._build_session_resume_card(
                     project_dir=current_project_dir,
                     target=target,
+                    persist_brief=persist_brief,
                 )
             ),
             explain_detection_details_fn=self._explain_detection_details,
@@ -480,8 +482,12 @@ class CliHostGuidanceMixin:
         lines = card.get("lines", []) if isinstance(card, dict) else []
         return [str(line) for line in lines] if isinstance(lines, list) else []
 
-    def _build_session_resume_card(self, *, project_dir: Path, target: str) -> dict[str, Any]:
-        session_hint = self._build_workflow_session_hint(project_dir=project_dir, target=target)
+    def _build_session_resume_card(
+        self, *, project_dir: Path, target: str, persist_brief: bool = True
+    ) -> dict[str, Any]:
+        session_hint = self._build_workflow_session_hint(
+            project_dir=project_dir, target=target, persist_brief=persist_brief
+        )
         continue_prompt = str(session_hint.get("continue_prompt", "") or "").strip()
         continue_instruction = str(session_hint.get("continue_instruction", "") or "").strip()
         continue_mode = str(session_hint.get("session_mode", "") or "") == "continue_fundev"

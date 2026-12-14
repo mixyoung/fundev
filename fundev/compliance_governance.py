@@ -15,16 +15,17 @@ def collect_compliance_governance_signal(
     project_dir: Path,
     *,
     output_dir: Path | None = None,
+    persist: bool = True,
 ) -> dict[str, Any]:
     project_dir = Path(project_dir).resolve()
     output_dir = (output_dir or project_dir / "output").resolve()
 
     spec_inspection = inspect_spec_compliance_artifact(project_dir, output_dir)
-    spec_report = run_spec_compliance(project_dir, output_dir)
+    spec_report = run_spec_compliance(project_dir, output_dir, persist=persist)
     architecture_inspection = inspect_architecture_drift_artifact(project_dir, output_dir)
-    architecture_report = run_architecture_drift(project_dir, output_dir)
+    architecture_report = run_architecture_drift(project_dir, output_dir, persist=persist)
     uiux_inspection = inspect_uiux_compliance_artifact(project_dir, output_dir)
-    uiux_report = run_uiux_compliance(project_dir, output_dir)
+    uiux_report = run_uiux_compliance(project_dir, output_dir, persist=persist)
 
     signals = {
         "spec": {

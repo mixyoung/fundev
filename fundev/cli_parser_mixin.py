@@ -384,9 +384,11 @@ class CliParserMixin:
             "--host",
             choices=SUPPORTED_HOST_TOOLS,
             type=normalize_host_tool_id,
-            help="仅诊断指定宿主（默认诊断全部）",
+            help="仅诊断指定宿主。默认按项目宿主配置或接入清单检查",
         )
-        doctor_parser.add_argument("--all", action="store_true", help="诊断全部宿主工具")
+        doctor_parser.add_argument(
+            "--all", action="store_true", help="检查全部常规宿主，包括未接入项"
+        )
         doctor_parser.add_argument(
             "--auto", action="store_true", help="自动探测本机已安装宿主，仅诊断检测到的宿主"
         )

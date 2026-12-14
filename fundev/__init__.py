@@ -6,6 +6,6 @@
 最后修改：2025-12-30
 """
 
-__version__ = "4.1.0"
+__version__ = "4.1.1"
 __author__ = "Excellent"
 __description__ = "AI 开发驾驭工具 · AI Coding Harness"

@@ -49,6 +49,8 @@ def build_operational_harness_payload(
     for key, builder in builders.items():
         if key == "hooks":
             report = builder.build(limit=max(hook_limit, 1))
+        elif key == "workflow":
+            report = builder.build(repair_brief=write_reports)
         else:
             report = builder.build()
         item = report.to_dict()

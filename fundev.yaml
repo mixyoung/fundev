@@ -79,4 +79,4 @@ quality_gate: 90
 state_management: []
 testing_frameworks:
 - pytest
-version: 4.1.0
+version: 4.1.1

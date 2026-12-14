@@ -1,6 +1,6 @@
 # Fundev 安装方式
 
-> [Fundev 4.1.0](releases/4.1.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.0/)。
+> [Fundev 4.1.1](releases/4.1.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.1/)。
 
 安装后运行 `fundev --version` 核对版本。要复现 3.0.1 环境，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。
 
@@ -25,20 +25,20 @@
 
 ## 方式 1：从 PyPI 安装固定版本
 
-以下示例固定安装 4.1.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.1.0) 下载同版 wheel、源码包和 `SHA256SUMS`。
+以下示例固定安装 4.1.1。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.1.1) 下载同版 wheel、源码包和 `SHA256SUMS`。
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==4.1.0"
+uv tool install --default-index https://pypi.org/simple "fundev==4.1.1"
 ```
 
-这个命令适合需要精确复现 4.1.0 环境的用户。升级步骤见本页「升级到已发布版本」。
+这个命令适合需要精确复现 4.1.1 环境的用户。升级步骤见本页「升级到已发布版本」。
 
 ### GitHub 同版本切换到 PyPI
 
-如果已经通过 GitHub 标签安装了 `4.1.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
+如果已经通过 GitHub 标签安装了 `4.1.1`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-uv tool install --force --default-index https://pypi.org/simple "fundev==4.1.0"
+uv tool install --force --default-index https://pypi.org/simple "fundev==4.1.1"
 ```
 
 ## 方式 2：安装指定版本（复现/回滚）
@@ -125,10 +125,10 @@ fundev
 
 ## 方式 3：从 GitHub 源码安装与开发
 
-从 [v4.1.0 标签](https://github.com/mixyoung/fundev/tree/v4.1.0) 安装对应源码。
+从 [v4.1.1 标签](https://github.com/mixyoung/fundev/tree/v4.1.1) 安装对应源码。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.1.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.1.1" fundev
 ```
 
 二次开发和调试使用本地源码环境。
@@ -149,23 +149,33 @@ uv run fundev --help
 在与目标环境的系统、架构和 Python 版本相同的联网机器上准备 Fundev 及全部依赖的 wheel。核对来源与校验和后，将整个 `wheelhouse` 复制到已装好 Python 和 uv 的目标机器。
 
 ```sh
-python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.1.0"
+python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.1.1"
 ```
 
 在目标机器的 wheelhouse 父目录执行以下命令。
 
 ```sh
-uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.1.0"
+uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.1.1"
 ```
 
 需要 DSH 原生命令时，另见[插件安装与重启](DSH_PLUGIN.md)。项目技能可单独使用。
 
-## 验证
+## 检查项目接入
 
-```bash
-fundev --help
-fundev
-```
+在项目根目录运行 `fundev doctor`。从 4.1.1 开始，默认只检查项目选定的宿主。优先使用 `fundev.yaml` 中已强制启用的宿主列表，其次读取 `.fundev/install-manifest.json` 中的接入记录。没有接入记录时，使用项目配置里的宿主列表。只在电脑上安装了某个工具，不会让它自动成为项目的检查对象。
+
+| 你想检查的内容 | 命令 |
+| --- | --- |
+| 当前项目的接入状态和下一步 | `fundev doctor` |
+| 某一个宿主，例如 Codex | `fundev doctor --host codex` |
+| 本机能检测到的宿主 | `fundev doctor --auto` |
+| 全部常规宿主，包括未接入的工具 | `fundev doctor --all` |
+| 当前范围的文件路径、协议和逐项建议 | `fundev doctor --detail` |
+| 供脚本读取的完整结果 | `fundev doctor --json` |
+
+没有可检查的目标时，Doctor 会提示先选择宿主，返回非零退出码，不会退回全量检查。取消安装向导不会清除以前登记的宿主。`--repair` 和 `--fix` 只处理本次检查范围内的配置。建议先检查，再按需指定一个宿主修复，例如 `fundev doctor --host codex --repair`。
+
+4.1.0 及此前版本中，直接运行 `fundev doctor` 可能检查所有常规宿主。可以用 `--host` 指定实际使用的工具。
 
 如果已接入宿主，推荐在宿主内验证：
 
