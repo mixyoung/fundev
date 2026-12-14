@@ -55,7 +55,7 @@
 | 平台差异 | 不同平台确实需要不同实现或文案 | Windows/Linux 安装面差异、`_enforcement_bridge.py` 为规避循环导入 |
 | 语义不同的同名事实 | 数字相同但含义不同，不得机械合并 | 质量阈值 80（产品默认）/90（仓库覆盖）/80/82/85（策略下限） |
 | 测试夹具与断言 | 测试故意保留的历史值或反例 | `test_find_available_port.py` 的端口回退断言 |
-| 回滚/复现示例 | 明确标注为历史版本的固定版本示例 | `docs/INSTALL_OPTIONS.md:33-36` 保留 2.6.0 回滚示例 |
+| 回滚/复现示例 | 历史安装命令只保存在对应的发布说明中 | 当前安装指南链接到发布历史，示例与当前版本一致 |
 | 历史蓝图与更新日志 | 历史内容只登记漂移，不随当前版本改写 | `docs/PRODUCT_BLUEPRINT_2.4.0.md`、`ChangelogPageContent.tsx` |
 | 经评审的知识参考 | 外部知识内容不是当前产品文案真源 | `knowledge/` |
 | 本地生成证据 | 本地运行和历史验证输出不属于发布文案 | `output/`、`artifacts-local/`、`.fundev/extensions/`、`.fundev/baselines/`、`.fundev/changes/` |

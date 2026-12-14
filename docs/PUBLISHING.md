@@ -22,6 +22,7 @@
 3. 安装项目开发依赖及本地 Chromium，执行 [发布预检清单](RELEASE_RUNBOOK.md#发布前检查)。
 4. 通过 PR 合入 `main` 后，在最终提交上重新核对制品、验证证据和宿主适用范围。
 5. 获得正式发布授权后，按作战手册创建全新标签和 GitHub Release；不得更新旧 Release 或覆盖旧附件。
+6. 正式 GitHub Release 会自动触发官网部署。检查 `main` 上的 [Website Pages](https://github.com/mixyoung/fundev/actions/workflows/website-pages.yml) 是否成功，按[发布后验证](RELEASE_RUNBOOK.md#发布后验证)核对线上页面与 GitHub About。
 
 ## 入口行为
 

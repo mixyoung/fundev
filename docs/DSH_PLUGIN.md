@@ -2,7 +2,7 @@
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
-以下快捷接入从 [4.1.0](releases/4.1.0.md) 开始支持。 [4.0.2](releases/4.0.2.md) 用户请使用下文的手动接入。插件要求 DSH `>=0.2.2 <0.3.0`，并需要同版 Fundev 核心。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
+插件要求 DSH `>=0.2.2 <0.3.0`，并需要同版 Fundev 核心。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
 
 请使用 DSH 的原生工具模式。程序化工具调用（PTC）只把 `run_code` 暴露给模型，Fundev 无法逐项核对其中的文件操作，因此受管会话会拒绝该调用。工作项的本地授权也不能转给其他执行主机。
 

@@ -24,6 +24,7 @@ import {
   HOST_INTEGRATION_LABELS,
   HOST_MATRIX_GROUPS,
   INSTALL_COMMAND,
+  USER_SETUP_COMMAND,
   PREFERRED_HOST,
   RELEASE_TAG,
   RELEASE_VERSION,
@@ -120,8 +121,7 @@ const zhContent: Content = {
   installBullets: [
     `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
     '在项目根目录运行 fundev，选择编程工具。接入完成后重新打开项目，在新会话中提出需求。',
-    '向导默认只在项目内写入规则和支持的技能。需要跨项目共享时，第二步改用 fundev install --with-user-surfaces。',
-    'PyPI 4.0.2 的向导可能同时写入用户级技能。使用 Codex 且只想接入当前项目时，第二步改用 fundev integrate setup --target codex。',
+    '默认只写入当前项目。若选择用户级共享，向导还会将支持的技能、规则和命令写入用户目录。',
   ],
   installCode:
     `# 1. 每个用户只安装一次\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. 在每个项目根目录运行一次\nfundev`,
@@ -318,8 +318,7 @@ const enContent: Content = {
   installBullets: [
     `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
     'Run fundev at the project root and select your coding tool. Reopen the project and start a new session.',
-    'The wizard adds rules and supported skills to this project by default. To share them across projects too, use fundev install --with-user-surfaces in step 2.',
-    'The PyPI 4.0.2 wizard may also install user-level skills. For project-only Codex setup, use fundev integrate setup --target codex in step 2.',
+    'The wizard sets up this project by default. User-level sharing also installs supported skills, rules and commands in your user directory.',
   ],
   installCode:
     `# 1. Install once per user\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. Run once at each project root\nfundev`,
@@ -649,7 +648,15 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                     ))}
                   </ul>
                 </div>
-                <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Terminal' : '终端'} />
+                <div className="min-w-0 space-y-3">
+                  <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Terminal' : '终端'} />
+                  <p className="text-sm leading-6 text-text-secondary">
+                    {locale === 'en'
+                      ? 'Optional user-level sharing — use this command instead of step 2.'
+                      : '可选用户级共享。需要跨项目共享时，第二步改用下方命令。'}
+                  </p>
+                  <CopyCommand command={USER_SETUP_COMMAND} locale={locale} />
+                </div>
               </div>
               <div id="dsh-setup" className="mt-5 scroll-mt-24 space-y-3 rounded-2xl border border-border-default bg-bg-secondary p-5 text-sm leading-7 text-text-secondary [overflow-wrap:anywhere]">
                 <h3 className="text-lg font-semibold text-text-primary">

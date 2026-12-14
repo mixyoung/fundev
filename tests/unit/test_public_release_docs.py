@@ -213,6 +213,27 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         }, filename
 
 
+def test_installation_guides_show_current_setup_and_optional_user_sharing() -> None:
+    sharing = "fundev install --with-user-surfaces"
+    for filename in ("README.md", "README_EN.md", SOURCE_INSTALL_DOC, "docs/QUICKSTART.md"):
+        guide = (ROOT / filename).read_text(encoding="utf-8")
+        blocks = re.findall(r"```(?:bash|sh)\n([^`]+)\n```", guide)
+        assert "fundev" in blocks and sharing in blocks, filename
+        assert blocks.index("fundev") < blocks.index(sharing), filename
+
+    for filename in (SOURCE_INSTALL_DOC, "docs/QUICKSTART.md", "docs/HOST_USAGE_GUIDE.md"):
+        text = (ROOT / filename).read_text(encoding="utf-8")
+        assert set(re.findall(r"\d+\.\d+\.\d+", text)) == {__version__}, filename
+
+    site = ROOT / "fundev-website"
+    assert sharing in (site / "lib/constants.ts").read_text(encoding="utf-8")
+    for page in ("sections/CodeDemoSection.tsx", "pages/DocsPageContent.tsx"):
+        source = (site / "components" / page).read_text(encoding="utf-8")
+        assert "command={USER_SETUP_COMMAND}" in source
+        for instructions in re.findall(r"installBullets: \[(.*?)\]", source, re.DOTALL):
+            assert not re.search(r"\d+\.\d+\.\d+", instructions), page
+
+
 def test_website_workflow_copy_follows_the_canonical_workflow() -> None:
     website = ROOT / "fundev-website"
     source = (website / "lib/workflow-copy.ts").read_text(encoding="utf-8")

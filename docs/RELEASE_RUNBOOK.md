@@ -100,7 +100,18 @@ bash ./scripts/release.sh --repository github --push-tag --github-release --note
 1. 只读核对新标签实际提交、Release 状态、附件列表和校验值。
 2. 在隔离环境使用该 Release 的 wheel 或本 fork 对应标签验证安装、CLI 及升级。
 3. 对版本实际声明的宿主范围记录相应运行证据。没有执行的平台或模型仍标为未验证。
-4. 发布成功与部署成功分别记录；不因上传完成而宣布已部署或已投入运行。
+4. 正式 GitHub Release 发布后，检查 [Website Pages](https://github.com/mixyoung/fundev/actions/workflows/website-pages.yml) 的两次运行。标签触发的任务负责调度，`main` 上的任务负责构建、部署和线上核验。预发布版不触发部署。
+5. 确认官网中英文首页、文档和更新日志共六页的在线内容与本次构建一致。另核对 GitHub About 与[产品用语](PRODUCT_TERMS.md)的中英文口号。交付记录分别列出版本、包、官网部署链接与核验结果，业务部署仍需单独授权。
+
+### 官网补发
+
+正式版本和 `main` 的项目版本必须一致。若已发布的版本没有启动部署，或网站内容修订合并后需要补发，在 Actions 的 Website Pages 页面选择 Run workflow 和 `main`，留空版本字段即可使用最新正式版。也可以执行以下命令。
+
+```sh
+gh workflow run website-pages.yml --repo mixyoung/fundev --ref main
+```
+
+检查新运行的部署和回读步骤。若仅回读失败，先排查缓存和版本差异。无需重建标签、重新上传安装包或修改 Pages 的分支保护。
 
 ## 部分失败与回退
 

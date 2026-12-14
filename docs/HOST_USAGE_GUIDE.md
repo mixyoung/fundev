@@ -20,8 +20,6 @@
 当前公开矩阵按 `CLI / IDE / 桌面助手` 分组。
 按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。向导默认只在项目中写入规则、命令和支持的技能。需要跨项目共享时，在项目根目录改用 `fundev install --with-user-surfaces`。已有的用户级技能不会被自动删除。
 
-> 使用 PyPI 4.0.2 时，向导可能额外写入用户级技能。Codex 用户若只想接入当前项目，请用 `fundev integrate setup --target codex` 替代向导。[安装范围说明](INSTALL_OPTIONS.md)
-
 自动检测优先基于命令名、常见安装路径、Windows 注册信息与常见 shim 目录；若用户装在自定义目录，可再配合 `FUNDEV_HOST_PATH_<HOST>` 显式指定安装路径。
 
 ---

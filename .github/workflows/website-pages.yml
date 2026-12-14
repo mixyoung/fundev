@@ -1,31 +1,55 @@
 name: Website Pages
 
-# 手动触发：构建官网静态站点并部署到 GitHub Pages（https://mixyoung.github.io/fundev/）。
-# 不自动发布。启用前提：仓库 Settings → Pages 将 Source 设为 GitHub Actions。
-# 构建产物来自 next.config.mjs 的 output: 'export'（删除 public/CNAME 后 basePath=/fundev）。
-
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Expected stable tag (leave blank to republish the latest release)
+        required: false
+        type: string
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: website-pages
-  cancel-in-progress: false
 
 jobs:
+  # The github-pages environment only accepts main. Release events run on a tag.
+  dispatch:
+    if: github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Pages workflow on the protected branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh workflow run website-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f "release_tag=$RELEASE_TAG"
+
   build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: Build static website
     runs-on: ubuntu-latest
+    outputs:
+      checksums: ${{ steps.verify.outputs.checksums }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+        with:
+          persist-credentials: false
+      - name: Match the project version to the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.release_tag }}
+        run: |
+          tag=$(python3 -c 'import tomllib; print("v" + tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "Source $tag, latest $latest, requested ${EXPECTED:-$latest}"
+          [[ "$tag" == "$latest" && "$tag" == "${EXPECTED:-$latest}" ]]
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: fundev-website/package-lock.json
       - name: Install dependencies
@@ -34,17 +58,58 @@ jobs:
       - name: Build static export
         working-directory: fundev-website
         run: npm run build
+      - name: Check both languages and bind the pages to this build
+        id: verify
+        working-directory: fundev-website/out
+        run: |
+          pages=(index.html docs/index.html changelog/index.html en/index.html en/docs/index.html en/changelog/index.html)
+          for page in "${pages[@]}"; do
+            grep -Fq ">$RELEASE_TAG</span>" "$page"
+            if [[ "$page" == *changelog/* ]]; then
+              grep -Fq "/docs/releases/${RELEASE_TAG#v}.md" "$page"
+            else
+              grep -Fq "uv tool install fundev" "$page"
+              grep -Fq "fundev install --with-user-surfaces" "$page"
+            fi
+          done
+          {
+            echo 'checksums<<END'
+            sha256sum "${pages[@]}"
+            echo 'END'
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: fundev-website/out
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: Deploy and verify GitHub Pages
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: website-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published home, docs and changelog in both languages
+        timeout-minutes: 12
+        env:
+          BASE_URL: ${{ steps.deployment.outputs.page_url }}
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: |
+          test -n "$CHECKSUMS"
+          while read -r expected path; do
+            url="${BASE_URL%/}/${path%index.html}"
+            echo "Verifying $url"
+            until curl --fail --silent --show-error --location --max-time 30 "$url" -o page.html &&
+              echo "$expected  page.html" | sha256sum --check --status; do
+              echo "Waiting for the published build at $url"
+              sleep 15
+            done
+          done <<< "$CHECKSUMS"

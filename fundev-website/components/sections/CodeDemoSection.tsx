@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import { TerminalWindow } from '@/components/ui/TerminalWindow';
-import { INSTALL_COMMAND, PREFERRED_HOST } from '@/lib/constants';
+import { INSTALL_COMMAND, PREFERRED_HOST, USER_SETUP_COMMAND } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
@@ -101,8 +101,10 @@ const COPY = {
     dsh: '使用 DeepSeek Harness？安装并启用 fundev-dsh 插件后，即可在会话中查询状态、按阶段控制写入。',
     dshGuide: '查看 DSH 安装步骤',
     install: '1. 为当前用户安装一次 CLI',
-    installer: '2. 在每个项目根目录运行一次',
-    scope: '默认只在当前项目接入技能和规则。需要跨项目共享时，可选择用户级接入。',
+    installer: '2. 在项目根目录二选一',
+    project: '仅当前项目（默认）',
+    shared: '当前项目 + 用户级共享（可选）',
+    scope: '用户级共享会把编程工具支持的技能、规则和命令额外写入用户目录。新项目仍需单独接入。',
     scopeGuide: '查看安装范围',
     docs: '查看完整文档',
   },
@@ -112,8 +114,10 @@ const COPY = {
     dsh: 'Using DeepSeek Harness? Install and enable fundev-dsh to check project status and control which files the agent can edit at each stage.',
     dshGuide: 'Set up the DSH plugin',
     install: '1. Install the CLI once per user',
-    installer: '2. Run once at the root of each project',
-    scope: 'Skills and rules stay in this project by default. You can opt in to sharing them across projects.',
+    installer: '2. Choose one command at the project root',
+    project: 'This project only (default)',
+    shared: 'Project + user-level sharing (optional)',
+    scope: 'Sharing also installs supported skills, rules and commands in your user directory. Connect each new project separately.',
     scopeGuide: 'Check installation scope',
     docs: 'Read full docs',
   },
@@ -185,9 +189,14 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                 <p className="text-sm font-semibold text-text-primary">{copy.install}</p>
                 <CopyCommand command={INSTALL_COMMAND} tone="liquid" locale={locale} />
                 <p className="text-sm font-semibold text-text-primary">{copy.installer}</p>
-                <div className="flex min-w-0 flex-wrap gap-2">
-                  <div className="max-w-full" role="group" aria-label={copy.installer}>
+                <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_2fr]">
+                  <div className="min-w-0 space-y-2" role="group" aria-label={copy.project}>
+                    <p className="text-sm text-text-secondary">{copy.project}</p>
                     <CopyCommand command="fundev" locale={locale} />
+                  </div>
+                  <div className="min-w-0 space-y-2" role="group" aria-label={copy.shared}>
+                    <p className="text-sm text-text-secondary">{copy.shared}</p>
+                    <CopyCommand command={USER_SETUP_COMMAND} locale={locale} />
                   </div>
                 </div>
                 <p className="text-sm leading-6 text-text-secondary">
