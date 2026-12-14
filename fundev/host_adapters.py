@@ -347,40 +347,45 @@ class _TraeSoloCnAdapter(HostSpecialAdapter):
 
 
 @dataclass(frozen=True, slots=True)
-class _WorkBuddyAdapter(HostSpecialAdapter):
+class _DesktopHookAdapter(HostSpecialAdapter):
     def build_usage_profile(self, context: SpecialAdapterContext) -> dict[str, object]:
+        zcode = self.host_id == "zcode"
+        name = "ZCode" if zcode else "WorkBuddy"
+        setup = (
+            "在设置 → 钩子中审核工作区处理器，信任后新建会话或执行 /reload。"
+            if zcode
+            else "在已授权的项目目录新建 WorkBuddy 任务，核对技能与钩子。"
+        )
+        entry = "/skill fundev" if zcode else f"{context.text_trigger_prefix} <需求描述>"
+        jam = "/skill fundev-jam" if zcode else f"{context.jam_text_trigger_prefix} <需求描述>"
         return {
-            "usage_mode": "manual-workbench-skill",
-            "primary_entry": "在 WorkBuddy 当前任务/对话会话中输入 `fundev: <需求描述>`；冲刺模式使用 `fundev-jam: <需求描述>`。接入方式为手动启用 Skills，而不是自动写项目规则文件。",
-            "trigger_command": f"{context.text_trigger_prefix} <需求描述>",
+            "usage_mode": "project-skills-hooks",
+            "primary_entry": f"在 {name} 当前项目使用 {entry}，冲刺模式使用 {jam}。",
+            "trigger_command": entry,
             "entry_variants": [
                 {
-                    "surface": "default",
-                    "label": "WorkBuddy",
-                    "entry": f"{context.text_trigger_prefix} <需求描述>",
-                    "mode": "manual-skill-natural-language",
+                    "surface": surface,
+                    "label": label,
+                    "entry": command,
+                    "mode": "project-skill",
                     "priority": "preferred",
-                    "notes": "标准 Fundev 入口。",
-                },
-                {
-                    "surface": "competition",
-                    "label": "WorkBuddy JAM",
-                    "entry": f"{context.jam_text_trigger_prefix} <需求描述>",
-                    "mode": "manual-skill-natural-language",
-                    "priority": "preferred",
-                    "notes": "比赛半小时极速版入口。",
-                },
+                    "notes": setup,
+                }
+                for surface, label, command in (
+                    ("default", name, entry),
+                    ("competition", name + " JAM", jam),
+                )
             ],
-            "trigger_context": "WorkBuddy 当前任务/对话会话",
+            "trigger_context": "ZCode 当前工作区" if zcode else "WorkBuddy 当前任务/对话会话",
             "usage_location": context.usage_location,
             "requires_restart_after_onboard": False,
             "post_onboard_steps": [
-                "在 WorkBuddy 中确认当前任务会话绑定了目标项目目录或授权文件夹。",
-                "手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
-                "在同一个任务会话里输入 `fundev: <需求描述>` 或 `fundev-jam: <需求描述>`。",
+                setup,
+                "核对当前项目的标准与冲刺技能。",
+                f"输入 {entry} 或 {jam}。",
             ],
             "usage_notes": list(context.usage_notes),
-            "notes": "WorkBuddy 当前按手动接入宿主建模：宿主负责自然语言任务、自主执行、本地文件操作和 Skills/MCP；Fundev 负责标准流程与 JAM 比赛合同。",
+            "notes": f"{name} 使用项目技能和工具执行前检查。{setup}配置文件不能证明实际拦截。",
             "runtime_validation": _runtime_validation_payload(self),
         }
 
@@ -647,23 +652,49 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
             "如果当前已进入 baseline / docs_confirm / preview_confirm，恢复后先回到对应 gate。",
         ),
     ),
-    "workbuddy": _WorkBuddyAdapter(
-        host_id="workbuddy",
-        adapter_mode_override="skill-only",
+    "zcode": _DesktopHookAdapter(
+        host_id="zcode",
+        adapter_mode_override="project-skills-hooks",
         install_surfaces={
-            "official_project_surfaces": (),
+            "official_project_surfaces": (
+                ".zcode/skills/fundev/SKILL.md",
+                ".zcode/skills/fundev-jam/SKILL.md",
+            ),
+            "official_user_surfaces": (),
+            "optional_user_surfaces": ("~/.zcode/skills/fundev/SKILL.md",),
+            "observed_compatibility_surfaces": (),
+        },
+        runtime_checklist=(
+            "确认钩子已经审核且会话重新加载。",
+            "确认 ZCode 工作区可分别加载标准和 JAM 技能。",
+        ),
+        pass_criteria=(
+            "未确认时拒绝后端改动，调研阶段允许当前调研文件。",
+            "冲刺模式遵循原有的确认流程。",
+        ),
+        resume_checklist=("回到同一工作区核对工作项和当前阶段。",),
+        competition_smoke_extra_steps=("用 /skill fundev-jam 启动并核对作品类型和 P0 主路径。",),
+    ),
+    "workbuddy": _DesktopHookAdapter(
+        host_id="workbuddy",
+        adapter_mode_override="project-skills-hooks",
+        install_surfaces={
+            "official_project_surfaces": (
+                ".workbuddy/skills/fundev/SKILL.md",
+                ".workbuddy/skills/fundev-jam/SKILL.md",
+            ),
             "official_user_surfaces": (),
             "optional_user_surfaces": ("~/.workbuddy/skills/fundev/SKILL.md",),
             "observed_compatibility_surfaces": (),
         },
         runtime_checklist=(
-            "确认任务会话已经手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
+            "确认任务会话可加载项目标准版与 JAM 技能，并核对实际阶段拦截。",
             "确认自然语言入口可用且保持当前项目上下文。",
             "确认恢复后仍继续同一个 task/chat，而不是跳转成新任务。",
             "确认 JAM 会在 12 分钟内先跑出第一个可见界面；如果原方案起不来，会直接改走更轻的回退栈。",
         ),
         pass_criteria=(
-            "手动启用的 Skills 可稳定接管标准流程与 JAM 比赛流程。",
+            "项目技能承接标准和 JAM 流程，调研阶段允许写调研产物并拒绝后端改动。",
             "自然语言入口可在当前会话中直接触发。",
             "恢复会话后仍可继续同一作品任务。",
             "JAM 冲刺模式不会长时间卡在初始化或配置阶段，而会主动降级方案保住演示闭环。",
@@ -676,21 +707,6 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         competition_smoke_extra_steps=(
             "确认 WorkBuddy 首轮先给出作品类型、wow 点、P0 主路径和主动放弃项，再进入 fast research 与 compact 文档。",
             "确认 WorkBuddy 首轮同时承诺 12 分钟内先跑出首个可见界面，并在初始化失败时立即切轻量回退栈。",
-        ),
-        manual_install_guidance=ManualInstallGuidance(
-            title="WorkBuddy 手动安装",
-            border_style="yellow",
-            plain_fallback="请直接在 WorkBuddy 内手动启用 Fundev 标准版与 JAM 比赛版 Skills。",
-            lines=(
-                "WorkBuddy 不走 `fundev {command_name}` 统一接入流。",
-                "请直接在 WorkBuddy 的技能市场/技能导入能力中手动启用：",
-                "",
-                "`Fundev`（标准流程）",
-                "`Fundev JAM`（冲刺模式）",
-                "",
-                "启用完成后，在 WorkBuddy 当前任务会话里触发：`fundev:`；冲刺模式使用 `fundev-jam:`。",
-                "{extra_doctor}",
-            ),
         ),
     ),
 }

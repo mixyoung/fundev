@@ -5,24 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def auto_install_enforcement(project_dir: Path) -> list[Path]:
-    """Install enforcement hooks during host setup.
+def auto_install_enforcement(project_dir: Path, host: str = "claude-code") -> list[Path]:
+    """Write only the selected project's hooks. Surface failures to the installer."""
+    from .enforcement.host_hooks import HostHooksConfigurator
 
-    Only installs the hooks config (e.g. settings.local.json).
-    Validation script and pre-code checklist are generated on demand
-    via ``fundev enforce install`` / ``fundev enforce validate``.
-
-    Returns list of written file paths.  Errors are swallowed so the
-    caller's setup flow is never broken.
-    """
-    written: list[Path] = []
-    try:
-        from .enforcement.host_hooks import HostHooksConfigurator
-
-        configurator = HostHooksConfigurator(project_dir)
-        settings_path = configurator.install_hooks(host="claude-code")
-        written.append(settings_path)
-    except Exception:
-        pass
-
-    return written
+    return [HostHooksConfigurator(project_dir).install_hooks(host)]

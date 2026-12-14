@@ -554,3 +554,21 @@ def test_uiux_report_from_previous_rule_revision_is_recomputed(temp_project_dir:
     assert refreshed.violations == []
     assert inspect_uiux_compliance_artifact(temp_project_dir, output_dir)["status"] == "ready"
     assert run_uiux_compliance(temp_project_dir, output_dir).to_dict() == refreshed.to_dict()
+
+
+def test_static_compliance_keeps_id_and_invalidates_pre_filter_cache(tmp_path: Path) -> None:
+    _activate_change(tmp_path)
+    output = tmp_path / "output"
+    spec = tmp_path / ".fundev/changes/current-change/specs/billing/spec.md"
+    _write(spec, "### Requirement: PAY-042\nSHALL refund invoice payment receipt.\n")
+    _write(tmp_path / "pay.py", "# refund invoice payment receipt\n")
+    report = run_spec_compliance(tmp_path, output)
+    assert report.matches[0].requirement_id == "PAY-042"
+    assert report.missing == 1
+    for name in ("current-change-spec-compliance.json", "spec-compliance.json"):
+        stale = report.to_dict()
+        stale["evidence_identity"].pop("rule_revision")
+        stale["score"] = 100
+        _write(output / name, json.dumps(stale))
+    assert inspect_spec_compliance_artifact(tmp_path, output)["status"] == "identity_mismatch"
+    assert run_spec_compliance(tmp_path, output).score == 0

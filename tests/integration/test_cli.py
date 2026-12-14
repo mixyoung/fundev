@@ -26,7 +26,7 @@ from fundev.review_state import (
     save_ui_revision,
     save_workflow_state,
 )
-from fundev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from fundev.reviewers.spec_compliance import _expected_identity as spec_compliance_identity
 from fundev.reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence
 from fundev.skills import SkillManager
 from fundev.specs.generator import SpecGenerator
@@ -428,11 +428,7 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
                 "missing": 0,
                 "score": 100,
                 "matches": [],
-                "evidence_identity": build_evidence_identity(
-                    project_dir,
-                    artifact_name="spec-compliance",
-                    dependencies=spec_compliance_dependencies(project_dir, output_dir),
-                ),
+                "evidence_identity": spec_compliance_identity(project_dir, output_dir),
             },
             ensure_ascii=False,
             indent=2,

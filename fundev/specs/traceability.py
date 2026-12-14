@@ -9,10 +9,16 @@
 
 from __future__ import annotations
 
+import io
 import re
+import tokenize
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+
+from ..reviewers.js_lexical import mask_js_noncode
+from ..reviewers.source_inventory import inventory_for, source_scan_scope
+from .manager import ChangeManager
 
 
 @dataclass
@@ -27,6 +33,7 @@ class TracedRequirement:
     implementations: list[str] = field(default_factory=list)  # 相关代码文件
     tests: list[str] = field(default_factory=list)  # 相关测试文件
     verification: str = ""  # 验证方式
+    tasks: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -38,6 +45,7 @@ class TracedRequirement:
             "implementations": self.implementations,
             "tests": self.tests,
             "verification": self.verification,
+            "tasks": self.tasks,
         }
 
 
@@ -91,7 +99,7 @@ class TraceabilityMatrix:
         lines.append("")
 
         # 总览
-        lines.append("## 覆盖率总览")
+        lines.append("## 静态关联覆盖率（未验证测试结果与业务验收）")
         lines.append("")
         lines.append("| 指标 | 值 |")
         lines.append("|------|-----|")
@@ -106,8 +114,8 @@ class TraceabilityMatrix:
         # 详细矩阵
         lines.append("## 追溯详情")
         lines.append("")
-        lines.append("| ID | 优先级 | 需求描述 | 状态 | 实现文件 | 测试文件 |")
-        lines.append("|-----|--------|----------|------|----------|----------|")
+        lines.append("| ID | 优先级 | 需求描述 | 关联任务 | 状态 | 实现文件 | 测试文件 |")
+        lines.append("|-----|--------|----------|----------|------|----------|----------|")
         for req in self.requirements:
             status_icon = {"covered": "ok", "partial": "~", "uncovered": "--"}.get(req.status, "--")
             impl_str = ", ".join(req.implementations[:3]) or "-"
@@ -115,7 +123,7 @@ class TraceabilityMatrix:
             text_short = req.text[:60] + "..." if len(req.text) > 60 else req.text
             lines.append(
                 f"| {req.id} | {req.priority} | {text_short} "
-                f"| {status_icon} | {impl_str} | {test_str} |"
+                f"| {', '.join(req.tasks) or '-'} | {status_icon} | {impl_str} | {test_str} |"
             )
         lines.append("")
 
@@ -145,16 +153,46 @@ class TraceabilityMatrix:
         }
 
 
-# 匹配 SHALL/MUST/SHOULD/MAY 句式的正则
 _REQUIREMENT_PATTERN = re.compile(
-    r"^(.*?)\b(SHALL|MUST|SHOULD|MAY)\b\s+(.+)$",
-    re.IGNORECASE,
+    r"^(.*?)(?:\b(SHALL|MUST|SHOULD|MAY)\b\s+|(必须|不得|应当)\s*)(.+)$", re.I
 )
+_CHINESE_PRIORITY = {"必须": "MUST", "不得": "MUST", "应当": "SHOULD"}
+_REQ_HEADING_PATTERN = re.compile(r"^###\s+(?:Requirement|需求)[:：]\s*(.+)$", re.I)
+_REQ_ID = re.compile(r"^(?:(?:[-*]|\d+\.)\s+)?[`\[*]*([A-Za-z][A-Za-z0-9_-]*-\d+)(?![A-Za-z0-9_-])")
+_CODE_EXTENSIONS = {".py", ".js", ".ts", ".jsx", ".tsx", ".go", ".rs", ".java"}
 
-# 匹配 spec 中 Requirement 标题行
-_REQ_HEADING_PATTERN = re.compile(
-    r"^###\s+Requirement:\s*(.+)$",
-)
+
+def explicit_requirement_id(text: str) -> str:
+    match = _REQ_ID.match(text)
+    return match[1] if match else ""
+
+
+def searchable_code(path: Path, content: str) -> str:
+    """Ignore comments and string literals. This is static evidence only."""
+    if path.suffix == ".py":
+        try:
+            tokens = tokenize.generate_tokens(io.StringIO(content).readline)
+            return tokenize.untokenize(
+                (
+                    token._replace(string="")
+                    if token.type in (tokenize.COMMENT, tokenize.STRING)
+                    else token
+                )
+                for token in tokens
+            )
+        except (SyntaxError, tokenize.TokenError, ValueError):
+            return ""
+    if path.suffix in _CODE_EXTENSIONS:
+        return mask_js_noncode(content)[0]
+    return content
+
+
+def _is_test(path: Path) -> bool:
+    return (
+        any(part in {"test", "tests", "__tests__"} for part in path.parts[:-1])
+        or path.name.startswith("test_")
+        or path.stem.endswith(("_test", ".test", ".spec", "Test", "Tests"))
+    )
 
 
 def _extract_keywords(text: str) -> list[str]:
@@ -230,7 +268,7 @@ def _extract_keywords(text: str) -> list[str]:
         "both",
     }
     words = re.findall(r"[a-zA-Z_][a-zA-Z0-9_]{2,}", text.lower())
-    return [w for w in words if w not in stop_words]
+    return list(dict.fromkeys(w for w in words if w not in stop_words))
 
 
 class RequirementTracer:
@@ -241,118 +279,92 @@ class RequirementTracer:
         self.changes_dir = self.project_dir / ".fundev" / "changes"
 
     def extract_requirements(self, change_id: str) -> list[TracedRequirement]:
-        """从 proposal.md 和 spec.md 提取 SHALL/MUST/SHOULD/MAY 需求"""
+        """Keep source IDs and reserve synthetic numbers for legacy unnumbered rows."""
+        root = ChangeManager(self.project_dir).get_change_path(change_id)
         requirements: list[TracedRequirement] = []
-        change_dir = self.changes_dir / change_id
-        if not change_dir.exists():
-            return requirements
-
-        req_counter = 0
-
-        # 从 proposal.md 提取
-        proposal_file = change_dir / "proposal.md"
-        if proposal_file.exists():
-            content = proposal_file.read_text(encoding="utf-8")
-            for line_num, line in enumerate(content.splitlines(), 1):
-                match = _REQUIREMENT_PATTERN.match(line.strip())
-                if match:
-                    req_counter += 1
-                    priority = match.group(2).upper()
-                    text = match.group(3).strip()
-                    prefix = match.group(1).strip()
-                    full_text = f"{prefix} {text}".strip() if prefix else text
-                    requirements.append(
-                        TracedRequirement(
-                            id=f"REQ-{req_counter:03d}",
-                            text=full_text,
-                            priority=priority,
-                            source=f"proposal.md:{line_num}",
-                        )
+        files = [root / "proposal.md", *sorted((root / "specs").rglob("spec.md"))]
+        for path in files:
+            if not path.is_file():
+                continue
+            heading = ""
+            in_fence = False
+            for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                line = raw.strip()
+                if line.startswith(("```", "~~~")):
+                    in_fence = not in_fence
+                if in_fence:
+                    continue
+                if line.startswith("#"):
+                    title = _REQ_HEADING_PATTERN.match(line)
+                    heading = title[1] if title else ""
+                    continue
+                match = _REQUIREMENT_PATTERN.match(line)
+                if not match or re.match(
+                    r"^[-*]?\s*(GIVEN|WHEN|THEN|前置条件|触发条件|预期结果)\b", line, re.I
+                ):
+                    continue
+                prefix, english, chinese, body = match.groups()
+                priority = english.upper() if english else _CHINESE_PRIORITY[chinese]
+                text = line if chinese else f"{prefix.strip()} {body.strip()}".strip()
+                if heading and heading not in text:
+                    text = f"[{heading}] {text}"
+                requirements.append(
+                    TracedRequirement(
+                        id=explicit_requirement_id(heading)
+                        or explicit_requirement_id(prefix.strip()),
+                        text=text,
+                        priority=priority,
+                        source=f"{path.relative_to(root).as_posix()}:{number}",
                     )
+                )
 
-        # 从 specs/*.md 提取
-        specs_dir = change_dir / "specs"
-        if specs_dir.exists():
-            for spec_file in sorted(specs_dir.rglob("spec.md")):
-                content = spec_file.read_text(encoding="utf-8")
-                relative_path = spec_file.relative_to(change_dir).as_posix()
-                current_req_name = ""
+        reserved = {r.id for r in requirements if r.id}
+        counter = 0
+        for req in requirements:
+            if not req.id:
+                counter += 1
+                while f"REQ-{counter:03d}" in reserved:
+                    counter += 1
+                req.id = f"REQ-{counter:03d}"
+        return requirements
 
-                for line_num, line in enumerate(content.splitlines(), 1):
-                    heading_match = _REQ_HEADING_PATTERN.match(line.strip())
-                    if heading_match:
-                        current_req_name = heading_match.group(1).strip()
-
-                    match = _REQUIREMENT_PATTERN.match(line.strip())
-                    if match:
-                        req_counter += 1
-                        priority = match.group(2).upper()
-                        text = match.group(3).strip()
-                        prefix = match.group(1).strip()
-                        full_text = f"{prefix} {text}".strip() if prefix else text
-                        if current_req_name and current_req_name not in full_text:
-                            full_text = f"[{current_req_name}] {full_text}"
-                        requirements.append(
-                            TracedRequirement(
-                                id=f"REQ-{req_counter:03d}",
-                                text=full_text,
-                                priority=priority,
-                                source=f"{relative_path}:{line_num}",
-                            )
-                        )
-
+    def _trace_files(
+        self, requirements: list[TracedRequirement], *, tests: bool
+    ) -> list[TracedRequirement]:
+        if not requirements:
+            return requirements
+        inventory = inventory_for(self.project_dir)
+        files = {}
+        for path in inventory.select(_CODE_EXTENSIONS, frozenset({".tox"})):
+            relative = path.relative_to(self.project_dir)
+            if _is_test(relative) == tests:
+                files[relative.as_posix()] = searchable_code(
+                    path, inventory.read_text(path)
+                ).lower()
+        for req in requirements:
+            keywords = _extract_keywords(_REQ_ID.sub("", req.text))
+            # Only original references can link an identifier such as test_pay_042.
+            ref = None
+            if explicit_requirement_id(req.text) == req.id:
+                symbol = re.escape(req.id.lower().replace("-", "_"))
+                ref = re.compile(rf"(?<![a-z0-9]){symbol}(?![a-z0-9])")
+            matches = [
+                path
+                for path, content in files.items()
+                if (ref and ref.search(content))
+                or sum(kw in content for kw in keywords) >= max(2, len(keywords) // 3)
+            ]
+            if tests:
+                req.tests = sorted(matches)[:10]
+            else:
+                req.implementations = sorted(matches)[:10]
         return requirements
 
     def trace_to_code(self, requirements: list[TracedRequirement]) -> list[TracedRequirement]:
-        """将需求追溯到代码实现（基于关键词匹配）"""
-        # 收集项目中的 Python/JS/TS 源码文件
-        source_files = self._collect_source_files()
-        file_contents: dict[str, str] = {}
-        for fp in source_files:
-            try:
-                file_contents[fp.relative_to(self.project_dir).as_posix()] = fp.read_text(
-                    encoding="utf-8"
-                ).lower()
-            except (OSError, UnicodeDecodeError):
-                continue
-
-        for req in requirements:
-            keywords = _extract_keywords(req.text)
-            if not keywords:
-                continue
-            matched_files: list[str] = []
-            for rel_path, content in file_contents.items():
-                hits = sum(1 for kw in keywords if kw in content)
-                if hits >= max(2, len(keywords) // 3):
-                    matched_files.append(rel_path)
-            req.implementations = sorted(matched_files)[:10]
-
-        return requirements
+        return self._trace_files(requirements, tests=False)
 
     def trace_to_tests(self, requirements: list[TracedRequirement]) -> list[TracedRequirement]:
-        """将需求追溯到测试文件"""
-        test_files = self._collect_test_files()
-        file_contents: dict[str, str] = {}
-        for fp in test_files:
-            try:
-                file_contents[fp.relative_to(self.project_dir).as_posix()] = fp.read_text(
-                    encoding="utf-8"
-                ).lower()
-            except (OSError, UnicodeDecodeError):
-                continue
-
-        for req in requirements:
-            keywords = _extract_keywords(req.text)
-            if not keywords:
-                continue
-            matched_files: list[str] = []
-            for rel_path, content in file_contents.items():
-                hits = sum(1 for kw in keywords if kw in content)
-                if hits >= max(2, len(keywords) // 3):
-                    matched_files.append(rel_path)
-            req.tests = sorted(matched_files)[:10]
-
-        return requirements
+        return self._trace_files(requirements, tests=True)
 
     def _update_status(self, requirements: list[TracedRequirement]) -> list[TracedRequirement]:
         """根据实现和测试追溯结果更新覆盖状态"""
@@ -361,13 +373,13 @@ class RequirementTracer:
             has_tests = len(req.tests) > 0
             if has_impl and has_tests:
                 req.status = "covered"
-                req.verification = "代码实现 + 测试覆盖"
+                req.verification = "静态关联到实现和测试，未验证执行结果与业务验收"
             elif has_impl or has_tests:
                 req.status = "partial"
                 if has_impl:
-                    req.verification = "仅代码实现，缺少测试"
+                    req.verification = "仅关联到实现文件"
                 else:
-                    req.verification = "仅测试存在，缺少实现代码"
+                    req.verification = "仅关联到测试文件"
             else:
                 req.status = "uncovered"
                 req.verification = "未找到相关实现或测试"
@@ -376,10 +388,21 @@ class RequirementTracer:
     def generate_matrix(self, change_id: str) -> TraceabilityMatrix:
         """生成完整追溯矩阵"""
         requirements = self.extract_requirements(change_id)
-        requirements = self.trace_to_code(requirements)
-        requirements = self.trace_to_tests(requirements)
+        with source_scan_scope(self.project_dir):
+            self.trace_to_code(requirements)
+            self.trace_to_tests(requirements)
         requirements = self._update_status(requirements)
 
+        task_file = self.changes_dir / change_id / "tasks.md"
+        if task_file.is_file():
+            tasks = ChangeManager(self.project_dir)._parse_tasks(
+                task_file.read_text(encoding="utf-8")
+            )
+            for req in requirements:
+                if explicit_requirement_id(req.text) == req.id:
+                    req.tasks = [
+                        task.id for task in tasks if f"{change_id}::{req.id}" in task.spec_refs
+                    ]
         return TraceabilityMatrix(
             change_id=change_id,
             requirements=requirements,
@@ -448,7 +471,7 @@ class RequirementTracer:
             lines.append("> 暂无活跃变更。")
             return "\n".join(lines)
 
-        lines.append("## 变更总览")
+        lines.append("## 变更总览（仅统计静态关联，未验证测试结果与业务验收）")
         lines.append("")
         lines.append("| 变更 ID | 需求数 | 覆盖率 | SHALL 覆盖率 | 未覆盖 |")
         lines.append("|---------|--------|--------|-------------|--------|")
@@ -496,81 +519,3 @@ class RequirementTracer:
             lines.append("")
 
         return "\n".join(lines)
-
-    # ------------------------------------------------------------------
-    # 内部辅助方法
-    # ------------------------------------------------------------------
-
-    def _collect_source_files(self) -> list[Path]:
-        """收集项目中的源码文件（排除测试和虚拟环境）"""
-        extensions = {".py", ".js", ".ts", ".jsx", ".tsx", ".go", ".rs", ".java"}
-        exclude_dirs = {
-            ".git",
-            "node_modules",
-            "__pycache__",
-            ".venv",
-            "venv",
-            "dist",
-            "build",
-            ".tox",
-            ".mypy_cache",
-            ".ruff_cache",
-        }
-        results: list[Path] = []
-        for item in self.project_dir.rglob("*"):
-            if not item.is_file():
-                continue
-            if item.suffix not in extensions:
-                continue
-            parts = item.relative_to(self.project_dir).parts
-            if any(p in exclude_dirs for p in parts):
-                continue
-            # 排除测试文件
-            if any(p.startswith("test") for p in parts):
-                continue
-            if item.name.startswith("test_") or item.name.endswith("_test.py"):
-                continue
-            results.append(item)
-        return sorted(results)
-
-    def _collect_test_files(self) -> list[Path]:
-        """收集项目中的测试文件"""
-        extensions = {".py", ".js", ".ts", ".jsx", ".tsx"}
-        exclude_dirs = {
-            ".git",
-            "node_modules",
-            "__pycache__",
-            ".venv",
-            "venv",
-            "dist",
-            "build",
-            ".tox",
-            ".mypy_cache",
-            ".ruff_cache",
-        }
-        results: list[Path] = []
-        for item in self.project_dir.rglob("*"):
-            if not item.is_file():
-                continue
-            if item.suffix not in extensions:
-                continue
-            parts = item.relative_to(self.project_dir).parts
-            if any(p in exclude_dirs for p in parts):
-                continue
-            # 只收集测试文件
-            relative_path = item.relative_to(self.project_dir).as_posix()
-            is_test = (
-                item.name.startswith("test_")
-                or item.name.endswith("_test.py")
-                or item.name.endswith(".test.js")
-                or item.name.endswith(".test.ts")
-                or item.name.endswith(".test.tsx")
-                or item.name.endswith(".spec.js")
-                or item.name.endswith(".spec.ts")
-                or item.name.endswith(".spec.tsx")
-                or "tests/" in relative_path
-                or "__tests__/" in relative_path
-            )
-            if is_test:
-                results.append(item)
-        return sorted(results)

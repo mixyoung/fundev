@@ -28,6 +28,7 @@ const PROTECTED_NAMES = new Set(['.fundev', '.dsh', '.agents', '.claude', '.code
   'fundev.yaml', 'agents.md', 'agents.local.md', 'claude.md', 'claude.local.md']);
 const WINDOWS_DEVICES = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
 const deny = () => ({ kind: 'deny', reason: 'Fundev 门禁未允许这个工具调用。' });
+const ptcHint = 'Fundev 无法核对 run_code 内的写入范围。请使用 DSH 原生工具模式。';
 const error = text => ({ kind: 'error', text: `受阻（BLOCKED）：${text}` });
 const success = text => ({ kind: 'success', text });
 
@@ -551,9 +552,13 @@ export function apply(ctx, config = {}) {
       }
       return {
         kind: 'deny',
-        reason: '当前项目已接入 Fundev，此会话未绑定工作项，不能写入。请先使用 /fundev 或 /fundev-jam 绑定工作项。',
+        reason: '当前项目已接入 Fundev，此会话未绑定工作项，不能写入。请先使用 /fundev 或 /fundev-jam 绑定工作项。'
+          + (exec.name === 'run_code' ? ptcHint : ''),
       };
     }
+    // The Core grant names a local project, never a separate execution host.
+    if (exec.host != null) return deny();
+    if (exec.name === 'run_code') return { kind: 'deny', reason: ptcHint };
     if (exec.name === 'fundev_status' && !binding.child) return next();
     const reply = await gated(exec.agent, binding, exec.signal);
     if (!reply) return deny();

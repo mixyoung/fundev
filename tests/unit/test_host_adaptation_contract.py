@@ -99,7 +99,7 @@ def test_generic_hosts_close_continuity_probe_for_qoder_and_workbuddy():
         host_id="workbuddy",
         supports_slash=manager.supports_slash("workbuddy"),
     )
-    assert workbuddy_contract["dimensions"]["official_protocol"]["status"] == "partial"
+    assert workbuddy_contract["dimensions"]["official_protocol"]["status"] == "ready"
     assert workbuddy_contract["dimensions"]["continuity"]["status"] == "ready"
 
 

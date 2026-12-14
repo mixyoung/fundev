@@ -9,6 +9,15 @@ const CHANGELOG = {
     {
       version: RELEASE_VERSION,
       date: '2026-12-14',
+      type: 'minor' as const,
+      changes: [
+        'WorkBuddy 和 ZCode 新增项目技能与写入钩子。Codex 和 Claude Code 可按当前阶段拦截提前写入。',
+        '需求追溯保留原编号，区分实现与测试。命令和回调日志在记录前对敏感参数脱敏。',
+      ],
+    },
+    {
+      version: '4.1.1',
+      date: '2026-12-14',
       type: 'patch' as const,
       changes: [
         'Doctor 只检查项目选择的工具，启动时显示进度，并列出需要处理的文件和下一步。',
@@ -77,6 +86,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-14',
+      type: 'minor' as const,
+      changes: [
+        'WorkBuddy and ZCode gain project skills and write hooks. Codex and Claude Code can block writes that fall outside the current phase.',
+        'Traceability preserves requirement IDs and separates implementation from tests. Command and callback logs redact sensitive arguments before recording.',
+      ],
+    },
+    {
+      version: '4.1.1',
       date: '2026-12-14',
       type: 'patch' as const,
       changes: [

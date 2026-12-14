@@ -65,6 +65,9 @@ class CliGovernanceMixin:
             results.append(f"Hooks 已安装 -> {settings_path.relative_to(project_dir)}")
         except Exception as exc:
             self.console.print(f"[red]Hooks 安装失败: {exc}[/red]")
+            return 1
+        if host in {"codex", "codex-cli"}:
+            results.append("在 Codex 设置 → Hooks 或 CLI /hooks 中审核并信任后生效。")
 
         # 2. Generate validation script
         try:
@@ -97,6 +100,8 @@ class CliGovernanceMixin:
 
     def _cmd_enforce_validate(self, _args: Any) -> int:
         """Run the validation script."""
+        from .utils.shell import resolve_bash
+
         project_dir = Path.cwd()
         script_path = project_dir / "scripts" / "validate-fundev.sh"
         if not script_path.exists():
@@ -107,10 +112,12 @@ class CliGovernanceMixin:
 
         try:
             result = subprocess.run(
-                ["bash", str(script_path)],
+                [resolve_bash(), str(script_path)],
                 cwd=str(project_dir),
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=30,
             )
             if result.stdout:
@@ -135,10 +142,13 @@ class CliGovernanceMixin:
 
         project_dir = Path.cwd()
         configurator = HostHooksConfigurator(project_dir)
-        status = configurator.get_status(host="claude-code")
+        status = configurator.get_status(host=getattr(_args, "host", "claude-code"))
+        if getattr(_args, "json", False):
+            print(json.dumps(status, ensure_ascii=False))
+            return int("error" in status)
 
         if RICH_AVAILABLE:
-            table = Table(title="Enforcement Status")
+            table = Table(title=f"Enforcement Status · {status['host']}")
             table.add_column("Component", style="cyan")
             table.add_column("Status")
             for key, val in status.items():
@@ -146,7 +156,7 @@ class CliGovernanceMixin:
                     continue
                 label = key.replace("_", " ").title()
                 if isinstance(val, bool):
-                    indicator = "[green]Active[/green]" if val else "[red]Not installed[/red]"
+                    indicator = "[green]Configured[/green]" if val else "[red]Not installed[/red]"
                 else:
                     indicator = str(val)
                 table.add_row(label, indicator)
@@ -157,7 +167,11 @@ class CliGovernanceMixin:
                 if key == "host":
                     continue
                 label = key.replace("_", " ").title()
-                indicator = "Active" if val else "Not installed"
+                indicator = (
+                    ("Configured" if val else "Not installed")
+                    if isinstance(val, bool)
+                    else str(val)
+                )
                 self.console.print(f"  {label}: {indicator}")
 
         # Also check pre-code gate completion

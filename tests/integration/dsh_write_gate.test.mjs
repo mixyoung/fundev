@@ -25,7 +25,7 @@ async function fixture(t) {
   };
   const run = async (name, next = async () => ({ kind: 'allow' })) =>
     hooks.get('tools/pre-execute')({ name, agent, arguments: { file_path: 'probe.txt' } }, next);
-  return { root, put, run, chdir(dir) { cwd = dir; } };
+  return { root, put, run, agent, hooks, chdir(dir) { cwd = dir; } };
 }
 
 const receipt = project => JSON.stringify({
@@ -42,6 +42,7 @@ test('project enrollment gates writes before the first command and follows remov
     const result = await run(name, () => assert.fail('must not dispatch a write'));
     assert.equal(result.kind, 'deny');
     assert.match(result.reason, /未绑定.*工作项/);
+    if (name === 'run_code') assert.match(result.reason, /原生工具模式/);
     assert.match(result.reason, /\/fundev-jam/);
   }
   for (const name of ['read', 'read_image', 'glob', 'grep', 'fundev_status', 'skill']) {
@@ -49,6 +50,19 @@ test('project enrollment gates writes before the first command and follows remov
   }
   await put(manifest, '{"targets":{}}');
   assert.equal((await run('write')).kind, 'allow');
+});
+
+test('a locally bound session cannot delegate its grant to PTC or another host', async t => {
+  const { root, agent, hooks } = await fixture(t);
+  agent.session.snapshotEvents = () => [
+    { type: 'command/run', data: { source: { kind: 'user' }, commandId: '1', name: 'fundev', args: 'demo' } },
+    { type: 'command/done', data: { commandId: '1', kind: 'success', text: 'Fundev 已绑定 DSH 工作项 dsh-01234567890123456789。' } },
+  ];
+  const guard = hooks.get('tools/pre-execute');
+  const next = () => assert.fail('must not dispatch');
+  assert.match((await guard({ agent, name: 'run_code' }, next)).reason, /原生工具模式/);
+  assert.equal((await guard({ agent, name: 'fundev_status', host: { id: 'other', cwd: root } }, next)).kind, 'deny');
+  assert.equal((await guard({ agent, name: 'fundev_status' }, () => ({ kind: 'allow' }))).kind, 'allow');
 });
 
 test('ordinary workspaces and other host installs keep their own tool policy', async t => {
@@ -59,7 +73,7 @@ test('ordinary workspaces and other host installs keep their own tool policy', a
   await put('AGENTS.local.md', 'Fundev notes without a managed section');
   await put('.dsh/skills/fundev/SKILL.md', 'Local notes');
   await put('.fundev/workflow-state.json', '{"work_item_id":"other"}');
-  for (const name of ['write', 'edit', 'bash', 'apply_patch']) {
+  for (const name of ['write', 'edit', 'bash', 'apply_patch', 'run_code']) {
     assert.equal((await run(name, next)).kind, 'host-decision');
   }
   await put('.fundev/install-manifest.json', receipt(false));

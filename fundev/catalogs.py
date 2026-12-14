@@ -181,6 +181,7 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "trae-solo", "name": "Trae SOLO"},
     {"id": "trae-solocn", "name": "Trae SOLOCN"},
     {"id": "workbuddy", "name": "WorkBuddy"},
+    {"id": "zcode", "name": "ZCode"},
 ]
 
 HOST_TOOL_IDS: tuple[str, ...] = tuple(item["id"] for item in HOST_TOOL_CATALOG)
@@ -203,6 +204,7 @@ HOST_TOOL_ALIASES: dict[str, list[str]] = {
     "trae-solo": ["traesolo"],
     "trae-solocn": ["trae-solo-cn", "traecnsolo"],
     "workbuddy": ["work-buddy", "腾讯虾"],
+    "zcode": ["z-code", "zcode-desktop"],
     "vscode-copilot": ["copilot-chat", "vscode"],
 }
 
@@ -299,6 +301,7 @@ ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
     "trae-solo",
     "trae-solocn",
     "workbuddy",
+    "zcode",
 )
 
 HOST_TOOL_CATEGORY_MAP: dict[str, str] = {}
@@ -659,6 +662,7 @@ HOST_COMMAND_CANDIDATES: dict[str, list[str]] = {
     "trae-solo": ["trae-solo", "traesolo"],
     "trae-solocn": ["trae-solocn", "traecnsolo"],
     "workbuddy": ["workbuddy"],
+    "zcode": ["zcode"],
 }
 
 HOST_PATH_PATTERNS: dict[str, list[str]] = {
@@ -789,6 +793,13 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%LOCALAPPDATA%/Programs/Microsoft VS Code/Code.exe",
         "%PROGRAMFILES%/Microsoft VS Code/Code.exe",
         "%PROGRAMFILES(X86)%/Microsoft VS Code/Code.exe",
+    ],
+    "zcode": [
+        "~/Applications/ZCode.app",
+        "/Applications/ZCode.app",
+        "%LOCALAPPDATA%/Programs/ZCode/ZCode.exe",
+        "%PROGRAMFILES%/ZCode/ZCode.exe",
+        "~/.zcode/cli",
     ],
     "workbuddy": [
         "~/Applications/WorkBuddy.app",

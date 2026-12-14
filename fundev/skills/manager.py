@@ -34,6 +34,7 @@ class SkillManager:
 
     # Default skill name for hosts not listed in CANONICAL_SKILL_NAMES.
     DEFAULT_SKILL_NAME = "fundev"
+    OWNED_SKILL_HOSTS = frozenset({"deepseek-harness", "workbuddy", "zcode"})
     SUPPLEMENTAL_BUILTIN_SKILLS = {
         "deepseek-harness": ["fundev-jam"],
         "codex-cli": ["fundev-jam"],
@@ -56,6 +57,7 @@ class SkillManager:
         "opencode": ["fundev-jam"],
         "qwen-code": ["fundev-jam"],
         "workbuddy": ["fundev-jam"],
+        "zcode": ["fundev-jam"],
         "qoder-cli": ["fundev-jam"],
         "qoder": ["fundev-jam"],
         "roo-code": ["fundev-jam"],
@@ -88,6 +90,7 @@ class SkillManager:
         "trae-cn": "~/.trae-cn/skills",
         "trae-solocn": "~/.trae-cn/skills",
         "workbuddy": "~/.workbuddy/skills",
+        "zcode": "~/.zcode/skills",
         "qoder-cli": "~/.qoder/skills",
         "qoder": "~/.qoder/skills",
         "roo-code": "~/.roo/skills",
@@ -205,12 +208,12 @@ class SkillManager:
     ) -> SkillInstallResult:
         """安装 skill 到指定 target"""
         base = self._target_dir(target)
-        if target == "deepseek-harness" and source == "fundev":
+        if target in self.OWNED_SKILL_HOSTS and source == "fundev":
             from ..integrations.managed_content import plain_path, write_owned_file
 
             skill_name = name or self.default_skill_name(target)
             if skill_name not in self.managed_builtin_skill_names(target):
-                raise ValueError(f"Unsupported DSH builtin skill: {skill_name}")
+                raise ValueError(f"Unsupported {target} builtin skill: {skill_name}")
             names = [skill_name, *self.supplemental_builtin_skills(target)]
             for builtin_name in dict.fromkeys(names):
                 plain_path(base / builtin_name / "SKILL.md")
@@ -284,14 +287,17 @@ class SkillManager:
         return refreshed
 
     def uninstall(self, name: str, target: str) -> Path:
-        if target == "deepseek-harness":
-            from ..integrations.managed_content import reconcile_dsh_installation, remove_owned_file
+        if target in self.OWNED_SKILL_HOSTS:
+            from ..integrations.managed_content import (
+                reconcile_owned_installation,
+                remove_owned_file,
+            )
 
             if name not in self.managed_builtin_skill_names(target):
-                raise ValueError(f"Unsupported DSH builtin skill: {name}")
+                raise ValueError(f"Unsupported {target} builtin skill: {name}")
             directory = self._target_dir(target) / name
             removed = remove_owned_file(self.project_dir, directory / "SKILL.md")
-            reconcile_dsh_installation(self.project_dir, self.user_directories)
+            reconcile_owned_installation(self.project_dir, self.user_directories, target)
             if not removed:
                 raise FileNotFoundError(f"Skill not found: {name} ({target})")
             return directory
@@ -313,7 +319,7 @@ class SkillManager:
         return target_dir
 
     def managed_skill_cleanup_paths(self, target: str, name: str) -> list[Path]:
-        if target == "deepseek-harness" and name not in self.scoped_user_skill_cleanup_names(
+        if target in self.OWNED_SKILL_HOSTS and name not in self.scoped_user_skill_cleanup_names(
             target
         ):
             return []
@@ -333,7 +339,7 @@ class SkillManager:
         return deduped
 
     def scoped_user_skill_cleanup_names(self, target: str) -> list[str]:
-        if target != "deepseek-harness":
+        if target not in self.OWNED_SKILL_HOSTS:
             return self.managed_builtin_skill_names(target)
         from ..integrations.install_manifest import load_install_manifest
         from ..integrations.managed_content import ownership

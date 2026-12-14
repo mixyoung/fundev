@@ -163,6 +163,18 @@ class CliHostCommandsMixin:
                 try:
                     written_files = integration_manager.setup(target=target, force=args.force)
                     integrate_written_count = len(written_files)
+                    if target == "zcode":
+                        self.console.print(
+                            "  ZCode 工作区钩子已配置，请在设置 → 钩子中审核并信任，再新建会话或使用 /reload。"
+                        )
+                    if target == "workbuddy":
+                        self.console.print(
+                            "  WorkBuddy 项目钩子已配置，请在当前授权目录新建任务并核对执行结果。"
+                        )
+                    if target in {"codex", "codex-cli"}:
+                        self.console.print(
+                            "  Codex 项目 Hook 已配置。请在设置 → Hooks 或 CLI /hooks 中审核并信任后再使用。"
+                        )
                     if written_files:
                         has_project_surface = True
                         manifest_paths.extend(str(item) for item in written_files)
@@ -460,7 +472,9 @@ class CliHostCommandsMixin:
                     self.console.print(f"  [dim]- {failure}[/dim]")
             else:
                 self.console.print("  [green]✓[/green] 宿主契约校验通过")
-                if not manifest_paths or (target == "deepseek-harness" and not target_errors):
+                if not manifest_paths or (
+                    target in SkillManager.OWNED_SKILL_HOSTS and not target_errors
+                ):
                     managed_surfaces = integration_manager.collect_managed_surface_paths(
                         target=target,
                         skill_name=args.skill_name,
@@ -473,6 +487,13 @@ class CliHostCommandsMixin:
                                 has_project_surface = True
                             else:
                                 has_global_surface = True
+                if target in {"workbuddy", "zcode"}:
+                    from .enforcement.host_hooks import HostHooksConfigurator
+
+                    has_runtime_surface = (
+                        str(HostHooksConfigurator(project_dir).settings_path(target))
+                        in manifest_paths
+                    )
                 if target == "claude-code" and any(
                     Path(path)
                     .as_posix()
@@ -481,7 +502,7 @@ class CliHostCommandsMixin:
                 ):
                     has_runtime_surface = True
                 try:
-                    if target == "deepseek-harness" and target_errors:
+                    if target in SkillManager.OWNED_SKILL_HOSTS and target_errors:
                         raise ValueError("接入失败，保留安装归属清单，未重写安装记录")
                     record_install_manifest(
                         project_dir,
@@ -495,7 +516,7 @@ class CliHostCommandsMixin:
                         paths=manifest_paths,
                     )
                 except Exception as exc:
-                    if target == "deepseek-harness":
+                    if target in SkillManager.OWNED_SKILL_HOSTS:
                         has_error = True
                         target_errors.append(f"manifest: {exc}")
             target_results.append(
@@ -1113,7 +1134,7 @@ class CliHostCommandsMixin:
             )
             cleanup_skill_names = (
                 skill_manager.scoped_user_skill_cleanup_names(target)
-                if target == "deepseek-harness"
+                if target in SkillManager.OWNED_SKILL_HOSTS
                 else skill_manager.managed_builtin_skill_names(target)
             )
             removed_paths: list[str] = []
@@ -1824,20 +1845,6 @@ class CliHostCommandsMixin:
                         )
                 except Exception as exc:
                     self.console.print(f"  [yellow]⚠[/yellow] {self._host_label(target)}: {exc}")
-            # 自动安装 enforcement hooks (仅 claude-code)
-            try:
-                from .enforcement import HostHooksConfigurator
-
-                configurator = HostHooksConfigurator(project_dir)
-                for target in auto_install_targets:
-                    if target in ("claude-code",):
-                        configurator.install_hooks(target)
-                        self.console.print(
-                            f"  [green]✓[/green] {self._host_label(target)}: "
-                            "enforcement hooks 已安装"
-                        )
-            except Exception:
-                pass  # enforcement 模块可选
             self.console.print("[green]自动安装完成[/green]")
 
         return 0

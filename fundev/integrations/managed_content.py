@@ -226,12 +226,17 @@ def legacy_whole_block_record(
 
 
 def reconcile_dsh_installation(project: Path, directories: UserDirectoryContext) -> None:
+    reconcile_owned_installation(project, directories, "deepseek-harness")
+
+
+def reconcile_owned_installation(
+    project: Path, directories: UserDirectoryContext, host: str
+) -> None:
     from .manager import IntegrationManager
 
     records = ownership(project)
     payload = load_install_manifest(project)
     targets = payload.get("targets", {})
-    host = "deepseek-harness"
     target = targets.get(host)
     if not isinstance(target, dict):
         return

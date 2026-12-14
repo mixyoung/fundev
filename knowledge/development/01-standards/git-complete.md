@@ -28,12 +28,12 @@ git config --list
 # 查看状态
 git status
 
-# 添加到暂存区
-git add filename
-git add .  # 添加所有文件
+# 只暂存和提交本次授权的文件，先检查是否混有其他人的改动
+git add -- filename
+git diff --staged -- filename
 
 # 提交
-git commit -m "Add new feature"
+git commit -m "Add new feature" -- filename
 
 # 查看历史
 git log
@@ -43,6 +43,8 @@ git log --oneline --graph
 git diff  # 工作区vs暂存区
 git diff --staged  # 暂存区vs最新提交
 ```
+
+使用独立工作树时，先核对起点是否包含本轮依赖的本地提交。清理前按工作树路径核实归属、未提交改动、未跟踪文件和被忽略的有效产物（例如未交付的设计稿）。即便 `git status` 显示干净，也要保留仍在使用或归属不明的内容。其他会话的工作树不在本次清理范围内。
 
 ### 2. 分支管理
 

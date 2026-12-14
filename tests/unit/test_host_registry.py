@@ -218,11 +218,8 @@ def test_registry_helpers_return_expected_host_metadata():
     assert workbuddy is not None
     assert get_display_name("workbuddy") == "WorkBuddy"
     assert get_install_mode("workbuddy") == HostInstallMode.HYBRID
-    assert get_protocol_mode("workbuddy") == "manual-task-workbench-mcp"
-    assert (
-        get_protocol_summary("workbuddy")
-        == "当前推荐任务工作台模型: Skills + MCP + task continuity"
-    )
+    assert get_protocol_mode("workbuddy") == "project-skills-hooks"
+    assert get_protocol_summary("workbuddy") == "WorkBuddy 项目 Skills + 执行前 Hook + 可选 MCP"
     assert supports_slash("workbuddy") is False
     assert "fundev-jam:" in get_triggers("workbuddy")
     assert "WorkBuddy 技能市场 / 技能导入" in get_docs("workbuddy")

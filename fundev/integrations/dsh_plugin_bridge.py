@@ -18,6 +18,7 @@ from ..extensions.evidence import (
     capture_complete_git_candidate_identity,
     read_only_candidate_snapshot,
 )
+from ..host_write_scope import BASELINE_SUFFIXES, DOC_SUFFIXES, stage_write_scope
 from ..review_state import save_workflow_state
 from ..skills.skill_template import SkillTemplate
 from ..specs import ChangeManager, SpecGenerator, SpecValidator
@@ -30,7 +31,6 @@ from ..workflow_guard import (
     WorkflowGateError,
     collect_baseline_artifact_binding,
     require_docs_confirmation,
-    require_preview_confirmation,
     require_spec_work_item_binding,
     save_bound_docs_confirmation,
     save_bound_dsh_baseline_confirmation,
@@ -53,8 +53,6 @@ OPS = {
     "confirm-docs",
     "confirm-preview",
 }
-BASELINE_SUFFIXES = ("baseline-audit.md", "baseline-audit.json")
-DOC_SUFFIXES = ("prd.md", "architecture.md", "uiux.md")
 OUTPUT_SUFFIXES = (*BASELINE_SUFFIXES, "research.md", *DOC_SUFFIXES)
 PREVIEW_SUFFIXES = (
     "frontend-runtime.json",
@@ -63,7 +61,6 @@ PREVIEW_SUFFIXES = (
     "ui-contract.json",
     "ui-contract-alignment.json",
 )
-IMPLEMENT_STAGES = {"backend", "build_fullstack", "polish", "quality", "delivery"}
 SPEC_INTENT = "dsh_spec_intent"
 SPEC_BINDING = "dsh_spec_binding"
 
@@ -209,8 +206,6 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
     stage = summary["current_stage_canonical_id"]
     docs = summary["docs_gate"]
     preview = summary["preview_gate"]
-    policy = "wait"
-    artifact_suffixes: tuple[str, ...] = ()
     baseline_digest = ""
     state = _state(project) or {}
     fresh_draft = (
@@ -220,32 +215,16 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
         and not docs.get("confirmed_artifact_binding")
         and _read_file(project / ".fundev/review-state/document-confirmation.json") is None
     )
-    if stage == "baseline":
-        if summary.get("workflow_status") == "missing_baseline" and fresh_draft:
-            policy, artifact_suffixes = "draft", BASELINE_SUFFIXES
-        elif summary.get("workflow_status") == "waiting_baseline_confirmation":
-            baseline_digest = str(collect_baseline_artifact_binding(project, item)["digest"])
-    elif stage == "research" and fresh_draft:
-        policy, artifact_suffixes = "draft", ("research.md",)
-    elif stage == "docs" and not docs.get("core_complete") and fresh_draft:
-        policy, artifact_suffixes = "draft", DOC_SUFFIXES
-    elif stage in {"frontend", *IMPLEMENT_STAGES}:
-        require_docs_confirmation(
-            project,
-            action="native DSH implementation",
-            requested_phases=["spec"],
-            require_context=False,
-        )
-        if stage == "frontend" and mode == "standard":
-            policy = "frontend"
-        else:
-            require_preview_confirmation(
-                project,
-                action="native DSH implementation",
-                requested_phases=[stage],
-                require_context=False,
-            )
-            policy = "implement"
+    policy, artifact_suffixes = stage_write_scope(
+        project,
+        stage=stage,
+        mode=mode,
+        status=summary["workflow_status"],
+        fresh_draft=fresh_draft,
+        docs_complete=bool(docs.get("core_complete")),
+    )
+    if stage == "baseline" and summary["workflow_status"] == "waiting_baseline_confirmation":
+        baseline_digest = str(collect_baseline_artifact_binding(project, item)["digest"])
     revision = _revision_scope(project, item, summary)
     if revision and revision["ready"]:
         policy = "draft"

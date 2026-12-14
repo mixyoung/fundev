@@ -8,7 +8,7 @@
 
 import type { SiteLocale } from './site-locale';
 
-export const RELEASE_TAG = 'v4.1.1';
+export const RELEASE_TAG = 'v4.2.0';
 export const CONTACT_EMAIL = 'mixyoung@gmail.com';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install fundev`;
@@ -153,7 +153,7 @@ export const HOSTS: Host[] = [
     bestFor: { zh: '在桌面端围绕项目指令、项目知识和 MCP 工作', en: 'Work with project instructions, project knowledge, and MCP on the desktop.' },
   },
   { name: 'WorkBuddy', category: 'assistant', abbr: 'W', integration: 'experimental', runtime: 'compatible', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
-    protocol: { zh: '推荐使用任务工作台、技能和 MCP', en: 'recommended task workbench + skills + MCP model' },
+    protocol: { zh: '项目技能、执行前钩子和可选 MCP', en: 'Project skills, pre-tool hooks and optional MCP' },
     bestFor: { zh: '通过桌面任务工作台继续多阶段流程', en: 'Continue a multi-stage workflow from the desktop task workbench.' },
   },
   { name: 'Trae SOLO', category: 'assistant', abbr: 'T', integration: 'compatible', runtime: 'compatible', trigger: 'slash', firstPrompt: '/fundev', acceptsGoal: true,
@@ -179,6 +179,10 @@ export const HOSTS: Host[] = [
   { name: 'Copilot', category: 'ide', abbr: 'C', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: 'fundev:', acceptsGoal: true,
     protocol: { zh: 'VS Code 的 Copilot 项目指令与 AGENTS.md', en: 'VS Code Copilot instructions and AGENTS.md' },
     bestFor: { zh: '按需接入，先在当前工作区验证入口及文档确认。', en: 'Opt in and check activation and document approval in your workspace.' },
+  },
+  { name: 'ZCode', category: 'assistant', abbr: 'Z', integration: 'experimental', runtime: 'experimental', trigger: 'text', firstPrompt: '/skill fundev', acceptsGoal: true, triggerLabel: '/skill fundev · /skill fundev-jam',
+    protocol: { zh: '项目技能、需审核的工作区钩子', en: 'Project skills and workspace hooks requiring review' },
+    bestFor: { zh: '按需接入，审核钩子并重新加载会话后验证', en: 'Opt in, review the hooks, then verify in a new session.' },
   },
 ];
 

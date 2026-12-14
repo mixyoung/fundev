@@ -95,10 +95,47 @@ def _extract_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _desktop_event(host: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Translate vendor aliases without turning ambiguous inputs into authorization."""
+    event = dict(payload)
+    if host == "zcode":
+        for target, alias in (
+            ("tool_name", "toolName"),
+            ("tool_input", "toolInput"),
+            ("agent_type", "agentName"),
+            ("agent_id", "agentId"),
+            ("permission_mode", "mode"),
+            ("tool_response", "toolResponse"),
+        ):
+            if alias in event:
+                if target in event and event[target] != event[alias]:
+                    raise ValueError("conflicting hook fields")
+                event[target] = event[alias]
+    if event.get("agent_type") in ({"cli"} if host == "workbuddy" else {"main"}):
+        # Both products can name the main agent. Keep child IDs and all other roles.
+        event.pop("agent_type")
+    data = event.get("tool_input")
+    if isinstance(data, dict):
+        data = dict(data)
+        if event.get("tool_name") == "ApplyPatch":
+            event["tool_name"] = "apply_patch"
+            if "patch_text" in data:
+                if "command" in data and data["command"] != data["patch_text"]:
+                    raise ValueError("conflicting patch fields")
+                data["command"] = data["patch_text"]
+        if "filePath" in data:
+            if "file_path" in data and data["file_path"] != data["filePath"]:
+                raise ValueError("conflicting path fields")
+            data["file_path"] = data["filePath"]
+        event["tool_input"] = data
+    return event
+
+
 def run_hook_event(
     project_dir: Path,
     *,
     event: str,
+    host: str = "",
     tool_name: str = "",
     file_path: str = "",
     command: str = "",
@@ -107,6 +144,75 @@ def run_hook_event(
 ) -> dict[str, Any]:
     """执行一次宿主 Hook 事件并返回结构化决策与提示文本。"""
     root = Path(project_dir).resolve()
+    if host in {"workbuddy", "zcode"}:
+        try:
+            payload = _desktop_event(host, payload or {})
+        except (ValueError, TypeError):
+            return {
+                "event": event,
+                "exit_code": 2 if event == "pre-tool" else 0,
+                "output": "Fundev: 宿主事件字段冲突",
+                "details": {"action": "unknown"},
+            }
+    if event == "pre-tool":
+        from .native_gate import ToolDeniedError, check_tool
+
+        try:
+            check_tool(root, payload or {})
+            if (
+                host in {"workbuddy", "zcode"}
+                and payload
+                and payload.get("tool_name")
+                in {
+                    "Write",
+                    "Edit",
+                    "MultiEdit",
+                    "NotebookEdit",
+                }
+            ):
+                from .native_gate import edit_targets
+
+                target = edit_targets(root, payload)[0]
+                return {**run_hook_event(root, event="pre-edit", file_path=target), "event": event}
+        except Exception as exc:
+            # Never echo tool input, exception payloads or secret values to the model.
+            reason = (
+                str(exc) if isinstance(exc, ToolDeniedError) else "无法核实工作项、阶段或工具参数"
+            )
+            return {
+                "event": event,
+                "exit_code": 2,
+                "output": f"Fundev: {reason}",
+                "details": {"action": "block"},
+            }
+        return {"event": event, "exit_code": 0, "output": "", "details": {"action": "allow"}}
+
+    if event == "post-edit" and payload and payload.get("tool_name") == "apply_patch":
+        from .native_gate import edit_targets
+
+        try:
+            targets = edit_targets(root, payload)
+        except (OSError, KeyError, ValueError, TypeError, AttributeError):
+            return {
+                "event": event,
+                "exit_code": 0,
+                "output": "Fundev: 无法核对补丁路径",
+                "details": {"action": "unknown"},
+            }
+        response = payload.get("tool_response")
+        if (
+            payload.get("is_error")
+            or payload.get("interrupted")
+            or isinstance(response, dict)
+            and (response.get("is_error") or response.get("interrupted"))
+        ):
+            return {"event": event, "exit_code": 0, "output": "", "details": {"recorded": False}}
+        results = [
+            run_hook_event(root, event=event, file_path=target, tool_name="apply_patch")
+            for target in targets
+        ]
+        return next((r for r in results if r["exit_code"]), results[-1])
+
     parsed = _extract_payload_fields(payload or {})
     resolved_tool = tool_name or parsed["tool_name"] or "Edit"
     resolved_file = file_path or parsed["file_path"]
@@ -207,8 +313,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--event",
         required=True,
-        choices=["pre-edit", "post-edit", "pre-bash", "post-bash", "session-compact"],
+        choices=["pre-tool", "pre-edit", "post-edit", "pre-bash", "post-bash", "session-compact"],
     )
+    parser.add_argument("--host", choices=["workbuddy", "zcode"])
     parser.add_argument("--project-dir", default=".", help="Project root directory")
     parser.add_argument("--tool", default="", help="Host tool name")
     parser.add_argument("--file", dest="file_path", default="", help="Target file path")
@@ -221,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     result = run_hook_event(
         Path(args.project_dir),
         event=args.event,
+        host=args.host or "",
         tool_name=args.tool,
         file_path=args.file_path,
         command=args.command,

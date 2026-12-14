@@ -487,10 +487,22 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         ),
         repair_playbook="如果 AGENTS、workflows 或 skills 没生效，先重开当前 Windsurf Agent Chat，再回到 /fundev。",
     ),
+    "zcode": _profile(
+        tier="specialized",
+        label="Specialized",
+        best_for="ZCode 工作区技能与工具钩子",
+        resume_style="host-session",
+        market_focus="cn",
+        strengths=("项目技能", "进程钩子", "工作区信任审核"),
+        preferred_entries=("/skill fundev 你的需求", "/skill fundev-jam 比赛需求"),
+        native_resume=("回到原工作区会话", "fundev: 继续当前流程"),
+        start_playbook=("先确认工作区钩子已审核。", "新建会话后使用 /skill fundev。"),
+        repair_playbook="核对项目 .zcode/skills 和设置中的钩子审核状态，执行 /reload 后再试。",
+    ),
     "workbuddy": _profile(
         tier="specialized",
         label="Specialized",
-        best_for="Skill + MCP 手动接入和任务型工作台协作",
+        best_for="项目技能、工具钩子和任务工作台协作",
         resume_style="task-thread",
         market_focus="cn",
         strengths=("任务型工作台", "Skills + MCP", "人工验收闭环清晰"),
@@ -500,7 +512,7 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
             "起手建议: 优先在当前任务线程里触发 fundev:，保持任务上下文完整。",
             "避免动作: 不要在新线程里重新开一个平行任务流。",
         ),
-        repair_playbook="如果 Skills 或 MCP 没接好，先修当前任务工作台，再回到 fundev:；文件侧 Skill 导入面只作为补充模型排查。",
+        repair_playbook="检查当前工作目录的 .workbuddy/skills 与 settings.local.json，重开任务后验证。",
     ),
 }
 
@@ -721,7 +733,8 @@ def build_host_official_workflow_checks(host_id: str, usage: dict[str, Any]) -> 
         "trae-solo": "确认当前 Trae SOLO 工作区已按当前推荐 rules / commands / skills 模型生效，并能直接用 /fundev 保持工作区连续性。",
         "trae-solocn": "确认当前 Trae SOLOCN 中文工作区已按当前推荐 `.trae/rules + .trae/skills + ~/.trae-cn/skills` 模型生效，并与内建 /plan /spec、MTC / Code 协同。",
         "windsurf": "确认当前 Windsurf Agent Chat 真实加载 AGENTS.md、.windsurf/rules、.windsurf/workflows、.windsurf/skills，并能直接走 /fundev。",
-        "workbuddy": "确认当前 WorkBuddy 任务工作台已启用 Skills、MCP 与项目目录授权；若使用文件侧 Skill 导入面，应把它视为当前接入模型的补充面而不是唯一官方合同。",
+        "workbuddy": "确认 WorkBuddy 已授权项目目录，加载项目 Skills 与 Hook；使用 MCP 时单独确认连接器授权。",
+        "zcode": "确认 ZCode 读取项目技能，用户在工具调用前已审核工作区 Hook，重新加载后验证拒绝与允许两条路径。",
     }
     line = host_specific.get(host_id, "")
     if line:

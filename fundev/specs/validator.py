@@ -297,24 +297,19 @@ class SpecValidator:
         # 需求追溯覆盖率检查
         from .traceability import RequirementTracer
 
-        tracer = RequirementTracer(self.project_dir)
-        traced_reqs = tracer.extract_requirements(change_id)
-        if traced_reqs:
-            traced_reqs = tracer.trace_to_code(traced_reqs)
-            traced_reqs = tracer.trace_to_tests(traced_reqs)
-            shall_reqs = [r for r in traced_reqs if r.priority in ("SHALL", "MUST")]
-            covered_shall = sum(
-                1 for r in shall_reqs if len(r.implementations) > 0 and len(r.tests) > 0
-            )
-            shall_rate = (covered_shall / len(shall_reqs) * 100) if shall_reqs else 100.0
+        matrix = RequirementTracer(self.project_dir).generate_matrix(change_id)
+        if matrix.requirements:
+            shall_reqs = [r for r in matrix.requirements if r.priority in ("SHALL", "MUST")]
+            covered_shall = sum(r.status == "covered" for r in shall_reqs)
+            shall_rate = matrix.shall_coverage
             traceability_ok = shall_rate >= 50.0
             checks["traceability"] = {
                 "passed": traceability_ok,
                 "weight": 0,
                 "reason": (
-                    "" if traceability_ok else f"SHALL/MUST 需求追溯覆盖率 {shall_rate:.0f}% < 50%"
+                    "" if traceability_ok else f"SHALL/MUST 静态关联覆盖率 {shall_rate:.0f}% < 50%"
                 ),
-                "total_requirements": len(traced_reqs),
+                "total_requirements": matrix.total_count,
                 "shall_must_count": len(shall_reqs),
                 "shall_covered": covered_shall,
                 "shall_coverage_rate": round(shall_rate, 1),

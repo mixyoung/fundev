@@ -23,6 +23,7 @@ from ..evidence_identity import (
     build_evidence_identity,
     evidence_identity_matches,
 )
+from ..specs.traceability import explicit_requirement_id, searchable_code
 from .source_inventory import (
     inventory_for,
     load_scan_report,
@@ -30,6 +31,8 @@ from .source_inventory import (
     source_scan,
     write_scan_report,
 )
+
+_RULE_REVISION = 2
 
 _LANGUAGE_MAP: dict[str, tuple[str, ...]] = {
     "python": (".py",),
@@ -97,7 +100,7 @@ class ComplianceReport:
     @property
     def coverage_percent(self) -> float:
         if self.total_requirements == 0:
-            return 100.0
+            return 0.0
         return round((self.found + 0.5 * self.partial) / self.total_requirements * 100, 1)
 
     def to_dict(self) -> dict[str, Any]:
@@ -123,7 +126,7 @@ class ComplianceReport:
             f"**Generated**: {self.generated_at}",
             f"**Requirements**: {self.total_requirements}",
             f"**Found**: {self.found} | **Partial**: {self.partial} | **Missing**: {self.missing}",
-            f"**Coverage**: {self.coverage_percent}%",
+            f"**Static coverage**: {self.coverage_percent}% (test and acceptance results not evaluated)",
             f"**Score**: {self.score}/100",
             "",
             "---",
@@ -132,7 +135,7 @@ class ComplianceReport:
             "|:---|:---|:---:|:---:|:---|",
         ]
         for m in self.matches:
-            status_label = {"found": "PASS", "partial": "PARTIAL", "missing": "MISS"}[m.status]
+            status_label = {"found": "FOUND", "partial": "PARTIAL", "missing": "MISS"}[m.status]
             files_str = ", ".join(m.files[:3])
             if len(m.files) > 3:
                 files_str += f" +{len(m.files) - 3} more"
@@ -310,7 +313,7 @@ def _scan_code_files(project_dir: Path) -> dict[str, str]:
     project_dir = project_dir.resolve()
     inventory = inventory_for(project_dir, _IGNORE_DIRS)
     return {
-        str(path.relative_to(project_dir)): inventory.read_text(path)
+        str(path.relative_to(project_dir)): searchable_code(path, inventory.read_text(path))
         for path in inventory.select(_ALL_CODE_EXTENSIONS, _IGNORE_DIRS)
     }
 
@@ -389,6 +392,7 @@ def _expected_identity(project_dir: Path, output_dir: Path) -> dict[str, Any]:
     )
     inventory.watch_candidate(str(identity["candidate_digest"]))
     identity["project_name"] = project_name
+    identity["rule_revision"] = _RULE_REVISION
     return identity
 
 
@@ -406,7 +410,7 @@ def _load_existing_report(
         if active_change_id and str(payload.get("project_name", "")).strip() != project_name:
             continue
         identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not identity_ok or payload["evidence_identity"].get("rule_revision") != _RULE_REVISION:
             continue
         matches_payload = payload.get("matches", [])
         matches = [RequirementMatch(**item) for item in matches_payload if isinstance(item, dict)]
@@ -465,7 +469,7 @@ def inspect_spec_compliance_artifact(
                 "expected_identity": expected_identity,
             }
         identity_ok, _ = evidence_identity_matches(payload, expected=expected_identity)
-        if not identity_ok:
+        if not identity_ok or payload["evidence_identity"].get("rule_revision") != _RULE_REVISION:
             return {
                 "status": "identity_mismatch",
                 "path": str(path),
@@ -608,6 +612,10 @@ def run_spec_compliance(
         report.requirements_unparsed = True
         return report
 
+    # Retain parser-local keys for older documents with no declared requirement ID.
+    all_requirements = [
+        (explicit_requirement_id(text) or key, text) for key, text in all_requirements
+    ]
     report.total_requirements = len(all_requirements)
 
     # Scan code

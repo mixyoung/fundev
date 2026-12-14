@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-[Fundev 4.1.1](releases/4.1.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.1/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+[Fundev 4.2.0](releases/4.2.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.2.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 
@@ -109,7 +109,7 @@
 
 ## 公开宿主矩阵
 
-31 个宿主按 12 个 CLI、13 个 IDE 和 6 个桌面助手分组。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
+32 个宿主按 12 个 CLI、13 个 IDE 和 7 个桌面助手分组。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
 
 ### 首选宿主：DeepSeek Harness
 
@@ -120,6 +120,26 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 - `Certified`：已按宿主真实能力完成专门适配，当前优先推荐。
 - `Compatible`：具备相应的接入方式，运行情况仍需按版本和配置核实。
 - `Experimental`：已接入并可试用，但仍需更多真实项目验证。
+
+### Codex 与 Claude 的阶段拦截
+
+安装项目接入后，在同一项目中检查 Hook。用 `fundev enforce status --host codex --json` 查看桌面端配置，CLI 用 `codex-cli`，Claude Code 用 `claude-code`。输出中的 `hooks_installed` 表示项目文件含当前解释器和项目路径对应的处理器。宿主的信任、启用和运行结果需要单独验证，`runtime_status` 默认是 `unverified`。
+
+| 入口 | 项目接入和启用 |
+| --- | --- |
+| Codex 桌面端、CLI | 两者共用 `.codex/hooks.json`。桌面端在设置的 Hooks 中审核，CLI 使用 `/hooks`。更新后如提示变更，重新核对。旧 `.codex/fundev-hooks.json` 保留，当前生成器不再写入该文件。 |
+| Claude Code CLI、Claude Desktop 的本地 Code 会话 | 共用 `.claude/settings.local.json`。接入后重开目标项目会话，检查 `PreToolUse`。不要把本地配置沿用到 SSH 或云端验收。 |
+| Claude Cowork | 可用源码仓库的 `python -m scripts.build_cowork_plugin <新文件.zip>` 生成试验插件。在隔离环境验证后再自行决定是否启用。普通 Chat 不保证运行插件 Hook。 |
+
+**旧项目升级**　使用包含该功能的 Fundev 重新运行 `fundev install --host codex`、`fundev install --host codex-cli` 或 `fundev install --host claude-code`。安装按宿主合并，保留无关设置。配置损坏或显式停用时先核对原文件，不要直接覆盖。不要同时在其他来源重复登记同一处理器。路径随项目或解释器移动时需刷新。
+
+**适用范围**　有有效 Core 工作项时，同步检查工具请求。调研和文档阶段只允许对应的当前产物。等待确认时不放行业务文件，返工只开放对应范围。文档确认后按当前编号创建规格，标准界面项目在预览确认前只允许前端目录（`frontend/` 或 `output/frontend/`）的指定文件类型以及当前规格的受限维护。无界面项目与冲刺模式沿用 Core 的适用性判断。任何一个补丁路径越界，整份补丁都会被拒绝。直接改写确认记录或 DSH 所有的工作项不被允许。
+
+**命令与权限**　受管期间只放行可识别的查询、当前规格命令和相应阶段的有限构建、测试或质量检查。未识别的命令、外部工具、提交及发布操作交由有权限的操作者在独立终端核对。项目脚本仍需可信。Hook 无法限制独立终端、宿主未转发的调用或已启动进程的全部副作用。计划模式禁止写入，自然语言表述不能作为 Core 批准凭证。没有 Core 工作流时，阶段拦截不替用户创建工作项，也不接管普通项目。单独加载 Skill 无法证明阶段拦截生效。
+
+**Cowork 试验条件**　插件需要任务环境能用 `python3 -I` 导入含 `fundev.enforcement.cowork` 的核心，并能从工作目录向上定位挂载的项目和 `.fundev`。缺少核心可能导致 Hook 失败并阻断调用，无法看到本地工作项时不能据此认定已受保护。插件可能同步到其他 Claude 会话。先用隔离项目核对一次允许和一次拒绝，避免在已接入项目 Hook 的 Claude Code 上重复启用。
+
+参考 [Codex 工具覆盖范围和信任规则](https://learn.chatgpt.com/docs/hooks)、[Claude Desktop 本地共享配置](https://code.claude.com/docs/en/desktop#shared-configuration)和 [Claude 插件支持范围](https://claude.com/docs/plugins/platform-support)。
 
 ### CLI 宿主（12）
 
@@ -161,16 +181,32 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Roo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 | Copilot（VS Code） | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 
-### 桌面助手（6）
+### 桌面助手（7）
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | 否 |
 | Claude | Compatible | 不支持 | 在 Claude Desktop 的 Project / Instructions / Knowledge / extensions 场景里输入 `fundev: 你的需求` | 是 |
 | Codex | Certified | App/Desktop 支持技能入口 | 在 Codex App/Desktop 的 `/` 列表里选择 `fundev`；CLI 入口另见 `Codex CLI` | 是 |
-| WorkBuddy | Experimental | 不支持 | 在 WorkBuddy 当前任务会话中输入 `fundev: 你的需求` | 是 |
+| WorkBuddy | Experimental | 使用项目技能 | 在授权的任务目录中输入 `fundev: 你的需求` 或 `fundev-jam: 比赛需求` | 新建任务 |
+| ZCode | Experimental | 使用内置 `/skill` | `/skill fundev 你的需求` 或 `/skill fundev-jam 比赛需求` | 审核后重载 |
 | Trae SOLO | Compatible | 支持 | 在 Trae SOLO workspace 中优先输入 `/fundev 你的需求` | 是 |
 | Trae SOLOCN | Compatible | 不支持项目级 `/fundev` | 在 Trae SOLOCN 工作区中输入 `fundev: 你的需求` | 是 |
+
+### 接入 WorkBuddy 和 ZCode
+
+两款宿主都调用 Fundev Core 检查当前工作项。安装项目技能后，要在实际执行环境中核对工具钩子。仅安装技能不代表文件写入已受控。默认不修改个人配置或信任记录。
+
+| 宿主 | 在项目根目录执行 | 宿主内操作 |
+| --- | --- | --- |
+| WorkBuddy | `fundev install --host workbuddy --yes` | 授权当前项目目录，新建任务，确认项目技能已加载。Windows 上命令钩子需要 Git Bash。 |
+| ZCode | `fundev install --host zcode --yes` | 打开设置 → 钩子，核对当前工作区的解释器、项目目录和参数后再信任，新建会话或执行 `/reload`。 |
+
+WorkBuddy 从 `.workbuddy/skills/` 加载项目技能，使用 `.workbuddy/settings.local.json` 的同步命令钩子。独立 CodeBuddy 产品有自己的目录。ZCode 读取 `.zcode/skills/` 和 `.zcode/config.json`，若仅有 `zcode.json` 则沿用该文件。ZCode 直接按程序与参数数组启动处理器。配置中已有停用的钩子时，Fundev 保留原值，避免顺带启用其他人的命令。
+
+用 `fundev enforce status --host workbuddy --json` 或 `fundev enforce status --host zcode --json` 核对文件。ZCode 未完成审核时仍可对话，工作区钩子不会执行。可用独立测试工作项核对两条路径，调研阶段只允许当前调研文件，提前写后端应被阻止。原生权限、项目脚本、外部终端和宿主未转发的操作仍需独立核实。未创建 Core 工作项时，不会仅凭安装文件自动启动流程。
+
+参考 [WorkBuddy 插件](https://www.codebuddy.cn/docs/workbuddy/Plugins)、[工具钩子协议](https://www.codebuddy.cn/docs/cli/hooks)、[ZCode 工作区钩子](https://zcode.z.ai/cn/docs/hooks)和 [ZCode 技能](https://zcode.z.ai/cn/docs/skill)。
 
 ### 最简判断
 

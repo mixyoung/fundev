@@ -6,7 +6,6 @@ Fundev 治理模式升级：从 Advisory（建议）到 Enforcement（执行）�
 """
 
 from .edit_debt import EditDebtState, EditDebtTracker, build_drift_reminder
-from .hook_runner import is_verification_command, run_hook_event
 from .host_hooks import HostHooksConfigurator
 from .pre_code_gate import PreCodeGate
 from .validation import ValidationScriptGenerator
@@ -21,3 +20,12 @@ __all__ = [
     "is_verification_command",
     "run_hook_event",
 ]
+
+
+def __getattr__(name: str):
+    """Keep python -m hook_runner from importing the runner twice."""
+    if name in {"is_verification_command", "run_hook_event"}:
+        from . import hook_runner
+
+        return getattr(hook_runner, name)
+    raise AttributeError(name)

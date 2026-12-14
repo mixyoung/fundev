@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 import hashlib
 import os
-import re
 import signal
 import subprocess  # nosec B404
 import sys
@@ -15,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..user_directories import ensure_plain_path
+from ..utils.redaction import redact_secrets
 from .models import CommandExecution, CommandSpec, ExtensionStatus
 
 _BLOCKED_SUFFIXES = {".bat", ".cmd", ".ps1", ".sh", ".bash", ".zsh"}
@@ -30,9 +30,6 @@ _SAFE_ENV_KEYS = {
     "PYTHONUTF8",
     "PYTHONIOENCODING",
 }
-_SENSITIVE_RE = re.compile(
-    r"(?i)\b(password|passwd|token|secret|api[_-]?key|credential)\b\s*[:=]\s*([^\s]+)"
-)
 _WINDOWS_JOB_WRAPPER = (
     "import subprocess,sys; "
     "signal_byte=sys.stdin.buffer.read(1); "
@@ -53,14 +50,6 @@ def _digest(text: str) -> str:
 def _windows_last_error() -> int:
     getter = getattr(ctypes, "get_last_error", None)
     return int(getter()) if callable(getter) else 0
-
-
-def _redact(text: str, explicit_values: tuple[str, ...] = ()) -> str:
-    redacted = _SENSITIVE_RE.sub(lambda match: f"{match.group(1)}=***REDACTED***", text)
-    for value in explicit_values:
-        if value:
-            redacted = redacted.replace(value, "***REDACTED***")
-    return redacted
 
 
 def _truncate(text: str, limit_bytes: int) -> str:
@@ -443,8 +432,8 @@ class StructuredExecutor:
         )
         raw_stdout = stdout or ""
         raw_stderr = stderr or ""
-        safe_stdout = _redact(raw_stdout, sensitive_values)
-        safe_stderr = _redact(raw_stderr, sensitive_values)
+        safe_stdout = redact_secrets(raw_stdout, sensitive_values)
+        safe_stderr = redact_secrets(raw_stderr, sensitive_values)
         finished_at = _utc_now()
         if error or not process_tree_clean:
             status = ExtensionStatus.BLOCKED

@@ -21,7 +21,6 @@ from fundev.catalogs import PRIMARY_HOST_TOOL_IDS
 from fundev.cli import FundevCLI
 from fundev.config import ConfigManager
 from fundev.deployers.delivery import derive_delivery_applicability
-from fundev.evidence_identity import build_evidence_identity
 from fundev.integrations import IntegrationManager
 from fundev.orchestrator import Phase, PhaseResult
 from fundev.review_state import (
@@ -32,7 +31,7 @@ from fundev.review_state import (
     save_workflow_state,
 )
 from fundev.reviewers.architecture_drift import _expected_identity as architecture_drift_identity
-from fundev.reviewers.spec_compliance import _report_dependencies as spec_compliance_dependencies
+from fundev.reviewers.spec_compliance import _expected_identity as spec_compliance_identity
 from fundev.reviewers.uiux_compliance import _expected_identity as uiux_compliance_identity
 from fundev.skills import SkillManager
 from fundev.specs.generator import SpecGenerator
@@ -225,11 +224,7 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
         "missing": 0,
         "score": 98,
         "matches": [],
-        "evidence_identity": build_evidence_identity(
-            project_dir,
-            artifact_name="spec-compliance",
-            dependencies=spec_compliance_dependencies(project_dir, output_dir),
-        ),
+        "evidence_identity": spec_compliance_identity(project_dir, output_dir),
     }
     (output_dir / f"{project_name}-spec-compliance.json").write_text(
         json.dumps(spec_payload, ensure_ascii=False, indent=2),
@@ -3447,7 +3442,7 @@ class TestWebAPI:
         assert workbuddy_host["install_mode"] == "hybrid"
         assert workbuddy_host["competition_mode"]["enabled"] is True
         assert workbuddy_host["competition_mode"]["trigger"] == "fundev-jam: 比赛需求"
-        assert workbuddy_host["host_protocol_mode"] == "manual-task-workbench-mcp"
+        assert workbuddy_host["host_protocol_mode"] == "project-skills-hooks"
         assert "Skills" in workbuddy_host["host_protocol_summary"]
         assert (
             "~/.workbuddy/skills/fundev-jam/SKILL.md"

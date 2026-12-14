@@ -588,16 +588,13 @@ class TestIntegrationManager:
 
         workbuddy = by_host["workbuddy"]
         assert workbuddy.category == "assistant"
-        assert workbuddy.adapter_mode == "skill-only"
-        assert workbuddy.usage_mode == "manual-workbench-skill"
+        assert workbuddy.adapter_mode == "project-skills-hooks"
+        assert workbuddy.usage_mode == "project-skills-hooks"
         assert workbuddy.trigger_command == "fundev: <需求描述>"
         assert workbuddy.slash_command_file == ""
         assert workbuddy.skill_dir == "~/.workbuddy/skills"
-        assert workbuddy.host_protocol_mode == "manual-task-workbench-mcp"
-        assert (
-            workbuddy.host_protocol_summary
-            == "当前推荐任务工作台模型: Skills + MCP + task continuity"
-        )
+        assert workbuddy.host_protocol_mode == "project-skills-hooks"
+        assert workbuddy.host_protocol_summary == "WorkBuddy 项目 Skills + 执行前 Hook + 可选 MCP"
         assert any("fundev-jam:" in item["entry"] for item in workbuddy.entry_variants)
         assert "~/.workbuddy/skills/fundev/SKILL.md" in workbuddy.optional_user_surfaces
 
@@ -1403,7 +1400,7 @@ class TestIntegrationManager:
         written = manager.setup(target, force=True)
 
         if not written:
-            # Hybrid hosts (e.g. workbuddy) have no file-based integration surfaces
+            # Some manual hosts have no file-based integration surfaces
             pytest.skip(f"{target} setup produces no integration files (hybrid host)")
 
         merged = "\n".join(path.read_text(encoding="utf-8") for path in written if path.exists())

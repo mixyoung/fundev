@@ -26,6 +26,7 @@ import yaml  # type: ignore[import-untyped]
 from ..extensions.executor import StructuredExecutor
 from ..extensions.models import CommandSpec, ExtensionStatus
 from ..utils import get_logger
+from ..utils.redaction import redact_secrets
 from .models import HookConfig, HookDefinition, HookResult, HookType
 
 logger = get_logger("hooks")
@@ -182,14 +183,14 @@ class HookManager:
             if not self._matches(defn.matcher, phase):
                 continue
             result = self._execute_definition(defn, event_name, payload)
-            result.phase = phase
+            result.phase = redact_secrets(phase)
             result.source = "config"
             results.append(result)
             self._results.append(result)
             self._persist_result(result)
 
             if result.blocked:
-                logger.warning(f"Hook 阻止了 pipeline 继续: {event_name} ({defn.command})")
+                logger.warning(f"Hook 阻止了 pipeline 继续: {result.event} ({result.hook_name})")
                 break
 
         # 2. 执行 Python 回调 hook
@@ -197,7 +198,7 @@ class HookManager:
             if not self._matches(cb_entry["matcher"], phase):
                 continue
             result = self._execute_callback(cb_entry["callback"], event_name, payload)
-            result.phase = phase
+            result.phase = redact_secrets(phase)
             result.source = "callback"
             results.append(result)
             self._results.append(result)
@@ -352,14 +353,14 @@ class HookManager:
         event_name: str,
     ) -> HookResult:
         """执行日志 hook (仅记录)"""
-        msg = defn.description or f"Hook event: {event_name}"
-        logger.info(f"[Hook] {msg}")
-        return HookResult(
+        result = HookResult(
             hook_name=defn.description or "(log)",
             event=event_name,
             success=True,
-            output=msg,
+            output=defn.description or f"Hook event: {event_name}",
         )
+        logger.info(f"[Hook] {result.output}")
+        return result
 
     def _execute_callback(
         self,
