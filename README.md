@@ -37,14 +37,24 @@ Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
 ## 安装与快速开始
 
-准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)，在终端运行以下命令。
+准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)。
+
+**1. 为当前用户安装一次命令行工具（CLI）。** 所有项目共用这份 `fundev` 命令。
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-进入项目根目录，运行 `fundev`，选择你使用的 AI 编程工具。按提示重新打开项目，在新会话中提出需求。使用 DeepSeek Harness 的用户也可以直接按下方说明接入。
+**2. 在每个需要接入的项目根目录运行一次向导。** 换项目时只需重复这一步。
+
+```bash
+fundev
+```
+
+选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。当前源码版默认把规则和支持的技能（Skill）写入当前项目。希望其他项目也能使用用户级技能时，可改用 `fundev install --with-user-surfaces`。
+
+> **PyPI 4.0.2 用户请注意**，该版向导可能同时写入用户级技能。使用 Codex 且只想接入当前项目时，第二步改用 `fundev integrate setup --target codex`。[查看安装范围](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### DeepSeek Harness 用户
 

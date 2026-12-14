@@ -41,6 +41,9 @@ class CliHostCommandsMixin:
 
         project_dir = Path.cwd()
         integration_manager = IntegrationManager(project_dir)
+        if project_dir.resolve() == integration_manager.user_directories.home:
+            self.console.print("当前目录是用户主目录。请进入项目根目录后再运行 fundev。")
+            return 1
         skill_manager = SkillManager(project_dir)
         detail = bool(getattr(args, "detail", False))
 
@@ -251,9 +254,9 @@ class CliHostCommandsMixin:
                     self.console.print(f"  [yellow]⚠[/yellow] 宿主协议写入失败: {exc}")
 
             if (
-                not args.skip_skill
+                include_user_surfaces
+                and not args.skip_skill
                 and IntegrationManager.requires_skill(target)
-                and (target != "deepseek-harness" or include_user_surfaces)
             ):
                 try:
                     if not skill_manager.skill_surface_available(target):
@@ -275,12 +278,7 @@ class CliHostCommandsMixin:
                                 force=args.force,
                             )
                             manifest_paths.append(str(install_result.path))
-                            if target == "deepseek-harness" or str(install_result.path).startswith(
-                                str(Path.home())
-                            ):
-                                has_global_surface = True
-                            else:
-                                has_project_surface = True
+                            has_global_surface = True
                             if detail:
                                 self.console.print(
                                     f"  [green]✓[/green] Skill: {install_result.path}",
@@ -292,8 +290,10 @@ class CliHostCommandsMixin:
                     has_error = True
                     target_errors.append(f"skill: {exc}")
                     self.console.print(f"  [red]✗[/red] Skill 安装失败: {exc}")
-            elif not args.skip_skill:
-                self.console.print("  [dim]- 该宿主默认按项目规则运行，已跳过 Skill 安装[/dim]")
+            elif not args.skip_skill and not args.skip_integrate:
+                project_skill = integration_manager.project_skill_path(target)
+                if project_skill and project_skill.is_file():
+                    self.console.print("  [dim]项目级 Skill 已就绪[/dim]")
 
             if not args.skip_slash:
                 try:
@@ -469,15 +469,14 @@ class CliHostCommandsMixin:
                     for surface_key, surface_path in managed_surfaces.items():
                         if surface_path.exists():
                             manifest_paths.append(str(surface_path))
-                            if (
-                                target == "deepseek-harness" and surface_key.startswith("skill:")
-                            ) or str(surface_path).startswith(str(Path.home())):
-                                has_global_surface = True
-                            else:
+                            if surface_key.startswith(("project:", "project-slash:")):
                                 has_project_surface = True
+                            else:
+                                has_global_surface = True
                 if target == "claude-code" and any(
-                    path.endswith(".claude/settings.local.json")
-                    or path.endswith(".claude/settings.json")
+                    Path(path)
+                    .as_posix()
+                    .endswith((".claude/settings.local.json", ".claude/settings.json"))
                     for path in manifest_paths
                 ):
                     has_runtime_surface = True
@@ -644,10 +643,10 @@ class CliHostCommandsMixin:
                 refreshed.append("user-slash")
 
         if (
-            not skip_skill
+            include_user_surfaces
+            and not skip_skill
             and IntegrationManager.requires_skill(target)
             and skill_manager.skill_surface_available(target)
-            and (target != "deepseek-harness" or include_user_surfaces)
         ):
             skill_manager.install(
                 source="fundev",

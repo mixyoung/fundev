@@ -18,7 +18,10 @@
 
 当前默认采用统一宿主矩阵。
 当前公开矩阵按 `CLI / IDE / 桌面助手` 分组。
-默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面。
+按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。当前源码版默认只在项目中写入规则、命令和支持的技能。需要跨项目共享时，在项目根目录改用 `fundev install --with-user-surfaces`。已有的用户级技能不会被自动删除。
+
+> 使用 PyPI 4.0.2 时，向导可能额外写入用户级技能。Codex 用户若只想接入当前项目，请用 `fundev integrate setup --target codex` 替代向导。[安装范围说明](INSTALL_OPTIONS.md)
+
 自动检测优先基于命令名、常见安装路径、Windows 注册信息与常见 shim 目录；若用户装在自定义目录，可再配合 `FUNDEV_HOST_PATH_<HOST>` 显式指定安装路径。
 
 ---
@@ -307,7 +310,7 @@ fundev: 你的需求
 
 补充说明：
 1. 推荐作为首选 CLI 宿主。
-2. 维护者如需核对接入面，可执行 `fundev doctor --host claude-code`，确认项目根 `CLAUDE.md`、项目级 `.claude/CLAUDE.md`、可选 `.claude/settings*.json`、项目/用户级 skills 与 agents 一起生效。
+2. 维护者如需核对接入面，可执行 `fundev doctor --host claude-code`，确认项目根 `CLAUDE.md`、项目级 `.claude/CLAUDE.md`、可选 `.claude/settings*.json`、项目内的 skills 与 agents 生效。使用 `--with-user-surfaces` 后再检查用户级技能。
 3. Claude Code 当前按官方 `CLAUDE.md + settings + project/user skills + subagents` 模型对齐；`.claude/commands/` 仅作为兼容增强面保留，不再当主协议面。
 4. 如需增强层，Fundev 还会补齐 `.claude-plugin/marketplace.json` 与 `plugins/fundev-claude/.claude-plugin/plugin.json`。
 5. 进入已有项目时，不要先在终端里手工跑阶段命令；优先在宿主里让它先做 baseline。
@@ -369,7 +372,7 @@ fundev
 
 补充说明：
 1. 当前按 `CODEBUDDY.md` + `.codebuddy/commands/` + `.codebuddy/skills/` 接入。
-2. 用户级会同步安装 `~/.codebuddy/CODEBUDDY.md` + `~/.codebuddy/commands/` + `~/.codebuddy/skills/`。
+2. 只有显式使用 `--with-user-surfaces` 才会同时安装 `~/.codebuddy/CODEBUDDY.md`、`~/.codebuddy/commands/` 和 `~/.codebuddy/skills/`。
 3. 如果会话已提前打开，建议重新加载项目规则后再试。
 
 #### 3. CodeBuddy
@@ -526,7 +529,7 @@ fundev
 
 补充说明：
 1. Kiro IDE 当前优先使用宿主已暴露的 `/fundev` 入口；若当前会话只接受自然语言，再回退到 `fundev: 你的需求`。
-2. 接入会写入项目级 `AGENTS.md`、`.kiro/steering/fundev.md`、`.kiro/skills/fundev/SKILL.md`，并补充可选全局 steering `~/.kiro/steering/fundev.md`、`~/.kiro/steering/AGENTS.md` 与 `~/.kiro/skills/fundev/SKILL.md`。
+2. 接入会写入项目级 `AGENTS.md`、`.kiro/steering/fundev.md`、`.kiro/skills/fundev/SKILL.md`。显式使用 `--with-user-surfaces` 才会补充 `~/.kiro/steering/` 和 `~/.kiro/skills/` 下的配置。
 3. 如果 steering 或 skills 未加载，先重开项目窗口或新开一个 Agent Chat。
 
 #### 10. OpenCode
@@ -639,7 +642,7 @@ Codex CLI: $fundev
 1. Codex App/Desktop 优先从 `/` 列表里直接选择 `fundev`；这是已启用 Skill 的官方入口，不是项目级自定义 slash 文件。
 2. Codex CLI 优先显式输入 `$fundev`。
 3. 如果当前已经在自然语言上下文里继续流程，也可以直接输入 `fundev: 你的需求`。
-4. 默认基础接入面是项目 `AGENTS.md`、项目 `.agents/skills/fundev/SKILL.md` 和官方用户级 Skill `~/.agents/skills/fundev/SKILL.md`；全局 `CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）仅在显式 `--with-user-surfaces` 时写入。
+4. 默认使用项目 `AGENTS.md`、`.agents/skills/fundev/SKILL.md` 和 `.agents/skills/fundev-jam/SKILL.md`。只有显式使用 `--with-user-surfaces` 时才额外写入 `~/.agents/skills/` 和 `CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）。
 5. 同时会额外生成可选的 repo plugin 增强层：`.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json`，让 Codex App/Desktop 在 AGENTS + Skills 之外还能看到更完整的本地 plugin 面。
 7. 如果旧会话没加载新 Skill，重启 `codex` 再试。
 8. 无论使用 `/fundev`、`$fundev` 还是 `fundev:`，都必须进入同一条 Fundev 流程；长流程里继续修改、补充、确认或恢复时，优先沿用当前入口面。
@@ -690,7 +693,7 @@ fundev: 你的需求
 
 补充说明：
 1. 不要输入 `/fundev`。
-2. 默认只写项目级 `.trae/project_rules.md`、`.trae/rules.md`；用户级 `~/.trae/user_rules.md`、`~/.trae/rules.md` 仅在显式 `--with-user-surfaces` 时写入；如果检测到兼容技能目录，也会增强安装 `~/.trae/skills/fundev/SKILL.md`。
+2. 默认只写项目级 `.trae/project_rules.md`、`.trae/rules.md`；用户级 `~/.trae/user_rules.md`、`~/.trae/rules.md` 仅在显式 `--with-user-surfaces` 时写入。此时若已存在兼容技能目录，才会额外安装 `~/.trae/skills/fundev/SKILL.md`。
 3. 完成接入后建议重开 Trae 或至少新开一个 Agent Chat，使规则生效；如果兼容 Skill 已安装，也会一起生效。
 4. 随后按 `output/*` 与 `.fundev/changes/*/tasks.md` 推进开发。
 

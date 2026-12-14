@@ -273,10 +273,10 @@ class CliIntegrationRuntimeMixin:
                     "required": manager.requires_skill(target),
                     "installed": False,
                 }
-                if target == "deepseek-harness" and not include_user_surfaces:
-                    project_skill = manager.expected_skill_path(target, project_dir=project_dir)
+                if not include_user_surfaces:
+                    project_skill = manager.project_skill_path(target)
                     skill_install = {
-                        "required": True,
+                        "required": project_skill is not None,
                         "installed": bool(project_skill and project_skill.is_file()),
                         "path": str(project_skill) if project_skill else "",
                         "scope": "project",
@@ -293,6 +293,7 @@ class CliIntegrationRuntimeMixin:
                             "required": True,
                             "installed": True,
                             "path": str(skill_path),
+                            "scope": "user",
                         }
                     except Exception as exc:
                         skill_install = {

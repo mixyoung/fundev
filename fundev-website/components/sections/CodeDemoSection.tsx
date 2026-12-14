@@ -97,18 +97,24 @@ output/delivery/<project>-delivery-manifest.json`,
 const COPY = {
   zh: {
     title: '在你的项目中开始使用 Fundev',
-    body: '准备好 Python 3.10 或更高版本和 uv。安装后，在项目根目录运行 fundev，选择你使用的 AI 编程工具。',
+    body: '准备好 Python 3.10 或更高版本和 uv。每个用户只需安装一次命令行工具。换项目时，在新项目根目录运行 fundev 并选择编程工具即可。',
     dsh: '使用 DeepSeek Harness？安装并启用 fundev-dsh 插件后，即可在会话中查询状态、按阶段控制写入。',
     dshGuide: '查看 DSH 安装步骤',
-    installer: '启动安装器',
+    install: '1. 为当前用户安装一次 CLI',
+    installer: '2. 在每个项目根目录运行一次',
+    scope: '当前源码版默认把技能和规则写入项目。PyPI 4.0.2 还可能写入用户目录。',
+    scopeGuide: '查看安装范围',
     docs: '查看完整文档',
   },
   en: {
     title: 'Get started with Fundev',
-    body: 'Install Fundev with uv and Python 3.10 or later. Run fundev in your project folder and choose your coding tool.',
+    body: 'With uv and Python 3.10 or later, install the CLI once for your account. For each new project, run fundev at its root and choose your coding tool.',
     dsh: 'Using DeepSeek Harness? Install and enable fundev-dsh to check project status and control which files the agent can edit at each stage.',
     dshGuide: 'Set up the DSH plugin',
-    installer: 'Start the installer',
+    install: '1. Install the CLI once per user',
+    installer: '2. Run once at the root of each project',
+    scope: 'The current source build keeps skills and rules in the project by default. PyPI 4.0.2 may also write to your user directory.',
+    scopeGuide: 'Check installation scope',
     docs: 'Read full docs',
   },
 } as const;
@@ -176,13 +182,21 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           <div id="workflow-demo-panel" role="tabpanel" aria-labelledby={`workflow-demo-tab-${active.id}`} tabIndex={0}>
             {active.id === 'five-minute' ? (
               <div className="grid gap-4">
+                <p className="text-sm font-semibold text-text-primary">{copy.install}</p>
                 <CopyCommand command={INSTALL_COMMAND} tone="liquid" locale={locale} />
-                <TerminalWindow locale={locale} />
+                <p className="text-sm font-semibold text-text-primary">{copy.installer}</p>
                 <div className="flex min-w-0 flex-wrap gap-2">
                   <div className="max-w-full" role="group" aria-label={copy.installer}>
                     <CopyCommand command="fundev" locale={locale} />
                   </div>
                 </div>
+                <p className="text-sm leading-6 text-text-secondary">
+                  {copy.scope}{' '}
+                  <Link href={localizedPath(locale, '/docs#install')} className="font-medium text-accent-blue hover:underline">
+                    {copy.scopeGuide}
+                  </Link>
+                </p>
+                <TerminalWindow locale={locale} />
                 <p className="text-sm leading-6 text-text-secondary">
                   {copy.dsh}{' '}
                   <Link href={localizedPath(locale, '/docs#dsh-setup')} className="font-medium text-accent-blue hover:underline">

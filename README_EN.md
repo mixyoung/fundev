@@ -35,14 +35,24 @@ Fundev helps you guide AI as it builds your software. In the coding tool you alr
 
 ## Installation and quick start
 
-You’ll need Python 3.10 or later and [uv](https://docs.astral.sh/uv/). Run these commands in your terminal.
+You’ll need Python 3.10 or later and [uv](https://docs.astral.sh/uv/).
+
+**1. Install the CLI once for your user account.** All your projects share the same `fundev` command.
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-Run `fundev` from the root of your project and select your coding tool. Follow the prompts to reload the project, then start a new session. If you use DeepSeek Harness, you can go straight to the plugin setup below.
+**2. Run the wizard once at the root of each project you want to connect.** Repeat only this step for a new project.
+
+```bash
+fundev
+```
+
+Choose your coding tool, reload the project when prompted and start a new session. The current source build writes rules and supported skills to this project by default. To share user-level skills across projects as well, run `fundev install --with-user-surfaces` instead.
+
+> **Using PyPI 4.0.2?** Its wizard may also install user-level skills. For project-only Codex setup, use `fundev integrate setup --target codex` in step 2. [See installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### Using DeepSeek Harness
 

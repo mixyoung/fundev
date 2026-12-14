@@ -5,13 +5,23 @@
 安装后运行 `fundev --version` 核对版本。要复现 3.0.1 环境，请按 [3.0.1 发布说明](releases/3.0.1.md) 安装。
 
 - 默认使用 `uv tool install fundev` 从 PyPI 安装。指定版本和源码开发见下文。
-- Windows、macOS、Linux 都先装包再运行 `fundev`
+- Windows、macOS 和 Linux 都只需为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev` 并选择编程工具。已有项目的日常使用直接回到编程工具。
 - macOS 和 Linux 用户安装 Fundev 后，也可从仓库运行 `install.sh` 打开宿主接入向导
 - 安装真正完成的判断，不是“终端提示写入成功”，而是 `host-onboard-smoke` 里的首句、自检项、框架焦点和官方工作流检查都对上了
 
-宿主详细试用方式请看：
+## 安装范围
 
-- [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
+| 使用场景 | 在哪里运行 | 命令 |
+| --- | --- | --- |
+| 首次安装 CLI | 任意目录，只需安装一次 | `uv tool install fundev` |
+| 接入当前项目 | 项目根目录 | `fundev` |
+| 同时接入用户级技能、规则和命令 | 项目根目录，替代上一步 | `fundev install --with-user-surfaces` |
+
+当前源码版的向导默认只写项目配置。以 Codex 为例，项目内会生成 `AGENTS.md`、`.agents/skills/fundev/SKILL.md` 和 `.agents/skills/fundev-jam/SKILL.md` 等文件。显式选择用户级接入才会额外写入 `~/.agents/skills/` 和 Codex 用户规则。已有的用户级文件不会因项目接入被删除。部分工具使用项目规则或命令，不提供独立的项目技能。DSH 桌面插件需另行选择。
+
+**已发布的 4.0.2** 在部分宿主上还会额外安装用户级技能。该版本要限定 Codex 的接入范围，请在项目根目录用 `fundev integrate setup --target codex` 替代向导。可用 `fundev integrate audit --target codex --no-save --json` 检查接入结果。
+
+[各编程工具的使用方式](HOST_USAGE_GUIDE.md)
 
 ## 方式 1：从 PyPI 安装固定版本
 
@@ -54,7 +64,7 @@ fundev
 7. `I` 仅选择 IDE 宿主
 8. `R` 清空选择
 
-安装完成后，终端会直接输出该宿主的最终触发方式。安装器默认采用项目优先注入：先写项目级接入面，再按需补齐用户/全局接入面。
+安装完成后，终端会显示所选编程工具的触发方式。不同版本和接入范围见上方说明。
 
 1. 原生 slash 宿主：`/fundev 你的需求`
 2. Codex App/Desktop：从 `/` 列表选择 `fundev`

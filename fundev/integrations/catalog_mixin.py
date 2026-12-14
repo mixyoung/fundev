@@ -592,7 +592,7 @@ class IntegrationCatalogMixin:
         ],
         "cline": [
             "Cline 优先使用 `.clinerules/` 规则目录，并补充项目级 `.cline/skills/` 让宿主在当前工作区内直接理解 Fundev 协议。",
-            "用户级 `~/.cline/skills/fundev/SKILL.md` 会作为全局增强面一起安装。",
+            "仅在显式使用 `--with-user-surfaces` 时额外安装用户级 `~/.cline/skills/fundev/SKILL.md`。",
             "当前按文本触发 `fundev: <需求描述>` 适配，减少与内建 slash 的语义冲突。",
         ],
         "codebuddy-cli": [
@@ -625,9 +625,9 @@ class IntegrationCatalogMixin:
         ],
         "codex-cli": [
             "Codex CLI 官方不走自定义项目 slash；CLI 显式入口是 `$fundev`。",
-            "默认依赖项目根 AGENTS.md、项目级 .agents/skills/fundev/SKILL.md 与官方用户级技能目录 ~/.agents/skills/fundev/SKILL.md；全局 CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）只在显式 `--with-user-surfaces` 时写入。",
+            "默认使用项目根 AGENTS.md 和 .agents/skills/fundev/SKILL.md。显式使用 `--with-user-surfaces` 才会写入 ~/.agents/skills/fundev/SKILL.md 和 CODEX_HOME/AGENTS.md（默认 ~/.codex/AGENTS.md）。",
             "仓库内还会额外生成 `.agents/plugins/marketplace.json` 与 `plugins/fundev-codex/`，作为可选 repo plugin 增强层。",
-            "所有宿主统一使用 fundev 技能名称，onboard / migrate 会自动清理旧版 Fundev 遗留别名残留。",
+            "项目接入不清理用户已有的技能。",
             "如果旧会话没加载新 Skill，重启 codex 再试。",
         ],
         "copilot-cli": [
