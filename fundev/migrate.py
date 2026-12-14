@@ -103,7 +103,7 @@ def migrate_project(project_dir: Path) -> list[str]:
                 }
                 project_paths.update(str(path) for path in written)
                 entry = previous.get(target, {})
-                user_paths = set()
+                user_paths: set[str] = set()
                 if isinstance(entry, dict) and entry.get("scopes", {}).get("global"):
                     known = set(entry.get("paths", []))
                     user_paths.update(
