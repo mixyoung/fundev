@@ -36,7 +36,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 2. 打开 DSH 的插件管理，以本地组合包方式选择该目录。核对并启用 `fundev-dsh` 行，然后重启 DSH。
 3. 在此项目新开会话，检查原生命令列表，调用无参数的 `fundev_status`。确认输出属于当前项目。
 
-通过 npm 安装时，请配套使用 [fundev-dsh@4.1.0](https://www.npmjs.com/package/fundev-dsh/v/4.1.0) 和 [Python 核心 4.1.0](https://pypi.org/project/fundev/4.1.0/)。手动指定解释器时，请在工作项目之外的 Fundev 环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
+通过 npm 安装时，请配套使用 [fundev-dsh@4.1.1](https://www.npmjs.com/package/fundev-dsh/v/4.1.1) 和 [Python 核心 4.1.1](https://pypi.org/project/fundev/4.1.1/)。手动指定解释器时，请在工作项目之外的 Fundev 环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
 插件首先使用加载行的 `config.pythonExecutable`。留空时读取用户配置 `~/.fundev/dsh.json`，例如下列 Windows 路径。Linux 和 macOS 请填写本机实际绝对路径。
 

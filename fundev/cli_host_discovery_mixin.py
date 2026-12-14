@@ -1466,9 +1466,9 @@ class CliHostDiscoveryMixin:
             if not suggested_command:
                 suggested_command = "重新运行 fundev，把当前项目需要的宿主接入文件补齐。"
         elif "skill" in missing:
-            blocker_summary = "宿主级 Skill 目录存在，但 Fundev Skill 还没装进去。"
+            blocker_summary = "当前项目缺少该宿主需要的 Fundev 技能。"
             if not suggested_command:
-                suggested_command = "重新运行 fundev，确保当前宿主需要的 Skill 已安装到用户目录。"
+                suggested_command = "在项目根目录运行 fundev，选择该宿主并补齐项目技能。"
         elif "slash" in missing:
             blocker_summary = "宿主命令映射还没写入，所以宿主里还不能直接触发 `/fundev`。"
             if not suggested_command:
@@ -1495,7 +1495,9 @@ class CliHostDiscoveryMixin:
         return collect_layered_runtime_governance_gap(project_dir, targets=targets)
 
     def _build_compliance_governance_summary(self, *, project_dir: Path) -> dict[str, Any]:
-        return collect_compliance_governance_signal(project_dir, output_dir=project_dir / "output")
+        return collect_compliance_governance_signal(
+            project_dir, output_dir=project_dir / "output", persist=False
+        )
 
     def _build_official_compare_summary(
         self, *, hardening_results: dict[str, Any]

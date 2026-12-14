@@ -38,6 +38,7 @@ from .catalogs import (
 from .cli_analysis_mixin import CliAnalysisMixin
 from .cli_deploy_runtime_mixin import CliDeployRuntimeMixin
 from .cli_design_mixin import CliDesignMixin
+from .cli_entry import announce_startup
 from .cli_extension_mixin import CliExtensionMixin
 from .cli_governance_mixin import CliGovernanceMixin
 from .cli_host_ops_mixin import CliHostOpsMixin
@@ -169,11 +170,21 @@ class FundevCLI(
         """
         argv = list(args) if args is not None else sys.argv[1:]
 
+        # The installed launcher announces before importing this module.
+        if args is not None:
+            announce_startup(argv)
+
         # 启动更新提示缓存 24h；离线运行不能隐式联网或写入版本查询缓存。
         offline_notice = "--offline" in argv or os.getenv(
             "FUNDEV_DISABLE_WEB", ""
         ).strip().lower() in {"1", "true", "yes", "on"}
-        if argv and not argv[0].startswith("-") and "--json" not in argv and not offline_notice:
+        if (
+            argv
+            and argv[0] not in {"update", "onboard", "install", "setup"}
+            and not argv[0].startswith("-")
+            and "--json" not in argv
+            and not offline_notice
+        ):
             try:
                 from .version_check import check_for_update
 
@@ -1932,4 +1943,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    announce_startup(sys.argv[1:])
     sys.exit(main())

@@ -24,6 +24,7 @@ from .integrations.managed_content import (
 )
 from .integrations.manager import IntegrationManager
 from .skills.skill_template import SkillTemplate
+from .update_templates import matches_project_template
 
 
 def _plain_path(path: Path) -> None:
@@ -70,7 +71,9 @@ def _surfaces(project: Path, include_user: bool) -> dict[str, _Surface]:
         relative = path.relative_to(project).as_posix() if in_project else path.name
         if key.startswith("global-agent:"):
             relative = path.as_posix()  # Agent builders need the full host-specific suffix.
-        if path.name == "AGENTS.md" or (
+        # The installer wraps only root AGENTS.md. Nested project rules such
+        # as .kimi/AGENTS.md are generated and owned as entire files.
+        if (path.name == "AGENTS.md" and (user or path.parent == project)) or (
             host == "deepseek-harness" and path.name == "AGENTS.local.md"
         ):
             markers = manager._managed_agents_markers(host)
@@ -145,11 +148,18 @@ def _save_surface_record(
     if begin is not None:
         record.setdefault("prefix_hex", "")
         record.setdefault("original_exists", True)
-    save_record(project, key, record)
+    if record != previous:
+        save_record(project, key, record)
 
 
-def _whole_record(project: Path, path: Path, actual: bytes) -> dict[str, Any]:
+def _whole_record(project: Path, path: Path, actual: bytes, surface: str) -> dict[str, Any]:
     record = _existing_surface_record(project, str(path.absolute()))
+    # Multiple hosts may declare the same physical file with different text.
+    # A hash for Gemini does not authorize rewriting it as Antigravity.
+    if record.get("host") and record["host"] != surface.split("|", 1)[0]:
+        raise ValueError("该文件由其他宿主管理，保留原文件")
+    if record.get("pending_delete"):
+        raise ValueError("删除尚未提交，请先重跑原装卸入口")
     if record and digest(actual) not in {record.get("sha256"), record.get("pending_sha256")}:
         raise ValueError(f"保留用户修改或归属不明的文件：{path}")
     return record
@@ -169,6 +179,7 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
             _plain_path(path)
             raw = path.read_bytes()
             actual = raw.decode("utf-8")
+            historical_template = False
             legacy_whole = False
             verified_legacy = False
             verified_whole = False
@@ -213,7 +224,7 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                     raise ValueError("保留用户修改或归属不明的 DSH 内容")
                 verified_whole = True
             else:
-                record = _whole_record(project, path, raw)
+                record = _whole_record(project, path, raw, key)
                 verified_whole = bool(record)
             old, _, _ = _owned(actual, None if legacy_whole else markers)
             if surface.user:
@@ -228,7 +239,11 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                 and not verified_legacy
                 and not verified_whole
             ):
-                raise ValueError("内容不等于当前安装版本的模板，保留用户修改并等待手工复核")
+                historical_template = markers is None and matches_project_template(
+                    project, key, path, actual
+                )
+                if not historical_template:
+                    raise ValueError("内容不等于当前安装版本的模板，保留用户修改并等待手工复核")
         except (OSError, ValueError) as exc:
             issues[str(path)] = str(exc)
             continue
@@ -240,6 +255,7 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                 "path": str(path),
                 "old": old,
                 "legacy_whole": legacy_whole,
+                "historical_template": historical_template,
                 "adopt_current_block": adopt_current_block,
                 "user_template_sha256": user_template_sha256,
             }
@@ -255,7 +271,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
     issues = list(snapshot.get("issues", []))
     changed: list[str] = []
     backup_dir = project / ".fundev" / "update-backups" / uuid.uuid4().hex
-    for entry in snapshot.get("entries", []):
+    for index, entry in enumerate(snapshot.get("entries", [])):
         key = entry["key"]
         try:
             surface = surfaces.get(key)
@@ -304,7 +320,11 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                 if record.get("pending_delete"):
                     raise ValueError("删除尚未提交，请先重跑原装卸入口")
             else:
-                _whole_record(project, path, original)
+                _whole_record(project, path, original, key)
+                if entry.get("historical_template") and not matches_project_template(
+                    project, key, path, text
+                ):
+                    raise ValueError("旧版模板或项目接入记录已变化，保留原文件")
 
             if _normalized(owned) == _normalized(replacement):
                 if surface.user:
@@ -324,7 +344,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
             _plain_path(backup_dir)
             backup_dir.mkdir(parents=True, exist_ok=True)
             # Backup only the owned fragment, not surrounding private user instructions.
-            (backup_dir / f"{len(changed)}.json").write_text(
+            (backup_dir / f"{index}.json").write_text(
                 json.dumps(
                     {"path": str(path), "old": owned, "markers": markers}, ensure_ascii=False
                 ),
@@ -360,6 +380,8 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
             else:
                 if not _existing_surface_record(project, str(path.absolute())):
                     _save_surface_record(project, key, path, digest(original))
+                if entry.get("historical_template") and b"\r\n" in original:
+                    content = _lf(content).replace("\n", "\r\n")
                 write_owned_file(
                     project,
                     path,

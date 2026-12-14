@@ -694,443 +694,211 @@ class CliHostCommandsMixin:
         return repair_actions.get(target, {}) if isinstance(repair_actions, dict) else {}
 
     def _cmd_doctor(self, args) -> int:
-        """诊断宿主接入状态"""
+        """Check only the requested hosts, and report the result after any repair."""
+        from .cli_doctor import render_doctor_summary
+        from .host_doctor import doctor_candidates, empty_project_card, resolve_doctor_targets
         from .integrations import IntegrationManager
-
-        if not self._ensure_host_support_matrix():
-            return 1
+        from .review_state import load_workflow_state
 
         detail = bool(getattr(args, "detail", False))
+        interactive = (
+            not args.json
+            and not getattr(args, "quiet", False)
+            and getattr(self.console, "is_terminal", False)
+        )
+        progress = (
+            self.console.status("正在读取项目接入配置...", spinner="line")
+            if interactive
+            else contextlib.nullcontext()
+        )
+        with progress as status:
+            if not self._ensure_host_support_matrix():
+                return 1
 
-        project_dir = Path.cwd()
-        integration_manager = IntegrationManager(project_dir)
-        detected_targets: list[str] = []
-        detected_meta: dict[str, list[str]] = {}
-        targets: list[str]
-        if self._is_manual_install_host(getattr(args, "host", None)):
-            targets = [str(args.host)]
-        else:
-            available_targets = self._public_host_targets(integration_manager=integration_manager)
-            detected_targets, detected_meta = self._detect_host_targets(
-                available_targets=available_targets
-            )
-        if args.host:
-            targets = [args.host]
-        elif args.auto:
-            if not detected_targets:
-                if not args.json:
-                    self.console.print("[yellow]未检测到可用宿主，已回退为诊断全部目标[/yellow]")
-                    self.console.print(f"[dim]{self._custom_host_path_override_hint()}[/dim]")
-                targets = available_targets
+            project_dir = Path.cwd()
+            manager = IntegrationManager(project_dir)
+            available = self._public_host_targets(integration_manager=manager)
+            # A full PATH scan is expensive on Windows. Project checks only need
+            # it when explicitly requested, or for the detailed inventory.
+            if args.auto or detail or args.json:
+                if status:
+                    status.update("正在检测本机可用宿主...")
+                detected, meta = self._detect_host_targets(available_targets=available)
             else:
-                targets = detected_targets
-                if not args.json:
-                    self.console.print(
-                        f"[cyan]自动检测到 {len(targets)} 个宿主：{', '.join(self._host_label(target) for target in targets)}[/cyan]"
-                    )
-                    for target in targets:
-                        reasons = ", ".join(
-                            self._format_detection_reason(item)
-                            for item in detected_meta.get(target, [])
-                        )
-                        if reasons:
-                            self.console.print(
-                                f"[dim]  - {self._host_label(target)}: {reasons}[/dim]"
-                            )
-        elif args.all:
-            targets = available_targets
-        else:
-            targets = available_targets
+                detected, meta = [], {}
+            targets, scope = resolve_doctor_targets(
+                project_dir,
+                host=args.host,
+                auto=args.auto,
+                all_hosts=args.all,
+                available=available,
+                detected=detected,
+            )
+            checks = {
+                "check_integrate": not args.skip_integrate,
+                "check_skill": not args.skip_skill,
+                "check_slash": not args.skip_slash,
+            }
 
-        report = self._collect_host_diagnostics(
-            project_dir=project_dir,
-            targets=targets,
-            skill_name=args.skill_name,
-            check_integrate=not args.skip_integrate,
-            check_skill=not args.skip_skill,
-            check_slash=not args.skip_slash,
-        )
-        runtime_health = self._collect_runtime_install_health()
-        compatibility = self._build_compatibility_summary(
-            report=report,
-            targets=targets,
-            check_integrate=not args.skip_integrate,
-            check_skill=not args.skip_skill,
-            check_slash=not args.skip_slash,
-        )
-        repair_actions: dict[str, dict[str, str]] = {}
-        dsh_fix = bool(getattr(args, "fix", False)) and targets == ["deepseek-harness"]
-        if args.repair or dsh_fix:
-            repair_actions = self._repair_host_diagnostics(
-                project_dir=project_dir,
-                report=report,
-                skill_name=args.skill_name,
-                force=bool(args.force),
-                check_integrate=not args.skip_integrate,
-                check_skill=not args.skip_skill,
-                check_slash=not args.skip_slash,
-                include_user_surfaces=self._include_user_surfaces(args),
-            )
-            report = self._collect_host_diagnostics(
-                project_dir=project_dir,
-                targets=targets,
-                skill_name=args.skill_name,
-                check_integrate=not args.skip_integrate,
-                check_skill=not args.skip_skill,
-                check_slash=not args.skip_slash,
-            )
-            compatibility = self._build_compatibility_summary(
-                report=report,
-                targets=targets,
-                check_integrate=not args.skip_integrate,
-                check_skill=not args.skip_skill,
-                check_slash=not args.skip_slash,
-            )
-            report["repair_actions"] = repair_actions
-        decision_card = (
-            self._build_detected_host_decision_card(
-                project_dir=project_dir,
-                integration_manager=integration_manager,
-                detected_targets=detected_targets,
-                detected_meta=detected_meta,
-                preferred_targets=targets if args.host else None,
-            )
-            if detected_targets
-            else self._build_detected_host_decision_card(
-                project_dir=project_dir,
-                integration_manager=integration_manager,
-                detected_targets=[],
-                detected_meta=detected_meta,
-                preferred_targets=targets if args.host else None,
-            )
-        )
-        workflow_context = (
-            dict(decision_card.get("workflow_context", {}))
-            if isinstance(decision_card.get("workflow_context", {}), dict)
-            else {}
-        )
-        report["compatibility"] = compatibility
-        report["runtime_install_health"] = runtime_health
-        report["selected_targets"] = targets
-        report["detected_hosts"] = detected_targets
-        report["detection_details_pretty"] = self._explain_detection_details(detected_meta)
-        report["workflow_context"] = workflow_context
-        report["decision_card"] = decision_card
-        report["primary_repair_action"] = self._build_primary_repair_action(
-            report=report,
-            targets=targets,
-            decision_card=decision_card,
-        )
-        report["runtime_governance_summary"] = self._build_runtime_governance_summary(
-            project_dir=project_dir,
-            targets=targets,
-        )
-        report["compliance_governance_summary"] = self._build_compliance_governance_summary(
-            project_dir=project_dir
-        )
+            def inspect_hosts() -> dict[str, Any]:
+                result: dict[str, Any] = self._collect_host_diagnostics(
+                    project_dir=project_dir, targets=targets, skill_name=args.skill_name, **checks
+                )
+                return result
 
-        # --fix: auto-repair common issues
-        if (
-            getattr(args, "fix", False)
-            and not dsh_fix
-            and not bool(report.get("overall_ready", False))
-        ):
-            fix_actions: list[str] = []
-            claude_code_missing = False
-            skill_missing = False
-            for target, host_report in report.get("hosts", {}).items():
-                checks = host_report.get("checks", {})
-                if not checks.get("integrate", {}).get("ok", True):
-                    claude_code_missing = True
-                if not checks.get("skill", {}).get("ok", True):
-                    skill_missing = True
-            if claude_code_missing or skill_missing:
-                try:
-                    setup_args = argparse.Namespace(
-                        host=None,
-                        target=None,
-                        all=True,
-                        auto=False,
-                        skill_name=args.skill_name,
-                        skip_integrate=False,
-                        skip_skill=False,
-                        skip_slash=False,
-                        skip_doctor=True,
-                        yes=True,
-                        force=True,
-                        detail=False,
-                    )
-                    self._cmd_setup(setup_args)
-                    fix_actions.append("setup (集成规则 + Skill 安装)")
-                except Exception as exc:
-                    fix_actions.append(f"setup 失败: {exc}")
-
-            if fix_actions:
-                self.console.print("[cyan]--fix 自动修复执行结果:[/cyan]")
-                for action in fix_actions:
-                    self.console.print(f"  [green]✓[/green] {action}")
-                self.console.print("")
-                # Re-collect diagnostics after fix
-                report = self._collect_host_diagnostics(
+            if status:
+                status.update(f"正在检查 {len(targets)} 个宿主的接入文件、技能和命令...")
+            report = inspect_hosts()
+            fix = getattr(args, "fix", False) and not report["overall_ready"]
+            if targets and (args.repair or fix):
+                if status:
+                    status.update("正在修复所选宿主的接入配置...")
+                actions = self._repair_host_diagnostics(
                     project_dir=project_dir,
-                    targets=targets,
-                    skill_name=args.skill_name,
-                    check_integrate=not args.skip_integrate,
-                    check_skill=not args.skip_skill,
-                    check_slash=not args.skip_slash,
-                )
-                runtime_health = self._collect_runtime_install_health()
-                compatibility = self._build_compatibility_summary(
                     report=report,
-                    targets=targets,
-                    check_integrate=not args.skip_integrate,
-                    check_skill=not args.skip_skill,
-                    check_slash=not args.skip_slash,
+                    skill_name=args.skill_name,
+                    force=bool(args.force),
+                    include_user_surfaces=self._include_user_surfaces(args),
+                    **checks,
                 )
-                report["compatibility"] = compatibility
-                report["runtime_install_health"] = runtime_health
+                if status:
+                    status.update("正在复查修复结果...")
+                report = inspect_hosts()
+                report["repair_actions"] = actions
 
-        if "deepseek-harness" in targets:
-            from .integrations.dsh_plugin_copy import diagnose
+            if status:
+                status.update("正在汇总诊断结果...")
+            compatibility = self._build_compatibility_summary(
+                report=report, targets=targets, **checks
+            )
+            if not targets:
+                report["overall_ready"] = False
+                compatibility.update(overall_score=None, flow_consistency_score=None)
+            report.update(
+                target_scope=scope,
+                selected_targets=targets,
+                detected_hosts=detected,
+                detection_details_pretty=self._explain_detection_details(meta),
+                compatibility=compatibility,
+                runtime_install_health=self._collect_runtime_install_health(),
+            )
+            if "deepseek-harness" in targets:
+                from .integrations.dsh_plugin_copy import diagnose
 
-            report["dsh_plugin"] = diagnose(project_dir)
+                report["dsh_plugin"] = diagnose(project_dir)
+
+            state = load_workflow_state(project_dir) or {}
+            visible, preferred = doctor_candidates(
+                targets, detected, report["hosts"], str(state.get("preferred_host", ""))
+            )
+            if detail or args.json:
+                if not targets and scope != "auto":
+                    card = empty_project_card()
+                else:
+                    card = self._build_detected_host_decision_card(
+                        project_dir=project_dir,
+                        integration_manager=manager,
+                        detected_targets=visible,
+                        detected_meta={key: meta.get(key, []) for key in visible},
+                        preferred_targets=preferred if scope not in {"auto", "all"} else None,
+                        persist_brief=False,
+                    )
+                report["decision_card"] = card
+                report["workflow_context"] = card.get("workflow_context", {})
+                report["primary_repair_action"] = self._build_primary_repair_action(
+                    report=report, targets=targets, decision_card=card
+                )
+                report["runtime_governance_summary"] = (
+                    self._build_runtime_governance_summary(project_dir=project_dir, targets=targets)
+                    if targets
+                    else {}
+                )
+                report["compliance_governance_summary"] = (
+                    self._build_compliance_governance_summary(project_dir=project_dir)
+                    if targets
+                    else {}
+                )
 
         if args.json:
             sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-            return 0 if bool(report.get("overall_ready", False)) else 1
-
-        self.console.print("[cyan]Fundev Doctor[/cyan]")
-        if "dsh_plugin" in report:
-            plugin = report["dsh_plugin"]
-            self.console.print(
-                f"DSH 可选插件  副本 {plugin['copy_ok']}  版本 {plugin['version'] or '未安装'}  "
-                f"配置 {plugin['config_ok']}  配置档登记 {plugin['registered']}"
+        else:
+            render_doctor_summary(
+                self.console,
+                report,
+                project=project_dir,
+                state=state,
+                recommended=preferred[0] if preferred else "",
+                detail=detail,
             )
-            for problem in plugin["errors"]:
-                self.console.print(problem, markup=False)
-        self.console.print(f"[dim]项目目录: {project_dir}[/dim]")
-        if isinstance(decision_card, dict) and decision_card.get("lines"):
-            self.console.print(f"[cyan]{decision_card.get('title', '宿主决策')}[/cyan]")
-            self.console.print(f"[dim]{decision_card.get('summary', '')}[/dim]")
-            for line in decision_card.get("lines", []):
-                self.console.print(f"[dim]- {line}[/dim]")
-            self.console.print("")
+            if detail and targets:
+                self._print_doctor_detail(report, manager)
+        return 0 if report["overall_ready"] else 1
+
+    def _print_doctor_detail(self, report: dict[str, Any], manager: Any) -> None:
+        """Keep per-host advice and full workflow context out of the default view."""
+        self.console.print()
+        self.console.print(f"项目目录  {Path.cwd()}", markup=False)
+        self.console.print(f"终端输出  {output_mode_label()} ({output_mode_reason()})")
+        self._print_runtime_install_health(report["runtime_install_health"])
+        compatibility = report["compatibility"]
         self.console.print(
-            f"[cyan]兼容性评分: {compatibility['overall_score']:.2f}/100 "
-            f"(ready {compatibility['ready_hosts']}/{compatibility['total_hosts']})[/cyan]"
+            f"流程一致性  {compatibility['flow_consistency_score']:.2f}/100 "
+            f"({compatibility['flow_consistent_hosts']}/{compatibility['total_hosts']})"
         )
-        runtime_governance = report.get("runtime_governance_summary", {})
-        if isinstance(runtime_governance, dict) and runtime_governance.get("summary"):
-            self.console.print("[yellow]运行治理提示[/yellow]")
-            self.console.print(f"[dim]- {runtime_governance.get('summary')}[/dim]")
-            next_actions = runtime_governance.get("next_actions", [])
-            if isinstance(next_actions, list) and next_actions:
-                self.console.print(f"[dim]- 建议先做: {next_actions[0]}[/dim]")
-        compliance_governance = report.get("compliance_governance_summary", {})
-        if isinstance(compliance_governance, dict) and compliance_governance.get("summary"):
-            self.console.print("[yellow]合规治理提示[/yellow]")
-            self.console.print(f"[dim]- {compliance_governance.get('summary')}[/dim]")
-        if not runtime_health.get("healthy", False):
-            self.console.print(
-                "[yellow]运行时安装异常[/yellow]: 通常不是必须和 Python 装在同一盘，"
-                "而是 `fundev` 命令与当前 Python 不在同一环境。"
-            )
-            if not detail:
-                self.console.print("[dim]加 --detail 可查看模块路径、残留版本与修复建议[/dim]")
-        if detail:
-            self.console.print(
-                f"[dim]终端输出: {output_mode_label()} ({output_mode_reason()})[/dim]"
-            )
-            self.console.print(
-                f"[cyan]流程一致性: {compatibility.get('flow_consistency_score', 0):.2f}/100 "
-                f"({compatibility.get('flow_consistent_hosts', 0)}/{compatibility.get('total_hosts', 0)})[/cyan]"
-            )
-            certified_count = sum(
-                1
-                for t in targets
-                if integration_manager.get_adapter_profile(t)
-                .certification_label.lower()
-                .startswith("certified")
-            )
-            compatible_count = sum(
-                1
-                for t in targets
-                if integration_manager.get_adapter_profile(t)
-                .certification_label.lower()
-                .startswith("compatible")
-            )
-            experimental_count = len(targets) - certified_count - compatible_count
-            self.console.print(
-                f"[cyan]认证分布: Certified {certified_count} / Compatible {compatible_count} / Experimental {experimental_count}[/cyan]"
-            )
-        self.console.print("")
-        if detail:
-            self._print_runtime_install_health(runtime_health)
-            self.console.print("")
-        ready_targets = [
-            target
-            for target in targets
-            if bool((report.get("hosts", {}).get(target) or {}).get("ready", False))
+        labels = [
+            manager.get_adapter_profile(t).certification_label for t in report["selected_targets"]
         ]
-        if ready_targets:
-            self.console.print("[green]终端到此为止，回宿主这样开始[/green]")
-            for line in self._build_onboard_next_steps(targets=ready_targets[:3]):
-                self.console.print(f"[green]>[/green] {line}")
-            self.console.print("[dim]- 先看冒烟验证指南和框架重点，再复制第一句。[/dim]")
-            resume_lines = self._build_session_resume_card_lines(
-                project_dir=project_dir, target=ready_targets[0]
-            )
-            if resume_lines:
-                self.console.print("[cyan]如果你是在继续已有流程[/cyan]")
-                for line in resume_lines:
-                    self.console.print(f"[dim]- {line}[/dim]")
-            self.console.print("")
-        if args.repair:
-            self.console.print("[cyan]Repair 模式已执行[/cyan]")
-            if repair_actions:
-                for target, actions in repair_actions.items():
-                    action_text = ", ".join(f"{k}={v}" for k, v in actions.items())
-                    self.console.print(f"[dim]- {self._host_label(target)}: {action_text}[/dim]")
-            else:
-                self.console.print("[dim]- 无需修复或未执行修复动作[/dim]")
-            self.console.print("")
-        if not detail:
-            primary_repair = report.get("primary_repair_action", {})
-            if isinstance(primary_repair, dict) and primary_repair.get("command"):
-                self.console.print("[cyan]主修复动作[/cyan]")
-                self.console.print(f"[dim]- 宿主: {primary_repair.get('host', '-')}[/dim]")
-                if primary_repair.get("reason"):
-                    self.console.print(f"[dim]- 原因: {primary_repair.get('reason')}[/dim]")
-                self.console.print(f"[dim]- 先执行: {primary_repair.get('command')}[/dim]")
-                secondary_actions = primary_repair.get("secondary_actions", [])
-                if isinstance(secondary_actions, list) and secondary_actions:
-                    self.console.print("[dim]- 备选动作:[/dim]")
-                    for item in secondary_actions[:2]:
-                        self.console.print(f"[dim]  • {item}[/dim]")
-                self.console.print("")
-            self.console.print("[dim]使用 --detail 查看路径、协议、前置条件与逐项建议[/dim]")
-            self.console.print("")
-        # 摘要表格
-        from rich.table import Table
-
-        summary_table = Table(
-            title="宿主接入状态",
-            expand=True,
-            show_lines=False,
-            border_style="dim",
-            title_style="bold cyan",
+        self.console.print(
+            "认证分布  " + " / ".join(f"{k} {labels.count(k)}" for k in dict.fromkeys(labels))
         )
-        summary_table.add_column("宿主", style="bold", min_width=18)
-        summary_table.add_column("状态", justify="center", min_width=8)
-        summary_table.add_column("集成规则", justify="center")
-        summary_table.add_column("Skill", justify="center")
-        summary_table.add_column("Slash", justify="center")
-        summary_table.add_column("认证", justify="center", min_width=12)
-        if detail:
-            summary_table.add_column("协议", style="dim")
-
-        for target in targets:
-            host = report["hosts"][target]
-            protocol = integration_manager._protocol_profile(target=target)
-            protocol_summary = protocol.get("summary", "") if isinstance(protocol, dict) else ""
-
-            status = (
-                ("[green]接入文件通过[/green]" if host["ready"] else "[red]接入待修复[/red]")
-                if target == "deepseek-harness"
-                else ("[green]已就绪[/green]" if host["ready"] else "[red]未安装[/red]")
-            )
-
-            integrate_ok = bool(host.get("checks", {}).get("integrate", {}).get("ok", True))
-            skill_ok = bool(host.get("checks", {}).get("skill", {}).get("ok", True))
-            slash_ok = bool(host.get("checks", {}).get("slash", {}).get("ok", True))
-
-            integrate_text = "[green]已安装[/green]" if integrate_ok else "[red]未安装[/red]"
-            skill_text = (
-                "[green]已安装[/green]"
-                if skill_ok
-                else (
-                    "[dim]不适用[/dim]"
-                    if not IntegrationManager.requires_skill(target)
-                    else "[red]未安装[/red]"
+        plugin = report.get("dsh_plugin")
+        if plugin:
+            self.console.print(
+                "DSH 可选插件  "
+                + "  ".join(
+                    f"{label} {'正常' if plugin[key] else '未就绪'}"
+                    for key, label in (
+                        ("copy_ok", "副本"),
+                        ("config_ok", "配置"),
+                        ("registered", "登记"),
+                    )
                 )
             )
-            slash_text = (
-                "[green]已安装[/green]"
-                if slash_ok
-                else (
-                    "[dim]不适用[/dim]"
-                    if not integration_manager.supports_slash(target)
-                    else "[red]未安装[/red]"
-                )
-            )
+            for error in plugin["errors"]:
+                self.console.print(error, markup=False)
+        for title, key in (
+            ("运行治理提示", "runtime_governance_summary"),
+            ("合规治理提示", "compliance_governance_summary"),
+        ):
+            summary = report.get(key) or {}
+            if summary.get("summary"):
+                self.console.print()
+                self.console.print(title, style="bold yellow")
+                self.console.print(summary["summary"], markup=False)
+                if summary.get("next_actions"):
+                    self.console.print(f"建议先做: {summary['next_actions'][0]}", markup=False)
 
-            profile = integration_manager.get_adapter_profile(target)
-            cert_label = profile.certification_label
-            if "certified" in cert_label.lower():
-                cert_text = f"[bold green]{cert_label}[/bold green]"
-            elif "compatible" in cert_label.lower():
-                cert_text = f"[cyan]{cert_label}[/cyan]"
-            else:
-                cert_text = f"[yellow]{cert_label}[/yellow]"
+        card = report["decision_card"]
+        resume = card.get("session_resume_card") or {}
+        if resume.get("enabled"):
+            self.console.print()
+            self.console.print("如果你是在继续已有流程", style="bold cyan")
+            self.console.print(card["first_action"], markup=False)
+            for line in resume.get("lines", []):
+                self.console.print(line, markup=False)
 
-            row = [
-                self._host_label(target),
-                status,
-                integrate_text,
-                skill_text,
-                slash_text,
-                cert_text,
-            ]
-            if detail:
-                row.append(protocol_summary)
-            summary_table.add_row(*row)
-
-        self.console.print(summary_table)
-        self.console.print("")
-
-        for target in targets:
-            host = report["hosts"][target]
-            if detail:
-                if host["ready"]:
-                    self.console.print(f"[green]✓ {self._host_label(target)}[/green] 就绪")
-                else:
-                    self.console.print(f"[red]✗ {self._host_label(target)}[/red] [red]未安装[/red]")
-                    for check_name in host.get("missing", []):
-                        self.console.print(f"  [red]- 缺失: {check_name}[/red]")
-                    for suggestion in host.get("suggestions", []):
-                        self.console.print(f"  [dim]建议: {suggestion}[/dim]")
-                self._print_host_usage_guidance(
-                    integration_manager=integration_manager,
-                    target=target,
-                    indent="  ",
-                )
-            elif not host["ready"]:
-                missing = ", ".join(host.get("missing", []))
-                self.console.print(f"[red]✗ {self._host_label(target)}[/red] 缺失: {missing}")
-                diagnosis = host.get("diagnosis", {})
-                suggested_command = ""
-                if isinstance(diagnosis, dict):
-                    blocker_summary = str(diagnosis.get("blocker_summary", "")).strip()
-                    certification_reason = str(diagnosis.get("certification_reason", "")).strip()
-                    suggested_command = str(diagnosis.get("suggested_command", "")).strip()
-                    if blocker_summary:
-                        self.console.print(f"[dim]  原因: {blocker_summary}[/dim]")
-                    if certification_reason:
-                        self.console.print(f"[dim]  适配说明: {certification_reason}[/dim]")
-                    if suggested_command:
-                        self.console.print(f"[dim]  建议动作: {suggested_command}[/dim]")
-                suggestions = host.get("suggestions", [])
-                if suggestions:
-                    first_suggestion = str(suggestions[0]).strip()
-                    if not suggested_command or first_suggestion != suggested_command:
-                        self.console.print(f"[dim]  建议: {first_suggestion}[/dim]")
-
-        self.console.print("")
-        if bool(report.get("overall_ready", False)):
-            self.console.print("[green]✓ Doctor 通过：所有宿主接入完整[/green]")
-            return 0
-        self.console.print("[red]Doctor 未通过：请按建议修复后重试[/red]")
-        return 1
+        for target, host in report["hosts"].items():
+            self.console.print()
+            label = self._host_label(target)
+            self.console.rule(f"{label}  {'已就绪' if host['ready'] else '需要处理'}")
+            for suggestion in host.get("suggestions", []):
+                self.console.print(suggestion, markup=False)
+            for path in host.get("checks", {}).get("integrate", {}).get("files", []):
+                self.console.print(f"  {path}", markup=False)
+            if target in report.get("repair_actions", {}):
+                for item, result in report["repair_actions"][target].items():
+                    self.console.print(f"  {item}  {result}", markup=False)
+            self._print_host_usage_guidance(integration_manager=manager, target=target, indent="  ")
 
     def _cmd_setup(self, args) -> int:
         """一步接入：onboard + doctor"""

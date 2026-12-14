@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .integrations.manager import IntegrationManager
 
 
@@ -435,17 +437,24 @@ def collect_host_diagnostics(
             from .skills.skill_template import SkillTemplate
 
             checks: dict[str, bool] = {}
+            versions: dict[str, str] = {}
             for name in ("fundev", "fundev-jam"):
                 skill_file = project_dir / ".dsh/skills" / name / "SKILL.md"
                 try:
-                    checks[name] = skill_file.read_bytes() == SkillTemplate.for_builtin(
-                        name, target
-                    ).render(target).encode("utf-8")
+                    actual = skill_file.read_bytes()
+                    template = SkillTemplate.for_builtin(name, target)
+                    checks[name] = actual == template.render(target).encode("utf-8")
+                    # Version is explanatory only. The exact content check remains authoritative.
+                    match = re.search(rb'(?m)^  version: "([0-9][\w.+-]{0,39})"\r?$', actual[:1024])
+                    if match:
+                        versions[name] = match.group(1).decode("ascii")
                 except OSError:
                     checks[name] = False
             host_report["checks"]["dsh_skill_content"] = {
                 "ok": all(checks.values()),
                 "skills": checks,
+                "versions": versions,
+                "expected_version": __version__,
             }
             if not all(checks.values()):
                 host_report["ready"] = False

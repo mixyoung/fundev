@@ -6,11 +6,13 @@ import argparse
 import hashlib
 import importlib.metadata as metadata
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,8 +21,10 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from . import __version__
+from .integrations.managed_content import atomic_write, plain_path
 from .release_channel import REPOSITORY, latest_release, verified_wheel
 from .update_hosts import refresh_hosts, snapshot_hosts
+from .update_windows import windows_uv_launcher
 
 
 @dataclass(frozen=True)
@@ -32,7 +36,10 @@ class Installation:
     def command(self, wheel: Path) -> list[str]:
         if self.method == "uv":
             base = str(getattr(sys, "_base_executable", self.python))
-            return [self.installer, "tool", "install", "--force", "--python", base, str(wheel)]
+            command = [self.installer, "tool", "install", "--force", "--python", base]
+            if sys.platform == "win32" and "UV_LINK_MODE" not in os.environ:
+                command.append("--link-mode=copy")
+            return [*command, str(wheel)]
         if self.method == "uv-pip":
             return [
                 self.installer,
@@ -102,6 +109,20 @@ def detect_installation(preferred: str) -> Installation:
     return Installation(method, python, uv or "")
 
 
+def _retain_uv_wheel(wheel: Path) -> Path:
+    """uv records the local wheel path in its receipt, even after temp cleanup."""
+    content = wheel.read_bytes()
+    checksum = hashlib.sha256(content).hexdigest()
+    cache = Path.home() / ".cache" / "fundev" / "releases"
+    target = cache / checksum / wheel.name
+    plain_path(target)
+    if not target.exists():
+        atomic_write(target, content, expected=None, check_current=True)
+    if target.read_bytes() != content:
+        raise ValueError("本地更新包与已校验文件不一致")
+    return target
+
+
 def _wheel_hashes(wheel: Path) -> dict[str, str]:
     with zipfile.ZipFile(wheel) as archive:
         return {
@@ -134,16 +155,65 @@ def post_install(
     return {"version": __version__, "files_verified": len(hashes), **report}
 
 
+def _show_post_result(result: subprocess.CompletedProcess[str], console: Any) -> int:
+    """Decode the child protocol before rendering text, including partial success."""
+    try:
+        report = json.loads(result.stdout)
+        if not isinstance(report, dict):
+            raise ValueError
+        if report.get("error"):
+            console.print("新版校验或项目刷新失败", style="bold red")
+            console.print(str(report["error"]), markup=False)
+            return 2
+        changed, issues = report["changed"], report["issues"]
+        if not isinstance(changed, list) or not isinstance(issues, list):
+            raise ValueError
+        verified = f"版本 {report['version']}，已校验 {report['files_verified']} 个包文件"
+    except (KeyError, TypeError, ValueError):
+        console.print("新版验证进程未返回有效结果，请运行 fundev --version 核对当前版本。")
+        if result.stderr.strip():
+            console.print(result.stderr.strip().splitlines()[-1][:300], markup=False)
+        return 2
+
+    partial = bool(result.returncode or issues)
+    console.print()
+    console.print(
+        "更新未全部完成" if partial else "升级完成",
+        style="bold yellow" if partial else "bold green",
+    )
+    console.print(f"命令行工具  {verified}", markup=False)
+    console.print(f"宿主文件    已刷新 {len(changed)} 个，待复核 {len(issues)} 个")
+    if report.get("backup_dir"):
+        console.print(f"原文备份    {report['backup_dir']}", markup=False, soft_wrap=True)
+    if issues:
+        console.print()
+        console.print("已保留原文件，请核对以下内容", style="bold yellow")
+        grouped: dict[str, list[str]] = {}
+        for issue in issues:
+            path, _, reason = str(issue).partition(": ")
+            grouped.setdefault(reason or "需要手动复核", []).append(path)
+        for reason, paths in grouped.items():
+            console.print(f"  {reason}（{len(paths)} 个）", markup=False)
+            for path in paths:
+                console.print(f"    {path}", markup=False)
+        console.print()
+        console.print("请先对比并保留自定义内容，确认后重新运行 fundev update。")
+    elif partial:
+        console.print("验证进程异常退出，请先运行 fundev --version 核对版本。")
+    return 2 if partial else 0
+
+
 def run_update(args: Any, console: Any) -> int:
     try:
+        console.print("正在检查 Fundev 正式版本…")
         release = latest_release()
         console.print(f"当前版本：{__version__}")
-        console.print(f"本 fork 最新版本：{release.version}（GitHub {REPOSITORY}）")
+        console.print(f"最新正式版：{release.version}（GitHub {REPOSITORY}）")
         if args.check:
             console.print(
                 "发现新版本，可执行 fundev update。"
                 if Version(release.version) > Version(__version__)
-                else "当前版本不低于本 fork 最新发布；不会降级。"
+                else "当前版本已是最新或更高版本，无需升级。"
             )
             return 0
         if Version(release.version) < Version(__version__):
@@ -157,20 +227,29 @@ def run_update(args: Any, console: Any) -> int:
             f"升级方式：{installation.method}；宿主刷新范围：{'项目和已存在的用户级面' if include_user else '仅当前项目'}"
         )
         with tempfile.TemporaryDirectory(prefix="fundev-update-") as temporary:
+            console.print("正在下载并校验发布包…")
             wheel = verified_wheel(release, Path(temporary))
             payload = {"hosts": hosts, "files": _wheel_hashes(wheel)}
             if release.version != __version__:
-                completed = subprocess.run(
-                    installation.command(wheel), check=False, timeout=600, cwd=temporary
+                if installation.method == "uv":
+                    wheel = _retain_uv_wheel(wheel)
+                console.print("正在安装已校验的版本，请稍候…")
+                guard = (
+                    windows_uv_launcher(
+                        installation.installer, installation.python, release.version
+                    )
+                    if sys.platform == "win32" and installation.method == "uv"
+                    else nullcontext()
                 )
-                if completed.returncode:
-                    console.print(
-                        "升级失败：安装器未成功，未刷新宿主。若 Windows 文件被占用，请关闭相关会话后重试；未强杀进程。"
+                with guard:
+                    completed = subprocess.run(
+                        installation.command(wheel), check=False, timeout=600, cwd=temporary
                     )
-                    console.print(
-                        f"恢复：先用原解释器检查 fundev --version；必要时从 https://github.com/{REPOSITORY}/releases 重新安装已校验 wheel。"
-                    )
-                    return 1
+                    if completed.returncode:
+                        raise RuntimeError(
+                            "安装器未成功，未刷新宿主。请先用 fundev --version 核对版本"
+                        )
+            console.print("正在验证安装并刷新已有宿主文件…")
             command = [
                 str(installation.python),
                 "-I",
@@ -194,20 +273,7 @@ def run_update(args: Any, console: Any) -> int:
                 timeout=120,
                 cwd=temporary,
             )
-            if result.returncode:
-                console.print("安装阶段已结束，但新进程验证或宿主刷新受阻，不能宣称升级全部完成。")
-                console.print((result.stdout or result.stderr)[-4000:], markup=False)
-                return 2
-            report = json.loads(result.stdout)
-            console.print(
-                f"升级完成：新进程确认版本 {report['version']}，校验 {report['files_verified']} 个包文件。"
-            )
-            console.print(
-                f"已刷新 {len(report['changed'])} 个已有宿主文件；未安装新宿主、未修改项目阶段。"
-            )
-            if report.get("backup_dir"):
-                console.print(f"原托管内容备份：{report['backup_dir']}", markup=False)
-            return 0
+            return _show_post_result(result, console)
     except (
         OSError,
         ValueError,
@@ -216,7 +282,8 @@ def run_update(args: Any, console: Any) -> int:
         subprocess.SubprocessError,
         metadata.PackageNotFoundError,
     ) as exc:
-        console.print(f"更新受阻：{exc}。没有回退原版 PyPI。", markup=False)
+        console.print(f"更新受阻  {exc}", markup=False)
+        console.print(f"恢复说明  https://github.com/{REPOSITORY}/releases", markup=False)
         return 1
 
 

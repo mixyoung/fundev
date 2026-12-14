@@ -2632,14 +2632,14 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["doctor", "--host", "claude-code"])
             assert result == 1
             output = capsys.readouterr().out
-            assert ("已检测到宿主" in output) or ("未检测到可用宿主" in output)
+            assert "检查范围" in output and "指定宿主" in output
             assert "兼容性评分" in output
-            assert "使用 --detail 查看路径、协议、前置条件与逐项建议" in output
+            assert "fundev doctor --host claude-code --detail" in output
             assert "认证分布" not in output
             assert "宿主前置条件" not in output
             assert "官方 commands + subagents" not in output
-            assert "原因:" in output
-            assert "建议动作:" in output
+            assert "缺少接入文件" in output
+            assert "fundev doctor --host claude-code --repair" in output
         finally:
             os.chdir(original_cwd)
 
@@ -2668,9 +2668,9 @@ class TestCLISkillAndIntegrate:
             result = cli.run(["doctor", "--host", "claude-code"])
             assert result == 1
             output = capsys.readouterr().out
-            assert "通常不是必须和 Python 装在同一盘" in output
-            assert "Python 不在同一环境" in output
-            assert "加 --detail 可查看模块路径、残留版本与修复建议" in output
+            assert "运行环境需要检查" in output
+            assert "当前 Python 来自同一环境" in output
+            assert "--detail" in output
         finally:
             os.chdir(original_cwd)
 
@@ -4054,7 +4054,8 @@ class TestCLISkillAndIntegrate:
         )
         assert FundevCLI().run(["update", "--check"]) == 0
         output = capsys.readouterr().out
-        assert "本 fork 最新版本" in output
+        assert "最新正式版：9.0.0" in output
+        assert "发现新版本，可执行 fundev update" in output
         assert "mixyoung/fundev" in output
 
     @pytest.mark.parametrize("method", ["pip", "uv"])
@@ -4295,7 +4296,7 @@ class TestCLIPipeline:
         finally:
             os.chdir(original_cwd)
 
-    def test_doctor_default_targets_use_current_primary_host_scope(
+    def test_doctor_all_uses_current_primary_host_scope(
         self,
         temp_project_dir: Path,
         monkeypatch,
@@ -4353,7 +4354,7 @@ class TestCLIPipeline:
                 },
             )
 
-            assert cli.run(["doctor"]) == 0
+            assert cli.run(["doctor", "--all"]) == 0
             assert captured["targets"] == list(PRIMARY_HOST_TOOL_IDS)
             assert "droid-cli" in captured["targets"]
         finally:

@@ -24,6 +24,7 @@ from fundev.host_diagnostics import (
     build_host_compatibility_summary,
     collect_host_diagnostics,
 )
+from fundev.host_doctor import doctor_candidates, empty_project_card, resolve_doctor_targets
 from fundev.host_entry_decisions import (
     build_detected_host_decision_card,
     build_host_start_guidance,
@@ -75,6 +76,7 @@ from fundev.jam_smoke_scenarios import (
     get_jam_acceptance_gates,
     get_jam_smoke_scenarios,
 )
+from fundev.review_state import load_workflow_state
 from fundev.skills import SkillManager
 from fundev.workflow_contract import get_agent_team, get_workflow_contract
 from fundev.workflow_state import (
@@ -1021,14 +1023,16 @@ def run_host_doctor(
     available_targets = _public_host_targets(integration_manager=integration_manager)
     detected_targets, detected_meta = _detect_host_targets(available_targets)
 
-    if host:
-        if host not in all_targets:
-            raise HTTPException(status_code=400, detail=f"不支持的 host: {host}")
-        targets = [host]
-    elif auto:
-        targets = detected_targets or available_targets
-    else:
-        targets = available_targets
+    if host and host not in all_targets:
+        raise HTTPException(status_code=400, detail=f"不支持的 host: {host}")
+    targets, scope = resolve_doctor_targets(
+        project_dir_path,
+        host=host,
+        auto=auto,
+        all_hosts=False,
+        available=available_targets,
+        detected=detected_targets,
+    )
 
     check_integrate = not skip_integrate
     check_skill = not skip_skill
@@ -1076,6 +1080,9 @@ def run_host_doctor(
             check_slash=check_slash,
         )
 
+    if not targets:
+        report["overall_ready"] = False
+        compatibility["overall_score"] = None
     report["compatibility"] = compatibility
     if repair:
         report["repair_actions"] = repair_actions
@@ -1087,13 +1094,20 @@ def run_host_doctor(
         )
         for target in targets
     }
-    decision_card = _build_detected_host_decision_card(
-        project_dir=project_dir_path,
-        integration_manager=integration_manager,
-        detected_targets=detected_targets,
-        detected_meta=detected_meta,
-        preferred_targets=targets if host else None,
+    state = load_workflow_state(project_dir_path) or {}
+    visible, preferred = doctor_candidates(
+        targets, detected_targets, report["hosts"], str(state.get("preferred_host", ""))
     )
+    if not targets and scope != "auto":
+        decision_card = empty_project_card()
+    else:
+        decision_card = _build_detected_host_decision_card(
+            project_dir=project_dir_path,
+            integration_manager=integration_manager,
+            detected_targets=visible,
+            detected_meta={key: detected_meta.get(key, []) for key in visible},
+            preferred_targets=preferred if scope != "auto" else None,
+        )
     workflow_context = build_host_workflow_context(
         project_dir_path,
         entry_mode=str(decision_card.get("workflow_mode", "")).strip(),
@@ -1104,6 +1118,7 @@ def run_host_doctor(
     return {
         "status": "success",
         "project_dir": str(project_dir_path),
+        "target_scope": scope,
         "selected_targets": targets,
         "detected_targets": detected_targets,
         "detection_details": detected_meta,

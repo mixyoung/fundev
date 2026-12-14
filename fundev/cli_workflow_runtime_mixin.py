@@ -1583,7 +1583,7 @@ class CliWorkflowRuntimeMixin:
             f"- 动作类型: {self._workflow_mode_label(str(payload.get('workflow_mode', '')).strip())}",
             f"- 当前步骤: {payload.get('current_step_label', payload.get('status', '-'))}",
             f"- 当前状态: {payload.get('status', '-')}",
-            f"- 来源工作项: {payload.get('work_item_id', '-')}",
+            f"- 来源工作项: {str(payload.get('work_item_id', '')).strip() or '-'}",
             f"- 状态修订: {payload.get('revision', '-')}",
             f"- 用户下一步: {payload.get('user_next_action', payload.get('recommended_command', '-'))}",
             f"- 系统建议动作: {payload.get('recommended_command', '-')}",
@@ -1788,7 +1788,9 @@ class CliWorkflowRuntimeMixin:
 
         return IntegrationManager.supports_slash(target)
 
-    def _build_workflow_session_hint(self, *, project_dir: Path, target: str) -> dict[str, Any]:
+    def _build_workflow_session_hint(
+        self, *, project_dir: Path, target: str, persist_brief: bool = True
+    ) -> dict[str, Any]:
         if not self._project_has_fundev_context(project_dir):
             return {
                 "session_mode": "fresh_start",
@@ -1799,7 +1801,8 @@ class CliWorkflowRuntimeMixin:
                 "workflow_context": {},
             }
         next_payload = self._build_next_step_payload(project_dir)
-        self._write_session_brief(project_dir=project_dir, payload=next_payload)
+        if persist_brief:
+            self._write_session_brief(project_dir=project_dir, payload=next_payload)
         action_card = _dict_value(next_payload.get("action_card"))
         continue_prompt = self._build_host_continue_prompt(
             project_dir=project_dir, target=target, next_payload=next_payload

@@ -139,7 +139,7 @@ class WorkflowHarnessBuilder:
         self.output_dir = self.project_dir / "output"
         self.project_name = self.project_dir.name
 
-    def build(self) -> WorkflowHarnessReport:
+    def build(self, *, repair_brief: bool = True) -> WorkflowHarnessReport:
         report = WorkflowHarnessReport(project_name=self.project_name)
         state_payload = load_workflow_state(self.project_dir)
         recent_snapshots = load_recent_workflow_snapshots(self.project_dir, limit=3)
@@ -164,7 +164,9 @@ class WorkflowHarnessBuilder:
         latest_snapshot = latest_workflow_snapshot_file(self.project_dir)
         event_log = workflow_event_log_file(self.project_dir)
         session_brief = self.project_dir / ".fundev" / "SESSION_BRIEF.md"
-        session_brief_health = StateStore(self.project_dir).session_brief_health(repair=True)
+        session_brief_health = StateStore(self.project_dir).session_brief_health(
+            repair=repair_brief
+        )
         report.source_files = {
             "workflow_state": str(state_path),
             "latest_snapshot": str(latest_snapshot),
