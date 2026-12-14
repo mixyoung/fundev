@@ -157,6 +157,22 @@ class FundevSkillContent:
 
     def render_body(self) -> str:
         """Return the full Markdown body (everything below the frontmatter)."""
+        if self.host in {"workbuddy", "zcode"}:
+            setup = (
+                "在 ZCode 设置中核对工作区钩子的审核状态，配置更新后重载会话。"
+                if self.host == "zcode"
+                else "在 WorkBuddy 中确认任务目录已授权，配置更新后新建任务。"
+            )
+            body = (
+                self._render_jam_generic_body()
+                if self.skill_name == JAM_SKILL_NAME
+                else self._render_generic_body()
+            )
+            return (
+                setup
+                + "读取当前工作项和确认状态，工具被拒绝时核对阶段与文件归属，不要改写批准记录。"
+                "只有涉及界面实现时才按已确认的 UIUX 文档使用设计变量（design tokens）。\n\n" + body
+            )
         if self.host == "deepseek-harness":
             body = (
                 self._render_jam_generic_body()
@@ -1952,6 +1968,8 @@ class FundevSkillContent:
             "cursor": "Grok Build",
             "cursor-cli": "Grok Build TUI",
             "windsurf": "Windsurf",
+            "workbuddy": "WorkBuddy",
+            "zcode": "ZCode",
         }
         return display_map.get(self.host, "the host")
 

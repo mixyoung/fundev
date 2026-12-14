@@ -1,6 +1,6 @@
 {
   "name": "fundev-dsh",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "在 DeepSeek Harness 中接入 Fundev 专业研发流程，查询项目状态并按工作项和阶段限制写入。",
   "license": "MIT",
   "type": "module",

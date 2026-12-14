@@ -187,7 +187,7 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。接入等级与运行等级分别列出。`,
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。ZCode、Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。接入等级与运行等级分别列出。`,
   pipelineTitle: '流水线',
   pipelineBody: '标准 UI 流程需要确认核心文档和实际预览。无界面项目按范围判断适用阶段。JAM 采用八阶段冲刺，保留文档确认，合并前后端实施，单独进行演示打磨和快速质量检查。',
   pipelineDescriptions: {
@@ -385,7 +385,7 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The ${HOST_COUNT} entries include four opt-in experimental integrations. Integration and runtime ratings are separate.`,
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The ${HOST_COUNT} entries include five opt-in experimental integrations. Integration and runtime ratings are separate.`,
   pipelineTitle: 'Pipeline',
   pipelineBody: 'Standard UI work requires document and preview approval. UI-free work follows applicable stages. The eight-stage JAM sprint retains document approval and combines implementation, followed by demo polish and rapid quality checks.',
   pipelineDescriptions: {

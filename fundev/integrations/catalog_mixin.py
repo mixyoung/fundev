@@ -541,6 +541,7 @@ class IntegrationCatalogMixin:
         "trae-cn": "打开 TraeCN IDE 当前工作区，在项目上下文内直接触发。",
         "trae-solo": "打开 Trae SOLO Desktop/Web 工作区，在当前项目上下文内直接触发。",
         "trae-solocn": "打开 Trae SOLOCN 当前工作区，在目标项目上下文内直接触发。",
+        "zcode": "在 ZCode 打开项目，审核工作区钩子后新建 ZCode Agent 会话。",
         "workbuddy": "打开 WorkBuddy 当前任务/对话会话，并确保工作目录或授权文件夹指向目标项目后触发。",
     }
 
@@ -729,10 +730,14 @@ class IntegrationCatalogMixin:
             "中国区公开面更明确的是 `MTC / Code` 双模式、Skills 以及内建 `/plan` `/spec`；`.trae/*` 文件面在仓库里属于当前推荐集成模型，而不是硬编码成唯一官方合同。",
             "如果需要继续当前流程，优先在同一工作区直接说“继续当前流程”；只有在维护场景里才显式回到内部命令面。",
         ],
+        "zcode": [
+            "使用项目 .zcode/skills/，通过 fundev: 或 fundev-jam: 启动。",
+            "在设置 → 钩子中审核工作区处理器，信任后新建会话或执行 /reload。",
+        ],
         "workbuddy": [
-            "WorkBuddy 当前推荐通过任务工作台 + Skills + MCP 承接 Fundev；若启用文件导入型 Skill，仓库会把它视为当前接入模型的补充面，而不是官方主合同。",
+            "WorkBuddy 使用项目 .workbuddy/skills/ 和 .workbuddy/settings.local.json；在已授权的项目目录新建任务核对 Hook。",
             "主入口是 `fundev: <需求描述>`；赛事模式使用 `fundev-jam: <需求描述>`。",
-            "也可在 WorkBuddy 技能市场搜索 Fundev 手动启用，并确认 MCP 与项目目录授权已经就绪。",
+            "按需连接 MCP。技能和 Hook 的加载情况需在目标任务中分别核对。",
         ],
     }
 
@@ -846,6 +851,7 @@ class IntegrationCatalogMixin:
         "vscode-copilot": [
             "VS Code Copilot 触发前确认当前工作区就是目标项目，并让新的 Chat 会话读取项目级说明文件。",
         ],
+        "zcode": ["确认项目对应当前工作区，检查钩子信任状态并重新加载。"],
         "workbuddy": [
             "WorkBuddy 触发前确认当前授权目录或工作目录已经指向目标项目。",
             "确认当前任务会话已启用 Fundev 相关 Skills；冲刺模式优先启用 JAM 版本。",
@@ -883,6 +889,7 @@ class IntegrationCatalogMixin:
         "trae-solo": "trae",
         "trae-solocn": "trae",
         "workbuddy": "workbuddy",
+        "zcode": "zcode",
     }
 
     PREFERRED_FAMILY_TARGETS: dict[str, str] = {
@@ -1173,8 +1180,13 @@ class IntegrationCatalogMixin:
         ),
         "workbuddy": IntegrationTarget(
             name="workbuddy",
-            description="WorkBuddy 桌面工作台 Skill 接入",
-            files=[],
+            description="WorkBuddy 项目技能与阶段检查",
+            files=[".workbuddy/skills/fundev/SKILL.md", ".workbuddy/skills/fundev-jam/SKILL.md"],
+        ),
+        "zcode": IntegrationTarget(
+            name="zcode",
+            description="ZCode 项目技能与工作区钩子",
+            files=[".zcode/skills/fundev/SKILL.md", ".zcode/skills/fundev-jam/SKILL.md"],
         ),
     }
 
@@ -1225,6 +1237,7 @@ class IntegrationCatalogMixin:
         "trae-solocn",
         "vscode-copilot",
         "workbuddy",
+        "zcode",
     }
 
     OFFICIAL_DOCS_INDEX: dict[str, tuple[str, ...]] = {
@@ -1379,7 +1392,14 @@ class IntegrationCatalogMixin:
             "https://forum.trae.cn/t/topic/36",
             "https://forum.trae.cn/t/topic/7556",
         ),
+        "zcode": (
+            "https://zcode.z.ai/cn/docs/hooks",
+            "https://zcode.z.ai/cn/docs/skill",
+            "https://zcode.z.ai/cn/docs/plugin",
+        ),
         "workbuddy": (
+            "https://www.codebuddy.cn/docs/workbuddy/Plugins",
+            "https://www.codebuddy.cn/docs/cli/hooks",
             "https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Product-Guide",
             "https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide",
             "https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Right-Sidebar",
@@ -1620,12 +1640,16 @@ class IntegrationCatalogMixin:
         },
         "workbuddy": {
             "level": "experimental",
-            "reason": "WorkBuddy 公开资料能确认任务工作台、Skills、MCP 与项目目录授权；仓库保留 `~/.workbuddy/skills/` 作为当前接入模型的补充面，但不再把它对外宣称为唯一官方文件合同。",
+            "reason": "已接入 WorkBuddy 项目技能和同步工具钩子，需按桌面端版本核对授权和事件覆盖。",
             "evidence": [
-                "官方文档公开 WorkBuddy 支持自然语言任务、Skills 扩展、MCP 与本地文件夹授权执行",
-                "官方文档公开右侧边栏与任务工作台协同查看项目文件和结果",
-                "Fundev 已为 WorkBuddy 建立标准模式、JAM 冲刺模式、任务线程恢复与 MCP 验收指引",
+                "官方插件文档支持 Hook、Skills 和 MCP",
+                "WorkBuddy 内置运行器支持项目 settings.local.json",
             ],
+        },
+        "zcode": {
+            "level": "experimental",
+            "reason": "ZCode 项目技能及工作区钩子需要在目标版本审核、加载和验收。",
+            "evidence": ["官方文档支持项目级 Skills、工作区 hooks.events 与同步进程处理器"],
         },
         "vscode-copilot": {
             "level": "experimental",

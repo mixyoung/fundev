@@ -459,7 +459,7 @@ class CliSpecMixin:
                 self.console.print(f"[cyan]需求追溯矩阵: {args.change_id}[/cyan]")
                 self.console.print(
                     f"  总需求: {matrix.total_count}  "
-                    f"已覆盖: {matrix.covered_count}  "
+                    f"同时关联实现与测试: {matrix.covered_count}  "
                     f"部分: {matrix.partial_count}  "
                     f"未覆盖: {matrix.uncovered_count}"
                 )
@@ -469,7 +469,7 @@ class CliSpecMixin:
                     else ("yellow" if matrix.coverage_rate >= 50 else "red")
                 )
                 self.console.print(
-                    f"  覆盖率: [{coverage_color}]{matrix.coverage_rate:.1f}%[/]  "
+                    f"  静态关联覆盖率（未验证测试与验收）: [{coverage_color}]{matrix.coverage_rate:.1f}%[/]  "
                     f"SHALL/MUST: [{coverage_color}]{matrix.shall_coverage:.1f}%[/]"
                 )
 
@@ -484,6 +484,7 @@ class CliSpecMixin:
                         text_short = req.text[:70] + "..." if len(req.text) > 70 else req.text
                         self.console.print(
                             f"  {status_icon} {req.id} [{req.priority}] {text_short}"
+                            + (f" · 任务 {', '.join(req.tasks)}" if req.tasks else "")
                         )
 
                 if getattr(args, "save", False):

@@ -86,14 +86,16 @@ fundev
 
 ## 规则文件落点
 
+Codex 和 Claude Code 的工具执行前检查、信任与验收范围见[阶段拦截说明](./HOST_USAGE_GUIDE.md#codex-与-claude-的阶段拦截)。
+
 默认遵循项目优先注入：先写项目级 surfaces，再按需补齐用户 / 全局 surfaces。下面按 canonical host matrix 分组列出正式接入面，`claude` / `claude-code` 与 `codex` / `codex-cli` 都是独立 host。
 
 ### CLI hosts
 
 | Host | 集成规则文件 |
 |:---|:---|
-| claude-code | `CLAUDE.md` + `.claude/CLAUDE.md` + 可选 `.claude/settings*.json` + `.claude/skills/fundev/SKILL.md` + `.claude/agents/fundev.md`；`.claude/commands/fundev.md` 仅作为兼容增强面 |
-| codex-cli | `AGENTS.md` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json`；`CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）仅在显式 `--with-user-surfaces` 时写入 |
+| claude-code | `CLAUDE.md` + `.claude/CLAUDE.md` + `.claude/settings.local.json` + `.claude/skills/fundev/SKILL.md` + `.claude/agents/fundev.md`；`.claude/commands/fundev.md` 仅作为兼容增强面 |
+| codex-cli | `AGENTS.md` + `.codex/hooks.json` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json`；`CODEX_HOME/AGENTS.md`（默认 `~/.codex/AGENTS.md`）仅在显式 `--with-user-surfaces` 时写入 |
 | opencode | `AGENTS.md` + `.opencode/commands/fundev.md` + `.opencode/skills/fundev/SKILL.md` + `~/.config/opencode/AGENTS.md` + `~/.config/opencode/commands/` + `~/.config/opencode/skills/`；`.opencode/agents/` 继续只作为增强面 |
 | droid-cli | `AGENTS.md` + `.factory/rules/fundev.md` + `.factory/skills/fundev/SKILL.md` + `.factory/skills/fundev-jam/SKILL.md`；`.factory/commands/fundev*.md` 作为兼容增强面补齐；`~/.factory/*` 仅在显式 `--with-user-surfaces` 时补齐 |
 | gemini-cli | `GEMINI.md` + 可选 `.gemini/settings.json` + `.gemini/commands/fundev.toml`；`~/.gemini/skills/` 仅作为兼容增强面 |
@@ -124,8 +126,9 @@ fundev
 | Host | 集成规则文件 |
 |:---|:---|
 | claude | Project Instructions + Project Knowledge + desktop extensions / local MCP；不依赖项目级自动 dotfile 注入 |
-| codex | `AGENTS.md` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` |
-| workbuddy | 当前推荐任务工作台模型：技能市场/技能导入 + MCP + 项目目录授权；若启用文件导入型 Skills，则会管理 `~/.workbuddy/skills/fundev/SKILL.md` 与 `~/.workbuddy/skills/fundev-jam/SKILL.md` 作为补充面，而不是官方主合同 |
+| codex | `AGENTS.md` + `.codex/hooks.json` + `.agents/skills/fundev/SKILL.md` + `.agents/plugins/marketplace.json` + `plugins/fundev-codex/.codex-plugin/plugin.json` |
+| workbuddy | 项目 `.workbuddy/skills/` 的双技能与 `.workbuddy/settings.local.json`，在已授权的项目目录新建任务验证 |
+| zcode | 按需安装项目 `.zcode/skills/` 的双技能与工作区钩子。通过 ZCode 设置审核，在新会话中验证 |
 | trae-solo | 当前推荐工作区接入模型：`AGENTS.md` + `.trae/rules/fundev.md` + `.trae/commands/fundev.md` + `.trae/skills/fundev/SKILL.md` |
 | trae-solocn | 当前推荐中文工作区模型：`.trae/rules/fundev.md` + `.trae/skills/fundev/SKILL.md` + `~/.trae-cn/skills/`，并和内建 `/plan` `/spec`、MTC / Code 协同 |
 

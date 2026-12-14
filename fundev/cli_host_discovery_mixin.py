@@ -122,7 +122,7 @@ class CliHostDiscoveryMixin:
         planned_legacy_skill_aliases: list[str] = []
         planned_legacy_skill_paths: list[str] = []
         if skill_manager.skill_surface_available(target):
-            for skill_name in skill_manager.managed_builtin_skill_names(target):
+            for skill_name in skill_manager.scoped_user_skill_cleanup_names(target):
                 existing_paths = self._stringify_existing_paths(
                     skill_manager.managed_skill_cleanup_paths(target, skill_name)
                 )
@@ -1023,7 +1023,9 @@ class CliHostDiscoveryMixin:
                             failure_details.append(f"{self._host_label(target)} 接入面: {exc}")
                         try:
                             if skill_manager.skill_surface_available(target):
-                                for skill_name in skill_manager.managed_builtin_skill_names(target):
+                                for skill_name in skill_manager.scoped_user_skill_cleanup_names(
+                                    target
+                                ):
                                     try:
                                         skill_manager.uninstall(skill_name, target)
                                         uninstalled_count += 1

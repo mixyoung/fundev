@@ -1255,12 +1255,14 @@ class CliParserMixin:
             title="Enforce 命令",
             description="使用 'fundev enforce <command> -h' 查看帮助",
         )
+        from .enforcement.host_hooks import HostHooksConfigurator
+
         enforce_install_parser = enforce_subparsers.add_parser(
             "install", help="安装宿主 hooks 和验证脚本"
         )
         enforce_install_parser.add_argument(
             "--host",
-            choices=["claude-code", "codex-cli", "cursor", "gemini-cli", "opencode"],
+            choices=HostHooksConfigurator.SUPPORTED_HOSTS,
             default="claude-code",
             help="目标宿主 (默认 claude-code)",
         )
@@ -1274,7 +1276,11 @@ class CliParserMixin:
             "--icon-library", default="lucide", help="图标库 (默认 lucide)"
         )
         enforce_subparsers.add_parser("validate", help="运行验证脚本")
-        enforce_subparsers.add_parser("status", help="查看 enforcement 状态")
+        enforce_status = enforce_subparsers.add_parser("status", help="查看项目 Hook 配置")
+        enforce_status.add_argument(
+            "--host", choices=HostHooksConfigurator.SUPPORTED_HOSTS, default="claude-code"
+        )
+        enforce_status.add_argument("--json", action="store_true")
         enforce_debt_parser = enforce_subparsers.add_parser(
             "check-debt", help="只读查看当前待验证项与防漂移状态"
         )

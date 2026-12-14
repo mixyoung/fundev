@@ -3,7 +3,7 @@ name: fundev-jam
 description: Fundev JAM competition mode for fast, high-quality showcase delivery under tight time limits
 whenToUse: Use when the user says /fundev-jam, fundev-jam:, or fundev-jam： followed by a requirement. Activate the competition fast mode.
 metadata:
-  version: "4.1.1"
+  version: "4.2.0"
 user-invocable: true
 disable-model-invocation: false
 ---

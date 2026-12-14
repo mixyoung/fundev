@@ -843,6 +843,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                     paths.append(project_root / ".agents" / "skills" / name / "SKILL.md")
                 elif target == "claude-code":
                     paths.append(project_root / ".claude" / "skills" / name / "SKILL.md")
+                elif target in {"workbuddy", "zcode"}:
+                    paths.append(project_root / f".{target}" / "skills" / name / "SKILL.md")
                 elif target == "deepseek-harness":
                     paths.append(project_root / ".dsh" / "skills" / name / "SKILL.md")
                 elif target in {"codebuddy", "codebuddy-cli", "codebuddy-cn"}:
@@ -1256,6 +1258,18 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def remove(self, target: str) -> list[Path]:
         """卸载指定宿主的 Fundev 集成文件"""
+        if target in {"workbuddy", "zcode"}:
+            from ..enforcement.host_hooks import HostHooksConfigurator
+            from .managed_content import reconcile_owned_installation, remove_owned_file
+
+            removed_files = []
+            HostHooksConfigurator(self.project_dir).remove_hooks(target)
+            for relative in self.TARGETS[target].files:
+                path = self.project_dir / relative
+                if remove_owned_file(self.project_dir, path):
+                    removed_files.append(path)
+            reconcile_owned_installation(self.project_dir, self.user_directories, target)
+            return removed_files
         if target == "deepseek-harness":
             from .managed_content import plain_path, reconcile_dsh_installation, remove_owned_file
 
@@ -1317,6 +1331,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 raise ValueError("; ".join(issues))
             reconcile_windsurf_project_removal(self.project_dir)
             return removed_windsurf
+        if target in {"claude-code", "codex", "codex-cli"}:
+            from ..enforcement.host_hooks import HostHooksConfigurator
+
+            HostHooksConfigurator(self.project_dir).remove_hooks(target)
         surfaces = self.collect_managed_surface_paths(target=target)
         removed: list[Path] = []
         for _key, path in surfaces.items():
@@ -1964,10 +1982,6 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "mode": "official-subagent",
                 "summary": "官方 CODEBUDDY.md + rules + skills + 中文任务/workspace continuity",
             },
-            "workbuddy": {
-                "mode": "manual-task-workbench-mcp",
-                "summary": "当前推荐任务工作台模型: Skills + MCP + task continuity",
-            },
         }
         return mapping.get(target, {"mode": "none", "summary": ""})
 
@@ -2318,6 +2332,20 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     def setup(self, target: str, force: bool = False) -> list[Path]:
         if target not in self.TARGETS:
             raise ValueError(f"Unsupported target: {target}")
+        if target in {"workbuddy", "zcode"}:
+            from .._enforcement_bridge import auto_install_enforcement
+            from ..enforcement.host_hooks import HostHooksConfigurator
+            from .managed_content import plain_path, write_owned_file
+
+            HostHooksConfigurator(self.project_dir).validate_config(target)
+            paths = []
+            for relative in self.TARGETS[target].files:
+                path = self.project_dir / relative
+                plain_path(path)
+                content = self._build_embedded_skill_content(target=target, relative=relative)
+                if write_owned_file(self.project_dir, path, content.encode("utf-8")):
+                    paths.append(path)
+            return paths + auto_install_enforcement(self.project_dir, target)
         if target == "deepseek-harness":
             from .managed_content import plain_path, write_owned_file
 
@@ -2425,15 +2453,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             file_path.write_text(content, encoding="utf-8")
             written_files.append(file_path)
 
-        # Auto-install enforcement hooks for supported hosts
-        if target == "claude-code":
-            try:
-                from .._enforcement_bridge import auto_install_enforcement
+        if target in {"claude-code", "codex", "codex-cli"}:
+            from .._enforcement_bridge import auto_install_enforcement
 
-                enforcement_files = auto_install_enforcement(self.project_dir)
-                written_files.extend(enforcement_files)
-            except Exception:
-                pass  # Graceful degradation — enforcement is optional
+            written_files.extend(auto_install_enforcement(self.project_dir, target))
 
         written_files.extend(self._setup_jam_mode_surfaces(target=target, force=force))
 

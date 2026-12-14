@@ -65,7 +65,7 @@ fundev
 
 ## 支持的 AI 编程工具
 
-[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **31 个宿主**，包括 12 个 CLI、13 个 IDE 和 6 个桌面助手。Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
+[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **32 个宿主**，包括 12 个 CLI、13 个 IDE 和 7 个桌面助手。ZCode、Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
 
 | 工具 | 在工具里提出需求 |
 | --- | --- |

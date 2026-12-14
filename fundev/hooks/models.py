@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
+from ..utils.redaction import redact_secrets
+
 
 class HookType(str, Enum):
     """Hook 执行类型"""
@@ -45,6 +47,14 @@ class HookResult:
     phase: str = ""
     source: str = ""
     timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    def __post_init__(self) -> None:
+        # Protect callbacks and historical records read back for diagnostics.
+        self.hook_name = redact_secrets(self.hook_name)
+        self.event = redact_secrets(self.event)
+        self.phase = redact_secrets(self.phase)
+        self.output = redact_secrets(self.output)
+        self.error = redact_secrets(self.error)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize hook result for JSON/API/history logs."""

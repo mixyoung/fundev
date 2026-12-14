@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> [Fundev 4.1.1](releases/4.1.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.1/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+> [Fundev 4.2.0](releases/4.2.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.2.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 1. 一句话理解
 

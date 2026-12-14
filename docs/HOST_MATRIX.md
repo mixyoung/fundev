@@ -4,7 +4,7 @@
 
 [返回项目 README](../README.md) · [宿主使用指南](./HOST_USAGE_GUIDE.md) · [宿主接入面说明](./HOST_INSTALL_SURFACES.md)
 
-公开目录覆盖 31 个宿主。默认安装候选包括 27 项，其余 4 项为按需接入的实验性 IDE 适配。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
+公开目录覆盖 32 个宿主。默认安装候选包括 27 项，另有 ZCode 和 4 个实验性 IDE 按需接入。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
 
 - 当前矩阵按 `CLI / IDE / 桌面助手` 分组
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
@@ -55,14 +55,15 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Roo Code | `fundev: 需求` | `fundev install --host roo-code` |
 | Copilot（VS Code） | `fundev: 需求` | `fundev install --host vscode-copilot` |
 
-### 桌面助手（6 个）
+### 桌面助手（7 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
 | DeepSeek Harness（桌面版） | 在当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | `fundev` |
 | Claude | `fundev: 需求` | `fundev` |
 | Codex | App/Desktop: 在 `/` 列表里选择 `fundev` | `fundev` |
-| WorkBuddy | `fundev: 需求` | `fundev` |
+| WorkBuddy | `fundev: 需求` | `fundev install --host workbuddy` |
+| ZCode | `/skill fundev 需求` | `fundev install --host zcode` |
 | Trae SOLO | `/fundev 需求` | `fundev` |
 | Trae SOLOCN | `fundev: 需求` | `fundev` |
 

@@ -1,7 +1,9 @@
 """Unit tests for scripts/check_reference_updates.py"""
 
+import json
 import os
 import sys
+from pathlib import Path
 
 # Ensure scripts dir is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../scripts")))
@@ -12,6 +14,46 @@ from check_reference_updates import (
     matches_any_pattern,
     render_markdown_report,
 )
+
+
+def test_unknown_and_renamed_paths_are_not_silently_ignored():
+    assert (
+        classify_changes([{"filename": "new/core.py"}], [], ["skills/"], [".github/"])[0] == "watch"
+    )
+    move = {"filename": ".github/old.md", "previous_filename": "skills/old.md"}
+    assert classify_changes([move], [], ["skills/"], [".github/"])[0] == "watch"
+
+
+def test_current_upstream_layout():
+    config = Path(__file__).resolve().parents[2] / "docs/references/.upstream_tracking.json"
+    sources = json.loads(config.read_text(encoding="utf-8"))["sources"]
+    assert sources["REF-011"]["track_branch"] == "master"
+    for sid, filename in (
+        ("REF-003", "skills/method/bmod-method/scripts/spec_lint.py"),
+        ("REF-006", "skills/fg-ask/SKILL.md"),
+        ("REF-011", "packages/core/tools/src/index.ts"),
+    ):
+        assert matches_any_pattern(filename, sources[sid]["watch_paths"])
+
+
+def test_incomplete_comparisons_preserve_baseline(tmp_path, monkeypatch, capsys):
+    import check_reference_updates as watcher
+
+    cfg = tmp_path / "tracking.json"
+    meta = {"type": "github_repo", "repo": "test/sample", "last_checked_commit": "a" * 40}
+    original = {"sources": {"REF-001": meta}}
+    monkeypatch.setattr(sys, "argv", ["check", "--config", str(cfg), "--update-baseline"])
+    for comparison in (
+        (None, "HTTP 404: Not Found"),
+        ({"status": "ahead", "total_commits": 2, "files": [{"filename": "docs/a"}] * 300}, None),
+        ({"status": "diverged", "total_commits": 1, "files": []}, None),
+    ):
+        responses = iter([({"sha": "b" * 40}, None), comparison])
+        monkeypatch.setattr(watcher, "http_get_json", lambda *_: next(responses))
+        cfg.write_text(json.dumps(original))
+        watcher.main()
+        assert json.loads(cfg.read_text(encoding="utf-8")) == original
+        assert "待核" in capsys.readouterr().out
 
 
 def test_matches_any_pattern():

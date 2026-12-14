@@ -76,6 +76,59 @@ def change_with_spec(project_dir: Path, change_with_proposal: str) -> str:
     return change_id
 
 
+def test_original_ids_chinese_and_task_links_survive_reordering(project_dir, change_with_proposal):
+    root = project_dir / ".fundev/changes" / change_with_proposal
+    spec = root / "specs" / change_with_proposal / "spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("### Requirement: PAY-042\nSHALL 系统必须拒绝重复退款。\n", encoding="utf-8")
+    (root / "tasks.md").write_text(
+        "- [ ] **1.1: 退款**\n  - Refs: `add-user-auth::PAY-042`\n"
+        "- [ ] **1.2: 其他**\n  - Refs: `other::PAY-042`\n",
+        encoding="utf-8",
+    )
+    tracer = RequirementTracer(project_dir)
+    for prefix in ("", "ORD-007 MUST track shipment\n"):
+        (root / "proposal.md").write_text(
+            prefix + "PAY-041 必须验证退款权限\nREQ-001 SHALL issue receipts\n"
+            "The system SHOULD track invoices\n",
+            encoding="utf-8",
+        )
+        matrix = tracer.generate_matrix(change_with_proposal)
+        rows = {r.id: r for r in matrix.requirements}
+        assert len(rows) == len(matrix.requirements)
+        assert rows["PAY-041"].priority == "MUST"
+        assert rows["PAY-042"].to_dict()["tasks"] == ["1.1"]
+        assert "PAY-042" in matrix.to_markdown()
+
+
+@pytest.mark.parametrize(("ext", "comment"), [("py", "#"), ("ts", "//")])
+def test_comments_and_test_alone_cannot_prove_implementation(
+    project_dir, change_with_proposal, ext, comment
+):
+    root = project_dir / ".fundev/changes" / change_with_proposal
+    (root / "proposal.md").write_text("PAY-042 SHALL refund invoice payment receipt\n")
+    source = project_dir / f"billing.{ext}"
+    source.write_text(f"{comment} refund invoice payment receipt\n")
+    test = project_dir / ("test_billing.py" if ext == "py" else "billing.test.ts")
+    test.write_text(source.read_text())
+    tracer = RequirementTracer(project_dir)
+    assert tracer.generate_matrix(change_with_proposal).uncovered_count == 1
+    test.write_text(
+        "assert refund_invoice_payment_receipt()"
+        if ext == "py"
+        else "expect(refundInvoicePaymentReceipt()).toBe(true)"
+    )
+    assert tracer.generate_matrix(change_with_proposal).partial_count == 1
+    source.write_text(
+        "def refund_invoice_payment_receipt(): return True"
+        if ext == "py"
+        else "function refundInvoicePaymentReceipt() {return true}"
+    )
+    matrix = tracer.generate_matrix(change_with_proposal)
+    assert matrix.covered_count == 1 and "未验证" in matrix.requirements[0].verification
+    assert "静态" in matrix.to_markdown()
+
+
 class TestTracedRequirement:
     def test_to_dict(self):
         req = TracedRequirement(

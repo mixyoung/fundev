@@ -7,7 +7,7 @@ import styles from './HomepageSections.module.css';
 const COPY = {
   zh: {
     title: `${HOST_COUNT} 个宿主，继续用你熟悉的工具`,
-    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。其中 4 个实验性 IDE 需要按需接入。接入与运行分别评级。',
+    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。ZCode 和 4 个实验性 IDE 按需接入。接入与运行分别评级。',
     matrixTitle: '宿主矩阵',
     host: '宿主',
     protocol: '会先读什么',
@@ -26,7 +26,7 @@ const COPY = {
   },
   en: {
     title: `Onboarding and first prompts for ${HOST_COUNT} hosts`,
-    body: 'Start with DeepSeek Harness, Claude Code or Codex. The directory includes four opt-in experimental IDE integrations. Integration and runtime ratings are separate.',
+    body: 'Start with DeepSeek Harness, Claude Code or Codex. ZCode and four experimental IDE integrations are opt-in. Integration and runtime ratings are separate.',
     matrixTitle: 'Host matrix',
     host: 'Host',
     protocol: 'Loads first',

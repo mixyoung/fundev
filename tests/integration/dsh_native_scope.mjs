@@ -14,7 +14,11 @@ const python = process.env.FUNDEV_DSH_TEST_PYTHON;
 const frozen = process.env.FUNDEV_DSH_TEST_RUNTIME;
 const base = process.env.FUNDEV_DSH_TEST_ROOT;
 assert.ok(python && frozen && base, 'Explicit isolated runtime inputs are required');
-assert.equal(JSON.parse(await readFile(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8')).version, '0.2.2-rc.3');
+const runtimeVersion = JSON.parse(await readFile(
+  path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8',
+)).version;
+assert.ok(['0.2.2-rc.3', '0.3.0-rc.1'].includes(runtimeVersion), 'Unreviewed DSH fixture ' + runtimeVersion);
+console.log('DSH command registry fixture:', runtimeVersion);
 const require = createRequire(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'));
 const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href);
 const { CommandRuntime } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-commands')).href);

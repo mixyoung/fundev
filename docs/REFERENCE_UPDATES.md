@@ -178,3 +178,13 @@
 ```
 
 正式采用以[项目贡献准则](<CONTRIBUTION_POLICY.md>)为准；本台账只承担参考变化记录，不新增产品流程、权限或验收门槛。
+
+<a id="review-20261214"></a>
+
+## 2026-12-14 上游复核与局部吸纳
+
+以 12 月 10 日的本地巡检为对照，按当前总表的 13 项主来源复查。11 个仓库中有 8 个分支发生变化。将本轮人工核对的提交作为[后续巡检起点](references/.upstream_tracking.json)，不表示全库已审查或已采用。日期与实际落点见[总表](REFERENCE_SOURCES.md)及[本批记录](../.fundev/changes/upstream-adoption-2026-12-14/adoption.md)。
+
+- REF-002、003、005、010、011 仅吸收已确认范围。Matt [#1565](https://github.com/mattpocock/skills/pull/1565) 删除了教学技能中的闲置文件，领域建模词表保留。DSH 使用 master 分支，历史本地安装标识 3f85d888 不作远端提交使用，[0.2.2-rc.5 官方标签](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) 指向 9c2670d。
+- REF-003、010 的旧基线没有共同祖先。按发布版本与近期差异核对。REF-008 至 011 的大范围比较达到 [GitHub 300 个文件上限](https://docs.github.com/en/rest/commits/commits#compare-two-commits)，只抽查了相关主题。后续自动巡检遇到此类情况保留原基线。
+- REF-004、007、014 相比 12 月 10 日无新提交。REF-006、008、009 分别保留按需检索、现有执行边界和交付阻断机制。REF-012 已阅读在线说明，缺少可比旧快照。REF-013 仍缺身份依据。未启用自动通知或向外部写入。

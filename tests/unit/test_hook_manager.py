@@ -1,3 +1,4 @@
+import json
 import sys
 import time
 from pathlib import Path
@@ -6,6 +7,49 @@ import yaml
 
 from fundev.hooks.manager import HookManager
 from fundev.review_state import save_docs_confirmation
+
+
+def test_callback_secrets_never_reach_history_or_reports(tmp_path: Path) -> None:
+    manager = HookManager(project_dir=tmp_path)
+    marker = "fixture-only-value"
+
+    def success(_):
+        return {"api_key": marker, "count": 3}
+
+    def failure(_):
+        raise ValueError(f'Authorization: Bearer {marker} token="{marker} with spaces"')
+
+    manager.register_callback("sample", success)
+    manager.register_callback("sample", failure)
+    results = manager.execute("sample")
+    raw = manager.hook_history_file(tmp_path).read_text(encoding="utf-8")
+    assert marker not in raw and "with spaces" not in raw
+    assert "count" in raw and "Bearer" in raw
+    assert [json.loads(line)["success"] for line in raw.splitlines()] == [True, False]
+    assert all(marker not in str(item.to_dict()) for item in results)
+    assert results[0].success and not results[1].success
+
+
+def test_legacy_hook_command_redacts_arguments_even_when_blocked(tmp_path: Path) -> None:
+    manager = HookManager.from_yaml_config(
+        {"hooks": {"sample": [{"type": "command", "command": "job --token fake-value"}]}},
+        tmp_path,
+    )
+    result = manager.execute("sample")[0]
+    assert result.blocked
+    assert "fake-value" not in manager.hook_history_file(tmp_path).read_text(encoding="utf-8")
+
+
+def test_log_hook_prints_only_the_redacted_result(tmp_path: Path, monkeypatch) -> None:
+    messages = []
+    monkeypatch.setattr("fundev.hooks.manager.logger.info", messages.append)
+    manager = HookManager.from_yaml_config(
+        {"hooks": {"sample": [{"type": "log", "description": "job token=fixture-value"}]}},
+        tmp_path,
+    )
+    result = manager.execute("sample")[0]
+    assert messages == [f"[Hook] {result.output}"]
+    assert "fixture-value" not in result.output and "job" in result.output
 
 
 def test_workflow_event_hook_dispatches_from_review_state(tmp_path: Path) -> None:

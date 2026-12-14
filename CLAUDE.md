@@ -257,8 +257,8 @@ Project-root `CLAUDE.md` is the canonical persistent memory surface. `.claude/CL
 Project-level `.claude/skills/fundev/` and user-level `~/.claude/skills/fundev/` carry the primary Fundev execution contract. Claude Code uses only `fundev` as the skill name; no historical product aliases are installed or read.
 
 **Layer 3 — Hooks (Runtime Enforcement)**
-PreToolUse hooks validate every file write. PostToolUse hooks audit results.
-Hooks are auto-registered when /fundev is invoked.
+Configured PreToolUse hooks check supported calls against the current Core workflow. PostToolUse records edit notifications.
+Project setup writes hooks. Verify they load in the actual session before relying on enforcement.
 
 **Layer 4 — CLI Commands & Optional Plugin Enhancement (On-Demand Checks)**
 Maintenance-only CLI checks may still exist behind the scenes, but ordinary development should stay on host entry surfaces instead of teaching users `enforce` / `quality` command habits.

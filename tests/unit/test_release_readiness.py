@@ -25,7 +25,7 @@ from fundev.reviewers.quality_gate import (
     quality_evidence_dependency_paths,
 )
 from fundev.reviewers.spec_compliance import (
-    _report_dependencies as _spec_compliance_dependencies,
+    _expected_identity as _spec_compliance_identity,
 )
 from fundev.reviewers.ui_review_evidence import RUNTIME, SOURCE, VISUAL, UIReviewEvidence
 from fundev.reviewers.uiux_compliance import _expected_identity as _uiux_compliance_identity
@@ -295,11 +295,7 @@ def _prepare_release_ready_project(
         ),
         encoding="utf-8",
     )
-    spec_identity = build_evidence_identity(
-        project_dir,
-        artifact_name="spec-compliance",
-        dependencies=_spec_compliance_dependencies(project_dir, project_dir / "output"),
-    )
+    spec_identity = _spec_compliance_identity(project_dir, project_dir / "output")
     (project_dir / "output" / f"{project_name}-spec-compliance.json").write_text(
         json.dumps(
             {

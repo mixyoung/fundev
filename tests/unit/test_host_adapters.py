@@ -11,7 +11,7 @@ from fundev.host_adapters import (
 )
 
 
-def test_workbuddy_special_adapter_builds_manual_usage_profile():
+def test_workbuddy_special_adapter_builds_project_usage_profile():
     profile = build_special_usage_profile(
         SpecialAdapterContext(
             target="workbuddy",
@@ -22,7 +22,7 @@ def test_workbuddy_special_adapter_builds_manual_usage_profile():
     )
 
     assert profile is not None
-    assert profile["usage_mode"] == "manual-workbench-skill"
+    assert profile["usage_mode"] == "project-skills-hooks"
     assert profile["trigger_context"] == "WorkBuddy 当前任务/对话会话"
     assert profile["entry_variants"][1]["entry"] == "fundev-jam: <需求描述>"
     assert "WorkBuddy" in profile["notes"]
@@ -49,8 +49,8 @@ def test_codebuddy_special_adapter_exposes_competition_steps_and_surfaces():
     assert "~/.codebuddy/skills/fundev-jam/SKILL.md" in surfaces["official_user_surfaces"]
 
 
-def test_workbuddy_adapter_mode_override_is_skill_only():
-    assert get_adapter_mode_override("workbuddy") == "skill-only"
+def test_workbuddy_adapter_mode_includes_project_hooks():
+    assert get_adapter_mode_override("workbuddy") == "project-skills-hooks"
     assert get_adapter_mode_override("claude-code") == ""
 
 

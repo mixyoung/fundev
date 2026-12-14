@@ -473,6 +473,22 @@ def collect_host_diagnostics(
                     "desktop_verified": False,
                 }
 
+        if target in {"codex", "codex-cli", "claude-code", "workbuddy", "zcode"}:
+            from .enforcement.host_hooks import HostHooksConfigurator
+
+            hooks = HostHooksConfigurator(project_dir).get_status(target)
+            host_report["checks"]["stage_hooks"] = {
+                "ok": hooks["hooks_installed"],
+                "required": False,
+                "path": hooks["settings_path"],
+                "runtime_status": hooks["runtime_status"],
+            }
+            if not hooks["hooks_installed"]:
+                host_report["optional_missing"].append("stage_hooks")
+                host_report["suggestions"].append(
+                    f"核对阶段拦截配置：fundev enforce status --host {target}"
+                )
+
         host_report["injection_closure"] = build_host_injection_closure(
             host_ready=bool(host_report.get("ready", False)),
             surface_sets=surface_groups,

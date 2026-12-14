@@ -17,27 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from ..memory.store import MemoryEntry, MemoryStore
-
-_REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"']+"), "<USER_HOME>"),
-    (re.compile(r"/(?:Users|home)/[^/\s\"']+"), "<USER_HOME>"),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<REDACTED_AWS_KEY>"),
-    (
-        re.compile(r"\b(?:ghp_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,})\b"),
-        "<REDACTED_GH_TOKEN>",
-    ),
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{12,}(?![A-Za-z0-9_-])"), "<REDACTED_API_KEY>"),
-    (re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.IGNORECASE), r"\1<REDACTED_TOKEN>"),
-    (re.compile(r"(https?://[^:/\s]+:)[^@\s]+@"), r"\1<REDACTED>@"),
-)
+from ..utils.redaction import redact_secrets
 
 
 def redact_sensitive_text(text: str) -> str:
     """对修复记录中的用户目录与潜在密钥/口令进行脱敏。"""
-    cleaned = str(text or "")
-    for pattern, replacement in _REDACT_PATTERNS:
-        cleaned = pattern.sub(replacement, cleaned)
-    return cleaned.strip()
+    return redact_secrets(text, hide_home=True).strip()
 
 
 @dataclass
