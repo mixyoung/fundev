@@ -40,13 +40,21 @@ uv tool install fundev
 fundev --version
 ```
 
-**2. Run the wizard once at the root of each project you want to connect.** Repeat only this step for a new project.
+**2. Choose one setup command at the root of each project.**
+
+**Project only (default)** writes rules and supported skills to the current project.
 
 ```bash
 fundev
 ```
 
-Choose your coding tool, reload the project when prompted and start a new session. The wizard writes rules and supported skills to this project by default. To share user-level skills across projects as well, run `fundev install --with-user-surfaces` instead.
+**Optional user-level sharing** also installs supported skills, rules and commands in your user directory. Use this command instead to connect this project and share those settings across projects.
+
+```bash
+fundev install --with-user-surfaces
+```
+
+Choose your coding tool, reload the project when prompted and start a new session. For each new project, run `fundev` at its root.
 
 > Upgrading preserves any user-level skills you already have. [See installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 

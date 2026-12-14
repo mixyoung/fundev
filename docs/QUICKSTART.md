@@ -21,39 +21,30 @@ python3 --version
 
 ## 3. 安装
 
-### 方式 A：从 PyPI 安装
+为当前用户安装一次命令行工具。所有项目共用这份 CLI。
 
 ```bash
 uv tool install fundev
+fundev --version
 ```
 
-当前用户只需安装一次 CLI。换项目时只需在新项目根目录运行 `fundev` 并选择编程工具。PyPI 4.0.2 的向导可能额外写入用户级技能，使用 Codex 且只想接入当前项目时请改用 `fundev integrate setup --target codex`。详见[安装选项](INSTALL_OPTIONS.md)。
+## 4. 接入项目
 
-### 方式 B：安装历史指定版本（复现/回滚）
-
-如需复现或回滚，核对目标版本的兼容性和安全限制。历史命令见对应的发布说明，例如 [2.6.0 发布说明](releases/2.6.0.md)。
-
-如需 DSH 原生命令与只读状态工具，使用支持该参数的构建运行 `fundev install --host deepseek-harness --with-dsh-plugin`。按[DSH 插件指南](DSH_PLUGIN.md)加载本地包并重启。仅需流程说明时使用项目技能即可。
-
-## 4. 5 分钟路径
-
-终端用于接入宿主或预演卸载。
+在每个项目的根目录选择一种方式。默认只在当前项目写入规则、命令和宿主支持的技能。
 
 ```bash
 fundev
-fundev uninstall --dry-run
 ```
 
-要升级 PyPI 安装，请按[安装选项](INSTALL_OPTIONS.md)重新安装目标版本。
+需要跨项目共享时，改用下面的命令。它同时接入当前项目，并将宿主支持的共享配置写入用户目录。
 
-最短路径：
+```bash
+fundev install --with-user-surfaces
+```
 
-1. 在项目目录运行 `fundev`
-2. 在安装器里选择目标宿主。向导默认只接入当前项目，可改用 `fundev install --with-user-surfaces` 同时接入用户级技能和规则。
-3. 打开 `output/maintenance/host-onboard-smoke-*.md`
-4. 先看 `标准流第一句` / `比赛流第一句`
-5. 再看 `接入后自检`、`框架焦点`、`官方工作流检查`
-6. 回到宿主里输入第一句
+选择编程工具后，按提示重新打开项目。要在 DSH 中启用原生命令和状态查询，请按 [DSH 插件指南](DSH_PLUGIN.md) 单独接入。指定版本、升级和离线安装见[安装选项](INSTALL_OPTIONS.md)。
+
+打开 `output/maintenance/host-onboard-smoke-*.md`，按所选工具的提示检查接入结果。回到编程工具，新建会话并输入第一句需求。
 
 宿主里的推荐表达：
 
@@ -71,7 +62,7 @@ fundev-jam: 比赛需求
 
 成功标志：
 
-- 第一轮回复明确说当前阶段是 `research`
+- 新项目从调研（`research`）开始，已有项目先确认基线，恢复任务沿用已记录的阶段
 - 三份核心文档完成后会停下来等你确认
 - 已有项目没有跳过 `baseline -> baseline confirmation -> 差量 research -> 三文档 -> 确认门 -> Spec -> frontend -> backend -> quality`
 - 安装后烟测指南已经告诉你这个宿主当前是否 `标准流可直接开工`、`冲刺模式可直接开工`

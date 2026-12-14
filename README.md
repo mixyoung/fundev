@@ -42,13 +42,21 @@ uv tool install fundev
 fundev --version
 ```
 
-**2. 在每个需要接入的项目根目录运行一次向导。** 换项目时只需重复这一步。
+**2. 在项目根目录选择一种接入方式。** 每个项目只需接入一次。
+
+**默认只接入当前项目**，向导会写入项目规则和宿主支持的技能（Skill）。
 
 ```bash
 fundev
 ```
 
-选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。向导默认只在当前项目写入规则和支持的技能（Skill）。希望其他项目也能使用用户级技能时，可改用 `fundev install --with-user-surfaces`。
+**可选用户级共享**。希望在多个项目中共用技能、规则或命令时，改用下面这条命令。它同时接入当前项目，并将宿主支持的共享配置写入当前用户目录。
+
+```bash
+fundev install --with-user-surfaces
+```
+
+选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。换项目时只需在新项目根目录运行 `fundev`。
 
 > 从旧版升级后，已有的用户级技能会保留。[查看安装范围](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 

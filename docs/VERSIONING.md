@@ -16,6 +16,7 @@ Fundev 使用 [SemVer 2.0.0](https://semver.org/lang/zh-CN/)。唯一版本源�
 2. 核对技能模板 `fundev/skills/skill_template.py` 的版本，运行 `python scripts/sync_fundev_skills.py --write`，再去掉 `--write` 复查。
 3. 同步 DSH 插件 `fundev/integrations/dsh_plugin/package.json` 和官网 `fundev-website/lib/constants.ts` 的 `RELEASE_TAG`，确认 `RELEASE_VERSION` 由标签去掉 v 得出。
 4. 将当前版本写在 `CHANGELOG.md` 最新的版本标题中，补齐 `docs/releases/<version>.md`，说明变更影响、使用要求与验证结果。
-5. 运行 `pytest tests/unit/test_version_naming.py tests/unit/test_release_version.py -q`。版本核对通过后，按授权单独执行发布。
+5. 核对中英文 README、安装指南、快速开始和官网的项目接入与用户级共享命令。历史版本示例留在对应发布说明。GitHub About 与[产品用语](PRODUCT_TERMS.md)保持一致。
+6. 运行 `pytest tests/unit/test_version_naming.py tests/unit/test_release_version.py tests/unit/test_public_release_docs.py -q`。核对通过后按授权发布。正式发布后按[官网核验与补发步骤](RELEASE_RUNBOOK.md#发布后验证)检查线上版本。
 
 `npm/fundev` 是独立编号的引导器。用 Fundev 创建的项目遵循[项目版本规范](../knowledge/development/versioning-conventions.md)，使用自己的包版本。
