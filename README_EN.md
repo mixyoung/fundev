@@ -50,16 +50,16 @@ fundev --version
 fundev
 ```
 
-Choose your coding tool, reload the project when prompted and start a new session. The current source build writes rules and supported skills to this project by default. To share user-level skills across projects as well, run `fundev install --with-user-surfaces` instead.
+Choose your coding tool, reload the project when prompted and start a new session. The wizard writes rules and supported skills to this project by default. To share user-level skills across projects as well, run `fundev install --with-user-surfaces` instead.
 
-> **Using PyPI 4.0.2?** Its wizard may also install user-level skills. For project-only Codex setup, use `fundev integrate setup --target codex` in step 2. [See installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
+> Upgrading preserves any user-level skills you already have. [See installation options](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### Using DeepSeek Harness
 
 **Install and enable `fundev-dsh` for native commands, status checks and stage-based write permissions.** You can skip the plugin if you only need project skills.
 
-- **Version 4.0.2** — Run `fundev install --host dsh --with-dsh-plugin` in your project. In DSH, open **Plugins → Add plugin**, select the directory shown in your terminal, enable the plugin and restart DSH.
-- **Latest source** — Add and enable the local plugin in DSH, then approve setup when you send your first request. If you prefer the terminal, open DSH once, quit it completely and run `fundev install --host dsh --enable-dsh-plugin`.
+- **Manual setup** — Run `fundev install --host dsh --with-dsh-plugin` in your project. In DSH, open **Plugins → Add plugin**, select the directory shown in your terminal, enable the plugin and restart DSH.
+- **Quick setup** — Add and enable the local plugin in DSH, then approve setup when you send your first request. If you prefer the terminal, open DSH once, quit it completely and run `fundev install --host dsh --enable-dsh-plugin`.
 
 Use matching versions of the plugin and Python core. Reopen your project and run `fundev_status` in a new session to check the connection. [Setup instructions and screenshots](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 

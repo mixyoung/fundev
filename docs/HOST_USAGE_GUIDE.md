@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-[Fundev 4.0.2](releases/4.0.2.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.0.2/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+[Fundev 4.1.0](releases/4.1.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.1.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 
@@ -18,7 +18,7 @@
 
 当前默认采用统一宿主矩阵。
 当前公开矩阵按 `CLI / IDE / 桌面助手` 分组。
-按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。当前源码版默认只在项目中写入规则、命令和支持的技能。需要跨项目共享时，在项目根目录改用 `fundev install --with-user-surfaces`。已有的用户级技能不会被自动删除。
+按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。向导默认只在项目中写入规则、命令和支持的技能。需要跨项目共享时，在项目根目录改用 `fundev install --with-user-surfaces`。已有的用户级技能不会被自动删除。
 
 > 使用 PyPI 4.0.2 时，向导可能额外写入用户级技能。Codex 用户若只想接入当前项目，请用 `fundev integrate setup --target codex` 替代向导。[安装范围说明](INSTALL_OPTIONS.md)
 

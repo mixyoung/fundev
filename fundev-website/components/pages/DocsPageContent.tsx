@@ -120,7 +120,7 @@ const zhContent: Content = {
   installBullets: [
     `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
     '在项目根目录运行 fundev，选择编程工具。接入完成后重新打开项目，在新会话中提出需求。',
-    '当前源码版默认只在项目内写入规则和支持的技能。需要跨项目共享时，第二步改用 fundev install --with-user-surfaces。',
+    '向导默认只在项目内写入规则和支持的技能。需要跨项目共享时，第二步改用 fundev install --with-user-surfaces。',
     'PyPI 4.0.2 的向导可能同时写入用户级技能。使用 Codex 且只想接入当前项目时，第二步改用 fundev integrate setup --target codex。',
   ],
   installCode:
@@ -318,7 +318,7 @@ const enContent: Content = {
   installBullets: [
     `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
     'Run fundev at the project root and select your coding tool. Reopen the project and start a new session.',
-    'The current source build adds rules and supported skills to this project by default. To share them across projects too, use fundev install --with-user-surfaces in step 2.',
+    'The wizard adds rules and supported skills to this project by default. To share them across projects too, use fundev install --with-user-surfaces in step 2.',
     'The PyPI 4.0.2 wizard may also install user-level skills. For project-only Codex setup, use fundev integrate setup --target codex in step 2.',
   ],
   installCode:
@@ -658,12 +658,12 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 {locale === 'zh' ? (
                   <>
                     <p>在项目根目录运行 <code>fundev install --host dsh --with-dsh-plugin</code>。打开 DSH 的「插件 → 添加插件」，选择终端显示的目录，启用 <code>fundev-dsh</code> 并重启。新开会话，调用 <code>fundev_status</code> 检查接入情况。</p>
-                    <p>使用当前仓库源码时，也可以在 DSH 添加并启用本地插件，首次提交需求时确认接入。若希望从终端启用，先打开一次 DSH 并完全退出，再运行 <code>fundev install --host dsh --enable-dsh-plugin</code>。</p>
+                    <p>也可以在 DSH 添加并启用 fundev-dsh 插件，首次提交需求时确认接入。若希望从终端启用，先打开一次 DSH 并完全退出，再运行 <code>fundev install --host dsh --enable-dsh-plugin</code>。</p>
                   </>
                 ) : (
                   <>
                     <p>Run <code>fundev install --host dsh --with-dsh-plugin</code> in your project. In DSH, open <strong>Plugins → Add plugin</strong>, select the directory shown in the terminal and enable <code>fundev-dsh</code>. Restart DSH and run <code>fundev_status</code> in a new session to check that it’s working.</p>
-                    <p>Running from source? Add and enable the local plugin in DSH, then approve setup when you send your first request. For terminal setup, open DSH once, quit it completely and run <code>fundev install --host dsh --enable-dsh-plugin</code>.</p>
+                    <p>You can also enable fundev-dsh in DSH, then approve setup when you send your first request. For terminal setup, open DSH once, quit it completely and run <code>fundev install --host dsh --enable-dsh-plugin</code>.</p>
                   </>
                 )}
                 <a className="inline-flex items-center gap-1 font-medium text-accent-blue hover:underline" href={`${GITHUB_REPO_URL}/blob/main/docs/DSH_PLUGIN.md`}>

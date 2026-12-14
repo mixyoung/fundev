@@ -6,6 +6,13 @@
 
 JAM 是 Fundev 的冲刺模式，入口为 `fundev-jam`，变体值为 `jam`。不支持的 `flow_variant` 值会被拒绝。
 
+## [4.1.0] - 2026-12-14
+
+- CLI 每个用户安装一次。向导默认只在项目中接入规则、命令和支持的技能。跨项目共享请显式使用 `fundev install --with-user-surfaces`。
+- 修复重复接入、自动修复和项目升级可能改写用户级配置的问题。保留已有的用户级技能。
+- DeepSeek Harness 插件支持首次请求时确认接入，也可使用 `fundev install --host dsh --enable-dsh-plugin` 启用桌面插件。
+- 更新中英文安装说明和官网。Python 核心与 DSH 插件版本同步为 4.1.0，npm 引导器保持 0.0.2。详见 [4.1.0 发布说明](docs/releases/4.1.0.md)。
+
 ## [4.0.2] - 2026-12-13
 
 - 中英文 README、官网首页与分享摘要统一使用品牌主标题和产品介绍。

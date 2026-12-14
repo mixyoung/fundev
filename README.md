@@ -52,16 +52,16 @@ fundev --version
 fundev
 ```
 
-选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。当前源码版默认把规则和支持的技能（Skill）写入当前项目。希望其他项目也能使用用户级技能时，可改用 `fundev install --with-user-surfaces`。
+选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。向导默认只在当前项目写入规则和支持的技能（Skill）。希望其他项目也能使用用户级技能时，可改用 `fundev install --with-user-surfaces`。
 
-> **PyPI 4.0.2 用户请注意**，该版向导可能同时写入用户级技能。使用 Codex 且只想接入当前项目时，第二步改用 `fundev integrate setup --target codex`。[查看安装范围](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
+> 从旧版升级后，已有的用户级技能会保留。[查看安装范围](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 ### DeepSeek Harness 用户
 
 **要在 DSH 中使用原生命令、状态查询和分阶段写入控制，请安装并启用 `fundev-dsh` 插件。** 只需要项目技能的用户可以跳过这一步。
 
-- **发布版 4.0.2**　打开终端，在项目根目录运行 `fundev install --host dsh --with-dsh-plugin`。在 DSH 中打开「插件 → 添加插件」，选择终端显示的目录，启用插件并重启 DSH。
-- **当前源码版**　在 DSH 中添加并启用本地插件，首次提出需求时确认接入。也可以先打开一次 DSH 并完全退出，再运行 `fundev install --host dsh --enable-dsh-plugin` 一次完成安装和启用。
+- **手动启用**　打开终端，在项目根目录运行 `fundev install --host dsh --with-dsh-plugin`。在 DSH 中打开「插件 → 添加插件」，选择终端显示的目录，启用插件并重启 DSH。
+- **快捷接入**　在 DSH 中添加并启用本地插件，首次提出需求时确认接入。也可以先打开一次 DSH 并完全退出，再运行 `fundev install --host dsh --enable-dsh-plugin` 一次完成安装和启用。
 
 插件和 Python 核心的版本需一致。重新打开项目，在新会话中调用 `fundev_status` 检查接入情况。[查看两种安装方式及实机截图](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
 
