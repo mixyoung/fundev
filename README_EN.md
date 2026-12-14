@@ -14,13 +14,22 @@
 
 Fundev helps you guide AI as it builds your software. In the coding tool you already use, you can review the design, try a working preview and check the finished software against your original requirements.
 
-> **[9fun.dev](https://9fun.dev/) — Enterprise AI Gateway** · Ad
->
-> - Access OpenAI models, Claude, Gemini and more through a single gateway.
-> - Keep using the native OpenAI, Anthropic Messages and Google Gemini APIs.
-> - Stream responses and call tools. Pay as you go or choose a monthly plan.
->
-> [Visit 9fun.dev →](https://9fun.dev/)
+<table>
+  <tr>
+    <td width="18%" align="center" valign="middle">
+      <a href="https://9fun.dev/">
+        <picture>
+          <source media="(max-width: 600px)" srcset="https://9fun.dev/official-site/assets/favicon.svg">
+          <source media="(prefers-color-scheme: dark)" srcset="https://9fun.dev/official-site/assets/logo-dark.svg">
+          <img src="https://9fun.dev/official-site/assets/logo-light.svg" alt="9fun.dev" width="150">
+        </picture>
+      </a>
+    </td>
+    <td valign="middle">
+      Thanks to <strong><a href="https://9fun.dev/">9fun.dev</a></strong> for supporting Fundev! Its enterprise AI gateway lets developers and teams use OpenAI models, Claude and Gemini in tools like DeepSeek Harness, Claude Code and Codex. Just enter your gateway URL and API key. The gateway supports the native OpenAI, Anthropic Messages and Google Gemini APIs, including streaming and tool calling. Pay as you go with FunKost or choose a 30-day FunPass subscription. (Ad)
+    </td>
+  </tr>
+</table>
 
 <a id="install"></a>
 

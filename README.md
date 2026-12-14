@@ -16,13 +16,22 @@ Fundev 是一款帮助你驾驭 AI 开发的专业工具。
 
 在你熟悉的 AI 编程工具里，Fundev 帮你把需求拆成可验证的任务。你可以先确认方案、试用界面，再对照最初的要求验收软件。
 
-> **[九方开发 9fun.dev](https://9fun.dev/) — 企业级AI网关** · 广告
->
-> - 统一接入 OpenAI、Claude、Gemini 等主流大模型
-> - 兼容 OpenAI、Anthropic Messages、Google Gemini 原生接口协议
-> - 支持流式输出、工具调用，支持按量付费、月度订阅。
->
-> [访问九方开发 →](https://9fun.dev/)
+<table>
+  <tr>
+    <td width="18%" align="center" valign="middle">
+      <a href="https://9fun.dev/">
+        <picture>
+          <source media="(max-width: 600px)" srcset="https://9fun.dev/official-site/assets/favicon.svg">
+          <source media="(prefers-color-scheme: dark)" srcset="https://9fun.dev/official-site/assets/logo-dark.svg">
+          <img src="https://9fun.dev/official-site/assets/logo-light.svg" alt="九方开发 9fun.dev" width="150">
+        </picture>
+      </a>
+    </td>
+    <td valign="middle">
+      感谢 <strong><a href="https://9fun.dev/">九方开发 9fun.dev</a></strong> 对 Fundev 开源项目的支持！九方开发为开发者和团队提供企业级 AI 网关服务。在 DeepSeek Harness、Claude Code、Codex 等编程工具中配置网关地址和 API Key，即可接入 OpenAI、Claude、Gemini 等主流大模型。网关兼容 OpenAI、Anthropic Messages 和 Google Gemini 原生接口协议，支持流式输出和工具调用。你可以选择 FunKost 按量付费，也可以订阅 FunPass 30 天月卡。（广告）
+    </td>
+  </tr>
+</table>
 
 <a id="install"></a>
 
