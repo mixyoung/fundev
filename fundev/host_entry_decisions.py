@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .catalogs import FEATURED_HOSTS, PUBLIC_HOST_TOOL_IDS
+from .catalogs import FEATURED_HOSTS, PUBLIC_HOST_TOOL_IDS, host_display_name
 from .host_diagnostics import build_host_injection_closure
 from .host_experience_profile import (
     build_host_competition_first_prompt,
@@ -207,10 +208,14 @@ def public_host_display_order() -> tuple[str, ...]:
 
 
 def rank_host_targets_for_display(*, integration_manager: Any, targets: list[str]) -> list[str]:
-    """Preserve the same groups for every interactive and public surface."""
-    available = dict.fromkeys(targets)
-    ordered = [host for host in PUBLIC_HOST_TOOL_IDS if host in available]
-    return ordered + [host for host in available if host not in PUBLIC_HOST_TOOL_IDS]
+    """Sort terminal choices by display name without changing public recommendations."""
+
+    def natural_key(host: str) -> tuple[tuple[str | int, ...], str]:
+        name = host_display_name(host).casefold()
+        parts = tuple(int(part) if part.isdecimal() else part for part in re.split(r"(\d+)", name))
+        return parts, host
+
+    return sorted(dict.fromkeys(targets), key=natural_key)
 
 
 def host_selection_reason(*, integration_manager: Any, target: str) -> str:
@@ -225,16 +230,16 @@ def host_selection_reason(*, integration_manager: Any, target: str) -> str:
     protocol_suffix = f" 当前走 {protocol_mode} 协议面。" if protocol_mode else ""
     if profile.certification_level == "certified" and integration_manager.supports_slash(target):
         base = (
-            "它当前是已检测宿主里认证等级最高、触发入口最直接的旗舰宿主。"
+            "它当前是已检测宿主里适配等级最高、触发入口最直接的旗舰宿主。"
             if flagship
-            else "它当前是已检测宿主里认证等级最高、触发入口最直接的一项。"
+            else "它当前是已检测宿主里适配等级最高、触发入口最直接的一项。"
         )
         return base + fit_suffix + protocol_suffix
     if profile.certification_level == "certified":
         base = (
-            "它当前是已检测宿主里认证等级最高的旗舰宿主。"
+            "它当前是已检测宿主里适配等级最高的旗舰宿主。"
             if flagship
-            else "它当前是已检测宿主里认证等级最高的一项。"
+            else "它当前是已检测宿主里适配等级最高的一项。"
         )
         return base + fit_suffix + protocol_suffix
     if integration_manager.supports_slash(target):

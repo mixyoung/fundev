@@ -1440,33 +1440,49 @@ class IntegrationCatalogMixin:
     HOST_CERTIFICATIONS: dict[str, dict[str, object]] = {
         **{
             key: {
-                "level": "experimental",
+                "level": (
+                    "compatible"
+                    if key in {"qoder-cn", "jetbrains-ai", "junie", "kimi-desktop"}
+                    else "experimental"
+                ),
                 "reason": host.guidance,
                 "evidence": [f"原生技能目录 {host.project}，实际加载需在目标版本核验"],
             }
             for key, host in NATIVE_SKILL_HOSTS.items()
         },
-        "deepseek-harness": {
+        "trae-cn": {
             "level": "compatible",
-            "reason": "DSH 0.2.3-alpha.4 桌面已完成装载、原生命令、写入门禁、回执与 research→docs 验证；额外桌面能力复核单列，不改变已完成适配的结论。",
+            "reason": "TRAE CN 的 IDE 和 Agent 模式共用项目规则和技能，切换模式后请核对当前项目。",
+        },
+        "cline": {
+            "level": "experimental",
+            "reason": "支持 .clinerules 规则和 .cline/skills 项目技能。",
+        },
+        "roo-code": {
+            "level": "experimental",
+            "reason": "只保留旧项目使用的规则和命令，官方服务已停止。",
+        },
+        "deepseek-harness": {
+            "level": "certified",
+            "reason": "项目技能提供标准与冲刺入口。启用 fundev-dsh 后，可查询任务状态，并按当前阶段限制文件写入。",
             "evidence": [
-                "engines.dsh >=0.2.2 通过当前宿主正常引擎检查，未使用版本豁免",
+                "DSH 0.2.3-alpha.4 桌面已验证插件装载、原生命令、写入检查、回执和从调研进入文档阶段",
                 "DSH 原生技能、dsh-v1 协议与 Core 写入门禁见 docs/DSH_PLUGIN.md",
-                "遮挡场景与 computer-use 授权属于额外桌面能力复核，单独标注",
+                "插件的 DSH 版本范围为 >=0.2.2 <0.3.0，插件与 Python 核心需使用相同版本",
             ],
         },
         "antigravity-cli": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "使用原生技能，需在当前 agy 会话核对加载。",
             "evidence": ["项目 .agents/skills 与用户 ~/.gemini/config/skills"],
         },
         "antigravity": {
-            "level": "experimental",
-            "reason": "Antigravity 当前按公开可证实的 GEMINI 上下文 + custom commands 建模，并结合仓库推荐的 workflow 增强面接入；安装面可用，但官方本地注入文档证据仍偏弱。",
+            "level": "compatible",
+            "reason": "Antigravity 支持项目技能、GEMINI.md 和工作流，使用时请核对客户端加载的目录。",
             "evidence": [
                 "公开资料能确认 GEMINI 上下文、命令面与自然语言/Prompt 工作方式",
-                "`.agent/workflows/` 与 `~/.gemini/skills/` 继续按当前推荐增强模型保留，不再对外宣称为严格官方硬合同",
-                "Fundev 已按项目 `GEMINI.md` + `.gemini/commands/` 主面接入，并把 workflow / skill 面降成推荐增强模型",
+                "项目技能使用 .agents/skills，用户技能使用 ~/.gemini/config/skills",
+                "保留 GEMINI.md、.gemini/commands 和 .agent/workflows",
             ],
         },
         "claude": {
@@ -1609,7 +1625,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "codebuddy": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "IDE 侧已对齐官方 CODEBUDDY.md + rules + skills + 任务/workspace 连续性；commands/agents 保留为当前实现增强面，但长期行为仍缺少持续真机验证。",
             "evidence": [
                 "官方文档公开 IDE rules、skills 与工作流能力",
@@ -1627,7 +1643,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "cursor": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "IDE Agent Chat 能力已按官方 AGENTS.md + rules 建模；根 `CLAUDE.md` 只作为兼容说明，`.cursor/commands/` 作为 beta 增强面，项目级 slash 行为仍需持续运行级验证。",
             "evidence": [
                 "官方文档公开 Agent commands、rules，以及项目根 AGENTS.md 上下文",
@@ -1635,7 +1651,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "windsurf": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "当前已按官方 AGENTS.md + workflows + skills 与仓库项目 rules 收敛到同一模型，交互模式可用但还未达到认证级稳定性。",
             "evidence": [
                 "官方文档公开 AGENTS.md、workflows 与 custom skills",
@@ -1643,7 +1659,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "opencode": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "官方 AGENTS + commands + skills 路径已适配，`.opencode/agents/` 继续作为增强层管理，但仍需要更强的运行级认证覆盖。",
             "evidence": [
                 "官方文档公开项目根 AGENTS.md、~/.config/opencode/AGENTS.md、commands、skills 与 agents",
@@ -1659,7 +1675,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "kiro": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "IDE 侧已按官方 AGENTS.md + steering + skills + Agent Chat continuity 对齐；steering 只负责长期上下文，不再误写成 slash 本体。",
             "evidence": [
                 "官方文档公开工作区/全局 steering、skills，以及工作区和全局 AGENTS.md 支持",
@@ -1667,7 +1683,7 @@ class IntegrationCatalogMixin:
             ],
         },
         "qoder": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "官方文档已明确 `AGENTS.md + .qoder/rules + commands + skills`；当前已切到完整主面，并把 `.qoder/agents/` 收成增强层，但仍需要更多真机样本。",
             "evidence": [
                 "官方文档公开项目/用户 `AGENTS.md`、`.qoder/rules/`、commands、skills 与 subagents",
@@ -1675,20 +1691,20 @@ class IntegrationCatalogMixin:
             ],
         },
         "workbuddy": {
-            "level": "experimental",
-            "reason": "已接入 WorkBuddy 项目技能和同步工具钩子，需按桌面端版本核对授权和事件覆盖。",
+            "level": "certified",
+            "reason": "WorkBuddy 在授权的项目目录中加载技能，通过同步钩子在工具写入前检查当前阶段和文件范围。",
             "evidence": [
                 "官方插件文档支持 Hook、Skills 和 MCP",
                 "WorkBuddy 内置运行器支持项目 settings.local.json",
             ],
         },
         "zcode": {
-            "level": "experimental",
-            "reason": "ZCode 项目技能及工作区钩子需要在目标版本审核、加载和验收。",
+            "level": "certified",
+            "reason": "ZCode 支持项目与用户技能。审核并信任工作区钩子后，Fundev 会在工具写入前检查当前阶段和文件范围。",
             "evidence": ["官方文档支持项目级 Skills、工作区 hooks.events 与同步进程处理器"],
         },
         "vscode-copilot": {
-            "level": "experimental",
+            "level": "compatible",
             "reason": "使用 Copilot 项目指令与原生技能，需在目标 VS Code 会话核对加载。",
             "evidence": [
                 "官方文档公开 .github/copilot-instructions.md 作为项目级指令",

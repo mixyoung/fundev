@@ -1,5 +1,7 @@
 # 在 DeepSeek Harness 使用 Fundev
 
+DeepSeek Harness（DSH）在 [Fundev 宿主矩阵](HOST_MATRIX.md)中的适配等级为 **Certified**。
+
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
 插件要求 DSH `>=0.2.2 <0.3.0`，并需要同版 Fundev 核心。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
@@ -40,7 +42,7 @@ fundev install --host deepseek-harness --with-dsh-plugin
 2. 打开 DSH 的插件管理，以本地组合包方式选择该目录。核对并启用 `fundev-dsh` 行，然后重启 DSH。
 3. 在此项目新开会话，检查原生命令列表，调用无参数的 `fundev_status`。确认输出属于当前项目。
 
-通过 npm 安装时，请配套使用 [fundev-dsh@4.2.0](https://www.npmjs.com/package/fundev-dsh/v/4.2.0) 和 [Python 核心 4.2.0](https://pypi.org/project/fundev/4.2.0/)。手动指定解释器时，请在工作项目之外的 Fundev 环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
+通过 npm 安装时，请选择与 [Python 核心](https://pypi.org/project/fundev/) 版本相同的 [fundev-dsh 插件](https://www.npmjs.com/package/fundev-dsh)。手动指定解释器时，请在工作项目之外的 Fundev 环境执行 `python -c "import sys, fundev; print(sys.executable)"` 取得路径。
 
 插件首先使用加载行的 `config.pythonExecutable`。留空时读取用户配置 `~/.fundev/dsh.json`，例如下列 Windows 路径。Linux 和 macOS 请填写本机实际绝对路径。
 

@@ -107,17 +107,23 @@
 
 ## 公开宿主矩阵
 
-41 个宿主覆盖 17 个 CLI、15 个 IDE 和 9 个桌面助手。向导优先展示 12 项，再列出其他常用和实验性入口。完整顺序见[宿主矩阵](HOST_MATRIX.md)。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
+41 个宿主覆盖 17 个 CLI、15 个 IDE 和 9 个桌面助手。终端向导按显示名称 A–Z 排列。[宿主矩阵](HOST_MATRIX.md)和官网按推荐顺序展示。
 
 ### 首选宿主：DeepSeek Harness
 
-DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。额外桌面能力复核另列。
+DeepSeek Harness（DSH）的适配等级为 **Certified**。在项目会话中选择 `/fundev` 或 `/fundev-jam`，也可以用 `fundev:` 加需求。要查询进度或限制文件写入，请启用 [fundev-dsh 插件](./DSH_PLUGIN.md)。
 
-认证等级说明：
+### 如何看懂适配等级
 
-- `Certified`：已按宿主真实能力完成专门适配，当前优先推荐。
-- `Compatible`：具备相应的接入方式，运行情况仍需按版本和配置核实。
-- `Experimental`：已接入并可试用，但仍需更多真实项目验证。
+Fundev 按每款工具自身支持的功能评定一个等级。比如，工具能在改文件前检查权限，就要看 Fundev 是否接好了这项检查。工具本身没有这项功能，就不把它列为要求。
+
+| 适配等级 | 含义 |
+| --- | --- |
+| Certified（已认证） | 完整适配。Fundev 已接好这款工具能提供的相关功能。 |
+| Compatible（兼容） | 部分适配。可以使用已接入的功能，部分步骤还需手动完成。 |
+| Experimental（实验性） | 仍在试用阶段。建议先用测试项目试一遍。 |
+
+适配等级说的是工具。要知道自己的项目能否使用某项功能，还要看插件是否启用、当前会话是否已获授权。项目的验收结果单独记录。
 
 ### Codex 与 Claude 的阶段拦截
 
@@ -143,14 +149,14 @@ TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只
 
 ### CLI 宿主（17）
 
-| 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
+| 宿主 | 适配等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | Claude Code | Certified | 支持 | 在 Claude Code 会话中输入 `/fundev 你的需求` | 否 |
 | Codex CLI | Certified | 不支持项目级 slash | 在项目目录完成接入后，在新的 Codex CLI 会话里优先输入 `$fundev`，回退入口是 `fundev: 你的需求` | 是 |
-| OpenCode | Experimental | 支持 | 在 OpenCode 会话中输入 `/fundev 你的需求` | 否 |
+| OpenCode | Compatible | 支持 | 在 OpenCode 会话中输入 `/fundev 你的需求` | 否 |
 | Droid CLI | Compatible | 支持 | 在 Droid 当前项目会话中优先输入 `/fundev 你的需求`；冲刺模式 `/fundev-jam`；继续当前流程时可回退 `fundev: 你的需求` | 否 |
-| Antigravity CLI | Experimental | 原生技能 | 在 agy 中输入 `/fundev 你的需求` | `/skills reload` |
-| Junie CLI | Experimental | 原生技能 | 在可信项目中启动 Junie CLI，检查 /fundev 和 /fundev-jam。 | 新建会话 |
+| Antigravity CLI | Compatible | 原生技能 | 在 agy 中输入 `/fundev 你的需求` | `/skills reload` |
+| Junie CLI | Compatible | 原生技能 | 在可信项目中启动 Junie CLI，检查 /fundev 和 /fundev-jam。 | 新建会话 |
 | MiniMax Code | Experimental | 原生技能 | 在 mcode 中运行 /skills fundev，核对技能来源与启用状态。 | 新建会话 |
 | Pi | Experimental | 原生技能 | 先核对 Pi 项目信任状态，再用 /reload 加载并检查 /skill:fundev。 | 新建会话 |
 | Warp | Experimental | 原生技能 | 在 Warp Agent 的 /skills 菜单核对当前项目下的 fundev 与 fundev-jam。 | 新建会话 |
@@ -165,40 +171,40 @@ TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只
 
 ### IDE 宿主（15）
 
-| 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
+| 宿主 | 适配等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
-| GitHub Copilot（VS Code） | Experimental | 原生技能 | `/fundev 你的需求` | 新开会话 |
-| Qoder CN | Experimental | 原生技能 | 在 Qoder CN 的技能与指令中检查项目与用户来源，输入 /fundev。 | 新建会话 |
-| JetBrains AI | Experimental | 原生技能 | 在 AI Assistant 的 Skills 设置中选择并启用对应的本地技能目录，再核对当前智能体。 | 新建会话 |
-| Antigravity | Experimental | 支持 | 在 Antigravity Agent Chat 中输入 `/fundev 你的需求` | 是 |
-| Grok Build | Experimental | 支持 | 在 Grok Build Agent Chat 中输入 `/fundev 你的需求` | 否 |
-| Devin Desktop | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
-| Kiro | Experimental | 支持 | 在 Kiro IDE Agent Chat 中输入 `/fundev 你的需求` | 是 |
+| GitHub Copilot（VS Code） | Compatible | 原生技能 | `/fundev 你的需求` | 新开会话 |
+| Qoder CN | Compatible | 原生技能 | 在 Qoder CN 的技能与指令中检查项目与用户来源，输入 /fundev。 | 新建会话 |
+| JetBrains AI | Compatible | 原生技能 | 在 AI Assistant 的 Skills 设置中选择并启用对应的本地技能目录，再核对当前智能体。 | 新建会话 |
+| Antigravity | Compatible | 支持 | 在 Antigravity Agent Chat 中输入 `/fundev 你的需求` | 是 |
+| Grok Build（原 Cursor） | Compatible | 支持 | 在 Grok Build Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| Devin Desktop | Compatible | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| Kiro | Compatible | 支持 | 在 Kiro IDE Agent Chat 中输入 `/fundev 你的需求` | 是 |
 | Trae | Compatible | 不支持 | 在 Trae Agent Chat 中输入 `fundev: 你的需求` | 是 |
-| TRAE CN | Experimental | 不支持 | 在 TRAE CN 工作区中输入 `fundev: 你的需求` | 是 |
-| CodeBuddy | Experimental | 支持 | 在 CodeBuddy 的 Agent Chat 中输入 `/fundev 你的需求` | 否 |
-| CodeBuddyCN | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
-| Qoder | Experimental | 支持 | 在 Qoder IDE Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| TRAE CN | Compatible | 不支持 | 在 TRAE CN 工作区中输入 `fundev: 你的需求` | 是 |
+| CodeBuddy | Compatible | 支持 | 在 CodeBuddy 的 Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| CodeBuddyCN | Compatible | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| Qoder | Compatible | 支持 | 在 Qoder IDE Agent Chat 中输入 `/fundev 你的需求` | 否 |
 
 Cline 和 Kilo Code 位于实验性分组。Roo Code 仅供历史兼容。具体命令见[完整矩阵](HOST_MATRIX.md)。
 
-| 宿主 | 接入等级 | 是否支持 `/fundev` | 触发方式 | 接入后是否需要重启 |
+| 宿主 | 适配等级 | 是否支持 `/fundev` | 触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | Cline | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 | Kilo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
-| Roo Code（历史兼容） | Experimental | 不支持 | `fundev: 你的需求` | 否 |
+| Roo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 
 ### 桌面助手（9）
 
-| 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
+| 宿主 | 适配等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
-| DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | 否 |
+| DeepSeek Harness（桌面版） | Certified | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | 否 |
 | Claude | Compatible | 不支持 | 在 Claude Desktop 的 Project / Instructions / Knowledge / extensions 场景里输入 `fundev: 你的需求` | 是 |
 | Codex | Certified | App/Desktop 支持技能入口 | 在 Codex App/Desktop 的 `/` 列表里选择 `fundev`；CLI 入口另见 `Codex CLI` | 是 |
-| Kimi Code Desktop | Experimental | 原生技能 | 在 Kimi Code 桌面会话中从技能列表选择 fundev 或 fundev-jam。 | 新建会话 |
+| Kimi Code Desktop | Compatible | 原生技能 | 在 Kimi Code 桌面会话中从技能列表选择 fundev 或 fundev-jam。 | 新建会话 |
 | GitHub Copilot App | Experimental | 原生技能 | 在 Copilot App 的 Customize → Skills 中核对当前项目与个人技能。 | 新建会话 |
-| WorkBuddy | Experimental | 使用项目技能 | 在授权的任务目录中输入 `fundev: 你的需求` 或 `fundev-jam: 比赛需求` | 新建任务 |
-| ZCode | Experimental | 使用内置 `/skill` | `/skill fundev 你的需求` 或 `/skill fundev-jam 比赛需求` | 审核后重载 |
+| WorkBuddy | Certified | 使用项目技能 | 在授权的任务目录中输入 `fundev: 你的需求` 或 `fundev-jam: 比赛需求` | 新建任务 |
+| ZCode | Certified | 使用内置 `/skill` | `/skill fundev 你的需求` 或 `/skill fundev-jam 比赛需求` | 审核后重载 |
 | TRAE Work | Compatible | 支持 | 在 TRAE Work workspace 中优先输入 `/fundev 你的需求` | 是 |
 | Trae SOLOCN | Compatible | 不支持项目级 `/fundev` | 在 Trae SOLOCN 工作区中输入 `fundev: 你的需求` | 是 |
 

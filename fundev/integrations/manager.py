@@ -1497,7 +1497,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 "usage_location": usage_location,
                 "usage_notes": usage_notes,
                 "requires_restart_after_onboard": False,
-                "notes": "当前版本已完成 DSH 适配；遮挡场景与 computer-use 授权属于额外桌面能力复核，单独记录。",
+                "notes": "项目技能可从菜单启动。使用原生命令、状态查询和写入检查时，请启用 fundev-dsh 插件。",
             }
         if target == "codex":
             return {

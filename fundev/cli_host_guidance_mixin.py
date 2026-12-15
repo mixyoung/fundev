@@ -69,15 +69,12 @@ class CliHostGuidanceMixin:
             target=target,
         )
         self.console.print(f"{indent}[cyan]主入口[/cyan]: {usage['primary_entry']}")
-        self.console.print(
-            f"{indent}认证等级: {usage['certification_label']} ({usage['certification_level']})"
-        )
+        self.console.print(f"{indent}适配等级 {usage['certification_label']}")
         self.console.print(f"{indent}使用模式: {usage['usage_mode']}")
         adaptation = usage.get("adaptation_contract", {})
         if isinstance(adaptation, dict) and adaptation:
             score = adaptation.get("score", 0)
-            level = adaptation.get("level", "")
-            self.console.print(f"{indent}适配成熟度: {score}/100 ({level})")
+            self.console.print(f"{indent}适配成熟度: {score}/100")
             official_alignment = adaptation.get("official_alignment", {})
             if isinstance(official_alignment, dict) and official_alignment:
                 alignment_label = str(official_alignment.get("label", "")).strip()
@@ -787,8 +784,7 @@ class CliHostGuidanceMixin:
                 "2. 会先读 knowledge/ 与 knowledge bundle，再做同类产品研究",
                 "3. 三份核心文档完成后会停下来等你确认",
                 "",
-                f"认证等级：{host_profile.get('certification_label', '-')}"
-                f" ({host_profile.get('certification_level', '-')})",
+                f"适配等级 {host_profile.get('certification_label', '-')}",
                 f"主入口：{host_profile.get('primary_entry', '-')}",
                 f"使用模式：{host_profile.get('usage_mode', '-')}",
             ]

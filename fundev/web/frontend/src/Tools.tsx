@@ -348,7 +348,7 @@ function HostDetails({ host, contract, copy }: { host: Host; contract?: Contract
       <button className="button button-small" onClick={() => copy(quickStart)}>复制完整试用步骤</button>
     </div></div>
     <dl className="fields tool-facts">
-      <Fact label="认证等级" value={host.certification_label} /><Fact label="主入口" value={host.primary_entry} />
+      <Fact label="适配等级" value={host.certification_label} /><Fact label="主入口" value={host.primary_entry} />
       <Fact label="最终输入" value={trigger} /><Fact label="触发上下文" value={host.trigger_context} />
       <Fact label="使用模式" value={hostUsageLabels[host.usage_mode] ?? host.usage_mode} />
       <Fact label="宿主协议" value={host.host_protocol_summary || host.host_protocol_mode} />
@@ -507,7 +507,7 @@ export function HostsPanel({ projectDir = '.' }: ProjectProps) {
           <summary>比较宿主</summary>
           <div className="fields tool-inset">{filtered.map((host) => <button key={host.id} className="button tool-host-card" disabled={busy} aria-pressed={selected?.id === host.id} onClick={() => setHostId(host.id)}>
             <strong>{host.name}</strong>
-            <span className="muted">{host.category === 'cli' ? 'CLI' : 'IDE / 扩展'} · {host.certification_label} · {hostUsageLabels[host.usage_mode] ?? host.usage_mode}</span>
+            <span className="muted">{host.category === 'cli' ? 'CLI' : host.category === 'assistant' ? '桌面助手' : 'IDE / 扩展'} · 适配等级 {host.certification_label} · {hostUsageLabels[host.usage_mode] ?? host.usage_mode}</span>
             <code>{host.final_trigger || host.commands.trigger || host.primary_entry}</code>
             {host.integration_files?.length > 0 && <small className="muted">{host.integration_files[0]}</small>}
           </button>)}</div>

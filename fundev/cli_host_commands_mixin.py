@@ -1664,9 +1664,7 @@ class CliHostCommandsMixin:
         profile = integration_manager.get_adapter_profile(target)
         self.console.print("[cyan]Fundev Start[/cyan]")
         self.console.print(f"[cyan]已选择宿主[/cyan]: {self._host_label(target)}")
-        self.console.print(
-            f"[cyan]认证等级[/cyan]: {profile.certification_label} ({profile.certification_level})"
-        )
+        self.console.print(f"[cyan]适配等级[/cyan] {profile.certification_label}")
         experience = payload.get("selected_host_experience", {})
         if isinstance(experience, dict) and experience:
             self.console.print(

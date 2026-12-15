@@ -7,17 +7,17 @@ import styles from './HomepageSections.module.css';
 const COPY = {
   zh: {
     title: `${HOST_COUNT} 个宿主，继续用你熟悉的工具`,
-    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。向导仅预选检测到的工具。接入与运行分别评级。',
+    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。向导仅预选检测到的工具。适配等级按每款工具自身支持的功能评定。',
     matrixTitle: '宿主矩阵',
     host: '宿主',
     protocol: '会先读什么',
     category: '分组',
     trigger: '首句提示',
     fit: '最适合',
-    readiness: '接入等级',
+    readiness: '适配等级',
     dshTitle: PREFERRED_HOST.name,
     preferred: '首选宿主',
-    dshBody: '项目技能提供流程指导。启用可选插件后，已接入项目的会话要先绑定工作项，再按阶段写入。未绑定时可读取和查询状态，编辑、补丁和终端调用受限。普通项目沿用宿主权限。',
+    dshBody: '用 /fundev 开始任务，或用 /fundev-jam 进入冲刺模式。启用 fundev-dsh 插件后，输入 fundev_status 查看进度。插件会在写入文件前检查当前阶段的权限。',
     groups: {
       featured: '按推荐顺序展示。选择前请核对实际使用的客户端。',
       common: '同一产品的桌面端与终端可分别选择。',
@@ -28,17 +28,17 @@ const COPY = {
   },
   en: {
     title: `Onboarding and first prompts for ${HOST_COUNT} hosts`,
-    body: 'Start with DeepSeek Harness, Claude Code or Codex. Only detected tools are preselected. Integration and runtime ratings are separate.',
+    body: 'Start with DeepSeek Harness, Claude Code or Codex. Only detected tools are preselected. Each rating reflects how fully Fundev supports the features that tool offers.',
     matrixTitle: 'Host matrix',
     host: 'Host',
     protocol: 'Loads first',
     category: 'Group',
     trigger: 'First prompt',
     fit: 'Best for',
-    readiness: 'Integration rating',
+    readiness: 'Support level',
     dshTitle: PREFERRED_HOST.name,
     preferred: 'Preferred host',
-    dshBody: 'Skills guide the workflow. With the optional plugin active in an enrolled project, bind the session to a work item before writing. Until then, reads and status checks are available, while edits, patches and shell calls are restricted. Other projects keep their host permissions.',
+    dshBody: 'Start a task with /fundev or a sprint with /fundev-jam. The optional fundev-dsh plugin lets you check progress with fundev_status and checks write permissions before a tool changes a file.',
     groups: {
       featured: 'Choose the clients you actually use.',
       common: 'Select desktop and terminal clients independently.',
@@ -69,6 +69,9 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-semibold text-text-primary">{copy.dshTitle}</h3>
             <Badge variant="version">{copy.preferred}</Badge>
+            <Badge variant={PREFERRED_HOST.integration}>
+              {copy.readiness} · {HOST_INTEGRATION_LABELS[PREFERRED_HOST.integration][locale]}
+            </Badge>
           </div>
           <p className="mt-2 max-w-4xl text-sm leading-7 text-text-secondary">{copy.dshBody}</p>
         </aside>
@@ -93,7 +96,7 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
         </div>
 
         <details id="host-directory" className={`scroll-mt-24 ${styles.surface} mt-7 p-4 sm:p-6`}>
-          <summary className="cursor-pointer font-semibold text-accent-blue">{locale === 'zh' ? '展开接入方式、首句提示与运行等级' : 'Show integration details, first prompts and runtime ratings'}</summary>
+          <summary className="cursor-pointer font-semibold text-accent-blue">{locale === 'zh' ? '查看接入方式、使用示例和适配等级' : 'Show setup instructions, sample prompts, and support levels'}</summary>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 id="host-matrix-title" className="text-xl font-semibold text-text-primary">{copy.matrixTitle}</h3>
             <div className="flex flex-wrap gap-2">
@@ -113,7 +116,6 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                   <th scope="col" className="min-w-[12rem] px-3 py-2 font-medium">{copy.protocol}</th>
                   <th scope="col" className="min-w-[12rem] px-3 py-2 font-medium">{copy.fit}</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{copy.readiness}</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{locale === 'zh' ? '运行等级' : 'Runtime'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +134,6 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                       <td className="rounded-r-xl whitespace-nowrap px-3 py-3">
                         <Badge variant={host.integration}>{HOST_INTEGRATION_LABELS[host.integration][locale]}</Badge>
                       </td>
-                      <td className="px-3 py-3"><Badge variant={host.runtime}>{HOST_INTEGRATION_LABELS[host.runtime][locale]}</Badge></td>
                     </tr>
                   );
                 })}

@@ -3222,6 +3222,13 @@ class TestWebAPI:
         assert codex_host["slash_command_file"] == ""
         assert codex_host["certification_level"] == "certified"
         assert codex_host["certification_label"] == "Certified"
+        hosts = {item["id"]: item for item in payload["host_tools"]}
+        for target in ("deepseek-harness", "workbuddy", "zcode"):
+            assert hosts[target]["certification_level"] == "certified"
+            assert hosts[target]["certification_label"] == "Certified"
+        assert not any(
+            "runtime_label" in host or "runtime_level" in host for host in hosts.values()
+        )
         assert codex_host["usage_mode"] == "agents-and-skill"
         assert codex_host["host_protocol_mode"] == "official-skill"
         assert codex_host["host_protocol_summary"] == "官方 AGENTS.md + Skills + CLI $skill entry"

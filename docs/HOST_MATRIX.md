@@ -4,63 +4,63 @@
 
 [返回项目 README](../README.md) · [宿主使用指南](./HOST_USAGE_GUIDE.md) · [宿主接入面说明](./HOST_INSTALL_SURFACES.md)
 
-公开目录包含 41 项。安装向导按优先展示、其他常用和实验性排列。仅对检测到的客户端预选，用户仍可调整。手动接入与历史兼容项不参与全选。
+这里按推荐顺序列出 41 项。终端安装向导按工具名称 A–Z 排列，自动勾选检测到的工具。手动接入和历史兼容项单独列出。
 
-- 推荐顺序与接入等级分别展示。项目中生成技能不代表实际会话已加载。
+- 每款工具只有一个[适配等级](./HOST_USAGE_GUIDE.md#如何看懂适配等级)。完整适配标为 Certified，部分适配标为 Compatible，试用阶段标为 Experimental。
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
-- 默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面
+- 默认只在当前项目安装。需要跨项目使用时，可选“仅用户级技能”或“当前项目及用户级技能”。
 - Grok Build 和 Grok Build TUI 对应内部标识 `cursor` 和 `cursor-cli`，沿用 `.cursor/` 配置路径。
 
 ### 首选宿主：DeepSeek Harness
 
-DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。适配范围和验证边界见[宿主使用指南](./HOST_USAGE_GUIDE.md)。
+DeepSeek Harness（DSH）的适配等级为 **Certified**。在项目会话中选择 `/fundev` 或 `/fundev-jam`，也可以用 `fundev:` 加需求。要查询进度或限制文件写入，请启用 [fundev-dsh 插件](./DSH_PLUGIN.md)。
 
 TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只为存量版本保留。国际版 TRAE Work 继续沿用 `trae-solo`。Devin Desktop 沿用 `windsurf`。Kimi Code 桌面端和命令行共用技能。
 
 ### 优先展示
 
-| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| 宿主 | 类型 | 入口 | 适配等级 | 操作 |
 | --- | --- | --- | --- | --- |
-| DeepSeek Harness（桌面版） | 桌面助手 | `/fundev` | Compatible | 向导选择 `deepseek-harness` |
+| DeepSeek Harness（桌面版） | 桌面助手 | `/fundev` | Certified | 向导选择 `deepseek-harness` |
 | Claude Code | CLI | `/fundev 需求` | Certified | 向导选择 `claude-code` |
 | Codex | 桌面助手 | `/fundev` | Certified | 向导选择 `codex` |
 | Codex CLI | CLI | `$fundev` | Certified | 向导选择 `codex-cli` |
-| GitHub Copilot（VS Code） | IDE | `/fundev 需求` | Experimental | 向导选择 `vscode-copilot` |
-| Grok Build（原 Cursor） | IDE | `/fundev 需求` | Experimental | 向导选择 `cursor` |
-| OpenCode | CLI | `/fundev 需求` | Experimental | 向导选择 `opencode` |
-| Antigravity | IDE | `/fundev 需求` | Experimental | 向导选择 `antigravity` |
-| TRAE CN | IDE | `fundev: 需求` | Experimental | 向导选择 `trae-cn` |
-| Qoder CN | IDE | `/fundev 需求` | Experimental | 向导选择 `qoder-cn` |
-| WorkBuddy | 桌面助手 | `fundev: 需求` | Experimental | 向导选择 `workbuddy` |
-| ZCode | 桌面助手 | `/skill fundev` | Experimental | 向导选择 `zcode` |
+| GitHub Copilot（VS Code） | IDE | `/fundev 需求` | Compatible | 向导选择 `vscode-copilot` |
+| Grok Build（原 Cursor） | IDE | `/fundev 需求` | Compatible | 向导选择 `cursor` |
+| OpenCode | CLI | `/fundev 需求` | Compatible | 向导选择 `opencode` |
+| Antigravity | IDE | `/fundev 需求` | Compatible | 向导选择 `antigravity` |
+| TRAE CN | IDE | `fundev: 需求` | Compatible | 向导选择 `trae-cn` |
+| Qoder CN | IDE | `/fundev 需求` | Compatible | 向导选择 `qoder-cn` |
+| WorkBuddy | 桌面助手 | `fundev: 需求` | Certified | 向导选择 `workbuddy` |
+| ZCode | 桌面助手 | `/skill fundev` | Certified | 向导选择 `zcode` |
 
 ### 其他常用
 
-| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| 宿主 | 类型 | 入口 | 适配等级 | 操作 |
 | --- | --- | --- | --- | --- |
 | Kimi Code | CLI | `/skill:fundev 需求` | Compatible | 向导选择 `kimi-code` |
 | Qwen Code | CLI | `/fundev 需求` | Compatible | 向导选择 `qwen-code` |
-| CodeBuddy | IDE | `/fundev 需求` | Experimental | 向导选择 `codebuddy` |
-| Kiro | IDE | `/fundev 需求` | Experimental | 向导选择 `kiro` |
-| Antigravity CLI | CLI | `/fundev 需求` | Experimental | 向导选择 `antigravity-cli` |
+| CodeBuddy | IDE | `/fundev 需求` | Compatible | 向导选择 `codebuddy` |
+| Kiro | IDE | `/fundev 需求` | Compatible | 向导选择 `kiro` |
+| Antigravity CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `antigravity-cli` |
 | Copilot CLI | CLI | `fundev: 需求` | Compatible | 向导选择 `copilot-cli` |
-| Devin Desktop | IDE | `/fundev 需求` | Experimental | 向导选择 `windsurf` |
+| Devin Desktop | IDE | `/fundev 需求` | Compatible | 向导选择 `windsurf` |
 | Droid CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `droid-cli` |
 | Grok Build TUI | CLI | `fundev: 需求` | Compatible | 向导选择 `cursor-cli` |
 | Trae | IDE | `fundev: 需求` | Compatible | 向导选择 `trae` |
-| JetBrains AI | IDE | `fundev: 需求` | Experimental | 向导选择 `jetbrains-ai` |
-| Kimi Code Desktop | 桌面助手 | `fundev: 需求` | Experimental | 向导选择 `kimi-desktop` |
+| JetBrains AI | IDE | `fundev: 需求` | Compatible | 向导选择 `jetbrains-ai` |
+| Kimi Code Desktop | 桌面助手 | `fundev: 需求` | Compatible | 向导选择 `kimi-desktop` |
 | CodeBuddyCN | IDE | `/fundev 需求` | Compatible | 向导选择 `codebuddy-cn` |
 | CodeBuddy CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `codebuddy-cli` |
 | Kiro CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `kiro-cli` |
-| Qoder | IDE | `/fundev 需求` | Experimental | 向导选择 `qoder` |
+| Qoder | IDE | `/fundev 需求` | Compatible | 向导选择 `qoder` |
 | Qoder CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `qoder-cli` |
 | TRAE Work | 桌面助手 | `/fundev 需求` | Compatible | 向导选择 `trae-solo` |
-| Junie CLI | CLI | `/fundev 需求` | Experimental | 向导选择 `junie` |
+| Junie CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `junie` |
 
 ### 实验性
 
-| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| 宿主 | 类型 | 入口 | 适配等级 | 操作 |
 | --- | --- | --- | --- | --- |
 | MiniMax Code | CLI | `fundev: 需求` | Experimental | 向导选择 `minimax-code` |
 | Pi | CLI | `/skill:fundev 需求` | Experimental | 向导选择 `pi` |
@@ -71,13 +71,13 @@ TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只
 
 ### 手动接入
 
-| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| 宿主 | 类型 | 入口 | 适配等级 | 操作 |
 | --- | --- | --- | --- | --- |
 | Claude | 桌面助手 | `fundev: 需求` | Compatible | `fundev install --host claude` 查看指南 |
 
 ### 历史兼容
 
-| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| 宿主 | 类型 | 入口 | 适配等级 | 操作 |
 | --- | --- | --- | --- | --- |
 | Gemini CLI | CLI | `/fundev 需求` | Compatible | `fundev install --host gemini-cli` |
 | Trae SOLOCN | 桌面助手 | `fundev: 需求` | Compatible | `fundev install --host trae-solocn` |

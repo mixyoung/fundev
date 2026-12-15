@@ -86,7 +86,7 @@ def _run_selector(monkeypatch, targets, detected, keys, width: int = 80, height:
     return _FakeLive.instances[0]
 
 
-def test_selector_uses_pinned_order_real_triggers_and_compact_selected_summary(monkeypatch):
+def test_selector_uses_alphabetic_order_real_triggers_and_compact_selected_summary(monkeypatch):
     live = _run_selector(
         monkeypatch,
         ["codebuddy-cli", "cursor-cli", "codex-cli", "claude-code", "codex", "deepseek-harness"],
@@ -99,7 +99,10 @@ def test_selector_uses_pinned_order_real_triggers_and_compact_selected_summary(m
     claude_position = text.index("Claude Code")
     codex_position = text.index("Codex", claude_position + len("Claude Code"))
     codex_cli_position = text.index("Codex CLI", codex_position + len("Codex"))
-    assert dsh_position < claude_position < codex_position < codex_cli_position
+    assert claude_position < codex_position < codex_cli_position < dsh_position
+    assert dsh_position < text.index("Grok Build TUI")
+    assert "A–Z" in text and "适配等级" in text
+    assert "运行等级" not in text and "接入等级" not in text
     manager = IntegrationManager(ROOT)
     for target in ("deepseek-harness", "claude-code", "codex", "codex-cli"):
         expected = (
@@ -134,6 +137,7 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
         name_match = re.search(r"name: '([^']+)'", line)
         prompt_match = re.search(r"firstPrompt: '([^']+)'", line)
         integration_match = re.search(r"integration: '([^']+)'", line)
+        assert "runtime:" not in line
         if name_match and prompt_match:
             entries[name_match.group(1)] = prompt_match.group(1)
         if name_match and integration_match:
@@ -146,13 +150,79 @@ def test_final_trigger_and_website_mirror_use_backend_profile_values():
     assert entries["Codex"] == codex.trigger_command
     assert entries["Codex CLI"] == codex_cli.trigger_command
     for target, name in zip(public_host_display_order(), expected_names, strict=True):
-        assert integrations[name] == manager.get_adapter_profile(target).certification_level
+        profile = manager.get_adapter_profile(target)
+        assert integrations[name] == profile.certification_level
     docs = (ROOT / "fundev-website/components/pages/DocsPageContent.tsx").read_text(
         encoding="utf-8"
     )
     assert "HOST_MATRIX_GROUPS.map(" in docs
     assert "hostFirstPrompt(host, locale)" in docs
     assert "host.integration" in docs
+
+
+def test_one_rating_per_host_in_both_guides_and_catalog():
+    manager = IntegrationManager(ROOT)
+    order = public_host_display_order()
+    assert set(manager.HOST_CERTIFICATIONS) == set(order)
+    expected = {}
+    for key in order:
+        profile = manager.get_adapter_profile(key)
+        raw = manager.HOST_CERTIFICATIONS[key]
+        assert raw["level"] in manager.CERTIFICATION_LABELS
+        assert "runtime" not in raw
+        expected[host_display_name(key)] = profile.certification_label
+    for filename in ("HOST_MATRIX.md", "HOST_USAGE_GUIDE.md"):
+        text = (ROOT / "docs" / filename).read_text("utf-8")
+        rows = {}
+        columns = []
+        for line in text.splitlines():
+            if not line.startswith("| "):
+                columns = []
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if cells[0] == "宿主":
+                columns = cells
+            elif columns and "适配等级" in columns and not cells[0].startswith("---"):
+                assert len(cells) == len(columns), line
+                assert cells[0] not in rows, line
+                assert columns.count("适配等级") == 1
+                assert "接入等级" not in columns and "运行等级" not in columns
+                rows[cells[0]] = cells[columns.index("适配等级")]
+        assert rows == expected, filename
+        assert "DeepSeek Harness（DSH）的适配等级为 **Certified**" in text
+    for name in (
+        "DeepSeek Harness（桌面版）",
+        "Claude Code",
+        "Codex",
+        "Codex CLI",
+        "WorkBuddy",
+        "ZCode",
+    ):
+        assert expected[name] == "Certified"
+    for name in ("README.md", "README_EN.md", "docs/DSH_PLUGIN.md"):
+        assert "**Certified**" in (ROOT / name).read_text("utf-8")
+
+
+def test_terminal_order_uses_display_names_and_numeric_parts(monkeypatch):
+    names = {"b": "agent 10", "c": "Agent 2", "a": "Zoom", "x": "Alpha"}
+    monkeypatch.setattr("fundev.host_entry_decisions.host_display_name", names.__getitem__)
+    assert rank_host_targets_for_display(
+        integration_manager=None, targets=["a", "b", "x", "c", "b"]
+    ) == ["c", "b", "x", "a"]
+
+
+def test_tui_preselection_and_action_refer_to_the_visible_row(monkeypatch):
+    cli = FundevCLI()
+    keys = iter(["SPACE", "DOWN", "SPACE", "ENTER"])
+    monkeypatch.setattr(cli, "_detect_host_targets", lambda **kwargs: (["workbuddy"], {}))
+    monkeypatch.setattr(cli, "_read_single_key", lambda: next(keys))
+    monkeypatch.setattr("sys.stdin", types.SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr("sys.stdout", types.SimpleNamespace(isatty=lambda: True))
+    with patch("fundev.cli_host_discovery_mixin.Live", _FakeLive):
+        selected = cli._interactive_host_selector(
+            available_targets=["workbuddy", "zcode", "antigravity"], user_only=True
+        )
+    assert selected == ["antigravity"]
 
 
 def test_narrow_selector_reduces_old_visible_rows_and_compacts_summary(monkeypatch):
@@ -177,26 +247,31 @@ def test_narrow_selector_reduces_old_visible_rows_and_compacts_summary(monkeypat
     assert isinstance(footer, Text)
     assert "另有 2 个" in footer.plain
     assert "Codex CLI" not in footer.plain
+    assert "Claude Code, Codex" in footer.plain
 
 
 def test_detected_experimental_hosts_remain_selected_by_default(monkeypatch):
     manager = IntegrationManager(ROOT)
-    assert manager.get_adapter_profile("opencode").certification_level == "experimental"
-    assert manager.get_adapter_profile("cursor").certification_level == "experimental"
+    assert manager.get_adapter_profile("opencode").certification_level == "compatible"
+    assert manager.get_adapter_profile("cursor").certification_level == "compatible"
+    assert manager.get_adapter_profile("pi").certification_level == "experimental"
+    assert manager.get_adapter_profile("warp").certification_level == "experimental"
     live = _run_selector(
         monkeypatch,
-        ["claude-code", "opencode", "cursor"],
-        ["opencode", "cursor"],
+        ["claude-code", "opencode", "cursor", "pi", "warp"],
+        ["opencode", "cursor", "pi", "warp"],
         ["ESC"],
         width=120,
     )
     text = _renderable_text(live.renderable, width=120)
+    assert "[✓] Pi" in text and "[✓] Warp" in text
+    assert "适配等级" in text
     assert "[✓] OpenCode" in text
     assert "[✓] Grok Build" in text
     assert "[○] Claude Code" in text
     footer = live.renderable.renderables[-1]
     assert isinstance(footer, Text)
-    assert "已选 (2/3)" in footer.plain
+    assert "已选 (4/5)" in footer.plain
 
 
 def test_trigger_validation_accepts_real_codex_entries_without_losing_fallback():

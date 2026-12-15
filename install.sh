@@ -292,6 +292,11 @@ target_group_label() {
 
 run_guided_selector() {
   local index=1
+  local item
+  local -a menu_targets=()
+  while IFS= read -r item; do
+    menu_targets+=("$item")
+  done < <(printf '%s\n' "${ALL_TARGET_ARRAY[@]}" | LC_ALL=C sort -f)
   local input=""
   local normalized=""
   local token=""
@@ -302,14 +307,14 @@ run_guided_selector() {
   echo "=================================="
   echo "定位：终端只负责接入；真正开发回到宿主里。"
   echo "默认：先选择并核对范围；确认前不执行安装。"
-  echo "顺序：DSH / Claude Code / Codex / Codex CLI 置顶，其余按优先展示、其他常用和实验性排列。"
+  echo "工具标识按 A–Z 排列。"
   echo "触发：支持 slash 的宿主用 /fundev；其他宿主使用 fundev: 或 fundev："
   echo "当前宿主矩阵：${HOST_TOTAL_COUNT} 个（CLI ${CLI_HOST_COUNT} / IDE ${IDE_HOST_COUNT} / 桌面助手 ${ASSISTANT_HOST_COUNT}）"
   echo "请选择要接入的宿主工具（支持多选）"
   echo ""
   echo "手动接入用 fundev install --host claude。历史兼容用 --host 指定 gemini-cli、trae-solocn 或 roo-code。"
-  echo "宿主列表（按当前排名，方括号内为类别）:"
-  for target in "${ALL_TARGET_ARRAY[@]}"; do
+  echo "宿主列表（按标识排序，方括号内为类别）:"
+  for target in "${menu_targets[@]}"; do
     printf "  %2d. %s [%s]\n" "$index" "$target" "$(target_group_label "$target")"
     index=$((index + 1))
   done
@@ -354,11 +359,11 @@ run_guided_selector() {
       fi
 
       if [[ "$token" =~ ^[0-9]+$ ]]; then
-        if [[ "$token" -lt 1 || "$token" -gt "${#ALL_TARGET_ARRAY[@]}" ]]; then
+        if [[ "$token" -lt 1 || "$token" -gt "${#menu_targets[@]}" ]]; then
           SELECTED_TARGETS=()
           break
         fi
-        append_unique_target "${ALL_TARGET_ARRAY[$((token - 1))]}"
+        append_unique_target "${menu_targets[$((token - 1))]}"
         continue
       fi
 
