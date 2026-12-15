@@ -4,13 +4,17 @@
 
 **驾驭 AI 开发，让结果如你所愿**
 
-Fundev 让你在 AI 写代码之前先看方案，交付时再逐条核对需求。在你熟悉的编程工具里试用界面、提出修改，随时查看哪些功能已经通过测试。
+Fundev 是一款开源的帮助你驾驭 AI 开发的专业工具。
+
+将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。
 
 ## 英文品牌文案
 
 **Steer AI development. Build what you envisioned.**
 
-Fundev gives you a chance to review the plan before your coding agent writes code. Try the interface, ask for changes, and see which requirements have passed their tests, all in the tools you already use.
+Fundev is an open-source tool that puts you in control of AI-assisted development.
+
+It brings software engineering practices, technical expertise, and quality checks into the coding tools you already use. Your AI agent follows a clear workflow while you make the key decisions and verify the results.
 
 ## 标准研发流程
 

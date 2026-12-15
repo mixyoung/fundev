@@ -6,15 +6,22 @@
 
 # 驾驭 AI 开发，让结果如你所愿
 
-[快速开始](#install) · [预约系统示例](#workflow) · [官方网站](https://mixyoung.github.io/fundev/) · [使用文档](https://mixyoung.github.io/fundev/docs/) · [English](https://github.com/mixyoung/fundev/blob/main/README_EN.md)
+[![PyPI](https://img.shields.io/pypi/v/fundev)](https://pypi.org/project/fundev/)
+[![Python](https://img.shields.io/pypi/pyversions/fundev)](https://pypi.org/project/fundev/)
+[![CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mixyoung/fundev/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/mixyoung/fundev)](https://github.com/mixyoung/fundev/blob/main/LICENSE)
+
+[官网](https://mixyoung.github.io/fundev/) · [快速开始](#install) · [研发流程](#workflow) · [示例教程](docs/tutorials/pottery-booking.md) · [文档](https://mixyoung.github.io/fundev/docs/) · [English](README_EN.md)
 
 </div>
 
-Fundev 让你在 AI 写代码之前先看方案，交付时再逐条核对需求。
+<strong>Fundev 是一款开源的帮助你驾驭 AI 开发的专业工具。</strong>将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。
 
-假设你要给陶艺教室做个预约系统。一节课只剩一个名额，两个人同时点了“报名”，会不会都收到成功通知？用 Fundev，你可以先定好规则，再让 AI 把这件事写进测试。交付时，看看报名名单和候补名单，就知道结果对不对。
+> **[示例教程 · 开发陶艺课预约系统](docs/tutorials/pottery-booking.md)**
+>
+> 从需求评审到界面预览，再到并发测试，完整走一遍标准开发流程。
 
-你照常在 DeepSeek Harness、Claude Code 或 Codex 里提需求。AI 负责写代码、跑测试，Fundev 把方案和进度记在项目里。**做带界面的软件时，先由你确认方案，再由你试用并确认界面。**
+## 赞助商
 
 <table>
   <tr>
@@ -29,109 +36,114 @@ Fundev 让你在 AI 写代码之前先看方案，交付时再逐条核对需求
   </tr>
 </table>
 
+## 核心能力
+
+- **项目分析**　新项目从调研开始。改动已有系统时，先梳理代码和依赖，明确要改什么、要保留什么。
+- **方案评审**　把需求、架构和界面设计写成三份文档，确认后再拆分开发任务。
+- **写入控制**　启用相应的钩子或插件后，Fundev 可以阻止 AI 修改当前阶段不允许改动的文件。
+- **需求追踪**　通过需求编号查找对应的任务、代码和测试，定位遗漏的功能和未覆盖的场景。
+- **质量检查**　汇总运行结果、测试报告和代码审查意见，标出未通过的检查项，便于修复后复测。
+- **进度恢复与交接**　文档和进度保存在项目里。换个会话可以接着做，换人接手也能查到之前的决定。
+
 <a id="install"></a>
 
 ## 快速开始
 
-### 1. 安装 Fundev
+### 让 AI 帮你安装
 
-先准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)。打开终端，运行下面两条命令。**同一个用户账号只需安装一次。**
+用能执行终端命令的 AI 编程工具打开项目，把下面这句话发到**对话框**里。默认会为检测到的所有工具安装用户级技能，并配置当前项目。
+
+```text
+请用 uv 安装或更新 Fundev，在项目根目录运行 fundev install --auto --with-user-skills --yes，保留已有设置，配好支持的钩子和插件并验证。
+```
+
+按提示完成授权或重启后，就可以[开始使用](#start)。如果只想配置当前项目，请用下方的手动安装方式。
+
+### 用户级、宿主级和项目级
+
+| 概念 | 含义 |
+| --- | --- |
+| **用户级** | 对当前电脑上的用户账号生效。比如，`fundev` 命令只需安装一次，各个项目都能用。 |
+| **宿主级** | 针对某一款 AI 编程工具进行配置。这款工具就是“宿主”。例如，WorkBuddy 和 ZCode 各有自己的技能目录。 |
+| **项目级** | 只对当前项目生效。不同项目可以有各自的开发规则、技能和写入限制。 |
+
+同一个宿主可以同时使用用户级和项目级配置。以 ZCode 为例，`~/.zcode/skills/` 里的技能可供当前用户的所有项目共用，项目根目录下 `.zcode/skills/` 里的技能只供这个项目使用。
+
+### 安装与使用
+
+安装前请准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)。**每个用户只需安装一次命令行工具。**
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-### 2. 选好项目和编程工具
-
-在项目的最外层文件夹（根目录）打开终端，运行下面的命令。如果还没建项目，先建一个空文件夹就行。
+**每个项目配置一次。** 在项目根目录运行下面的命令，选择你使用的 AI 编程工具。默认设置只对当前项目生效。
 
 ```bash
 fundev
 ```
 
-第一次用，建议选 **仅当前项目**。向导会自动勾选检测到的工具。用方向键移动，按空格勾选或取消，按回车安装。以后换项目，在新项目的根目录再运行一次 `fundev`。
+<a id="start"></a>
+
+配置完成后，回到编程工具，新建会话并输入需求。
+
+| 编程工具 | 启动方式 |
+| --- | --- |
+| DeepSeek Harness | 在技能菜单中选择 `fundev`，或启用插件后输入 `/fundev <需求>` |
+| Claude Code | `/fundev <需求>` |
+| Codex 桌面端 | 输入 `/`，选择 `fundev` 后描述需求 |
+| Codex CLI | `$fundev <需求>` |
+| WorkBuddy | `fundev: <需求>` |
+| ZCode | `/skill fundev <需求>` |
 
 <details>
-<summary>想在多个项目里共用技能？</summary>
+<summary>跨项目使用技能</summary>
 
-技能（Skill）是一份写给 AI 编程工具的操作说明。向导里还有两个选项。
-
-**仅用户级技能**适合想先试用、又不想改动项目文件的人。用下面的命令可以直接选择这个范围。
+只安装当前用户的技能，保留项目文件和钩子不变。
 
 ```bash
 fundev install --user-skills-only
 ```
 
-**当前项目及用户级技能**会给当前项目加上规则，同时让其他项目也能用这套技能。你原有的用户规则和命令保持不变。
+配置当前项目的同时安装用户级技能，保留已有的用户规则和命令。
 
 ```bash
 fundev install --with-user-skills
 ```
 
-技能可以告诉 AI 该怎么做。要让工具在改文件之前检查权限，还需在项目中启用相应的钩子或插件。[查看各选项会写入哪些文件](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
+[安装范围、升级和卸载](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 </details>
 
-### 3. 回到编程工具，说说你想做什么
+## 支持的编程工具
 
-按提示重新打开项目，新建一次对话。下面的例子都在**编程工具的对话框里**输入。
+[适配列表](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)收录了 **41 个宿主**，包括 17 个 CLI、15 个 IDE 和 9 个桌面助手。表中列出了各工具的启动方式和适配等级，也注明了哪些工具需要手动配置、哪些仅供旧项目使用。
 
-| 你用的工具 | 第一句怎么说 |
-| --- | --- |
-| DeepSeek Harness | 在技能菜单选 `fundev`，再说“帮我做一个陶艺课预约系统”。启用插件后也可以输入 `/fundev 帮我做一个陶艺课预约系统` |
-| Claude Code | `/fundev 帮我做一个陶艺课预约系统` |
-| Codex 桌面端 | 输入 `/`，选 `fundev`，再描述需求 |
-| Codex CLI | `$fundev 帮我做一个陶艺课预约系统` |
-| WorkBuddy | `fundev: 帮我做一个陶艺课预约系统` |
-| ZCode | `/skill fundev 帮我做一个陶艺课预约系统` |
+DeepSeek Harness 的适配等级为 **Certified**。启用 [`fundev-dsh` 插件](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)后，可以使用原生命令、查询任务状态，并按阶段限制文件写入。插件与 Fundev 核心需使用相同版本。
 
-新项目可以从一句话开始。改已有项目时，AI 会先查看现有代码，和你确认要改哪里、哪些行为要保留。
-
-没找到你用的工具？[查看完整列表](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)。能运行 Fundev 的编程工具统称为“宿主”。列表收录了 **41 个宿主**，包括 17 个 CLI、15 个 IDE 和 9 个桌面助手。
-
-### 在 DeepSeek Harness 里启用插件
-
-DeepSeek Harness（DSH）的适配等级是 **Certified**（已认证）。如果你只想用技能菜单，可以跳过这一步。需要原生命令、进度查询和文件写入检查时，请启用 `fundev-dsh` 插件。
-
-1. 打开一次 DSH，然后完全退出。
-2. 在项目根目录运行 `fundev install --host dsh --enable-dsh-plugin`。
-3. 重新打开 DSH，在项目里新建对话，让 AI 调用 `fundev_status` 检查安装情况。
-
-如果想手动添加插件，运行 `fundev install --host dsh --with-dsh-plugin`，在 DSH 的「插件 → 添加插件」中选择终端显示的目录，启用后重启。插件和 Fundev 的版本要一致。[查看安装截图](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
+技能和项目规则用于指导 AI。具体能拦截哪些操作，取决于编程工具、版本和已启用的权限。[各工具配置说明](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md)
 
 <a id="workflow"></a>
 
-## 陶艺课预约系统，怎样才算做好了？
+## 研发流程
 
-你可以直接把这段话发给 AI。
+标准流程分为九个阶段。开发带界面的应用时，有两次关键评审。第一次确认需求和设计方案，第二次试用实际运行的界面，确认后再开始后端开发。
 
-> 每节课限 12 人。满员后还能排队，有人取消时，排在最前面的人自动补上。老师要能看到报名名单和候补顺序。第一版先不收款。
+| 阶段 | 主要工作 | 结果 |
+| --- | --- | --- |
+| 01–03 | 需求研究 → 核心文档 → **核心文档确认** | 明确开发范围、技术方案和验收条件 |
+| 04–06 | 开发规格与任务拆解 → 前端实现与运行验证 → **预览确认** | 任务清单和可运行的前端 |
+| 07–09 | 后端实现与联调 → 质量验证 → 交付与发布 | 联调结果、测试报告、版本和交付说明 |
 
-做带界面的软件时，标准流程有两次关键确认。**第一次看方案**，决定业务规则。**第二次试界面**，看看学员和老师能不能用明白。哪儿不合适，直接说要怎么改，改完再确认。
+没有界面的项目可以按实际情况跳过前端和预览步骤。交付前的检查通过后，由项目负责人决定何时发布和部署。
 
-| 阶段 | 这一步要解决什么问题 |
-| --- | --- |
-| 01 需求研究 | 别的教室怎么安排候补？同一个人能重复报名吗？ |
-| 02 核心文档 | AI 写清楚要做哪些功能、数据怎么存、页面怎么用。 |
-| **03 核心文档确认** | 你决定有人取消时自动递补，老师不用逐个打电话确认。 |
-| 04 开发规格与任务拆解 | 把名额、排队、取消分别列成任务，写清每项怎么验收。 |
-| 05 前端实现与运行验证 | AI 把页面跑起来，你能在手机上试着报名和排队。 |
-| **06 预览确认** | 如果候补也显示“报名成功”，就让 AI 改成“候补第 1 位”，你再试一次。 |
-| 07 后端实现与联调 | 报名后刷新页面，学员看到的状态要和老师手里的名单一致。 |
-| 08 质量验证 | 让两个人同时抢最后一个名额，再试试连续两次取消同一笔预约。 |
-| 09 交付与发布 | 核对测试结果、版本和使用说明。什么时候上线，由你决定。 |
-
-**怎么判断做对了？** 让 AI 用已有 11 人报名的课程做测试。两人同时报名后，正式名单应有 12 人，候补名单应有 1 人。取消一笔有效预约，候补学员应当补上。再提交一次相同的取消请求，两份名单都不应再变。你可以让 AI 把每一步的名单列出来给你看。
-
-在 Fundev 管理的流程里，缺少必要确认时，下一步会暂停。能否在 AI 改文件之前拦住它，还取决于编程工具、版本和已启用的插件。没有界面的项目可以按实际情况跳过前端和预览步骤。
-
-参加比赛时，可以选 **JAM 冲刺模式**（`fundev-jam`）。它把流程缩为八步，保留方案确认，前后端一起开发，留出时间准备演示和检查成品。中间不再单独等你确认界面。[查看完整流程](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE.md)
+**JAM 冲刺模式**（`fundev-jam`）面向限时比赛和原型开发。它保留方案确认，合并前后端开发，不单独等待预览确认。八个阶段涵盖需求研究、方案设计、实现、演示准备和交付检查。
 
 <details>
-<summary>各阶段会用到哪些专业知识？</summary>
+<summary>各阶段涉及的专业分工</summary>
 
-下表列出了各个角色参与的步骤，英文标识和项目记录里的名称一致。同一个模型换个角色检查自己的工作，仍然属于自检。
+Fundev 按任务组织产品、设计、工程和测试等专业知识。下表中的英文标识对应项目记录。同一个模型切换角色进行的检查属于自检。
 
 | 专家标识 | 角色 | 参与阶段 |
 | --- | --- | --- |
@@ -149,33 +161,37 @@ DeepSeek Harness（DSH）的适配等级是 **Certified**（已认证）。如�
 
 </details>
 
-## 做到一半，怎么接着做？
+## 项目记录与本地控制台
 
-重新打开同一个项目，对 AI 说“继续上次的工作。先说说已经做了什么，接下来有哪些事要我决定？”
+在项目根目录运行 `fundev web`，可以查看当前进度、待确认的文档和检查结果。项目里的主要文件也可以直接阅读。
 
-也可以在项目根目录运行 `fundev web`，打开本地控制台。
-
-| 想查什么 | 去哪里看 |
+| 位置 | 内容 |
 | --- | --- |
-| 上次停在哪一步 | `.fundev/SESSION_BRIEF.md`，程序读取的进度在 `.fundev/workflow-state.json` |
-| 当时怎么定的方案 | `output/` 下的需求、架构和界面设计文档 |
-| 哪些任务还没完成 | `.fundev/changes/` 下对应任务的 `tasks.md` |
-| 哪些功能测过了 | `output/` 下的运行记录和测试报告。确认线上情况时，还要看部署记录。 |
+| `output/` | 需求研究、设计文档、运行记录、质量报告和交付清单 |
+| `.fundev/changes/` | 每次变更的提案、规格和任务清单 |
+| `.fundev/SESSION_BRIEF.md` | 当前阶段、暂停原因和下一步 |
+| `.fundev/workflow-state.json` | 供程序读取和恢复进度的流程状态 |
 
-## 常见问题
+## 文档与资源
 
-**我不会写代码，怎么验收？** 说一个真实场景，告诉 AI 你希望看到什么结果，让它演示给你看。比如“取消一笔预约，给我看取消前后的两份名单”。
+[文档中心](https://mixyoung.github.io/fundev/docs/) · [工作流指南](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE.md) · [示例教程](docs/tutorials/pottery-booking.md) · [仓库导航](docs/README.md)
 
-**中途想改需求怎么办？** 直接说新规则。比如“开课前两小时内不再自动递补”。让 AI 先说明哪些页面和测试会受影响，再更新方案、请你确认，最后重跑相关测试。
+- **安装与维护**　用 `fundev doctor` 检查当前项目的配置。通过 PyPI 安装时用 `uv tool upgrade fundev` 升级。使用 GitHub 发布包时，参阅 `fundev update --help` 和[更新与恢复指南](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md)。
+- **版本与下载**　[PyPI](https://pypi.org/project/fundev/) · [GitHub Releases 与校验文件](https://github.com/mixyoung/fundev/releases) · [更新日志](https://mixyoung.github.io/fundev/changelog/)
 
-**DSH 插件已启用，为什么还不能改文件？** 新对话可以先读文件、查进度。用 `/fundev` 或 `/fundev-jam` 加上需求开始任务后，插件才会按当前阶段允许的范围放行。`fundev_status` 只查状态。
+## 参与贡献
 
-**怎么升级？** 从 PyPI 安装的用户可以运行 `uv tool upgrade fundev`。使用 GitHub 发布包时，先看 `fundev update --help`。[更新与恢复](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md) · [版本和校验文件](https://github.com/mixyoung/fundev/releases) · [各工具使用指南](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md)
+欢迎提交问题、改进文档和完善工具适配。报告问题时，请附上 Fundev 版本、编程工具版本、复现步骤和预期结果。
 
-## 社区与贡献
+[提交问题](https://github.com/mixyoung/fundev/issues) · [贡献指南](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [项目演进与贡献准则](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [专属福利](https://mixyoung.github.io/fundev/benefits/)
 
-[文档中心](https://mixyoung.github.io/fundev/docs/) · [专属福利](https://mixyoung.github.io/fundev/benefits/) · [项目结构与技术资料](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [提交问题](https://github.com/mixyoung/fundev/issues) · [贡献指南](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [项目演进与贡献准则](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [更新日志](https://mixyoung.github.io/fundev/changelog/)
+<details open>
+<summary>加入微信或飞书交流群</summary>
 
 <img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev 微信与飞书交流社群">
 
-[MIT 许可证](https://github.com/mixyoung/fundev/blob/main/LICENSE)
+</details>
+
+## 许可证
+
+Fundev 采用 [MIT 许可证](https://github.com/mixyoung/fundev/blob/main/LICENSE)。

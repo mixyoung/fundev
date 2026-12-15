@@ -1,13 +1,12 @@
 # Fundev Docs
 
-开源仓库默认只保留面向用户和维护者都需要的公开文档，但这些文档已经按使用角色分层。
+第一次使用 Fundev，可以先看[快速开始](./QUICKSTART.md)。想跟着一个完整项目做一遍，推荐下面的示例教程。
 
-如果你只是普通用户，先看：
+## 示例教程
 
-1. [快速开始](./QUICKSTART.md)
-2. [安装方式](./INSTALL_OPTIONS.md)
-3. [统一接入宿主矩阵](./HOST_MATRIX.md)
-4. [宿主使用指南](./HOST_USAGE_GUIDE.md)
+**[用 Fundev 开发一个陶艺课预约系统](./tutorials/pottery-booking.md)** · [English](./tutorials/pottery-booking-en.md)
+
+从一个空项目开始，确认预约规则、试用手机页面，再用并发报名和重复取消测试检查候补顺序。教程包含可以直接发给 AI 的需求、修改意见和验收清单。
 
 ## 仓库导航
 
