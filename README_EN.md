@@ -6,15 +6,22 @@
 
 # Steer AI development. Build what you envisioned.
 
-[Quick start](#install) · [Worked example](#workflow) · [Website](https://mixyoung.github.io/fundev/en/) · [Documentation](https://mixyoung.github.io/fundev/en/docs/) · [简体中文](https://github.com/mixyoung/fundev/blob/main/README.md)
+[![PyPI](https://img.shields.io/pypi/v/fundev)](https://pypi.org/project/fundev/)
+[![Python](https://img.shields.io/pypi/pyversions/fundev)](https://pypi.org/project/fundev/)
+[![CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mixyoung/fundev/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/mixyoung/fundev)](https://github.com/mixyoung/fundev/blob/main/LICENSE)
+
+[Website](https://mixyoung.github.io/fundev/en/) · [Quick start](#install) · [Workflow](#workflow) · [Tutorial](docs/tutorials/pottery-booking-en.md) · [Docs](https://mixyoung.github.io/fundev/en/docs/) · [简体中文](README.md)
 
 </div>
 
-Fundev gives you a chance to review the plan before your coding agent writes code. You can try the interface while it’s still easy to change, then check the finished software against the requirements you agreed on.
+**Fundev is an open-source tool that puts you in control of AI-assisted development.** It brings software engineering practices, technical expertise, and quality checks into the coding tools you already use. Your AI agent follows a clear workflow while you make the key decisions and verify the results.
 
-Take a booking app for a pottery studio. Two people try to book the last seat at the same time. Who gets it? What does the other person see? Fundev helps you settle those questions early and turn the answers into tests.
+> **[Tutorial · Build a pottery class booking app](docs/tutorials/pottery-booking-en.md)**
+>
+> Follow a feature from the initial request through design review, a working preview, and a repeatable integration test.
 
-Keep working in DeepSeek Harness, Claude Code, or Codex. Your agent writes the code and runs the tests. Fundev saves the plan and results in your project. **For apps with a UI, you approve the plan first and try a working preview before backend development begins.**
+## Sponsor
 
 <table>
   <tr>
@@ -29,109 +36,114 @@ Keep working in DeepSeek Harness, Claude Code, or Codex. Your agent writes the c
   </tr>
 </table>
 
+## Features
+
+- **Project analysis.** Start a new project from a brief, or have your agent inspect an existing codebase and identify which behavior a change must preserve.
+- **Design review.** Review the requirements, architecture, and UI design before your agent breaks the work into tasks. Try a working preview before backend development begins.
+- **Stage enforcement.** Fundev checks the required files and approvals before advancing. Supported hooks and plugins can also block changes to files outside the scope of the current stage.
+- **Requirements traceability.** Follow requirement IDs through tasks, implementation, and tests to find gaps before release.
+- **Quality checks.** See test results and code review findings in one place. Rerun failed checks after a fix.
+- **Resumable work.** The project keeps a record of decisions, open tasks, and verification results. Resume in a fresh session or hand the work to another developer.
+
 <a id="install"></a>
 
 ## Quick start
 
-### 1. Install the CLI once
+### Ask your AI agent to install Fundev
 
-With Python 3.10 or later and [uv](https://docs.astral.sh/uv/) installed, run the following commands in your terminal. One installation covers all your projects.
+Open your project in a coding tool with terminal access and paste this line into **chat**. It sets up the project and installs user skills for every tool Fundev detects.
+
+```text
+Install or update Fundev with uv, run fundev install --auto --with-user-skills --yes in the project root, then configure and verify supported hooks and plugins without overwriting my settings.
+```
+
+Follow any approval or restart prompts, then [start a task](#start). For project-only setup, use the manual instructions below.
+
+### Users, hosts, and projects
+
+| Scope | What it means |
+| --- | --- |
+| **User** | Applies to your account on this computer. Install the `fundev` CLI once and run it in any project. |
+| **Host** | A host is the AI coding tool you use. Each tool has its own setup. For example, WorkBuddy and ZCode look for skills in different directories. |
+| **Project** | Applies to the current project only. Each project can have its own rules, skills, and write restrictions. |
+
+A single host can use both user and project settings. For example, ZCode loads shared skills from `~/.zcode/skills/` and project-specific skills from `.zcode/skills/` at the project root.
+
+### Install and run Fundev
+
+Fundev requires Python 3.10 or later and [uv](https://docs.astral.sh/uv/). Install the CLI once per user account.
 
 ```bash
 uv tool install fundev
 fundev --version
 ```
 
-### 2. Set up a project
-
-Open a terminal at the root of your project. If you’re starting from scratch, an empty directory works.
+Run the setup wizard at the root of each project and select your coding tool. The default option changes only the current project.
 
 ```bash
 fundev
 ```
 
-Choose **This project only**. The wizard preselects the tools it detects. Use the arrow keys to move, Space to toggle a selection, and Enter to install. Run `fundev` again in each new project you want to set up.
+<a id="start"></a>
+
+Open a new session in your coding tool and describe the task.
+
+| Tool | How to start |
+| --- | --- |
+| DeepSeek Harness | Select `fundev` from the skills menu, or use `/fundev <task>` with the plugin enabled |
+| Claude Code | `/fundev <task>` |
+| Codex desktop | Type `/`, select `fundev`, and describe the task |
+| Codex CLI | `$fundev <task>` |
+| WorkBuddy | `fundev: <task>` |
+| ZCode | `/skill fundev <task>` |
 
 <details>
-<summary>Want the same skills in every project?</summary>
+<summary>Share skills across projects</summary>
 
-A skill is a set of instructions your coding agent can load on demand. The wizard offers two more options.
-
-**User skills only** installs the skills for your account and leaves the project untouched. To choose this option directly, run the following command.
+To install skills for your account without touching project files or hooks, run the following command.
 
 ```bash
 fundev install --user-skills-only
 ```
 
-**This project and user skills** sets up the current project and makes the skills available elsewhere. Your personal rules and commands stay as they are.
+To set up the current project and install personal skills in one step, use this option. Your personal rules and commands stay unchanged.
 
 ```bash
 fundev install --with-user-skills
 ```
 
-Skills alone can’t block file changes. If you need write controls, set up the project and enable the hooks or plugin your tool supports. [See which files each option creates](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
+[Installation options, upgrades, and removal](https://github.com/mixyoung/fundev/blob/main/docs/INSTALL_OPTIONS.md)
 
 </details>
 
-### 3. Give your agent a task
+## Integrations
 
-Reopen the project if prompted. Start a new session and enter your request **in your coding tool’s chat or prompt box**.
+The [integration directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **41 hosts** (17 CLI hosts, 15 IDE hosts, and 9 desktop assistants). It lists the entry point and support level for each tool, with separate sections for manual setup and legacy integrations.
 
-| Tool | How to start |
-| --- | --- |
-| DeepSeek Harness | Select `fundev` from the skills menu and describe the app. With the plugin enabled, type `/fundev Build a booking app for a pottery studio` |
-| Claude Code | `/fundev Build a booking app for a pottery studio` |
-| Codex desktop | Type `/`, select `fundev`, and describe the app |
-| Codex CLI | `$fundev Build a booking app for a pottery studio` |
-| WorkBuddy | `fundev: Build a booking app for a pottery studio` |
-| ZCode | `/skill fundev Build a booking app for a pottery studio` |
+DeepSeek Harness is a **Certified** Fundev integration. The optional [`fundev-dsh` plugin](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md) adds native commands, task status checks, and stage-based write controls. Use matching versions of the plugin and the Fundev core.
 
-For a new project, a sentence is enough to get started. In an existing project, your agent first reviews the code with you to establish what should change and what needs to keep working.
-
-The [integration directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **41 hosts** (17 CLI hosts, 15 IDE hosts, and 9 desktop assistants). Look up your tool for setup instructions, supported commands, and its Fundev support level.
-
-### Optional plugin for DeepSeek Harness
-
-DeepSeek Harness (DSH) is a **Certified** Fundev integration. The skills menu works without the plugin. To use native commands, check task status, or restrict file changes by stage, enable `fundev-dsh`.
-
-1. Launch DSH once, then quit it completely.
-2. Run `fundev install --host dsh --enable-dsh-plugin` in your project directory.
-3. Reopen the project in DSH. In a new session, ask your agent to run `fundev_status` to check the installation.
-
-To add the plugin manually, run `fundev install --host dsh --with-dsh-plugin`. In DSH, go to **Plugins → Add plugin**, choose the directory shown in your terminal, enable the plugin, and restart DSH. Use the same version of the plugin and the Python core. [Setup guide with screenshots](https://github.com/mixyoung/fundev/blob/main/docs/DSH_PLUGIN.md)
+Skills and project instructions guide the agent. Which actions Fundev can intercept depends on the tool, its version, and the permissions you enable. [Tool-specific setup](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md)
 
 <a id="workflow"></a>
 
-## From a booking request to a working app
+## Workflow
 
-Here’s a request you can try.
+The standard workflow has nine stages. For projects with a UI, you review the plan and the running interface at separate approval points.
 
-> Each pottery class has 12 seats. Once a class fills up, let students join a waitlist. When someone cancels, give the seat to the first person in line. Instructors need to see the class roster and the waitlist in order. Leave payments out of the first release.
+| Stages | Sequence | Outcome |
+| --- | --- | --- |
+| 01–03 | Requirements research → Core documents → **Core document approval** | Agreed scope, technical design, and acceptance criteria |
+| 04–06 | Specification & tasks → Frontend & runtime verification → **Preview approval** | A task list and a working frontend you can try |
+| 07–09 | Backend & integration → Quality verification → Delivery & release | Integration results, test reports, and release instructions |
 
-At the first review, check whether the booking rules match how the studio works. At the second, try the app as a student and as an instructor. You can ask for changes at either point.
+Projects without a UI can skip the frontend and preview steps when they don’t apply. The project owner decides when to publish and deploy.
 
-| Stage | What happens in the booking app |
-| --- | --- |
-| 01 Requirements research | Explore how studios handle waitlists and decide whether a student can book twice. |
-| 02 Core documents | Review the requirements, technical design, and screen layouts side by side. |
-| **03 Core document approval** | Confirm that the next student gets the seat automatically, without a call from the instructor. |
-| 04 Specification & tasks | Define a test for each booking rule and break the work into tasks. |
-| 05 Frontend & runtime verification | Try booking an open class and joining a full one on your phone. |
-| **06 Preview approval** | If both screens say “Booked,” ask for “First on the waitlist” and try again. |
-| 07 Backend & integration | Refresh the page and check that the student’s booking matches the instructor’s roster. |
-| 08 Quality verification | Submit two bookings for the last seat at the same time. Send the same cancellation request twice. |
-| 09 Delivery & release | Review the test results, version, and instructions. Decide when to go live. |
-
-**What should a passing test look like?** Start with 11 students. After two simultaneous bookings, the instructor should see 12 names on the roster and one on the waitlist. Cancel a confirmed booking. The student on the waitlist should get the seat. Repeat the same cancellation request. Neither list should change.
-
-Fundev checks required approvals before advancing the workflow. Whether it can block a particular file change depends on your coding tool, its version, and the plugins you’ve enabled. Projects without a UI can skip the frontend and preview steps when they don’t apply.
-
-For a hackathon, choose **JAM sprint mode** (`fundev-jam`). The eight-stage workflow keeps plan approval, combines frontend and backend work, and leaves time for testing and a demo. There’s no separate preview approval. [Read the workflow guide](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE_EN.md)
+**JAM sprint mode** (`fundev-jam`) is designed for hackathons and time-boxed prototypes. Its eight stages retain plan approval, combine frontend and backend development, and leave time for testing, demo preparation, and handoff. There’s no separate preview approval.
 
 <details>
-<summary>Which engineering roles contribute at each stage?</summary>
+<summary>Engineering roles by stage</summary>
 
-The table uses the same stage IDs as the project files. Asking the same model to take on a different role still counts as self-review.
+Fundev draws on product, design, engineering, and testing practices at different stages. The table uses the stage IDs recorded in the project. Asking the same model to take on a different role still counts as self-review.
 
 | Expert ID | Role | Stages |
 | --- | --- | --- |
@@ -149,33 +161,37 @@ The table uses the same stage IDs as the project files. Asking the same model to
 
 </details>
 
-## Pick up where you left off
+## Project files and dashboard
 
-Open the same project and ask your agent, “Where did we stop? What’s done, and what do you need me to decide?”
+Run `fundev web` from the project root to see progress, pending reviews, and check results in the local dashboard. You can also inspect the underlying files.
 
-Run `fundev web` from the project root to open the local dashboard, or inspect the files directly.
-
-| Question | Where to look |
+| Path | Contents |
 | --- | --- |
-| What was I working on? | `.fundev/SESSION_BRIEF.md` for a summary and `.fundev/workflow-state.json` for the saved state |
-| What did we agree to build? | Requirements, architecture, and screen designs in `output/` |
-| What’s left to do? | The relevant `tasks.md` under `.fundev/changes/` |
-| Which features have been tested? | Run logs and test reports in `output/`. Check deployment records separately to see what’s live. |
+| `output/` | Research, design documents, run logs, quality reports, and delivery manifests |
+| `.fundev/changes/` | Proposals, specifications, and tasks for each change |
+| `.fundev/SESSION_BRIEF.md` | Current stage, blockers, and next steps |
+| `.fundev/workflow-state.json` | Machine-readable state used to resume work |
 
-## FAQ
+## Documentation and resources
 
-**Can I review the app without reading code?** Describe a real situation and the outcome you expect. Ask your agent to show you the class roster before and after a cancellation, for instance.
+[Documentation](https://mixyoung.github.io/fundev/en/docs/) · [Workflow guide](https://github.com/mixyoung/fundev/blob/main/docs/WORKFLOW_GUIDE_EN.md) · [Tutorial](docs/tutorials/pottery-booking-en.md) · [Repository guide](docs/README.md)
 
-**What if a rule changes?** Tell your agent what’s different. For example, “Stop filling seats automatically two hours before class.” Ask which screens and tests will change, review the revised plan, and rerun the affected tests.
+- **Maintenance.** Check project setup with `fundev doctor`. For PyPI installations, run `uv tool upgrade fundev`. If you use GitHub releases, see `fundev update --help` and the [update and recovery guide](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md).
+- **Releases.** [PyPI](https://pypi.org/project/fundev/) · [GitHub Releases and checksums](https://github.com/mixyoung/fundev/releases) · [Changelog](https://mixyoung.github.io/fundev/en/changelog/)
 
-**Why can’t I edit files in a new DSH session?** With the plugin enabled for a project, a new session can read files and check status. Start a task with `/fundev` or `/fundev-jam` and your request. The current stage determines which files the agent can edit. Running `fundev_status` only checks the current state.
+## Contributing
 
-**How do I update Fundev?** For a PyPI installation, run `uv tool upgrade fundev`. If you use GitHub releases, start with `fundev update --help`. [Updates and recovery](https://github.com/mixyoung/fundev/blob/main/docs/FORK_UPDATES.md) · [Releases and checksums](https://github.com/mixyoung/fundev/releases) · [Tool-specific guides](https://github.com/mixyoung/fundev/blob/main/docs/HOST_USAGE_GUIDE.md)
+We welcome bug reports, documentation improvements, and contributions to coding tool integrations. When reporting a bug, include the Fundev version, your coding tool and its version, steps to reproduce the problem, and the behavior you expected.
 
-## Community and contributions
+[Issues](https://github.com/mixyoung/fundev/issues) · [Contributing guide](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [Contribution policy](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [Partner offers](https://mixyoung.github.io/fundev/en/benefits/)
 
-[Documentation](https://mixyoung.github.io/fundev/en/docs/) · [Partner offers](https://mixyoung.github.io/fundev/en/benefits/) · [Project structure](https://github.com/mixyoung/fundev/blob/main/docs/README.md) · [Issues](https://github.com/mixyoung/fundev/issues) · [Contributing](https://github.com/mixyoung/fundev/blob/main/CONTRIBUTING.md) · [Contribution policy](https://github.com/mixyoung/fundev/blob/main/docs/CONTRIBUTION_POLICY.md) · [Changelog](https://mixyoung.github.io/fundev/en/changelog/)
+<details open>
+<summary>Join the Fundev community on WeChat or Feishu</summary>
 
 <img src="https://raw.githubusercontent.com/mixyoung/fundev/main/docs/assets/fundev-community-qr.jpg" width="360" alt="Fundev community on WeChat and Feishu">
 
-[MIT License](https://github.com/mixyoung/fundev/blob/main/LICENSE)
+</details>
+
+## License
+
+Fundev is released under the [MIT License](https://github.com/mixyoung/fundev/blob/main/LICENSE).

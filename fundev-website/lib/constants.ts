@@ -20,15 +20,15 @@ export const PUBLIC_BRAND_COPY = {
     category: 'AI 开发驾驭工具 · AI Coding Harness',
     lead: '驾驭 AI 开发，',
     emphasis: '让结果如你所愿',
-    intro: 'Fundev 让你在 AI 写代码之前先看方案，交付时再逐条核对需求。',
-    body: '在你熟悉的编程工具里试用界面、提出修改，随时查看哪些功能已经通过测试。',
+    intro: 'Fundev 是一款开源的帮助你驾驭 AI 开发的专业工具。',
+    body: '将软件工程方法、研发知识和质量验证融入你熟悉的 AI 编程工具，让 AI 沿着明确的研发流程推进，让你掌握关键决策并验收最终成果。',
   },
   en: {
     category: 'AI Coding Harness',
     lead: 'Steer AI development. ',
     emphasis: 'Build what you envisioned.',
-    intro: 'Fundev gives you a chance to review the plan before your coding agent writes code.',
-    body: 'Try the interface, ask for changes, and see which requirements have passed their tests, all in the tools you already use.',
+    intro: 'Fundev is an open-source tool that puts you in control of AI-assisted development.',
+    body: 'It brings software engineering practices, technical expertise, and quality checks into the coding tools you already use. Your AI agent follows a clear workflow while you make the key decisions and verify the results.',
   },
 } as const;
 
