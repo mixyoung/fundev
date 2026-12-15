@@ -23,6 +23,7 @@ except ImportError:
 
 from . import __version__
 from .catalogs import (
+    HOST_DISPLAY_GROUPS,
     detect_installed_hosts,
     host_display_name,
     host_path_override_guide,
@@ -147,7 +148,13 @@ class CliHostDiscoveryMixin:
         include_user_surfaces: bool,
         target_results: list[dict[str, Any]],
         status: str,
+        include_user_skills: bool = False,
     ) -> dict[str, str]:
+        install_scope = (
+            "project+user-surfaces"
+            if include_user_surfaces
+            else ("project+user-skills" if include_user_skills else "project-only")
+        )
         report_paths = self._onboard_smoke_report_paths(project_dir)
         generated_at = datetime.now(timezone.utc).isoformat()
         targets_payload: list[dict[str, Any]] = []
@@ -156,7 +163,7 @@ class CliHostDiscoveryMixin:
             "",
             f"- Generated At: {generated_at}",
             f"- Project: {project_dir}",
-            f"- Install Scope: {'project + user surfaces' if include_user_surfaces else 'project surfaces only'}",
+            f"- Install Scope: {install_scope}",
             f"- Status: {status}",
             "",
         ]
@@ -217,6 +224,7 @@ class CliHostDiscoveryMixin:
                 "host_name": self._host_label(target),
                 "status": "ready" if not item.get("errors") else "partial",
                 "include_user_surfaces": include_user_surfaces,
+                "include_user_skills": include_user_skills or include_user_surfaces,
                 "standard_flow_first_prompt": standard_first_prompt,
                 "competition_flow_first_prompt": competition_first_prompt,
                 "post_onboard_self_check": post_onboard_self_check,
@@ -256,7 +264,7 @@ class CliHostDiscoveryMixin:
                     f"- Status: {target_payload['status']}",
                     f"- Standard Flow First Prompt: `{standard_first_prompt}`",
                     f"- Competition Flow First Prompt: `{competition_first_prompt}`",
-                    f"- Install Scope: {'project + user surfaces' if include_user_surfaces else 'project surfaces only'}",
+                    f"- Install Scope: {install_scope}",
                     "",
                     "### Start Playbook",
                 ]
@@ -333,7 +341,7 @@ class CliHostDiscoveryMixin:
             "generated_at": generated_at,
             "project_dir": str(project_dir),
             "status": status,
-            "install_scope": "project+user-surfaces" if include_user_surfaces else "project-only",
+            "install_scope": install_scope,
             "framework_playbook": (
                 framework_playbook if isinstance(framework_playbook, dict) else {}
             ),
@@ -756,6 +764,8 @@ class CliHostDiscoveryMixin:
         available_targets = rank_host_targets_for_display(
             integration_manager=IntegrationManager(Path.cwd()), targets=available_targets
         )
+        self.console.print("手动接入 Claude 请运行 fundev install --host claude。")
+        self.console.print("历史兼容请用 --host 指定 gemini-cli、trae-solocn 或已停服的 roo-code。")
         self._render_host_selection_guide(available_targets=available_targets)
         try:
             raw = input("宿主选择: ").strip()
@@ -794,9 +804,9 @@ class CliHostDiscoveryMixin:
         if os.name == "nt":
             import msvcrt
 
-            key = msvcrt.getwch()
+            key = str(msvcrt.getwch())
             if key in ("\x00", "\xe0"):
-                special = msvcrt.getwch()
+                special = str(msvcrt.getwch())
                 return {
                     "H": "UP",
                     "P": "DOWN",
@@ -858,8 +868,9 @@ class CliHostDiscoveryMixin:
         )
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
         selected: set[str] = set(detected_targets)
+        groups = {host: group for group, hosts in HOST_DISPLAY_GROUPS.items() for host in hosts}
         cursor = 0
-        status_message = ""
+        status_message = "" if detected_targets else "未检测到已安装的工具，请按空格选择。"
         pending_uninstall = False
 
         def renderable() -> Group:
@@ -882,7 +893,7 @@ class CliHostDiscoveryMixin:
             )
             header = Panel(
                 normalize_terminal_text(subtitle),
-                title="Fundev",
+                title="Fundev · " + groups.get(available_targets[cursor], "其他"),
                 expand=True,
                 padding=(0, 1),
             )
@@ -895,7 +906,7 @@ class CliHostDiscoveryMixin:
             if not compact:
                 table.add_column("触发", ratio=2)
 
-            # 滚动窗口：只显示光标附��的 max_visible 行
+            # 只显示光标附近的候选，组名随光标移动。
             total = len(available_targets)
             if total <= max_visible:
                 start, end = 0, total
@@ -925,7 +936,11 @@ class CliHostDiscoveryMixin:
                 if not compact:
                     trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
                     row.append(trigger)
-                table.add_row(*row)
+                table.add_row(
+                    *row,
+                    end_section=idx + 1 < end
+                    and groups.get(target) != groups.get(available_targets[idx + 1]),
+                )
 
             # 滚动指示器
             scroll_info = ""
@@ -1151,7 +1166,8 @@ class CliHostDiscoveryMixin:
             profile = integration_manager.get_adapter_profile(target)
             is_manual = self._is_manual_install_host(target)
             trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
-            label = self._host_label(target)
+            group = next((g for g, hosts in HOST_DISPLAY_GROUPS.items() if target in hosts), "其他")
+            label = f"{group} · {self._host_label(target)}"
             if is_manual:
                 label = f"{label} [yellow](手动)[/yellow]"
             row: list[str] = [str(idx), label, profile.certification_label]
@@ -1173,6 +1189,8 @@ class CliHostDiscoveryMixin:
             if self._include_user_surfaces(args)
             else "默认只在当前项目接入 Skill 和规则。跨项目共享请用 fundev install --with-user-surfaces。"
         )
+        if getattr(args, "with_user_skills", False):
+            scope = "接入当前项目，额外安装用户技能。不会写入用户级规则和命令。"
         usage = "CLI 只需安装一次。换项目时，在新项目根目录运行 fundev 并选择编程工具。"
         if not RICH_AVAILABLE:
             self.console.print("[cyan]Fundev 安装入口[/cyan]")
@@ -1192,10 +1210,12 @@ class CliHostDiscoveryMixin:
         integration_manager = IntegrationManager(Path.cwd())
         available_targets = self._public_host_targets(integration_manager=integration_manager)
         lines = [
+            "手动接入 Claude 请运行 fundev install --host claude。",
+            "历史兼容请用 --host 指定 gemini-cli、trae-solocn 或已停服的 roo-code。",
             "[bold]标准流[/bold]  /fundev 你的需求  |  fundev: 你的需求",
             "[bold]JAM 冲刺模式[/bold]  /fundev-jam 你的需求  |  fundev-jam: 你的需求",
             "",
-            f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
+            f"当前可接入 {len(available_targets)} 个宿主；按优先展示、其他常用和实验性分组。",
             usage,
             scope,
             "先选择宿主并核对范围；确认前不会执行安装、清理或刷新。",

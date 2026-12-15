@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..catalogs import HOST_TOOL_IDS
 from ..host_registry import HostInstallMode, get_install_mode
+from ..native_skill_hosts import NATIVE_SKILL_HOSTS
 from ..user_directories import UserDirectoryContext, ensure_plain_path
 from .skill_template import SkillTemplate
 
@@ -35,9 +36,17 @@ class SkillManager:
     # Default skill name for hosts not listed in CANONICAL_SKILL_NAMES.
     DEFAULT_SKILL_NAME = "fundev"
     OWNED_SKILL_HOSTS = frozenset(
-        {"deepseek-harness", "workbuddy", "zcode", "antigravity-cli", "vscode-copilot"}
+        {
+            *NATIVE_SKILL_HOSTS,
+            "deepseek-harness",
+            "workbuddy",
+            "zcode",
+            "antigravity-cli",
+            "vscode-copilot",
+        }
     )
     SUPPLEMENTAL_BUILTIN_SKILLS = {
+        **{key: ["fundev-jam"] for key in NATIVE_SKILL_HOSTS},
         "deepseek-harness": ["fundev-jam"],
         "codex-cli": ["fundev-jam"],
         "codex": ["fundev-jam"],
@@ -74,6 +83,8 @@ class SkillManager:
 
     # Official user-level skill paths confirmed by vendor docs.
     OFFICIAL_TARGET_PATHS = {
+        **{key: host.user for key, host in NATIVE_SKILL_HOSTS.items()},
+        "kilo-code": "~/.kilo/skills",
         "deepseek-harness": "~/.dsh/skills",
         "antigravity": "~/.gemini/config/skills",
         "antigravity-cli": "~/.gemini/config/skills",
@@ -108,7 +119,6 @@ class SkillManager:
         "cursor-cli": "~/.cursor/skills",
         "cursor": "~/.cursor/skills",
         "gemini-cli": "~/.gemini/skills",
-        "kilo-code": "~/.kilocode/skills",
         "trae": "~/.trae/skills",
         "trae-solo": "~/.trae/skills",
     }
@@ -227,6 +237,8 @@ class SkillManager:
                 sibling = {"antigravity-cli": "antigravity", "vscode-copilot": "copilot-cli"}.get(
                     target
                 )
+                if target in NATIVE_SKILL_HOSTS:
+                    sibling = NATIVE_SKILL_HOSTS[target].sibling
                 path = base / builtin_name / "SKILL.md"
                 if (
                     sibling
@@ -282,7 +294,7 @@ class SkillManager:
             f"Skill source not found: {source}. Use a local directory, git url, or 'fundev'."
         )
 
-    def install_user_builtins(self, targets: list[str]) -> list[Path]:
+    def install_user_builtins(self, targets: list[str], *, check_only: bool = False) -> list[Path]:
         """Install only requested native skill files, with ownership anchored at home."""
         from ..integrations.managed_content import digest, ownership, plain_path, write_owned_file
 
@@ -309,6 +321,8 @@ class SkillManager:
                     ):
                         raise ValueError(f"保留用户修改或未登记的技能 {path}")
                 planned[path] = content
+        if check_only:
+            return list(planned)
         for path, content in planned.items():
             if not path.exists() or path.read_bytes() != content:
                 write_owned_file(home, path, content)
@@ -428,8 +442,6 @@ class SkillManager:
             return (
                 self.user_directories.dsh_home or self.user_directories.home / ".dsh"
             ) / "skills"
-        if target in {"qoder", "qoder-cli"}:
-            return self.user_directories.qoder_home / "skills"
         relative = self.TARGET_PATHS.get(target)
         if relative is None:
             raise ValueError(f"Unsupported target: {target}")

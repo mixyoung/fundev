@@ -4,9 +4,9 @@
 
 [返回项目 README](../README.md) · [宿主使用指南](./HOST_USAGE_GUIDE.md) · [宿主接入面说明](./HOST_INSTALL_SURFACES.md)
 
-公开目录覆盖 33 个宿主。默认安装候选包括 27 项，另有 Claude 手动说明、Gemini CLI、旧版 Trae SOLOCN、Cline、Kilo Code 和已停服的 Roo Code 兼容入口。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
+公开目录包含 41 项。安装向导按优先展示、其他常用和实验性排列。仅对检测到的客户端预选，用户仍可调整。手动接入与历史兼容项不参与全选。
 
-- 当前矩阵按 `CLI / IDE / 桌面助手` 分组
+- 推荐顺序与接入等级分别展示。项目中生成技能不代表实际会话已加载。
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
 - 默认采用项目优先注入：先写项目级接入面，再按需补齐用户 / 全局接入面
 - Grok Build 和 Grok Build TUI 对应内部标识 `cursor` 和 `cursor-cli`，沿用 `.cursor/` 配置路径。
@@ -15,60 +15,86 @@
 
 DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。适配范围和验证边界见[宿主使用指南](./HOST_USAGE_GUIDE.md)。
 
-TRAE 国内新版本在 TraeCN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只为存量版本保留。国际版 TRAE Work 继续沿用 `trae-solo`。Devin Desktop 沿用 `windsurf`。Kimi Code 桌面端和命令行共用技能。
+TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只为存量版本保留。国际版 TRAE Work 继续沿用 `trae-solo`。Devin Desktop 沿用 `windsurf`。Kimi Code 桌面端和命令行共用技能。
 
-### CLI 宿主（13 个）
+### 优先展示
 
-| 宿主 | 触发方式 | 终端入口 |
-|------|----------|----------|
-| Claude Code | `/fundev 需求` | `fundev` |
-| Codex CLI | `$fundev`；回退 `fundev: 需求` | `fundev` |
-| OpenCode | `/fundev 需求` | `fundev` |
-| Droid CLI | `/fundev 需求`；冲刺模式 `/fundev-jam`；回退 `fundev: 需求` | `fundev` |
-| Antigravity CLI | `/fundev 需求` | `fundev` |
-| Gemini CLI（兼容） | `/fundev 需求` | `fundev install --host gemini-cli` |
-| Kiro CLI | `/fundev 需求` | `fundev` |
-| Grok Build TUI | `fundev: 需求` | `fundev` |
-| Copilot CLI | `fundev: 需求` | `fundev` |
-| Qoder CLI | `/fundev 需求` | `fundev` |
-| CodeBuddy CLI | `/fundev 需求` | `fundev` |
-| Kimi Code | `fundev: 需求`；显式入口 `/skill:fundev 需求` | `fundev` |
-| Qwen Code | `/fundev 需求` | `fundev` |
+| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| --- | --- | --- | --- | --- |
+| DeepSeek Harness（桌面版） | 桌面助手 | `/fundev` | Compatible | 向导选择 `deepseek-harness` |
+| Claude Code | CLI | `/fundev 需求` | Certified | 向导选择 `claude-code` |
+| Codex | 桌面助手 | `/fundev` | Certified | 向导选择 `codex` |
+| Codex CLI | CLI | `$fundev` | Certified | 向导选择 `codex-cli` |
+| GitHub Copilot（VS Code） | IDE | `/fundev 需求` | Experimental | 向导选择 `vscode-copilot` |
+| Grok Build（原 Cursor） | IDE | `/fundev 需求` | Experimental | 向导选择 `cursor` |
+| OpenCode | CLI | `/fundev 需求` | Experimental | 向导选择 `opencode` |
+| Antigravity | IDE | `/fundev 需求` | Experimental | 向导选择 `antigravity` |
+| TRAE CN | IDE | `fundev: 需求` | Experimental | 向导选择 `trae-cn` |
+| Qoder CN | IDE | `/fundev 需求` | Experimental | 向导选择 `qoder-cn` |
+| WorkBuddy | 桌面助手 | `fundev: 需求` | Experimental | 向导选择 `workbuddy` |
+| ZCode | 桌面助手 | `/skill fundev` | Experimental | 向导选择 `zcode` |
 
-### IDE 宿主（13 个）
+### 其他常用
 
-| 宿主 | 触发方式 | 终端入口 |
-|------|----------|----------|
-| GitHub Copilot（VS Code） | `/fundev 需求` | `fundev` |
-| Antigravity | `/fundev 需求` | `fundev` |
-| Grok Build | `/fundev 需求` | `fundev` |
-| Devin Desktop | `/fundev 需求` | `fundev` |
-| Kiro | `/fundev 需求` | `fundev` |
-| Trae IDE | `fundev: 需求` | `fundev` |
-| TraeCN | `fundev: 需求` | `fundev` |
-| CodeBuddy | `/fundev 需求` | `fundev` |
-| CodeBuddyCN | `/fundev 需求` | `fundev` |
-| Qoder | `/fundev 需求` | `fundev` |
+| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| --- | --- | --- | --- | --- |
+| Kimi Code | CLI | `/skill:fundev 需求` | Compatible | 向导选择 `kimi-code` |
+| Qwen Code | CLI | `/fundev 需求` | Compatible | 向导选择 `qwen-code` |
+| CodeBuddy | IDE | `/fundev 需求` | Experimental | 向导选择 `codebuddy` |
+| Kiro | IDE | `/fundev 需求` | Experimental | 向导选择 `kiro` |
+| Antigravity CLI | CLI | `/fundev 需求` | Experimental | 向导选择 `antigravity-cli` |
+| Copilot CLI | CLI | `fundev: 需求` | Compatible | 向导选择 `copilot-cli` |
+| Devin Desktop | IDE | `/fundev 需求` | Experimental | 向导选择 `windsurf` |
+| Droid CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `droid-cli` |
+| Grok Build TUI | CLI | `fundev: 需求` | Compatible | 向导选择 `cursor-cli` |
+| Trae | IDE | `fundev: 需求` | Compatible | 向导选择 `trae` |
+| JetBrains AI | IDE | `fundev: 需求` | Experimental | 向导选择 `jetbrains-ai` |
+| Kimi Code Desktop | 桌面助手 | `fundev: 需求` | Experimental | 向导选择 `kimi-desktop` |
+| CodeBuddyCN | IDE | `/fundev 需求` | Compatible | 向导选择 `codebuddy-cn` |
+| CodeBuddy CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `codebuddy-cli` |
+| Kiro CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `kiro-cli` |
+| Qoder | IDE | `/fundev 需求` | Experimental | 向导选择 `qoder` |
+| Qoder CLI | CLI | `/fundev 需求` | Compatible | 向导选择 `qoder-cli` |
+| TRAE Work | 桌面助手 | `/fundev 需求` | Compatible | 向导选择 `trae-solo` |
+| Junie CLI | CLI | `/fundev 需求` | Experimental | 向导选择 `junie` |
 
-以下三项通过指定宿主接入，先在目标工作区核对生成的规则和首次响应。
+### 实验性
 
-| 实验性 IDE | 触发方式 | 按需接入 |
-| --- | --- | --- |
-| Cline | `fundev: 需求` | `fundev install --host cline` |
-| Kilo Code | `fundev: 需求` | `fundev install --host kilo-code` |
-| Roo Code（历史兼容） | `fundev: 需求` | `fundev install --host roo-code` |
+| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| --- | --- | --- | --- | --- |
+| MiniMax Code | CLI | `fundev: 需求` | Experimental | 向导选择 `minimax-code` |
+| Pi | CLI | `/skill:fundev 需求` | Experimental | 向导选择 `pi` |
+| Warp | CLI | `fundev: 需求` | Experimental | 向导选择 `warp` |
+| GitHub Copilot App | 桌面助手 | `fundev: 需求` | Experimental | 向导选择 `copilot-app` |
+| Cline | IDE | `fundev: 需求` | Experimental | 向导选择 `cline` |
+| Kilo Code | IDE | `fundev: 需求` | Experimental | 向导选择 `kilo-code` |
 
-### 桌面助手（7 个）
+### 手动接入
 
-| 宿主 | 触发方式 | 终端入口 |
-|------|----------|----------|
-| DeepSeek Harness（桌面版） | 在当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | `fundev` |
-| Claude | 手动接入 | `fundev install --host claude` 查看说明 |
-| Codex | App/Desktop: 在 `/` 列表里选择 `fundev` | `fundev` |
-| WorkBuddy | `fundev: 需求` | `fundev install --host workbuddy` |
-| ZCode | `/skill fundev 需求` | `fundev install --host zcode` |
-| TRAE Work | `/fundev 需求` | `fundev` |
-| Trae SOLOCN | 旧版兼容 | `fundev install --host trae-solocn` |
+| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| --- | --- | --- | --- | --- |
+| Claude | 桌面助手 | `fundev: 需求` | Compatible | `fundev install --host claude` 查看指南 |
+
+### 历史兼容
+
+| 宿主 | 类型 | 入口 | 接入等级 | 操作 |
+| --- | --- | --- | --- | --- |
+| Gemini CLI | CLI | `/fundev 需求` | Compatible | `fundev install --host gemini-cli` |
+| Trae SOLOCN | 桌面助手 | `fundev: 需求` | Compatible | `fundev install --host trae-solocn` |
+| Roo Code | IDE | `fundev: 需求` | Experimental | 官方服务已停止，仅供存量项目兼容 |
+
+### 原生技能接入与验证
+
+| 工具 | 项目目录 | 用户目录 | 会话核验 |
+| --- | --- | --- | --- |
+| [Qoder CN](https://docs.qoder.cn/user-guide/skills) | `.qoder/skills` | `~/.qoder-cn/skills` | 在 Qoder CN 的技能与指令中检查项目与用户来源，输入 /fundev。 |
+| [Kimi Code Desktop](https://www.kimi.com/code/docs/kimi-code-desktop/settings-and-extensions.html) | `.kimi-code/skills` | `~/.kimi-code/skills` | 在 Kimi Code 桌面会话中从技能列表选择 fundev 或 fundev-jam。 |
+| [JetBrains AI](https://www.jetbrains.com/help/ai-assistant/agent-skills.html) | `.agents/skills` | `~/.agents/skills` | 在 AI Assistant 的 Skills 设置中选择并启用对应的本地技能目录，再核对当前智能体。 |
+| [Junie CLI](https://junie.jetbrains.com/docs/agent-skills.html) | `.junie/skills` | `~/.junie/skills` | 在可信项目中启动 Junie CLI，检查 /fundev 和 /fundev-jam。 |
+| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | `.minimax/skills` | `~/.minimax/skills` | 在 mcode 中运行 /skills fundev，核对技能来源与启用状态。 |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `.pi/skills` | `~/.pi/agent/skills` | 先核对 Pi 项目信任状态，再用 /reload 加载并检查 /skill:fundev。 |
+| [Warp](https://docs.warp.dev/agents/capabilities/skills/) | `.warp/skills` | `~/.warp/skills` | 在 Warp Agent 的 /skills 菜单核对当前项目下的 fundev 与 fundev-jam。 |
+| [GitHub Copilot App](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app) | `.github/skills` | `~/.copilot/skills` | 在 Copilot App 的 Customize → Skills 中核对当前项目与个人技能。 |
 
 ---
 

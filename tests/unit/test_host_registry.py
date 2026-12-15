@@ -179,7 +179,7 @@ def test_registry_helpers_return_expected_host_metadata():
 
     cursor_ide = get_host_definition("cursor")
     assert cursor_ide is not None
-    assert get_display_name("cursor") == "Grok Build"
+    assert get_display_name("cursor") == "Grok Build（原 Cursor）"
     assert get_protocol_summary("cursor") == "官方 Agent Chat + AGENTS.md + rules (+ beta commands)"
     assert "Optional project-level `.cursor/commands/` (beta)" in get_docs("cursor")
 
@@ -209,7 +209,7 @@ def test_registry_helpers_return_expected_host_metadata():
 
     copilot = get_host_definition("vscode-copilot")
     assert copilot is not None
-    assert get_display_name("vscode-copilot") == "GitHub Copilot (VS Code)"
+    assert get_display_name("vscode-copilot") == "GitHub Copilot（VS Code）"
     assert get_install_mode("vscode-copilot") == HostInstallMode.PROJECT
     assert get_protocol_mode("vscode-copilot") == "official-skill"
     assert supports_slash("vscode-copilot") is True

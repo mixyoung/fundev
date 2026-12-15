@@ -36,10 +36,12 @@ fundev --version
 fundev
 ```
 
-需要跨项目共享时，改用下面的命令。它同时接入当前项目，并将宿主支持的共享配置写入用户目录。
+仅需跨项目使用技能时，选择向导第二项或运行 `fundev install --user-skills-only`。这种方式不修改项目文件，也不添加项目钩子。
+
+需要接入项目并跨项目使用技能时，选择第三项或运行下方命令。用户级规则和命令保持不变。
 
 ```bash
-fundev install --with-user-surfaces
+fundev install --with-user-skills
 ```
 
 选择编程工具后，按提示重新打开项目。要在 DSH 中启用原生命令和状态查询，请按 [DSH 插件指南](DSH_PLUGIN.md) 单独接入。指定版本、升级和离线安装见[安装选项](INSTALL_OPTIONS.md)。

@@ -10,9 +10,12 @@ const HOST_ICON_MAP: Record<string, string> = {
   'Codex': '/hosts/codex-cli.png',
   'Codex CLI': '/hosts/codex-cli.png',
   'Antigravity': '/hosts/antigravity.png',
+  'Antigravity CLI': '/hosts/antigravity.png',
+  'GitHub Copilot（VS Code）': '/hosts/copilot-cli.png',
+  'TRAE Work': '/hosts/trae.png',
   'Gemini CLI': '/hosts/gemini-cli.png',
   'Grok Build TUI': '/hosts/cursor.ico',
-  'Grok Build': '/hosts/cursor.ico',
+  'Grok Build（原 Cursor）': '/hosts/cursor.ico',
   'DeepSeek Harness': '/hosts/deepseek-harness.png',
   'Devin Desktop': '/hosts/windsurf.ico',
   'Copilot CLI': '/hosts/copilot-cli.png',
@@ -28,6 +31,14 @@ const HOST_ICON_MAP: Record<string, string> = {
 };
 
 const HOST_URLS: Record<string, string> = {
+  'Qoder CN': 'https://docs.qoder.cn/user-guide/skills',
+  'Kimi Code Desktop': 'https://www.kimi.com/code/docs/kimi-code-desktop/settings-and-extensions.html',
+  'JetBrains AI': 'https://www.jetbrains.com/help/ai-assistant/agent-skills.html',
+  'Junie CLI': 'https://junie.jetbrains.com/docs/agent-skills.html',
+  'MiniMax Code': 'https://github.com/MiniMax-AI/minimax-code',
+  'Pi': 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md',
+  'Warp': 'https://docs.warp.dev/agents/capabilities/skills/',
+  'GitHub Copilot App': 'https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app',
   'Claude': 'https://claude.ai',
   'Claude Code': 'https://code.claude.com',
   'Codex': 'https://openai.com/index/introducing-codex/',
@@ -36,16 +47,20 @@ const HOST_URLS: Record<string, string> = {
   'CodeBuddyCN': 'https://codebuddy.ai',
   'Kimi Code': 'https://www.kimi.com/code/docs/en/kimi-cli.html',
   'Qwen Code': 'https://qwenlm.github.io/qwen-code-docs/en/',
-  'Antigravity': 'https://antigravity.im/documentation',
+  'Antigravity': 'https://antigravity.google/',
+  'Antigravity CLI': 'https://antigravity.google/docs/cli/getting-started/',
+  'GitHub Copilot（VS Code）': 'https://code.visualstudio.com/docs/agent-customization/agent-skills',
+  'ZCode': 'https://zcode.z.ai/',
+  'WorkBuddy': 'https://www.codebuddy.cn/docs/workbuddy/Plugins',
   'Gemini CLI': 'https://github.com/google-gemini/gemini-cli',
   'Grok Build TUI': 'https://grok.com',
-  'Grok Build': 'https://grok.com',
+  'Grok Build（原 Cursor）': 'https://grok.com',
   'DeepSeek Harness': 'https://github.com/deepseek-ai/deepseek-harness',
   'Devin Desktop': 'https://windsurf.com',
   'Copilot CLI': 'https://github.com/features/copilot',
   'Trae': 'https://trae.ai',
-  'TraeCN': 'https://trae.ai',
-  'Trae SOLO': 'https://trae.ai',
+  'TRAE CN': 'https://www.trae.cn',
+  'TRAE Work': 'https://trae.ai',
   'Trae SOLOCN': 'https://trae.ai',
   'Kiro CLI': 'https://kiro.dev',
   'Kiro': 'https://kiro.dev',
@@ -97,7 +112,7 @@ export function HostMarquee({ locale = 'zh' }: { locale?: SiteLocale }) {
       </div>
       <div className={styles.hostScroll} role="region" aria-label={copy.scroll} tabIndex={0}>
         <ul className={styles.hostList}>
-          {HOSTS.map((host) => <li key={host.name}><HostLogo name={host.name} /></li>)}
+          {HOSTS.filter((host) => host.group !== 'legacy' && host.group !== 'manual').map((host) => <li key={host.name}><HostLogo name={host.name} /></li>)}
         </ul>
       </div>
     </section>

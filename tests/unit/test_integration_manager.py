@@ -1010,7 +1010,9 @@ class TestIntegrationManager:
         manager = IntegrationManager(temp_project_dir)
         files = manager.setup("kilo-code", force=True)
 
-        assert len(files) == 3
+        assert len(files) == 5
+        for name in ("fundev", "fundev-jam"):
+            assert (temp_project_dir / ".kilo" / "skills" / name / "SKILL.md").is_file()
         rules_content = (temp_project_dir / ".kilocode" / "rules" / "fundev.md").read_text(
             encoding="utf-8"
         )

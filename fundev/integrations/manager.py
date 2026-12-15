@@ -27,6 +27,7 @@ from ..jam_smoke_scenarios import (
     build_jam_smoke_suite,
     get_jam_acceptance_gates,
 )
+from ..native_skill_hosts import NATIVE_SKILL_HOSTS
 from ..user_directories import UserDirectoryContext, ensure_plain_path
 from ..workflow_contract import readonly_request_guidance
 from .catalog_mixin import IntegrationCatalogMixin
@@ -478,7 +479,9 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _capability_labels(self, *, target: str) -> dict[str, str]:
         slash_label = "native" if self.supports_slash(target) else "none"
-        if target in {"deepseek-harness", "antigravity-cli", "vscode-copilot"}:
+        if target in {"deepseek-harness", "antigravity-cli", "vscode-copilot"} or (
+            target in NATIVE_SKILL_HOSTS and self.supports_slash(target)
+        ):
             slash_label = "native-skill"
         if target in {"codex", "codex-cli"}:
             slash_label = "skill-list"
@@ -793,8 +796,8 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "gemini-cli": home / ".gemini" / "GEMINI.md",
             "antigravity": home / ".gemini" / "GEMINI.md",
             "opencode": home / ".config" / "opencode" / "AGENTS.md",
-            "qoder-cli": self.user_directories.qoder_home / "AGENTS.md",
-            "qoder": self.user_directories.qoder_home / "AGENTS.md",
+            "qoder-cli": home / ".qoder" / "AGENTS.md",
+            "qoder": home / ".qoder" / "AGENTS.md",
             "qwen-code": home / ".qwen" / "QWEN.md",
             "trae": home / ".trae" / "user_rules.md",
             "trae-cn": home / ".trae-cn" / "skills" / "fundev" / "SKILL.md",
@@ -839,7 +842,17 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         surface_kind = SkillManager.target_path_kind(target)
         for name in SkillManager.compatibility_skill_names(target, skill_name):
             if project_root is not None:
-                if target in {"codex", "codex-cli", "antigravity", "antigravity-cli"}:
+                if target in NATIVE_SKILL_HOSTS:
+                    paths.append(project_root / NATIVE_SKILL_HOSTS[target].project_skill(name))
+                elif target in {"cline", "kilo-code"}:
+                    paths.append(
+                        project_root
+                        / (".cline" if target == "cline" else ".kilo")
+                        / "skills"
+                        / name
+                        / "SKILL.md"
+                    )
+                elif target in {"codex", "codex-cli", "antigravity", "antigravity-cli"}:
                     paths.append(project_root / ".agents" / "skills" / name / "SKILL.md")
                 elif target == "claude-code":
                     paths.append(project_root / ".claude" / "skills" / name / "SKILL.md")
@@ -1103,8 +1116,6 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return (
                 self.user_directories.dsh_home or self.user_directories.home / ".dsh"
             ) / normalized[len("~/.dsh/") :]
-        if normalized.startswith("~/.qoder/"):
-            return self.user_directories.qoder_home / normalized[len("~/.qoder/") :]
         if normalized == "~/.codex/AGENTS.md":
             return self.resolve_global_protocol_path("codex") or self.user_directories.expanduser(
                 normalized
@@ -1354,9 +1365,12 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 path.name == "SKILL.md" or path.name == "copilot-instructions.md"
             ):
                 continue
-            if target in {"antigravity-cli", "vscode-copilot", "antigravity"} and (
-                path.name == "SKILL.md" or path.name == "copilot-instructions.md"
-            ):
+            if target in {
+                *NATIVE_SKILL_HOSTS,
+                "antigravity-cli",
+                "vscode-copilot",
+                "antigravity",
+            } and (path.name == "SKILL.md" or path.name == "copilot-instructions.md"):
                 from .managed_content import ownership, remove_owned_file
 
                 if str(path.absolute()) in ownership(self.project_dir) and remove_owned_file(
@@ -1391,6 +1405,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 except OSError:
                     pass
         if target in {
+            *NATIVE_SKILL_HOSTS,
             "antigravity",
             "antigravity-cli",
             "vscode-copilot",
@@ -1441,6 +1456,19 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         )
         if special_usage is not None:
             return special_usage
+        if target in NATIVE_SKILL_HOSTS:
+            native = NATIVE_SKILL_HOSTS[target]
+            return {
+                "usage_mode": "native-slash" if native.slash else "native-skill",
+                "primary_entry": f"{native.entry} <需求描述>",
+                "trigger_command": f"{native.entry} <需求描述>",
+                "trigger_context": native.name,
+                "usage_location": native.guidance,
+                "requires_restart_after_onboard": False,
+                "post_onboard_steps": [native.guidance],
+                "usage_notes": [native.guidance, *usage_notes],
+                "notes": f"{native.name} 使用原生技能。先验证标准与 JAM 两个入口，恢复时沿用当前阶段。",
+            }
         if target in {"antigravity-cli", "vscode-copilot"}:
             cli = target == "antigravity-cli"
             return {
@@ -2046,6 +2074,15 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         return mapping.get(target, {"mode": "none", "summary": ""})
 
     def _install_surfaces(self, *, target: str) -> dict[str, list[str]]:
+        if target in NATIVE_SKILL_HOSTS:
+            native = NATIVE_SKILL_HOSTS[target]
+            return {
+                "official_project_surfaces": [native.project_skill()],
+                "official_user_surfaces": [],
+                "optional_user_surfaces": [native.user + "/fundev/SKILL.md"],
+                "optional_project_surfaces": [],
+                "observed_compatibility_surfaces": [],
+            }
         adapter_surfaces = get_special_install_surfaces(target)
         if adapter_surfaces is not None:
             adapter_surfaces.setdefault("optional_project_surfaces", [])
@@ -2138,10 +2175,11 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             "kilo-code": {
                 "official_project_surfaces": [
                     ".kilocode/rules/fundev.md",
+                    ".kilo/skills/fundev/SKILL.md",
                     ".kilocode/skills/fundev/SKILL.md",
                 ],
                 "official_user_surfaces": [
-                    "~/.kilocode/skills/fundev/SKILL.md",
+                    "~/.kilo/skills/fundev/SKILL.md",
                 ],
                 "observed_compatibility_surfaces": [],
             },
@@ -2413,11 +2451,20 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             plain_path(path)
             if path.exists() and path in self._other_managed_paths(target):
                 return False
-        if shared_file and target in {"antigravity-cli", "antigravity", "vscode-copilot"}:
+        if shared_file and target in {
+            *NATIVE_SKILL_HOSTS,
+            "antigravity-cli",
+            "antigravity",
+            "vscode-copilot",
+        }:
             if path.exists():
                 # A sibling may have just installed the same native skill in a batch
                 # without a CLI receipt. Reuse exact known content without claiming it.
-                sibling = "copilot-cli" if target == "vscode-copilot" else "codex"
+                sibling = (
+                    (NATIVE_SKILL_HOSTS[target].sibling or target)
+                    if target in NATIVE_SKILL_HOSTS
+                    else ("copilot-cli" if target == "vscode-copilot" else "codex")
+                )
                 expected = self._append_flow_contract(
                     content=self._build_file_content(target=sibling, relative=relative),
                     relative=relative,

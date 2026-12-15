@@ -104,6 +104,12 @@ class CliHostCommandsMixin:
             targets = stable_targets
 
         setattr(args, "_selected_targets", list(targets))
+        if getattr(args, "with_user_skills", False):
+            try:
+                skill_manager.install_user_builtins(targets, check_only=True)
+            except (ValueError, OSError) as exc:
+                self.console.print(f"用户技能预检失败，项目保持不变。{exc}", markup=False)
+                return 1
 
         self.console.print("")
         from rich.panel import Panel
@@ -553,7 +559,17 @@ class CliHostCommandsMixin:
                 )
             )
             return 0
+
+        combined = bool(getattr(args, "with_user_skills", False))
+        if combined and not has_error:
+            try:
+                paths = skill_manager.install_user_builtins(targets)
+                self.console.print(f"已核对 {len(paths)} 个用户技能文件，用户规则与命令保持不变。")
+            except (ValueError, OSError) as exc:
+                has_error = True
+                self.console.print(f"项目已接入，用户技能写入失败。{exc}", markup=False)
         smoke_report_paths = self._write_onboard_smoke_report(
+            include_user_skills=combined,
             project_dir=project_dir,
             integration_manager=integration_manager,
             include_user_surfaces=include_user_surfaces,
@@ -946,6 +962,7 @@ class CliHostCommandsMixin:
             )
         setup_all = bool(args.all or (bool(args.yes) and not args.host and not args.auto))
         onboard_args = argparse.Namespace(
+            with_user_skills=bool(getattr(args, "with_user_skills", False)),
             host=args.host,
             all=setup_all,
             auto=bool(args.auto and not args.host and not args.all),
@@ -1112,10 +1129,15 @@ class CliHostCommandsMixin:
         args.enable_dsh_plugin = enable
         args.with_user_surfaces = bool(getattr(args, "with_user_surfaces", False))
         only = bool(getattr(args, "user_skills_only", False))
+        both = bool(getattr(args, "with_user_skills", False))
+        if both and (args.no_skill or args.skip_integrate or args.skill_name != "fundev"):
+            self.console.print("项目及用户技能模式需安装内置技能和项目接入文件。")
+            return 1
         if (
             not any(
                 (
                     only,
+                    both,
                     args.with_user_surfaces,
                     args.host,
                     args.all,
@@ -1130,7 +1152,7 @@ class CliHostCommandsMixin:
             and sys.stdout.isatty()
         ):
             self.console.print(
-                "选择安装范围\n  1 仅当前项目（默认）\n  2 仅用户级技能（跨项目，不写规则和钩子）\n  3 当前项目及用户级共享配置"
+                "选择安装范围\n  1 仅当前项目（默认）\n  2 仅用户级技能（跨项目，不写规则和钩子）\n  3 当前项目及用户级技能"
             )
             try:
                 choice = input("范围 [1/2/3]，输入 q 取消：").strip() or "1"
@@ -1140,11 +1162,12 @@ class CliHostCommandsMixin:
                 self.console.print("已取消安装。")
                 return 1
             only = choice == "2"
-            args.with_user_surfaces = choice == "3"
+            both = choice == "3"
         if only:
             return self._install_user_skills_only(args)
         if args.yes and not args.host and not args.all:
             args.auto = True
+        args.with_user_skills = both
         self._render_install_intro(args=args)
         if self._is_manual_install_host(getattr(args, "host", None)):
             return int(
@@ -1154,6 +1177,7 @@ class CliHostCommandsMixin:
             )
         setup_args = argparse.Namespace(
             _plugin_install=True,
+            with_user_skills=both,
             with_dsh_plugin=with_plugin,
             enable_dsh_plugin=enable,
             host=args.host,

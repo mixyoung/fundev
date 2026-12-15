@@ -1,5 +1,6 @@
 """Regression tests for the host selection and installation boundary."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -56,13 +57,13 @@ def test_user_install_rejects_conflict_before_writing(tmp_path, monkeypatch):
 
 def test_qoder_cn_uses_separate_profile_and_shared_project(tmp_path):
     (Path.home() / ".qoder-cn").mkdir()
+    (Path.home() / ".qoder").mkdir()
     m = IntegrationManager(tmp_path)
     skills = SkillManager(tmp_path)
-    skills.install_user_builtins(["qoder"])
+    skills.install_user_builtins(["qoder-cn"])
     assert (Path.home() / ".qoder-cn/skills/fundev/SKILL.md").exists()
-    assert not (Path.home() / ".qoder").exists()
-    assert m.resolve_global_protocol_path("qoder") == Path.home() / ".qoder-cn/AGENTS.md"
-    assert m.project_skill_path("qoder") == tmp_path / ".qoder/skills/fundev/SKILL.md"
+    assert not (Path.home() / ".qoder/skills").exists()
+    assert m.project_skill_path("qoder-cn") == m.project_skill_path("qoder")
 
 
 def test_two_views_only_select_hosts_with_evidence(monkeypatch):
@@ -170,3 +171,63 @@ def test_portable_vscode_requires_actual_copilot_package(tmp_path):
     assert catalogs._bundled_copilot(code) is None
     pkg.write_text('{"publisher":"GitHub","name":"copilot-chat"}', encoding="utf-8")
     assert catalogs._bundled_copilot(code) == pkg
+
+
+@pytest.mark.parametrize("interactive", [True, False])
+def test_combined_skills_leave_personal_rules_unchanged(monkeypatch, tmp_path, interactive):
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    cli = FundevCLI()
+    if interactive:
+        monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        monkeypatch.setattr("builtins.input", lambda _: "3")
+        monkeypatch.setattr(cli, "_interactive_host_selector", lambda **kw: ["opencode"])
+    args = [] if interactive else ["install", "--host", "opencode", "--with-user-skills", "--yes"]
+    assert cli.run(args) == 0
+    report = next((project / "output/maintenance").glob("host-onboard-smoke-*.json"))
+    assert json.loads(report.read_text("utf-8"))["install_scope"] == "project+user-skills"
+    home = Path.home() / ".config/opencode"
+    assert list(home.iterdir()) == [home / "skills"]
+    for name in ("fundev", "fundev-jam"):
+        assert (project / ".opencode/skills" / name / "SKILL.md").exists()
+        assert (home / "skills" / name / "SKILL.md").exists()
+
+
+def test_wizard_order_includes_every_host_once():
+    from fundev.host_entry_decisions import public_host_display_order
+
+    order = public_host_display_order()
+    assert order[:12] == (
+        "deepseek-harness",
+        "claude-code",
+        "codex",
+        "codex-cli",
+        "vscode-copilot",
+        "cursor",
+        "opencode",
+        "antigravity",
+        "trae-cn",
+        "qoder-cn",
+        "workbuddy",
+        "zcode",
+    )
+    assert order[12:23] == (
+        "kimi-code",
+        "qwen-code",
+        "codebuddy",
+        "kiro",
+        "antigravity-cli",
+        "copilot-cli",
+        "windsurf",
+        "droid-cli",
+        "cursor-cli",
+        "trae",
+        "jetbrains-ai",
+    )
+    assert len(order) == len(set(order)) == len(catalogs.HOST_TOOL_IDS)
+    assert set(order) == set(catalogs.HOST_TOOL_IDS)
+    assert set(catalogs.PRIMARY_HOST_TOOL_IDS).isdisjoint(
+        {"claude", "gemini-cli", "trae-solocn", "roo-code"}
+    )

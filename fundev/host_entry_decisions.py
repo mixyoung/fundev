@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .catalogs import PUBLIC_HOST_TOOL_IDS
+from .catalogs import FEATURED_HOSTS, PUBLIC_HOST_TOOL_IDS
 from .host_diagnostics import build_host_injection_closure
 from .host_experience_profile import (
     build_host_competition_first_prompt,
@@ -199,35 +199,18 @@ def rank_host_targets(*, integration_manager: Any, targets: list[str]) -> list[s
     )
 
 
-DISPLAY_PINNED_HOSTS = (
-    "deepseek-harness",
-    "claude-code",
-    "codex",
-    "codex-cli",
-    "vscode-copilot",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "trae-cn",
-    "qoder",
-    "workbuddy",
-    "zcode",
-)
+DISPLAY_PINNED_HOSTS = FEATURED_HOSTS
 
 
 def public_host_display_order() -> tuple[str, ...]:
-    """Order the public matrix with pinned hosts first and catalog order after them."""
-    pinned = (target for target in DISPLAY_PINNED_HOSTS if target in PUBLIC_HOST_TOOL_IDS)
-    return tuple(dict.fromkeys((*pinned, *PUBLIC_HOST_TOOL_IDS)))
+    return PUBLIC_HOST_TOOL_IDS
 
 
 def rank_host_targets_for_display(*, integration_manager: Any, targets: list[str]) -> list[str]:
-    """Keep the maintainer's primary hosts first, then use the existing host ranking."""
-    available = list(dict.fromkeys(targets))
-    ranked = rank_host_targets(integration_manager=integration_manager, targets=available)
-    pinned = [target for target in DISPLAY_PINNED_HOSTS if target in available]
-    pinned_set = set(pinned)
-    return [*pinned, *(target for target in ranked if target not in pinned_set)]
+    """Preserve the same groups for every interactive and public surface."""
+    available = dict.fromkeys(targets)
+    ordered = [host for host in PUBLIC_HOST_TOOL_IDS if host in available]
+    return ordered + [host for host in available if host not in PUBLIC_HOST_TOOL_IDS]
 
 
 def host_selection_reason(*, integration_manager: Any, target: str) -> str:

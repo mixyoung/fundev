@@ -503,6 +503,11 @@ class CliParserMixin:
             help="仅安装当前用户的内置技能，不更改项目、规则或钩子",
         )
         scope.add_argument(
+            "--with-user-skills",
+            action="store_true",
+            help="接入当前项目并仅额外安装用户级技能，不写用户规则和命令",
+        )
+        scope.add_argument(
             "--with-user-surfaces",
             action="store_true",
             help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",

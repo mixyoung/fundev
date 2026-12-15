@@ -351,14 +351,14 @@ def test_install_script_noninteractive_requires_scope(tmp_path):
     assert not (tmp_path / "calls.log").exists()
 
 
-def test_install_script_noninteractive_all_includes_dsh_and_keeps_27_hosts(tmp_path):
+def test_install_script_explicit_all_matches_active_catalog(tmp_path):
     result = _run_install_script(tmp_path, "--targets", "all")
     assert result.returncode == 0, result.stderr
     calls = (tmp_path / "calls.log").read_text(encoding="utf-8").splitlines()
     onboard = [line for line in calls if line.startswith("onboard --host ")]
     targets = [line.split()[2] for line in onboard]
-    assert len(targets) == 27
-    assert len(set(targets)) == 27
+    assert targets == list(PRIMARY_HOST_TOOL_IDS)
+    assert len(set(targets)) == len(targets)
     assert "deepseek-harness" in targets
     assert targets[:4] == ["deepseek-harness", "claude-code", "codex", "codex-cli"]
     assert set(targets) == set(PRIMARY_HOST_TOOL_IDS)

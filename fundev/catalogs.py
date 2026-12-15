@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from .host_adapters import get_pass_criteria, get_resume_checklist, get_runtime_checklist
+from .native_skill_hosts import NATIVE_SKILL_HOSTS
 
 PLATFORM_CATALOG: list[dict[str, str]] = [
     {"id": "web", "name": "Web 应用"},
@@ -155,6 +156,7 @@ CICD_PLATFORM_TARGET_IDS: tuple[str, ...] = tuple(
 )
 
 HOST_TOOL_CATALOG: list[dict[str, str]] = [
+    *({"id": key, "name": host.name} for key, host in NATIVE_SKILL_HOSTS.items()),
     {"id": "antigravity-cli", "name": "Antigravity CLI"},
     {"id": "antigravity", "name": "Antigravity"},
     {"id": "claude", "name": "Claude"},
@@ -178,12 +180,12 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "qoder-cli", "name": "Qoder CLI"},
     {"id": "qwen-code", "name": "Qwen Code"},
     {"id": "roo-code", "name": "Roo Code"},
-    {"id": "vscode-copilot", "name": "GitHub Copilot (VS Code)"},
-    {"id": "cursor", "name": "Grok Build"},
+    {"id": "vscode-copilot", "name": "GitHub Copilot（VS Code）"},
+    {"id": "cursor", "name": "Grok Build（原 Cursor）"},
     {"id": "kiro", "name": "Kiro"},
     {"id": "qoder", "name": "Qoder"},
     {"id": "trae", "name": "Trae"},
-    {"id": "trae-cn", "name": "TraeCN"},
+    {"id": "trae-cn", "name": "TRAE CN"},
     {"id": "trae-solo", "name": "TRAE Work"},
     {"id": "trae-solocn", "name": "Trae SOLOCN"},
     {"id": "workbuddy", "name": "WorkBuddy"},
@@ -207,7 +209,11 @@ HOST_TOOL_ALIASES: dict[str, list[str]] = {
     "windsurf": ["devin-desktop"],
     "cursor": ["grok-build"],
     "trae-solo": ["traesolo", "trae-work", "traework"],
-    "kimi-code": ["kimi", "moonshot-kimi", "kimi-desktop"],
+    "kimi-code": ["kimi", "moonshot-kimi"],
+    "kimi-desktop": ["kimi-code-desktop"],
+    "minimax-code": ["mcode"],
+    "qoder-cn": ["qodercn"],
+    "jetbrains-ai": ["jetbrains-ai-assistant"],
     "opencode": ["open-code"],
     "qwen-code": ["qwen", "qwen-cli", "qwencli"],
     "trae-cn": ["traecn", "trae-ide-cn"],
@@ -217,52 +223,56 @@ HOST_TOOL_ALIASES: dict[str, list[str]] = {
     "vscode-copilot": ["copilot-chat", "vscode"],
 }
 
-PRIMARY_CLI_HOST_TOOL_IDS: tuple[str, ...] = (
+# Presentation priority is separate from runtime certification and local evidence.
+FEATURED_HOSTS = (
+    "deepseek-harness",
     "claude-code",
-    "droid-cli",
+    "codex",
     "codex-cli",
-    "copilot-cli",
-    "antigravity-cli",
-    "kimi-code",
-    "opencode",
-    "kiro-cli",
-    "cursor-cli",
-    "qoder-cli",
-    "codebuddy-cli",
-    "qwen-code",
-)
-
-PRIMARY_IDE_HOST_TOOL_IDS: tuple[str, ...] = (
-    "antigravity",
     "vscode-copilot",
     "cursor",
-    "windsurf",
-    "kiro",
-    "qoder",
-    "codebuddy",
-    "trae",
+    "opencode",
+    "antigravity",
     "trae-cn",
-    "codebuddy-cn",
-)
-
-DESKTOP_ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
-    "deepseek-harness",
-    "codex",
+    "qoder-cn",
     "workbuddy",
-    "trae-solo",
     "zcode",
 )
-
-PRIMARY_HOST_TOOL_IDS: tuple[str, ...] = (
-    PRIMARY_CLI_HOST_TOOL_IDS + PRIMARY_IDE_HOST_TOOL_IDS + DESKTOP_ASSISTANT_HOST_TOOL_IDS
+COMMON_HOSTS = (
+    "kimi-code",
+    "qwen-code",
+    "codebuddy",
+    "kiro",
+    "antigravity-cli",
+    "copilot-cli",
+    "windsurf",
+    "droid-cli",
+    "cursor-cli",
+    "trae",
+    "jetbrains-ai",
+    "kimi-desktop",
+    "codebuddy-cn",
+    "codebuddy-cli",
+    "kiro-cli",
+    "qoder",
+    "qoder-cli",
+    "trae-solo",
+    "junie",
 )
+EXPERIMENTAL_HOSTS = ("minimax-code", "pi", "warp", "copilot-app", "cline", "kilo-code")
+MANUAL_HOSTS = ("claude",)
+LEGACY_HOSTS = ("gemini-cli", "trae-solocn", "roo-code")
+HOST_DISPLAY_GROUPS = {
+    "优先展示": FEATURED_HOSTS,
+    "其他常用": COMMON_HOSTS,
+    "实验性": EXPERIMENTAL_HOSTS,
+    "手动接入": MANUAL_HOSTS,
+    "历史兼容": LEGACY_HOSTS,
+}
+PRIMARY_HOST_TOOL_IDS = FEATURED_HOSTS + COMMON_HOSTS + EXPERIMENTAL_HOSTS
 SPECIAL_INSTALL_HOST_TOOL_IDS: tuple[str, ...] = ()
-PRODUCT_HOST_TOOL_IDS: tuple[str, ...] = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
-
-
-# The public directory includes every registered integration. Installation defaults
-# stay on the primary list so publishing an entry never expands install permissions.
-PUBLIC_HOST_TOOL_IDS = tuple(dict.fromkeys((*PRIMARY_HOST_TOOL_IDS, *HOST_TOOL_IDS)))
+PRODUCT_HOST_TOOL_IDS = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
+PUBLIC_HOST_TOOL_IDS = PRIMARY_HOST_TOOL_IDS + MANUAL_HOSTS + LEGACY_HOSTS
 
 
 def public_host_counts() -> dict[str, int]:
@@ -275,6 +285,7 @@ def public_host_counts() -> dict[str, int]:
 
 
 CLI_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "cli"),
     "claude-code",
     "codebuddy-cli",
     "droid-cli",
@@ -290,6 +301,7 @@ CLI_HOST_TOOL_IDS: tuple[str, ...] = (
     "qwen-code",
 )
 IDE_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "ide"),
     "antigravity",
     "cline",
     "codebuddy",
@@ -305,6 +317,7 @@ IDE_HOST_TOOL_IDS: tuple[str, ...] = (
     "windsurf",
 )
 ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "assistant"),
     "deepseek-harness",
     "claude",
     "codex",
@@ -312,6 +325,12 @@ ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
     "trae-solocn",
     "workbuddy",
     "zcode",
+)
+
+PRIMARY_CLI_HOST_TOOL_IDS = tuple(h for h in PRIMARY_HOST_TOOL_IDS if h in CLI_HOST_TOOL_IDS)
+PRIMARY_IDE_HOST_TOOL_IDS = tuple(h for h in PRIMARY_HOST_TOOL_IDS if h in IDE_HOST_TOOL_IDS)
+DESKTOP_ASSISTANT_HOST_TOOL_IDS = tuple(
+    h for h in PRIMARY_HOST_TOOL_IDS if h in ASSISTANT_HOST_TOOL_IDS
 )
 
 HOST_TOOL_CATEGORY_MAP: dict[str, str] = {}
@@ -643,6 +662,7 @@ def host_runtime_validation_overrides(target: str) -> dict[str, list[str]]:
 
 
 HOST_COMMAND_CANDIDATES: dict[str, list[str]] = {
+    **{key: list(host.commands) for key, host in NATIVE_SKILL_HOSTS.items() if host.commands},
     "deepseek-harness": ["dsh"],
     "antigravity": ["antigravity"],
     "antigravity-cli": ["agy"],
@@ -660,7 +680,7 @@ HOST_COMMAND_CANDIDATES: dict[str, list[str]] = {
     "kilo-code": ["kilo-code"],
     "kiro-cli": ["kiro"],
     "opencode": ["opencode"],
-    "qoder-cli": ["qodercli", "qoder-cli", "qodercli-cn"],
+    "qoder-cli": ["qoder", "qodercli", "qoder-cli", "qodercli-cn"],
     "qwen-code": ["qwen", "qwen-code"],
     "roo-code": ["roo", "roo-code"],
     "trae": ["trae"],
@@ -672,6 +692,27 @@ HOST_COMMAND_CANDIDATES: dict[str, list[str]] = {
 }
 
 HOST_PATH_PATTERNS: dict[str, list[str]] = {
+    **{
+        key: [
+            pattern
+            for app in host.applications
+            for pattern in (
+                f"%LOCALAPPDATA%/Programs/{app}/{app}.exe",
+                f"%PROGRAMFILES%/{app}/{app}.exe",
+                f"/Applications/{app}.app",
+                f"~/Applications/{app}.app",
+            )
+        ]
+        for key, host in NATIVE_SKILL_HOSTS.items()
+        if host.applications
+    },
+    "jetbrains-ai": [
+        "%APPDATA%/JetBrains/*/plugins/llm/lib/*.jar",
+        "~/.local/share/JetBrains/*/plugins/llm/lib/*.jar",
+        "~/Library/Application Support/JetBrains/*/plugins/llm/lib/*.jar",
+    ],
+    "cline": ["~/.vscode/extensions/saoudrizwan.claude-dev-*/package.json"],
+    "kilo-code": ["~/.vscode/extensions/kilocode.kilo-code-*/package.json"],
     "deepseek-harness": [
         "%LOCALAPPDATA%/Programs/DeepSeek Harness/DeepSeek Harness.exe",
         "%PROGRAMFILES%/DeepSeek Harness/DeepSeek Harness.exe",
@@ -719,11 +760,6 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES%/OpenAI Codex/Codex.exe",
         "%PROGRAMFILES(X86)%/OpenAI Codex/Codex.exe",
     ],
-    "kimi-code": [
-        "%LOCALAPPDATA%/Programs/Kimi Code/Kimi Code.exe",
-        "%PROGRAMFILES%/Kimi Code/Kimi Code.exe",
-        "/Applications/Kimi Code.app",
-    ],
     "cursor": [
         "%LOCALAPPDATA%/Programs/Grok Build/Grok Build.exe",
         "%PROGRAMFILES%/Grok Build/Grok Build.exe",
@@ -752,9 +788,6 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES(X86)%/Windsurf/Windsurf.exe",
     ],
     "qoder": [
-        "%LOCALAPPDATA%/Programs/Qoder CN/Qoder CN.exe",
-        "%PROGRAMFILES%/Qoder CN/Qoder CN.exe",
-        "/Applications/Qoder CN.app",
         "~/Applications/Qoder.app",
         "/Applications/Qoder.app",
         "%LOCALAPPDATA%/Programs/Qoder/Qoder.exe",

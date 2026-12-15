@@ -183,8 +183,6 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         assert "HOST_INTEGRATION_LABELS[host.runtime][locale]" in matrix
     assert set(order) == set(HOST_TOOL_IDS)
     assert set(order) - set(PRIMARY_HOST_TOOL_IDS) == {
-        "cline",
-        "kilo-code",
         "roo-code",
         "claude",
         "gemini-cli",
@@ -215,7 +213,7 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
 
 
 def test_installation_guides_show_current_setup_and_optional_user_sharing() -> None:
-    sharing = "fundev install --with-user-surfaces"
+    sharing = "fundev install --with-user-skills"
     for filename in ("README.md", "README_EN.md", SOURCE_INSTALL_DOC, "docs/QUICKSTART.md"):
         guide = (ROOT / filename).read_text(encoding="utf-8")
         blocks = re.findall(r"```(?:bash|sh)\n([^`]+)\n```", guide)
@@ -228,9 +226,12 @@ def test_installation_guides_show_current_setup_and_optional_user_sharing() -> N
 
     site = ROOT / "fundev-website"
     assert sharing in (site / "lib/constants.ts").read_text(encoding="utf-8")
+    assert "fundev install --with-user-surfaces" in (ROOT / SOURCE_INSTALL_DOC).read_text("utf-8")
     for page in ("sections/CodeDemoSection.tsx", "pages/DocsPageContent.tsx"):
         source = (site / "components" / page).read_text(encoding="utf-8")
         assert "command={USER_SETUP_COMMAND}" in source
+        assert "command={USER_SKILLS_COMMAND}" in source
+        assert "二选一" not in source
         for instructions in re.findall(r"installBullets: \[(.*?)\]", source, re.DOTALL):
             assert not re.search(r"\d+\.\d+\.\d+", instructions), page
 

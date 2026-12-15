@@ -42,7 +42,7 @@ uv tool install fundev
 fundev --version
 ```
 
-**2. 在项目根目录选择一种接入方式。** 每个项目只需接入一次。
+**2. 选择安装范围。** 需要项目规则或钩子时，在项目根目录接入一次。
 
 **默认只接入当前项目**，向导会写入项目规则和宿主支持的技能（Skill）。
 
@@ -52,10 +52,10 @@ fundev
 
 **仅安装用户技能**。在向导中选择第二项，或使用 `fundev install --user-skills-only`。不写入项目文件或钩子。
 
-**可选用户级共享**。希望在多个项目中共用技能、规则或命令时，改用下面这条命令。它同时接入当前项目，并将宿主支持的共享配置写入当前用户目录。
+**当前项目及用户级技能**。同时接入当前项目并安装用户技能，用户级规则和命令保持不变。
 
 ```bash
-fundev install --with-user-surfaces
+fundev install --with-user-skills
 ```
 
 选择你的 AI 编程工具，按提示重新打开项目，在新会话里提出需求。换项目时只需在新项目根目录运行 `fundev`。
@@ -75,7 +75,7 @@ fundev install --with-user-surfaces
 
 ## 支持的 AI 编程工具
 
-[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **33 个宿主**，包括 13 个 CLI、13 个 IDE 和 7 个桌面助手。向导提供 27 个常用候选，包括 ZCode、VS Code 中的 GitHub Copilot 和 Antigravity CLI。实验性入口仍需在实际会话中验证。
+[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **41 个宿主**，包括 17 个 CLI、15 个 IDE 和 9 个桌面助手。向导优先展示 12 项，按本机安装证据预选。手动接入和历史兼容项单独列出。实验性入口仍需在实际会话中验证。
 
 | 工具 | 在工具里提出需求 |
 | --- | --- |

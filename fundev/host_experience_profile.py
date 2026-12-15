@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .native_skill_hosts import NATIVE_SKILL_HOSTS
+
 
 def _profile(
     *,
@@ -33,6 +35,21 @@ def _profile(
 
 
 _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
+    **{
+        key: _profile(
+            tier="specialized",
+            label="Specialized",
+            best_for=host.guidance,
+            resume_style="skill-and-session",
+            market_focus="global",
+            strengths=(host.name, host.project),
+            preferred_entries=(f"{host.entry} 你的需求", f"{host.jam} 比赛需求"),
+            native_resume=(f"{host.entry} 继续当前流程",),
+            start_playbook=(host.guidance,),
+            repair_playbook=f"核对 {host.project} 或 {host.user} 并重开会话。",
+        )
+        for key, host in NATIVE_SKILL_HOSTS.items()
+    },
     "deepseek-harness": _profile(
         tier="flagship",
         label="Flagship",

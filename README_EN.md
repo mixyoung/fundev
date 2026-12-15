@@ -40,7 +40,7 @@ uv tool install fundev
 fundev --version
 ```
 
-**2. Choose one setup command at the root of each project.**
+**2. Choose where to install.**
 
 **Project only (default)** writes rules and supported skills to the current project.
 
@@ -48,10 +48,12 @@ fundev --version
 fundev
 ```
 
-**Optional user-level sharing** also installs supported skills, rules and commands in your user directory. Use this command instead to connect this project and share those settings across projects.
+For user skills only, select the second wizard option or run `fundev install --user-skills-only`. This leaves all project files and hooks untouched.
+
+**Project and user skills** sets up the project and adds personal skills. It leaves personal rules and commands unchanged.
 
 ```bash
-fundev install --with-user-surfaces
+fundev install --with-user-skills
 ```
 
 Choose your coding tool, reload the project when prompted and start a new session. For each new project, run `fundev` at its root.
@@ -71,9 +73,7 @@ Use matching versions of the plugin and Python core. Reopen your project and run
 
 ## Supported coding tools
 
-For user skills only, select the second wizard option or run `fundev install --user-skills-only`. This leaves all project files and hooks untouched.
-
-The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **33 hosts** across 13 CLI hosts, 13 IDE hosts, and 7 desktop assistants. The wizard offers 27 choices including ZCode, GitHub Copilot in VS Code, and Antigravity CLI. Verify experimental integrations in the target app.
+The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **41 hosts** across 17 CLI hosts, 15 IDE hosts, and 9 desktop assistants. The wizard highlights 12 tools and preselects detected installations. Manual and legacy entries are listed separately. Verify experimental integrations in the target app.
 
 | Environment | Start in your coding tool |
 | --- | --- |

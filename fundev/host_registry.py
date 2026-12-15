@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+from .native_skill_hosts import NATIVE_SKILL_HOSTS
+
 
 class HostInstallMode(str, Enum):
     """How a host is installed and maintained."""
@@ -89,6 +91,19 @@ def _tuple(*items: str) -> tuple[str, ...]:
 
 DEFAULT_HOST_REGISTRY = HostRegistry(
     definitions=(
+        *(
+            HostDefinition(
+                host_id=key,
+                display_name=host.name,
+                install_mode=HostInstallMode.HYBRID,
+                protocol_mode="official-skill",
+                protocol_summary=f"{host.name} 项目技能 {host.project}",
+                supports_slash=host.slash,
+                triggers=_tuple(host.entry, host.jam),
+                docs=_tuple(host.docs, host.project, host.user),
+            )
+            for key, host in NATIVE_SKILL_HOSTS.items()
+        ),
         HostDefinition(
             host_id="deepseek-harness",
             display_name="DeepSeek Harness（桌面版）",
@@ -327,7 +342,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="cursor",
-            display_name="Grok Build",
+            display_name="Grok Build（原 Cursor）",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="official-context",
             protocol_summary="官方 Agent Chat + AGENTS.md + rules (+ beta commands)",
@@ -517,7 +532,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="vscode-copilot",
-            display_name="GitHub Copilot (VS Code)",
+            display_name="GitHub Copilot（VS Code）",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="official-skill",
             protocol_summary="Copilot 项目指令与 .github/skills 原生技能",
@@ -547,7 +562,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="trae-cn",
-            display_name="TraeCN",
+            display_name="TRAE CN",
             install_mode=HostInstallMode.HYBRID,
             protocol_mode="recommended-cn-workspace-flow",
             protocol_summary="当前推荐中文工作区模型: workspace skills + built-in /plan /spec + CN continuity",

@@ -134,8 +134,13 @@ def test_host_tool_category_map_is_complete():
 
 
 def test_primary_product_host_scope_is_locked():
-    assert len(PRIMARY_HOST_TOOL_IDS) == 27
-    assert len(PRODUCT_HOST_TOOL_IDS) == 27
+    assert set(PRIMARY_HOST_TOOL_IDS) == set(HOST_TOOL_IDS) - {
+        "claude",
+        "gemini-cli",
+        "trae-solocn",
+        "roo-code",
+    }
+    assert PRODUCT_HOST_TOOL_IDS == PRIMARY_HOST_TOOL_IDS
     assert "deepseek-harness" in PRIMARY_HOST_TOOL_IDS
     assert SPECIAL_INSTALL_HOST_TOOL_IDS == ()
     assert {"claude", "gemini-cli", "trae-solocn"}.isdisjoint(PRIMARY_HOST_TOOL_IDS)
@@ -214,7 +219,7 @@ def test_host_usage_guide_tracks_primary_product_hosts():
     assert "Codex" in content
     assert "Qwen Code" in content
     assert "CodeBuddyCN" in content
-    assert "TraeCN" in content
+    assert "TRAE CN" in content
     assert "Droid CLI" in content
     assert "WorkBuddy" in content
     assert "Kimi Code" in content
@@ -246,7 +251,7 @@ def test_host_usage_guide_tracks_primary_product_hosts():
         "Codex CLI",
         "Codex",
         "Qwen Code",
-        "TraeCN",
+        "TRAE CN",
         "Trae",
         "TRAE Work",
         "Trae SOLOCN",

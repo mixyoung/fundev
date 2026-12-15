@@ -40,13 +40,6 @@ class UserDirectoryContext:
         if self.dsh_home is None:
             object.__setattr__(self, "dsh_home", self.home / ".dsh")
 
-    @property
-    def qoder_home(self) -> Path:
-        """Use the CN profile when it is the only existing Qoder profile."""
-        cn = self.home / ".qoder-cn"
-        default = self.home / ".qoder"
-        return cn if cn.is_dir() and not default.exists() else default
-
     @classmethod
     def current(cls) -> UserDirectoryContext:
         """按当前进程的真实环境解析目录，保持现有默认行为。"""

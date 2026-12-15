@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from ..native_skill_hosts import NATIVE_SKILL_HOSTS
 from .models import IntegrationTarget
 
 
@@ -503,11 +504,7 @@ class IntegrationCatalogMixin:
 
     CLAUDE_RULES_END = "<!-- END FUNDEV CLAUDE -->"
 
-    NO_SKILL_TARGETS: set[str] = {
-        "claude",
-        "cline",
-        "kilo-code",
-    }
+    NO_SKILL_TARGETS: set[str] = {"claude"}
 
     HOST_USAGE_LOCATIONS: dict[str, str] = {
         "deepseek-harness": "打开 DeepSeek Harness 桌面当前项目会话，从原生技能菜单选择入口。",
@@ -911,6 +908,12 @@ class IntegrationCatalogMixin:
     }
 
     TARGETS: dict[str, IntegrationTarget] = {
+        **{
+            key: IntegrationTarget(
+                name=key, description=host.guidance, files=[host.project_skill()]
+            )
+            for key, host in NATIVE_SKILL_HOSTS.items()
+        },
         "deepseek-harness": IntegrationTarget(
             name="deepseek-harness",
             description="DeepSeek Harness 桌面原生双技能与项目规则",
@@ -1092,7 +1095,11 @@ class IntegrationCatalogMixin:
         "kilo-code": IntegrationTarget(
             name="kilo-code",
             description="Kilo Code 规则 + Skill 注入",
-            files=[".kilocode/rules/fundev.md", ".kilocode/skills/fundev/SKILL.md"],
+            files=[
+                ".kilocode/rules/fundev.md",
+                ".kilo/skills/fundev/SKILL.md",
+                ".kilocode/skills/fundev/SKILL.md",
+            ],
         ),
         "kiro-cli": IntegrationTarget(
             name="kiro-cli",
@@ -1236,6 +1243,7 @@ class IntegrationCatalogMixin:
     }
 
     NO_SLASH_TARGETS: set[str] = {
+        *NATIVE_SKILL_HOSTS,
         "antigravity-cli",
         "claude",
         "cline",
@@ -1253,6 +1261,7 @@ class IntegrationCatalogMixin:
     }
 
     OFFICIAL_DOCS_INDEX: dict[str, tuple[str, ...]] = {
+        **{key: (host.docs,) for key, host in NATIVE_SKILL_HOSTS.items()},
         "deepseek-harness": (
             "https://github.com/deepseek-ai/deepseek-harness/blob/b830ec950faba0a46dda564be3e2d854afed94f1/packages/skill/skill-filesystem/src/index.ts",
             "https://github.com/deepseek-ai/deepseek-harness/blob/b830ec950faba0a46dda564be3e2d854afed94f1/packages/context/agent-instructions/src/files.ts",
@@ -1429,6 +1438,14 @@ class IntegrationCatalogMixin:
     }
 
     HOST_CERTIFICATIONS: dict[str, dict[str, object]] = {
+        **{
+            key: {
+                "level": "experimental",
+                "reason": host.guidance,
+                "evidence": [f"原生技能目录 {host.project}，实际加载需在目标版本核验"],
+            }
+            for key, host in NATIVE_SKILL_HOSTS.items()
+        },
         "deepseek-harness": {
             "level": "compatible",
             "reason": "DSH 0.2.3-alpha.4 桌面已完成装载、原生命令、写入门禁、回执与 research→docs 验证；额外桌面能力复核单列，不改变已完成适配的结论。",
