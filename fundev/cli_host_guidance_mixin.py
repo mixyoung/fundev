@@ -70,7 +70,7 @@ class CliHostGuidanceMixin:
         )
         self.console.print(f"{indent}[cyan]主入口[/cyan]: {usage['primary_entry']}")
         self.console.print(
-            f"{indent}认证等级: {usage['certification_label']} ({usage['certification_level']})"
+            f"{indent}接入等级 {usage['certification_label']}  运行等级 {usage['runtime_label']}"
         )
         self.console.print(f"{indent}使用模式: {usage['usage_mode']}")
         adaptation = usage.get("adaptation_contract", {})
@@ -787,8 +787,8 @@ class CliHostGuidanceMixin:
                 "2. 会先读 knowledge/ 与 knowledge bundle，再做同类产品研究",
                 "3. 三份核心文档完成后会停下来等你确认",
                 "",
-                f"认证等级：{host_profile.get('certification_label', '-')}"
-                f" ({host_profile.get('certification_level', '-')})",
+                f"接入等级 {host_profile.get('certification_label', '-')}"
+                f"  运行等级 {host_profile.get('runtime_label', '-')}",
                 f"主入口：{host_profile.get('primary_entry', '-')}",
                 f"使用模式：{host_profile.get('usage_mode', '-')}",
             ]

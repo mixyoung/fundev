@@ -215,21 +215,23 @@ def render_host_compatibility_markdown(
                 info = {}
             usage_profiles = payload.get("usage_profiles", {})
             certification = "-"
+            runtime = "-"
             if isinstance(usage_profiles, dict):
                 usage = usage_profiles.get(target, {})
                 if isinstance(usage, dict):
                     certification = str(usage.get("certification_label", "-"))
+                    runtime = str(usage.get("runtime_label", "-"))
             score = info.get("score", 0)
             ready = "yes" if bool(info.get("ready", False)) else "no"
             passed = int(info.get("passed", 0))
             possible = int(info.get("possible", 0))
             score_rows.append(
-                f"| {host_label_fn(target)} | {certification} | {score} | {ready} | {passed}/{possible} |"
+                f"| {host_label_fn(target)} | {certification} | {runtime} | {score} | {ready} | {passed}/{possible} |"
             )
     _append_markdown_table(
         lines,
-        headers=["Host", "Certification", "Score", "Ready", "Passed/Total"],
-        separator="|---|---|---:|---|---:|",
+        headers=["Host", "Integration", "Runtime", "Score", "Ready", "Passed/Total"],
+        separator="|---|---|---|---:|---|---:|",
         rows=score_rows,
     )
 
@@ -244,6 +246,7 @@ def render_host_compatibility_markdown(
             lines.append(
                 f"- Certification: {usage.get('certification_label', '-')} ({usage.get('certification_level', '-')})"
             )
+            lines.append(f"- Runtime rating: {usage.get('runtime_label', '-')}")
             reason = usage.get("certification_reason", "")
             if isinstance(reason, str) and reason.strip():
                 lines.append(f"- Certification Reason: {reason}")

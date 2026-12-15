@@ -61,6 +61,8 @@ def serialize_host_usage_profile(
         "category": profile.category,
         "certification_level": profile.certification_level,
         "certification_label": profile.certification_label,
+        "runtime_level": profile.runtime_level,
+        "runtime_label": profile.runtime_label,
         "certification_reason": profile.certification_reason,
         "certification_evidence": list(profile.certification_evidence),
         "host_protocol_mode": profile.host_protocol_mode,

@@ -443,7 +443,8 @@ class TestIntegrationManager:
         assert qoder.adapter_mode == "native-ide-rule-file"
         assert qoder.integration_files[0] == "AGENTS.md"
         assert qoder.docs_verified is True
-        assert qoder.certification_level == "experimental"
+        assert qoder.certification_level == "compatible"
+        assert qoder.runtime_level == "experimental"
         assert qoder.usage_mode == "native-slash"
         assert qoder.slash_command_file == ".qoder/commands/fundev.md"
         assert (

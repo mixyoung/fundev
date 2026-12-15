@@ -59,6 +59,13 @@ def _confirm_docs(temp_project_dir: Path) -> None:
     )
 
 
+@pytest.fixture
+def command_only_detection(monkeypatch):
+    """A temporary PATH does not hide desktop apps registered on the machine."""
+    monkeypatch.setattr("fundev.catalogs.windows_desktop_installations", dict)
+    monkeypatch.setattr("fundev.catalogs.host_detection_path_candidates", lambda _target: [])
+
+
 def _write_fake_command(bin_dir: Path, name: str) -> Path:
     command = bin_dir / (f"{name}.cmd" if os.name == "nt" else name)
     command.write_text(
@@ -2679,6 +2686,7 @@ class TestCLISkillAndIntegrate:
             assert result == 1
             output = capsys.readouterr().out
             assert "认证分布" in output
+            assert "接入等级" in output and "运行等级" in output
             assert "宿主前置条件" in output
             assert "宿主协议" in output
         finally:
@@ -2790,6 +2798,7 @@ class TestCLISkillAndIntegrate:
         finally:
             os.chdir(original_cwd)
 
+    @pytest.mark.usefixtures("command_only_detection")
     def test_detect_json_outputs_compatibility_summary(self, temp_project_dir: Path, capsys):
         original_cwd = os.getcwd()
         original_path = os.environ.get("PATH", "")
@@ -2809,7 +2818,7 @@ class TestCLISkillAndIntegrate:
             assert "detected_hosts" in payload
             assert "selected_targets" in payload
             assert "compatibility" in payload
-            assert "codex-cli" in payload["detected_hosts"]
+            assert payload["detected_hosts"] == ["codex-cli"]
             assert "命令命中" in payload["detection_details_pretty"]["codex-cli"][0]
             assert payload["decision_card"]["scenario"] in {
                 "single-host-detected",
@@ -2832,6 +2841,7 @@ class TestCLISkillAndIntegrate:
             assert payload["usage_profiles"]["codex-cli"]["usage_mode"] == "agents-and-skill"
             assert payload["usage_profiles"]["codex-cli"]["certification_level"] == "certified"
             assert payload["usage_profiles"]["codex-cli"]["certification_label"] == "Certified"
+            assert payload["usage_profiles"]["codex-cli"]["runtime_label"] == "Compatible"
             assert (
                 payload["usage_profiles"]["codex-cli"]["path_override"]["env_key"]
                 == "FUNDEV_HOST_PATH_CODEX_CLI"
@@ -2989,6 +2999,7 @@ class TestCLISkillAndIntegrate:
             os.environ["PATH"] = original_path
             os.chdir(original_cwd)
 
+    @pytest.mark.usefixtures("command_only_detection")
     def test_detect_prints_usage_guidance_for_detected_host(self, temp_project_dir: Path, capsys):
         original_cwd = os.getcwd()
         original_path = os.environ.get("PATH", "")
@@ -3016,6 +3027,7 @@ class TestCLISkillAndIntegrate:
             os.environ["PATH"] = original_path
             os.chdir(original_cwd)
 
+    @pytest.mark.usefixtures("command_only_detection")
     def test_detect_with_workflow_context_exposes_resume_card(self, temp_project_dir: Path, capsys):
         original_cwd = os.getcwd()
         original_path = os.environ.get("PATH", "")

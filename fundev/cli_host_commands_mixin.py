@@ -893,12 +893,15 @@ class CliHostCommandsMixin:
             f"流程一致性  {compatibility['flow_consistency_score']:.2f}/100 "
             f"({compatibility['flow_consistent_hosts']}/{compatibility['total_hosts']})"
         )
-        labels = [
-            manager.get_adapter_profile(t).certification_label for t in report["selected_targets"]
-        ]
-        self.console.print(
-            "认证分布  " + " / ".join(f"{k} {labels.count(k)}" for k in dict.fromkeys(labels))
-        )
+        self.console.print("认证分布")
+        profiles = [manager.get_adapter_profile(t) for t in report["selected_targets"]]
+        for title, labels in (
+            ("接入等级", [item.certification_label for item in profiles]),
+            ("运行等级", [item.runtime_label for item in profiles]),
+        ):
+            self.console.print(
+                title + "  " + " / ".join(f"{k} {labels.count(k)}" for k in dict.fromkeys(labels))
+            )
         plugin = report.get("dsh_plugin")
         if plugin:
             self.console.print(
@@ -1665,7 +1668,7 @@ class CliHostCommandsMixin:
         self.console.print("[cyan]Fundev Start[/cyan]")
         self.console.print(f"[cyan]已选择宿主[/cyan]: {self._host_label(target)}")
         self.console.print(
-            f"[cyan]认证等级[/cyan]: {profile.certification_label} ({profile.certification_level})"
+            f"[cyan]接入等级[/cyan] {profile.certification_label}  [cyan]运行等级[/cyan] {profile.runtime_label}"
         )
         experience = payload.get("selected_host_experience", {})
         if isinstance(experience, dict) and experience:

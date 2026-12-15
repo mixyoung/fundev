@@ -53,15 +53,15 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
     "deepseek-harness": _profile(
         tier="flagship",
         label="Flagship",
-        best_for="DSH 当前版本原生技能接入、Core 写入门禁与 research→docs 交付流程",
+        best_for="使用 DSH 原生命令启动任务、查看进度和检查写入权限",
         resume_style="skill-and-session",
         market_focus="global",
         strengths=("原生技能菜单", "项目 .dsh/skills", "DSH 限定项目规则"),
         preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("/fundev 继续当前流程", "fundev: 继续当前流程"),
         start_playbook=(
-            "在 DSH 当前项目会话选择原生技能；已注入的内容直接复用。",
-            "额外桌面能力复核单独记录，不影响当前版本已完成的适配结论。",
+            "在 DSH 的技能菜单选择 fundev 或 fundev-jam。",
+            "启用 fundev-dsh 后，可以让助手调用 fundev_status 查看当前进度。",
         ),
         repair_playbook="技能缺失、损坏或来源不适用时停止推进，使用已有接入诊断；不要修改模型、profile 或全局权限。",
     ),

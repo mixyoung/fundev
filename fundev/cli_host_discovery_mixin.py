@@ -902,7 +902,8 @@ class CliHostDiscoveryMixin:
             table.add_column("", max_width=3, justify="center")
             table.add_column("#", max_width=3, style="cyan", justify="center")
             table.add_column("宿主", style="bold", ratio=3)
-            table.add_column("认证", ratio=2)
+            table.add_column("接入", min_width=12)
+            table.add_column("运行", min_width=12)
             if not compact:
                 table.add_column("触发", ratio=2)
 
@@ -932,7 +933,13 @@ class CliHostDiscoveryMixin:
                 if is_manual:
                     display_name += " (手动)"
                 host_label.append(display_name, style="bold white" if idx == cursor else "bold")
-                row: list[Any] = [pointer, str(idx + 1), host_label, profile.certification_label]
+                row: list[Any] = [
+                    pointer,
+                    str(idx + 1),
+                    host_label,
+                    profile.certification_label,
+                    profile.runtime_label,
+                ]
                 if not compact:
                     trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
                     row.append(trigger)
@@ -1156,7 +1163,8 @@ class CliHostDiscoveryMixin:
         table = Table(show_header=True, header_style="bold cyan", expand=True, padding=(0, 1))
         table.add_column("#", style="cyan", max_width=3, justify="center")
         table.add_column("宿主", style="bold", ratio=3)
-        table.add_column("认证", ratio=2)
+        table.add_column("接入", min_width=12)
+        table.add_column("运行", min_width=12)
         if not narrow:
             table.add_column("触发", ratio=2)
         if not compact:
@@ -1170,7 +1178,7 @@ class CliHostDiscoveryMixin:
             label = f"{group} · {self._host_label(target)}"
             if is_manual:
                 label = f"{label} [yellow](手动)[/yellow]"
-            row: list[str] = [str(idx), label, profile.certification_label]
+            row: list[str] = [str(idx), label, profile.certification_label, profile.runtime_label]
             if not narrow:
                 row.append(trigger)
             if not compact:

@@ -758,13 +758,15 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                         const entry = hostTriggerLabel(host, locale);
                         return (
                           <div key={host.name} className="rounded-xl border border-border-default bg-bg-primary p-4">
-                            <div className="mb-2 flex items-center justify-between gap-3">
-                              <div className="font-mono text-sm text-text-primary">{host.name}</div>
+                            <div className="mb-2 font-mono text-sm text-text-primary">{host.name}</div>
+                            <div className="mb-2 flex flex-wrap gap-2">
                               <Badge variant={host.integration}>
-                                {HOST_INTEGRATION_LABELS[host.integration][locale]}
+                                {locale === 'zh' ? '接入等级' : 'Integration'} · {HOST_INTEGRATION_LABELS[host.integration][locale]}
+                              </Badge>
+                              <Badge variant={host.runtime}>
+                                {locale === 'zh' ? '运行等级' : 'Runtime'} · {HOST_INTEGRATION_LABELS[host.runtime][locale]}
                               </Badge>
                             </div>
-                            <p className="mb-2 text-xs text-text-secondary">{locale === 'zh' ? '运行等级' : 'Runtime'} · {HOST_INTEGRATION_LABELS[host.runtime][locale]}</p>
                             <div className="mb-2 font-mono text-xs text-accent-blue">{hostFirstPrompt(host, locale)}</div>
                             {entry && <p className="mb-2 text-xs text-text-secondary">{entry}</p>}
                             <div className="text-sm leading-6 text-text-secondary [overflow-wrap:anywhere]">{host.protocol[locale]}</div>

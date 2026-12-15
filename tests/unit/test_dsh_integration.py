@@ -116,7 +116,8 @@ def test_dsh_identity_and_native_skill_entry(tmp_path):
     assert manager.setup_slash_command(HOST) is None
     profile = manager.get_adapter_profile(HOST)
     assert profile.slash_command_file == ""
-    assert profile.certification_level == "compatible"
+    assert profile.certification_level == profile.runtime_level == "certified"
+    assert profile.certification_label == profile.runtime_label == "Certified"
     assert profile.trigger_command == "/fundev"
     assert not (tmp_path / ".dsh/commands").exists()
 

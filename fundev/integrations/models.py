@@ -67,6 +67,9 @@ class HostAdapterProfile:
     docs_check_status: str
     docs_check_summary: str
     capability_labels: dict[str, str]
+    # Catalog ratings are independent of a session's actual runtime_status.
+    runtime_level: str = "experimental"
+    runtime_label: str = "Experimental"
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)

@@ -3222,6 +3222,10 @@ class TestWebAPI:
         assert codex_host["slash_command_file"] == ""
         assert codex_host["certification_level"] == "certified"
         assert codex_host["certification_label"] == "Certified"
+        assert codex_host["runtime_label"] == "Compatible"
+        dsh = next(item for item in payload["host_tools"] if item["id"] == "deepseek-harness")
+        assert dsh["certification_level"] == dsh["runtime_level"] == "certified"
+        assert dsh["certification_label"] == dsh["runtime_label"] == "Certified"
         assert codex_host["usage_mode"] == "agents-and-skill"
         assert codex_host["host_protocol_mode"] == "official-skill"
         assert codex_host["host_protocol_summary"] == "官方 AGENTS.md + Skills + CLI $skill entry"

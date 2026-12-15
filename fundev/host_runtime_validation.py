@@ -438,6 +438,8 @@ def build_host_runtime_validation_payload(
                 "host_protocol_mode": usage.get("host_protocol_mode", "-"),
                 "host_protocol_summary": usage.get("host_protocol_summary", "-"),
                 "certification_label": usage.get("certification_label", "-"),
+                "runtime_level": usage.get("runtime_level", ""),
+                "runtime_label": usage.get("runtime_label", "-"),
                 "experience_profile": usage.get("experience_profile", {}),
                 "path_override": usage.get("path_override", {}),
                 "adaptation_contract": usage.get("adaptation_contract", {}),
