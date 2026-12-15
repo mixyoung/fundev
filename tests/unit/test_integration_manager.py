@@ -693,9 +693,10 @@ class TestIntegrationManager:
         assert "AGENTS.md" in cline.observed_compatibility_surfaces
 
         copilot = by_host["vscode-copilot"]
-        assert copilot.host_protocol_mode == "official-context"
-        assert copilot.capability_labels["slash"] == "none"
-        assert copilot.trigger_command == "fundev: <需求描述>"
+        assert copilot.host_protocol_mode == "official-skill"
+        assert copilot.capability_labels["slash"] == "native-skill"
+        assert copilot.trigger_command == "/fundev <需求描述>"
+        assert ".github/skills/fundev/SKILL.md" in copilot.official_project_surfaces
         assert ".github/copilot-instructions.md" in copilot.official_project_surfaces
         assert "AGENTS.md" in copilot.observed_compatibility_surfaces
 
@@ -868,7 +869,9 @@ class TestIntegrationManager:
         files = manager.setup("antigravity", force=True)
         slash_file = manager.setup_slash_command(target="antigravity", force=True)
 
-        assert len(files) == 4
+        assert len(files) == 6
+        for name in ("fundev", "fundev-jam"):
+            assert (temp_project_dir / ".agents" / "skills" / name / "SKILL.md").is_file()
         context_content = (temp_project_dir / "GEMINI.md").read_text(encoding="utf-8")
         workflow_content = (temp_project_dir / ".agent" / "workflows" / "fundev.md").read_text(
             encoding="utf-8"
@@ -898,7 +901,9 @@ class TestIntegrationManager:
         manager = IntegrationManager(temp_project_dir)
         files = manager.setup("kimi-code", force=True)
 
-        assert len(files) == 4
+        assert len(files) == 6
+        for name in ("fundev", "fundev-jam"):
+            assert (temp_project_dir / ".kimi-code" / "skills" / name / "SKILL.md").is_file()
         assert (temp_project_dir / "AGENTS.md").exists()
         assert (temp_project_dir / ".kimi" / "AGENTS.md").exists()
         skill_file = temp_project_dir / ".kimi" / "skills" / "fundev" / "SKILL.md"

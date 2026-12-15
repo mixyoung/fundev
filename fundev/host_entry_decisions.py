@@ -199,7 +199,20 @@ def rank_host_targets(*, integration_manager: Any, targets: list[str]) -> list[s
     )
 
 
-DISPLAY_PINNED_HOSTS = ("deepseek-harness", "claude-code", "codex", "codex-cli")
+DISPLAY_PINNED_HOSTS = (
+    "deepseek-harness",
+    "claude-code",
+    "codex",
+    "codex-cli",
+    "vscode-copilot",
+    "cursor",
+    "opencode",
+    "antigravity",
+    "trae-cn",
+    "qoder",
+    "workbuddy",
+    "zcode",
+)
 
 
 def public_host_display_order() -> tuple[str, ...]:

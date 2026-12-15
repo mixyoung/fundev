@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-FUNDEV_VERSION="4.2.0"
+FUNDEV_VERSION="4.3.0"
 INSTALL_COMMAND="uv tool install --default-index https://pypi.org/simple \"fundev==${FUNDEV_VERSION}\""
 
 RED='\033[0;31m'
@@ -28,10 +28,10 @@ success() { echo -e "${GREEN}${NC} $1"; }
 warning() { echo -e "${YELLOW}${NC} $1"; }
 error() { echo -e "${RED}${NC} $1"; }
 
-ALL_TARGETS_CSV="deepseek-harness,claude-code,codex,codex-cli,codebuddy-cli,droid-cli,gemini-cli,kiro-cli,qoder-cli,qwen-code,trae-solo,codebuddy-cn,copilot-cli,cursor-cli,kimi-code,claude,trae-solocn,trae,opencode,antigravity,codebuddy,cursor,kiro,qoder,windsurf,workbuddy,trae-cn"
-CLI_TARGETS_CSV="claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code"
-IDE_TARGETS_CSV="antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder"
-ASSISTANT_TARGETS_CSV="deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn"
+ALL_TARGETS_CSV="deepseek-harness,claude-code,codex,codex-cli,vscode-copilot,cursor,opencode,antigravity,trae-cn,qoder,workbuddy,zcode,codebuddy-cli,droid-cli,kiro-cli,qoder-cli,qwen-code,trae-solo,codebuddy-cn,copilot-cli,cursor-cli,kimi-code,trae,antigravity-cli,codebuddy,kiro,windsurf"
+CLI_TARGETS_CSV="claude-code,codex-cli,opencode,codebuddy-cli,droid-cli,kiro-cli,qoder-cli,qwen-code,copilot-cli,cursor-cli,kimi-code,antigravity-cli"
+IDE_TARGETS_CSV="vscode-copilot,cursor,antigravity,trae-cn,qoder,codebuddy-cn,trae,codebuddy,kiro,windsurf"
+ASSISTANT_TARGETS_CSV="deepseek-harness,codex,workbuddy,zcode,trae-solo"
 
 TARGETS="$ALL_TARGETS_CSV"
 WITH_SKILL="true"
@@ -456,8 +456,8 @@ elif [[ "$GUIDED" == "auto" && "$TARGETS_EXPLICIT" == "false" ]]; then
   if [[ -t 0 ]]; then
     run_guided_selector
   else
-    warning "检测到非交互终端，自动使用 all 目标。可通过 --targets 指定。"
-    TARGETS="$ALL_TARGETS_CSV"
+    error "非交互安装请用 --targets 指定宿主，需要全部候选时显式传入 --targets all。"
+    exit 2
   fi
 fi
 

@@ -572,8 +572,12 @@ HOST_SPECIAL_ADAPTERS: dict[str, HostSpecialAdapter] = {
         install_surfaces={
             "official_project_surfaces": ("AGENTS.md",),
             "official_user_surfaces": (),
-            "optional_project_surfaces": (".kimi/skills/fundev/SKILL.md",),
+            "optional_project_surfaces": (
+                ".kimi-code/skills/fundev/SKILL.md",
+                ".kimi/skills/fundev/SKILL.md",
+            ),
             "optional_user_surfaces": (
+                "~/.kimi-code/skills/fundev/SKILL.md",
                 "~/.kimi/skills/fundev/SKILL.md",
                 "~/.config/agents/skills/fundev/SKILL.md",
                 "~/.agents/skills/fundev/SKILL.md",

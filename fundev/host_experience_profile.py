@@ -48,6 +48,18 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         ),
         repair_playbook="技能缺失、损坏或来源不适用时停止推进，使用已有接入诊断；不要修改模型、profile 或全局权限。",
     ),
+    "antigravity-cli": _profile(
+        tier="specialized",
+        label="Specialized",
+        best_for="在 agy 终端运行项目技能",
+        resume_style="skill-and-session",
+        market_focus="global",
+        strengths=("原生技能", "可重新加载"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
+        native_resume=("/fundev 继续当前流程",),
+        start_playbook=("在项目目录启动 agy，在技能菜单选择 /fundev。",),
+        repair_playbook="运行 /skills reload，检查项目 .agents/skills 与技能来源。",
+    ),
     "antigravity": _profile(
         tier="specialized",
         label="Specialized",
@@ -403,11 +415,11 @@ _EXPERIENCE_PROFILES: dict[str, dict[str, Any]] = {
         best_for="Copilot Chat + @workspace 项目上下文协作",
         resume_style="agent-chat-continuity",
         market_focus="global",
-        strengths=("@workspace 上下文", "copilot-instructions", "文本入口稳定"),
-        preferred_entries=("fundev: 你的需求", "fundev-jam: 比赛需求"),
+        strengths=("@workspace 上下文", "copilot-instructions", ".github/skills"),
+        preferred_entries=("/fundev 你的需求", "/fundev-jam 比赛需求"),
         native_resume=("fundev: 继续当前流程", "回当前 Copilot Chat 会话继续"),
         start_playbook=(
-            "起手建议: 优先在当前 Copilot Chat 里直接用 fundev:，并保留 @workspace 项目上下文。",
+            "起手建议: 优先在当前 Copilot Chat 里直接用 /fundev，并保留 @workspace 项目上下文。",
             "避免动作: 不要在新聊天里重新交代同一项目背景。",
         ),
         repair_playbook="如果 copilot-instructions 或项目上下文没生效，先重开当前 Copilot Chat，再回到 fundev:。",
@@ -704,6 +716,7 @@ def build_host_official_workflow_checks(host_id: str, usage: dict[str, Any]) -> 
         lines.append(f"确认冲刺模式用户级补充面真实生效: {' / '.join(competition_user_surfaces)}")
 
     host_specific = {
+        "antigravity-cli": "确认 agy 读取 .agents/skills 并加载两个技能。",
         "antigravity": "确认当前 Antigravity Agent Chat 真实加载 GEMINI.md、.gemini/commands 与当前推荐 `.agent/workflows/`；skills 只按兼容增强层核对。",
         "claude": "确认当前 Claude Project 真实挂上 Project Instructions、Project Knowledge 与需要的 extensions / MCP。",
         "claude-code": "确认当前 Claude Code 会话真实读取 CLAUDE.md、.claude/CLAUDE.md、可选 .claude/settings*.json、.claude/skills 与 .claude/agents，而不是只把文件写进仓库。",

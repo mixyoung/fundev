@@ -34,13 +34,16 @@ class SkillManager:
 
     # Default skill name for hosts not listed in CANONICAL_SKILL_NAMES.
     DEFAULT_SKILL_NAME = "fundev"
-    OWNED_SKILL_HOSTS = frozenset({"deepseek-harness", "workbuddy", "zcode"})
+    OWNED_SKILL_HOSTS = frozenset(
+        {"deepseek-harness", "workbuddy", "zcode", "antigravity-cli", "vscode-copilot"}
+    )
     SUPPLEMENTAL_BUILTIN_SKILLS = {
         "deepseek-harness": ["fundev-jam"],
         "codex-cli": ["fundev-jam"],
         "codex": ["fundev-jam"],
         "claude-code": ["fundev-jam"],
         "antigravity": ["fundev-jam"],
+        "antigravity-cli": ["fundev-jam"],
         "cline": ["fundev-jam"],
         "codebuddy-cli": ["fundev-jam"],
         "codebuddy": ["fundev-jam"],
@@ -72,7 +75,9 @@ class SkillManager:
     # Official user-level skill paths confirmed by vendor docs.
     OFFICIAL_TARGET_PATHS = {
         "deepseek-harness": "~/.dsh/skills",
-        "antigravity": "~/.gemini/skills",
+        "antigravity": "~/.gemini/config/skills",
+        "antigravity-cli": "~/.gemini/config/skills",
+        "vscode-copilot": "~/.copilot/skills",
         "claude-code": "~/.claude/skills",
         "cline": "~/.cline/skills",
         "codebuddy-cli": "~/.codebuddy/skills",
@@ -84,7 +89,7 @@ class SkillManager:
         "codex-cli": "~/.agents/skills",
         "kiro-cli": "~/.kiro/skills",
         "kiro": "~/.kiro/skills",
-        "kimi-code": "~/.kimi/skills",
+        "kimi-code": "~/.kimi-code/skills",
         "opencode": "~/.config/opencode/skills",
         "qwen-code": "~/.qwen/skills",
         "trae-cn": "~/.trae-cn/skills",
@@ -106,7 +111,6 @@ class SkillManager:
         "kilo-code": "~/.kilocode/skills",
         "trae": "~/.trae/skills",
         "trae-solo": "~/.trae/skills",
-        "vscode-copilot": "~/.copilot/skills",
     }
 
     COMPATIBILITY_MIRROR_PATHS: dict[str, list[str]] = {
@@ -220,6 +224,17 @@ class SkillManager:
             plain_path(self.project_dir / ".fundev/install-manifest.json")
             for builtin_name in dict.fromkeys(names):
                 content = SkillTemplate.for_builtin(builtin_name, target).render(target)
+                sibling = {"antigravity-cli": "antigravity", "vscode-copilot": "copilot-cli"}.get(
+                    target
+                )
+                path = base / builtin_name / "SKILL.md"
+                if (
+                    sibling
+                    and path.exists()
+                    and path.read_text("utf-8")
+                    == SkillTemplate.for_builtin(builtin_name, sibling).render(sibling)
+                ):
+                    continue
                 write_owned_file(
                     self.project_dir, base / builtin_name / "SKILL.md", content.encode("utf-8")
                 )
@@ -266,6 +281,38 @@ class SkillManager:
         raise FileNotFoundError(
             f"Skill source not found: {source}. Use a local directory, git url, or 'fundev'."
         )
+
+    def install_user_builtins(self, targets: list[str]) -> list[Path]:
+        """Install only requested native skill files, with ownership anchored at home."""
+        from ..integrations.managed_content import digest, ownership, plain_path, write_owned_file
+
+        home = self.user_directories.home
+        records = ownership(home)
+        planned: dict[Path, bytes] = {}
+        for target in targets:
+            if get_install_mode(target) == HostInstallMode.MANUAL:
+                raise ValueError(f"{target} 需要手动接入。")
+            base = self._target_dir(target)
+            for name in self.managed_builtin_skill_names(target):
+                path = base / name / "SKILL.md"
+                if path in planned:
+                    continue
+                plain_path(path)
+                content = SkillTemplate.for_builtin(name, target).render(target).encode("utf-8")
+                if path.exists():
+                    existing = path.read_bytes()
+                    record = records.get(str(path.absolute()), {})
+                    if existing != content and (
+                        not isinstance(record, dict)
+                        or digest(existing)
+                        not in {record.get("sha256"), record.get("pending_sha256")}
+                    ):
+                        raise ValueError(f"保留用户修改或未登记的技能 {path}")
+                planned[path] = content
+        for path, content in planned.items():
+            if not path.exists() or path.read_bytes() != content:
+                write_owned_file(home, path, content)
+        return list(planned)
 
     def refresh_all_installed(self) -> list[str]:
         """Re-install skills for all hosts that already have them, updating to current version."""
@@ -381,6 +428,8 @@ class SkillManager:
             return (
                 self.user_directories.dsh_home or self.user_directories.home / ".dsh"
             ) / "skills"
+        if target in {"qoder", "qoder-cli"}:
+            return self.user_directories.qoder_home / "skills"
         relative = self.TARGET_PATHS.get(target)
         if relative is None:
             raise ValueError(f"Unsupported target: {target}")

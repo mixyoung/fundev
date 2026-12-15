@@ -24,6 +24,7 @@ import {
   HOST_INTEGRATION_LABELS,
   HOST_MATRIX_GROUPS,
   INSTALL_COMMAND,
+  USER_SKILLS_COMMAND,
   USER_SETUP_COMMAND,
   PREFERRED_HOST,
   RELEASE_TAG,
@@ -187,7 +188,7 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。ZCode、Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。接入等级与运行等级分别列出。`,
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。向导列出 27 个候选，支持仅项目、仅用户技能和项目加用户共享三种范围。接入等级与运行等级分别列出。`,
   pipelineTitle: '流水线',
   pipelineBody: '标准 UI 流程需要确认核心文档和实际预览。无界面项目按范围判断适用阶段。JAM 采用八阶段冲刺，保留文档确认，合并前后端实施，单独进行演示打磨和快速质量检查。',
   pipelineDescriptions: {
@@ -384,7 +385,7 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The ${HOST_COUNT} entries include five opt-in experimental integrations. Integration and runtime ratings are separate.`,
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The catalog has ${HOST_COUNT} entries. Choose from 27 tools for project setup, user skills only, or both. Integration and runtime ratings are separate.`,
   pipelineTitle: 'Pipeline',
   pipelineBody: 'Standard UI work requires document and preview approval. UI-free work follows applicable stages. The eight-stage JAM sprint retains document approval and combines implementation, followed by demo polish and rapid quality checks.',
   pipelineDescriptions: {
@@ -650,6 +651,10 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 </div>
                 <div className="min-w-0 space-y-3">
                   <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Terminal' : '终端'} />
+                  <p className="text-sm leading-6 text-text-secondary">
+                    {locale === 'en' ? 'Install user skills only and leave the project unchanged.' : '仅安装用户技能，保留现有项目文件和钩子。'}
+                  </p>
+                  <CopyCommand command={USER_SKILLS_COMMAND} locale={locale} />
                   <p className="text-sm leading-6 text-text-secondary">
                     {locale === 'en'
                       ? 'Optional user-level sharing — use this command instead of step 2.'

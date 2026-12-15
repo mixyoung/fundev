@@ -186,8 +186,9 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         "cline",
         "kilo-code",
         "roo-code",
-        "vscode-copilot",
-        "zcode",
+        "claude",
+        "gemini-cli",
+        "trae-solocn",
     }
     for filename, tagline, totals, matrix in (
         (

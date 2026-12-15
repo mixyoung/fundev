@@ -1,6 +1,5 @@
 """Host discovery, diagnostics and onboarding preparation."""
 
-import glob
 import importlib.metadata
 import json
 import os
@@ -24,8 +23,7 @@ except ImportError:
 
 from . import __version__
 from .catalogs import (
-    HOST_COMMAND_CANDIDATES,
-    host_detection_path_candidates,
+    detect_installed_hosts,
     host_display_name,
     host_path_override_guide,
     host_runtime_validation_overrides,
@@ -568,7 +566,6 @@ class CliHostDiscoveryMixin:
 
     def _auto_fix_runtime_install(self, runtime_health: dict[str, Any]) -> None:
         """自动清理旧版本残留并重新安装。"""
-        import shutil
 
         fixed: list[str] = []
         failed: list[str] = []
@@ -736,6 +733,7 @@ class CliHostDiscoveryMixin:
         host: str | None,
         all_targets: bool,
         non_interactive: bool,
+        user_only: bool = False,
     ) -> list[str]:
         targets: list[str] = []
         if all_targets:
@@ -745,14 +743,26 @@ class CliHostDiscoveryMixin:
         if non_interactive:
             return available_targets
 
-        interactive_targets = self._interactive_host_selector(available_targets=available_targets)
+        interactive_targets = (
+            self._interactive_host_selector(available_targets=available_targets, user_only=True)
+            if user_only
+            else self._interactive_host_selector(available_targets=available_targets)
+        )
         if interactive_targets is not None:
             return interactive_targets
 
+        from .integrations import IntegrationManager
+
+        available_targets = rank_host_targets_for_display(
+            integration_manager=IntegrationManager(Path.cwd()), targets=available_targets
+        )
         self._render_host_selection_guide(available_targets=available_targets)
-        raw = input("宿主选择: ").strip()
+        try:
+            raw = input("宿主选择: ").strip()
+        except EOFError:
+            return []
         if not raw:
-            return available_targets
+            return []
         try:
             selected_indices = [int(item.strip()) for item in raw.split(",") if item.strip()]
         except ValueError:
@@ -829,7 +839,9 @@ class CliHostDiscoveryMixin:
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
-    def _interactive_host_selector(self, *, available_targets: list[str]) -> list[str] | None:
+    def _interactive_host_selector(
+        self, *, available_targets: list[str], user_only: bool = False
+    ) -> list[str] | None:
         from .integrations import IntegrationManager
 
         if not RICH_AVAILABLE:
@@ -863,9 +875,10 @@ class CliHostDiscoveryMixin:
             max_visible = max(1, term_height - 18)
             compact = term_width < 100
 
-            subtitle = (
-                "Space 勾选  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空\n"
-                "Enter 安装  U 卸载（再按 U 确认）  Esc 取消"
+            subtitle = "Space 勾选  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空\n" + (
+                "Enter 安装用户技能  Esc 取消"
+                if user_only
+                else "Enter 安装  U 卸载（再按 U 确认）  Esc 取消"
             )
             header = Panel(
                 normalize_terminal_text(subtitle),
@@ -991,7 +1004,7 @@ class CliHostDiscoveryMixin:
                     selected.clear()
                     live.update(renderable(), refresh=True)
                     continue
-                if key in ("u", "U"):
+                if key in ("u", "U") and not user_only:
                     if not selected:
                         pending_uninstall = False
                         status_message = "请先选中要卸载的宿主"
@@ -1111,7 +1124,7 @@ class CliHostDiscoveryMixin:
             self.console.print("[cyan]请选择宿主 AI Coding 工具（可多选）:[/cyan]")
             for idx, target in enumerate(available_targets, 1):
                 self.console.print(f"  {idx}. {self._host_label(target)}")
-            self.console.print("[dim]输入编号（逗号分隔），直接回车表示全部[/dim]")
+            self.console.print("[dim]输入编号（逗号分隔），直接回车取消[/dim]")
             return
 
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
@@ -1149,7 +1162,7 @@ class CliHostDiscoveryMixin:
                 row.append(detected)
             table.add_row(*row)
         self.console.print(table)
-        self.console.print("[dim]输入编号（逗号分隔），直接回车表示全部[/dim]")
+        self.console.print("[dim]输入编号（逗号分隔），直接回车取消[/dim]")
 
     def _render_install_intro(self, *, args) -> None:
         from .integrations import IntegrationManager
@@ -1205,30 +1218,10 @@ class CliHostDiscoveryMixin:
         *,
         available_targets: list[str],
     ) -> tuple[list[str], dict[str, list[str]]]:
-        detected: list[str] = []
-        details: dict[str, list[str]] = {}
-
-        for target in available_targets:
-            reasons: list[str] = []
-
-            for command in HOST_COMMAND_CANDIDATES.get(target, []):
-                if shutil.which(command):
-                    reasons.append(f"cmd:{command}")
-                    break
-
-            for source, candidate in host_detection_path_candidates(target):
-                if glob.glob(candidate):
-                    reasons.append(f"{source}:{candidate}")
-                    break
-
-            if reasons:
-                detected.append(target)
-                details[target] = reasons
-
-        return detected, details
+        return detect_installed_hosts(available_targets)
 
     def _deduplicate_host_family(self, detected: list[str]) -> list[str]:
-        """When both CLI and IDE variants of the same host are detected, keep only CLI."""
+        """Prefer CLI for a single recommendation, never for project installation."""
         result = list(detected)
         for cli_variant, ide_variant in self._HOST_FAMILIES:
             if cli_variant in result and ide_variant in result:

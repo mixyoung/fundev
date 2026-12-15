@@ -1,6 +1,6 @@
 # Fundev 安装方式
 
-> [Fundev 4.2.0](releases/4.2.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.2.0/)。
+> [Fundev 4.3.0](releases/4.3.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.3.0/)。
 
 ## 首次安装
 
@@ -23,6 +23,12 @@ fundev
 
 选择你的 AI 编程工具。向导会写入项目规则、命令和工具支持的技能（Skill）。以 Codex 为例，项目内会生成 `AGENTS.md`、`.agents/skills/fundev/SKILL.md` 和 `.agents/skills/fundev-jam/SKILL.md`。已有的用户级文件会保留。
 
+### 仅安装用户级技能
+
+交互向导第二项只写入用户技能和用户目录中的 Fundev 安装记录。已有同名文件如果归属不明或被手动改过，安装会停止。项目规则和钩子保持不变。示例命令为 `fundev install --user-skills-only --host workbuddy` 和 `fundev install --user-skills-only --host zcode`。
+
+向导预选检测到的宿主。文本模式须输入编号，空输入取消。非交互安装请指定 `--host` 或 `--auto`。单独使用 `fundev install --yes` 只处理检测到的宿主。确实需要全部常用候选时使用 `--all`。脚本非交互调用须显式传入 `--targets`。
+
 ### 同时安装用户级技能、规则和命令（可选）
 
 需要跨项目共享时，改用下面的命令。它会接入当前项目，并额外写入所选工具支持的用户级配置。
@@ -41,30 +47,30 @@ fundev install --with-user-surfaces
 
 ## 安装固定版本
 
-以下示例固定安装 4.2.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.2.0) 下载同版 wheel、源码包和 `SHA256SUMS.txt`。
+以下示例固定安装 4.3.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.3.0) 下载同版 wheel、源码包和 `SHA256SUMS.txt`。
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==4.2.0"
+uv tool install --default-index https://pypi.org/simple "fundev==4.3.0"
 ```
 
-这个命令适合需要精确复现 4.2.0 环境的用户。升级步骤见本页「升级到已发布版本」。
+这个命令适合需要精确复现 4.3.0 环境的用户。升级步骤见本页「升级到已发布版本」。
 
 ### GitHub 同版本切换到 PyPI
 
-如果已经通过 GitHub 标签安装了 `4.2.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
+如果已经通过 GitHub 标签安装了 `4.3.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-uv tool install --force --default-index https://pypi.org/simple "fundev==4.2.0"
+uv tool install --force --default-index https://pypi.org/simple "fundev==4.3.0"
 ```
 
 如需复现历史环境或回滚，请查阅[目标版本的发布说明和校验文件](https://github.com/mixyoung/fundev/releases)，先核对兼容性和安全限制。
 
 ## 从 GitHub 源码安装与开发
 
-从 [v4.2.0 标签](https://github.com/mixyoung/fundev/tree/v4.2.0) 安装对应源码。
+从 [v4.3.0 标签](https://github.com/mixyoung/fundev/tree/v4.3.0) 安装对应源码。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.2.0" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v4.3.0" fundev
 ```
 
 二次开发和调试使用本地源码环境。
@@ -85,13 +91,13 @@ uv run fundev --help
 在与目标环境的系统、架构和 Python 版本相同的联网机器上准备 Fundev 及全部依赖的 wheel。核对来源与校验和后，将整个 `wheelhouse` 复制到已装好 Python 和 uv 的目标机器。
 
 ```sh
-python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.2.0"
+python -m pip download --only-binary=:all: --dest wheelhouse "fundev==4.3.0"
 ```
 
 在目标机器的 wheelhouse 父目录执行以下命令。
 
 ```sh
-uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.2.0"
+uv tool install --offline --no-index --find-links ./wheelhouse "fundev==4.3.0"
 ```
 
 需要 DSH 原生命令时，另见[插件安装与重启](DSH_PLUGIN.md)。项目技能可单独使用。

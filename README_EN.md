@@ -71,7 +71,9 @@ Use matching versions of the plugin and Python core. Reopen your project and run
 
 ## Supported coding tools
 
-The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **32 hosts** across 12 CLI hosts, 13 IDE hosts, and 7 desktop assistants. ZCode, Cline, Kilo Code, Roo Code and Copilot in VS Code are experimental, opt-in entries. Check actual behavior in your environment.
+For user skills only, select the second wizard option or run `fundev install --user-skills-only`. This leaves all project files and hooks untouched.
+
+The [public host directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **33 hosts** across 13 CLI hosts, 13 IDE hosts, and 7 desktop assistants. The wizard offers 27 choices including ZCode, GitHub Copilot in VS Code, and Antigravity CLI. Verify experimental integrations in the target app.
 
 | Environment | Start in your coding tool |
 | --- | --- |

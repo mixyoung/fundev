@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import { TerminalWindow } from '@/components/ui/TerminalWindow';
-import { INSTALL_COMMAND, PREFERRED_HOST, USER_SETUP_COMMAND } from '@/lib/constants';
+import { INSTALL_COMMAND, PREFERRED_HOST, USER_SKILLS_COMMAND, USER_SETUP_COMMAND } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
@@ -103,6 +103,7 @@ const COPY = {
     install: '1. 为当前用户安装一次 CLI',
     installer: '2. 在项目根目录二选一',
     project: '仅当前项目（默认）',
+    skills: '仅用户技能（不写项目文件）',
     shared: '当前项目 + 用户级共享（可选）',
     scope: '用户级共享会把编程工具支持的技能、规则和命令额外写入用户目录。新项目仍需单独接入。',
     scopeGuide: '查看安装范围',
@@ -116,6 +117,7 @@ const COPY = {
     install: '1. Install the CLI once per user',
     installer: '2. Choose one command at the project root',
     project: 'This project only (default)',
+    skills: 'User skills only (leaves the project unchanged)',
     shared: 'Project + user-level sharing (optional)',
     scope: 'Sharing also installs supported skills, rules and commands in your user directory. Connect each new project separately.',
     scopeGuide: 'Check installation scope',
@@ -189,10 +191,14 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                 <p className="text-sm font-semibold text-text-primary">{copy.install}</p>
                 <CopyCommand command={INSTALL_COMMAND} tone="liquid" locale={locale} />
                 <p className="text-sm font-semibold text-text-primary">{copy.installer}</p>
-                <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_2fr]">
+                <div className="grid min-w-0 gap-4">
                   <div className="min-w-0 space-y-2" role="group" aria-label={copy.project}>
                     <p className="text-sm text-text-secondary">{copy.project}</p>
                     <CopyCommand command="fundev" locale={locale} />
+                  </div>
+                  <div className="min-w-0 space-y-2" role="group" aria-label={copy.skills}>
+                    <p className="text-sm text-text-secondary">{copy.skills}</p>
+                    <CopyCommand command={USER_SKILLS_COMMAND} locale={locale} />
                   </div>
                   <div className="min-w-0 space-y-2" role="group" aria-label={copy.shared}>
                     <p className="text-sm text-text-secondary">{copy.shared}</p>

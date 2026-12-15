@@ -241,6 +241,8 @@ class IntegrationManagerContentMixin:
                 cls.GLOBAL_SLASH_COMMAND_FILES.get(target, cls.SLASH_COMMAND_FILES[target])
             )
             directories = user_directories or UserDirectoryContext.current()
+            if relative.startswith(".qoder/"):
+                return directories.qoder_home / relative[len(".qoder/") :]
             return directories.home / relative
 
         raise ValueError(f"Unsupported slash scope: {scope}")

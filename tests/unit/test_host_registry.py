@@ -195,7 +195,7 @@ def test_registry_helpers_return_expected_host_metadata():
 
     trae_solo = get_host_definition("trae-solo")
     assert trae_solo is not None
-    assert get_display_name("trae-solo") == "Trae SOLO"
+    assert get_display_name("trae-solo") == "TRAE Work"
     assert get_install_mode("trae-solo") == HostInstallMode.PROJECT
     assert get_protocol_mode("trae-solo") == "workspace-rules-commands-skills"
     assert supports_slash("trae-solo") is True
@@ -209,10 +209,10 @@ def test_registry_helpers_return_expected_host_metadata():
 
     copilot = get_host_definition("vscode-copilot")
     assert copilot is not None
-    assert get_display_name("vscode-copilot") == "Copilot"
+    assert get_display_name("vscode-copilot") == "GitHub Copilot (VS Code)"
     assert get_install_mode("vscode-copilot") == HostInstallMode.PROJECT
-    assert get_protocol_mode("vscode-copilot") == "official-context"
-    assert supports_slash("vscode-copilot") is False
+    assert get_protocol_mode("vscode-copilot") == "official-skill"
+    assert supports_slash("vscode-copilot") is True
 
     workbuddy = get_host_definition("workbuddy")
     assert workbuddy is not None

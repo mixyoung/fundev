@@ -34,7 +34,7 @@ class TestSkillManager:
         assert SkillManager.target_path_kind("trae-solocn") == "official-user-surface"
         assert SkillManager.target_path_kind("trae") == "observed-compatibility-surface"
         assert SkillManager.target_path_kind("trae-solo") == "observed-compatibility-surface"
-        assert SkillManager.TARGET_PATHS["antigravity"] == "~/.gemini/skills"
+        assert SkillManager.TARGET_PATHS["antigravity"] == "~/.gemini/config/skills"
         assert SkillManager.TARGET_PATHS["claude-code"] == "~/.claude/skills"
         assert SkillManager.TARGET_PATHS["cline"] == "~/.cline/skills"
         assert SkillManager.TARGET_PATHS["codex-cli"] == "~/.agents/skills"
@@ -46,7 +46,7 @@ class TestSkillManager:
         assert SkillManager.TARGET_PATHS["kiro"] == "~/.kiro/skills"
         assert SkillManager.TARGET_PATHS["windsurf"] == "~/.codeium/windsurf/skills"
         assert SkillManager.TARGET_PATHS["opencode"] == "~/.config/opencode/skills"
-        assert SkillManager.TARGET_PATHS["kimi-code"] == "~/.kimi/skills"
+        assert SkillManager.TARGET_PATHS["kimi-code"] == "~/.kimi-code/skills"
         assert SkillManager.TARGET_PATHS["trae-solocn"] == "~/.trae-cn/skills"
 
     def test_install_from_directory_and_uninstall(self, temp_project_dir: Path, monkeypatch):

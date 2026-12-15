@@ -70,8 +70,8 @@ def test_build_host_start_playbook_exposes_copilot_agents_and_instructions_conte
     assert any("copilot-instructions" in item for item in lines)
 
 
-def test_build_host_standard_first_prompt_prefers_vscode_copilot_text_entry():
-    assert build_host_standard_first_prompt("vscode-copilot") == "fundev: 你的需求"
+def test_build_host_standard_first_prompt_prefers_vscode_copilot_skill_entry():
+    assert build_host_standard_first_prompt("vscode-copilot") == "/fundev 你的需求"
 
 
 def test_build_host_repair_guidance_exposes_droid_factory_repair_priority():

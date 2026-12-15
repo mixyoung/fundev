@@ -507,11 +507,11 @@ class IntegrationCatalogMixin:
         "claude",
         "cline",
         "kilo-code",
-        "vscode-copilot",
     }
 
     HOST_USAGE_LOCATIONS: dict[str, str] = {
         "deepseek-harness": "打开 DeepSeek Harness 桌面当前项目会话，从原生技能菜单选择入口。",
+        "antigravity-cli": "在项目目录启动 agy，输入 /fundev 或 /fundev-jam。",
         "antigravity": "打开 Antigravity 的 Agent Chat / Prompt 面板，并确保当前工作区就是目标项目。",
         "claude": "打开 Claude Desktop 当前 Project，对准目标项目的 instructions / knowledge / extensions 后触发。",
         "claude-code": "在项目目录启动 Claude Code 当前会话后，直接在同一会话里触发。",
@@ -693,7 +693,7 @@ class IntegrationCatalogMixin:
         ],
         "vscode-copilot": [
             "VS Code Copilot 建议使用 `.github/copilot-instructions.md` 固化流水线约束。",
-            "当前按文本触发 `fundev: <需求描述>` 适配，确保与 Copilot Chat 一致。",
+            "在 Copilot 会话通过 /fundev 或 /fundev-jam 触发，核对 .github/skills。",
         ],
         "kilo-code": [
             "Kilo Code 优先使用 `.kilocode/rules/` 规则目录，确保项目约束在每次任务开始时自动注入。",
@@ -920,10 +920,20 @@ class IntegrationCatalogMixin:
                 ".dsh/skills/fundev-jam/SKILL.md",
             ],
         ),
+        "antigravity-cli": IntegrationTarget(
+            name="antigravity-cli",
+            description="Antigravity CLI 原生技能",
+            files=[".agents/skills/fundev/SKILL.md"],
+        ),
         "antigravity": IntegrationTarget(
             name="antigravity",
             description="Antigravity IDE 工作流 + Gemini 上下文注入",
-            files=["GEMINI.md", ".gemini/commands/fundev.toml", ".agent/workflows/fundev.md"],
+            files=[
+                "GEMINI.md",
+                ".gemini/commands/fundev.toml",
+                ".agent/workflows/fundev.md",
+                ".agents/skills/fundev/SKILL.md",
+            ],
         ),
         "claude": IntegrationTarget(
             name="claude",
@@ -1075,6 +1085,7 @@ class IntegrationCatalogMixin:
             files=[
                 "AGENTS.md",
                 ".kimi/AGENTS.md",
+                ".kimi-code/skills/fundev/SKILL.md",
                 ".kimi/skills/fundev/SKILL.md",
             ],
         ),
@@ -1116,8 +1127,8 @@ class IntegrationCatalogMixin:
         ),
         "vscode-copilot": IntegrationTarget(
             name="vscode-copilot",
-            description="Copilot 仓库级指令注入",
-            files=[".github/copilot-instructions.md"],
+            description="VS Code Copilot 仓库指令与技能",
+            files=[".github/copilot-instructions.md", ".github/skills/fundev/SKILL.md"],
         ),
         "opencode": IntegrationTarget(
             name="opencode",
@@ -1225,6 +1236,7 @@ class IntegrationCatalogMixin:
     }
 
     NO_SLASH_TARGETS: set[str] = {
+        "antigravity-cli",
         "claude",
         "cline",
         "codex",
@@ -1245,7 +1257,8 @@ class IntegrationCatalogMixin:
             "https://github.com/deepseek-ai/deepseek-harness/blob/b830ec950faba0a46dda564be3e2d854afed94f1/packages/skill/skill-filesystem/src/index.ts",
             "https://github.com/deepseek-ai/deepseek-harness/blob/b830ec950faba0a46dda564be3e2d854afed94f1/packages/context/agent-instructions/src/files.ts",
         ),
-        "antigravity": ("https://antigravity.im/documentation",),
+        "antigravity": ("https://antigravity.google/docs/skills/",),
+        "antigravity-cli": ("https://antigravity.google/docs/skills/",),
         "claude": (
             "https://support.anthropic.com/en/articles/9487310-what-are-projects",
             "https://support.anthropic.com/en/articles/10185728-understanding-and-managing-project-knowledge",
@@ -1356,6 +1369,7 @@ class IntegrationCatalogMixin:
             "https://docs.roocode.com/features/custom-modes",
         ),
         "vscode-copilot": (
+            "https://code.visualstudio.com/docs/agents/reference/agent-skills-reference",
             "https://docs.github.com/en/copilot/how-tos/copilot-chat/customize-copilot/add-repository-instructions",
             "https://docs.github.com/copilot/customizing-copilot/adding-custom-instructions-for-github-copilot",
         ),
@@ -1423,6 +1437,11 @@ class IntegrationCatalogMixin:
                 "DSH 原生技能、dsh-v1 协议与 Core 写入门禁见 docs/DSH_PLUGIN.md",
                 "遮挡场景与 computer-use 授权属于额外桌面能力复核，单独标注",
             ],
+        },
+        "antigravity-cli": {
+            "level": "experimental",
+            "reason": "使用原生技能，需在当前 agy 会话核对加载。",
+            "evidence": ["项目 .agents/skills 与用户 ~/.gemini/config/skills"],
         },
         "antigravity": {
             "level": "experimental",
@@ -1653,11 +1672,11 @@ class IntegrationCatalogMixin:
         },
         "vscode-copilot": {
             "level": "experimental",
-            "reason": "VS Code Copilot 仅支持 .github/copilot-instructions.md 作为项目指令面，不支持自定义 Skill 或 slash 命令，因此接入深度有限。",
+            "reason": "使用 Copilot 项目指令与原生技能，需在目标 VS Code 会话核对加载。",
             "evidence": [
                 "官方文档公开 .github/copilot-instructions.md 作为项目级指令",
                 "Copilot Chat 的 @workspace 指令会读取 copilot-instructions.md",
-                "Fundev 已写入 .github/copilot-instructions.md，但不支持 Skill 和 slash",
+                "支持 .github/skills 下的 /fundev 与 /fundev-jam",
             ],
         },
     }

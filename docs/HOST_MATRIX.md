@@ -4,7 +4,7 @@
 
 [返回项目 README](../README.md) · [宿主使用指南](./HOST_USAGE_GUIDE.md) · [宿主接入面说明](./HOST_INSTALL_SURFACES.md)
 
-公开目录覆盖 32 个宿主。默认安装候选包括 27 项，另有 ZCode 和 4 个实验性 IDE 按需接入。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
+公开目录覆盖 33 个宿主。默认安装候选包括 27 项，另有 Claude 手动说明、Gemini CLI、旧版 Trae SOLOCN、Cline、Kilo Code 和已停服的 Roo Code 兼容入口。接入等级描述适配情况，实际权限和运行结果需在对应版本中验证。
 
 - 当前矩阵按 `CLI / IDE / 桌面助手` 分组
 - `Codex` 和 `Codex CLI` 是两个不同宿主，`Claude` 和 `Claude Code` 也是两个不同宿主
@@ -15,7 +15,9 @@
 
 DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前项目中，从原生技能菜单选择 `/fundev` 或 `/fundev-jam`，也可使用自然语言入口 `fundev:`。适配范围和验证边界见[宿主使用指南](./HOST_USAGE_GUIDE.md)。
 
-### CLI 宿主（12 个）
+TRAE 国内新版本在 TraeCN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只为存量版本保留。国际版 TRAE Work 继续沿用 `trae-solo`。Devin Desktop 沿用 `windsurf`。Kimi Code 桌面端和命令行共用技能。
+
+### CLI 宿主（13 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
@@ -23,7 +25,8 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Codex CLI | `$fundev`；回退 `fundev: 需求` | `fundev` |
 | OpenCode | `/fundev 需求` | `fundev` |
 | Droid CLI | `/fundev 需求`；冲刺模式 `/fundev-jam`；回退 `fundev: 需求` | `fundev` |
-| Gemini CLI | `/fundev 需求` | `fundev` |
+| Antigravity CLI | `/fundev 需求` | `fundev` |
+| Gemini CLI（兼容） | `/fundev 需求` | `fundev install --host gemini-cli` |
 | Kiro CLI | `/fundev 需求` | `fundev` |
 | Grok Build TUI | `fundev: 需求` | `fundev` |
 | Copilot CLI | `fundev: 需求` | `fundev` |
@@ -36,9 +39,10 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
+| GitHub Copilot（VS Code） | `/fundev 需求` | `fundev` |
 | Antigravity | `/fundev 需求` | `fundev` |
 | Grok Build | `/fundev 需求` | `fundev` |
-| Windsurf | `/fundev 需求` | `fundev` |
+| Devin Desktop | `/fundev 需求` | `fundev` |
 | Kiro | `/fundev 需求` | `fundev` |
 | Trae IDE | `fundev: 需求` | `fundev` |
 | TraeCN | `fundev: 需求` | `fundev` |
@@ -46,26 +50,25 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | CodeBuddyCN | `/fundev 需求` | `fundev` |
 | Qoder | `/fundev 需求` | `fundev` |
 
-以下四项通过指定宿主接入，先在目标工作区核对生成的规则和首次响应。
+以下三项通过指定宿主接入，先在目标工作区核对生成的规则和首次响应。
 
 | 实验性 IDE | 触发方式 | 按需接入 |
 | --- | --- | --- |
 | Cline | `fundev: 需求` | `fundev install --host cline` |
 | Kilo Code | `fundev: 需求` | `fundev install --host kilo-code` |
-| Roo Code | `fundev: 需求` | `fundev install --host roo-code` |
-| Copilot（VS Code） | `fundev: 需求` | `fundev install --host vscode-copilot` |
+| Roo Code（历史兼容） | `fundev: 需求` | `fundev install --host roo-code` |
 
 ### 桌面助手（7 个）
 
 | 宿主 | 触发方式 | 终端入口 |
 |------|----------|----------|
 | DeepSeek Harness（桌面版） | 在当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | `fundev` |
-| Claude | `fundev: 需求` | `fundev` |
+| Claude | 手动接入 | `fundev install --host claude` 查看说明 |
 | Codex | App/Desktop: 在 `/` 列表里选择 `fundev` | `fundev` |
 | WorkBuddy | `fundev: 需求` | `fundev install --host workbuddy` |
 | ZCode | `/skill fundev 需求` | `fundev install --host zcode` |
-| Trae SOLO | `/fundev 需求` | `fundev` |
-| Trae SOLOCN | `fundev: 需求` | `fundev` |
+| TRAE Work | `/fundev 需求` | `fundev` |
+| Trae SOLOCN | 旧版兼容 | `fundev install --host trae-solocn` |
 
 ---
 
@@ -335,7 +338,7 @@ fundev
 1. 建议固定在同一个 Agent Chat 会话里完成整条流水线。
 2. 如果项目规则没加载，先重新打开工作区或重新发起聊天。
 
-#### 12. Windsurf
+#### 12. Devin Desktop
 
 安装：
 ```bash
@@ -343,7 +346,7 @@ fundev
 ```
 
 触发位置：
-打开 Windsurf 的 Agent Chat / Workflow 入口，在项目上下文内触发。
+打开 Devin Desktop 的 Agent Chat / Workflow 入口，在项目上下文内触发。
 
 触发命令：
 ```text

@@ -6,6 +6,12 @@
 
 JAM 是 Fundev 的冲刺模式，入口为 `fundev-jam`，变体值为 `jam`。不支持的 `flow_variant` 值会被拒绝。
 
+## [4.3.0] - 2026-12-15
+
+- 新增仅用户级技能安装，改进 Windows 自定义路径识别与交互预选。
+- 27 项候选纳入 Antigravity CLI、VS Code Copilot 和 ZCode。保留旧入口，更新产品名称和技能路径。
+- 文本选择空输入取消，非交互全选需要明确指定。详见 [4.3.0 发布说明](docs/releases/4.3.0.md)。
+
 ## [4.2.0] - 2026-12-14
 
 - WorkBuddy 和 ZCode 新增项目技能和写入钩子。ZCode 需在工作区审查并信任钩子。

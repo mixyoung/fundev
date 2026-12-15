@@ -8,6 +8,15 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-15',
+      type: 'minor' as const,
+      changes: [
+        '向导列出 27 个常用选项，新增 Antigravity CLI、VS Code Copilot 和 ZCode。',
+        '可单独安装用户技能。改进 Windows 自定义目录识别，避免空输入安装全部工具。',
+      ],
+    },
+    {
+      version: '4.2.0',
       date: '2026-12-14',
       type: 'minor' as const,
       changes: [
@@ -86,6 +95,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-15',
+      type: 'minor' as const,
+      changes: [
+        'The 27 wizard choices now include Antigravity CLI, Copilot in VS Code, and ZCode.',
+        'Install user skills separately, detect custom Windows locations, and cancel on empty text input.',
+      ],
+    },
+    {
+      version: '4.2.0',
       date: '2026-12-14',
       type: 'minor' as const,
       changes: [

@@ -50,6 +50,8 @@ fundev --version
 fundev
 ```
 
+**仅安装用户技能**。在向导中选择第二项，或使用 `fundev install --user-skills-only`。不写入项目文件或钩子。
+
 **可选用户级共享**。希望在多个项目中共用技能、规则或命令时，改用下面这条命令。它同时接入当前项目，并将宿主支持的共享配置写入当前用户目录。
 
 ```bash
@@ -73,7 +75,7 @@ fundev install --with-user-surfaces
 
 ## 支持的 AI 编程工具
 
-[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **32 个宿主**，包括 12 个 CLI、13 个 IDE 和 7 个桌面助手。ZCode、Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。请按实际环境验证入口与权限。
+[公开宿主矩阵](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md)列出 **33 个宿主**，包括 13 个 CLI、13 个 IDE 和 7 个桌面助手。向导提供 27 个常用候选，包括 ZCode、VS Code 中的 GitHub Copilot 和 Antigravity CLI。实验性入口仍需在实际会话中验证。
 
 | 工具 | 在工具里提出需求 |
 | --- | --- |
