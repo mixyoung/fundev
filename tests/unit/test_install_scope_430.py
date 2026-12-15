@@ -157,3 +157,16 @@ def test_install_and_remove_preserves_shared_skills(tmp_path, monkeypatch, first
     assert cli.run(["install", "--host", second, "--yes", "--force"]) == 0
     assert cli.run(["uninstall", "--host", second, "--yes"]) == 0
     assert path.read_bytes() == before
+
+
+def test_portable_vscode_requires_actual_copilot_package(tmp_path):
+    code = tmp_path / "VSCode" / "Code.exe"
+    code.parent.mkdir()
+    code.touch()
+    assert catalogs._bundled_copilot(code) is None
+    pkg = code.parent / "build123/resources/app/extensions/copilot/package.json"
+    pkg.parent.mkdir(parents=True)
+    pkg.write_text('{"publisher":"other","name":"copilot-chat"}', encoding="utf-8")
+    assert catalogs._bundled_copilot(code) is None
+    pkg.write_text('{"publisher":"GitHub","name":"copilot-chat"}', encoding="utf-8")
+    assert catalogs._bundled_copilot(code) == pkg

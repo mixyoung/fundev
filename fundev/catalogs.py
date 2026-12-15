@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import contextlib
 import glob
+import json
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 from typing import Any, cast
 
@@ -951,9 +953,32 @@ def _windows_package_manager_candidates(host_id: str) -> list[str]:
     return candidates
 
 
+def _bundled_copilot(code: Path) -> Path | None:
+    """A registered editor alone does not establish Copilot availability."""
+    if code.name.lower() != "code.exe" or not code.is_file():
+        return None
+    for pattern in (
+        "resources/app/extensions/copilot/package.json",
+        "*/resources/app/extensions/copilot/package.json",
+        "data/extensions/github.copilot-chat-*/package.json",
+    ):
+        for manifest in code.parent.glob(pattern):
+            with contextlib.suppress(OSError, ValueError):
+                if manifest.stat().st_size > 8 * 1024 * 1024:
+                    continue
+                package = json.loads(manifest.read_text("utf-8-sig"))
+                if (
+                    isinstance(package, dict)
+                    and package.get("publisher") == "GitHub"
+                    and package.get("name") in ("copilot-chat", "copilot")
+                ):
+                    return manifest
+    return None
+
+
 def windows_desktop_installations() -> dict[str, list[str]]:
     """Resolve custom Windows installs once per scan, without launching uninstallers."""
-    if os.name != "nt":
+    if sys.platform != "win32":
         return {}
     import winreg
 
@@ -981,7 +1006,7 @@ def windows_desktop_installations() -> dict[str, list[str]]:
                             if field == "DisplayIcon":
                                 value = re.sub(r",\s*-?\d+$", "", value)
                             path = Path(os.path.expandvars(value.strip('"')))
-                            if not path.is_absolute():
+                            if not path.is_absolute() or str(path).startswith("\\\\"):
                                 continue
                             folder = path.parent if field == "DisplayIcon" else path
                             if path.name.lower() in executables:
@@ -994,6 +1019,19 @@ def windows_desktop_installations() -> dict[str, list[str]]:
                                 exe = folder / name
                                 if exe.is_file():
                                     found.setdefault(executables[name], []).append(str(exe))
+    # Portable builds may only register the vscode:// handler.
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for key in (
+            r"Software\Classes\vscode\shell\open\command",
+            r"Software\Microsoft\Windows\CurrentVersion\App Paths\Code.exe",
+        ):
+            with contextlib.suppress(OSError), winreg.OpenKey(hive, key) as handle:
+                value = str(winreg.QueryValueEx(handle, "")[0]).strip()
+                code = Path(_normalize_windows_launch_target(value))
+                if code.is_absolute() and not str(code).startswith("\\\\"):
+                    manifest = _bundled_copilot(code)
+                    if manifest is not None:
+                        found["vscode-copilot"] = [str(manifest)]
     # Store desktop packages do not necessarily have an entry in App Paths.
     store = (
         r"Software\Classes\Local Settings\Software\Microsoft\Windows"
