@@ -43,7 +43,6 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
             "claude-code": {
                 "certification_label": "Certified",
                 "certification_level": "certified",
-                "runtime_label": "Compatible",
                 "primary_entry": "/fundev 你的需求",
                 "usage_mode": "native-slash-and-skill",
                 "trigger_command": "/fundev <需求描述>",
@@ -66,7 +65,6 @@ def test_render_host_compatibility_markdown_includes_adaptation_contract():
 
     markdown = render_host_compatibility_markdown(payload)
 
-    assert "| Certified | Compatible | 94 | yes |" in markdown
     assert "Adaptation Maturity: 92/100 (elite)" in markdown
     assert "Official Alignment: 官方明确 (official_documented)" in markdown
     assert "Official Alignment Summary: 当前宿主协议已按官方说明收敛。" in markdown

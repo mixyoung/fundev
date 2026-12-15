@@ -2686,7 +2686,7 @@ class TestCLISkillAndIntegrate:
             assert result == 1
             output = capsys.readouterr().out
             assert "认证分布" in output
-            assert "接入等级" in output and "运行等级" in output
+            assert "运行等级" not in output and "接入等级" not in output
             assert "宿主前置条件" in output
             assert "宿主协议" in output
         finally:
@@ -2841,7 +2841,7 @@ class TestCLISkillAndIntegrate:
             assert payload["usage_profiles"]["codex-cli"]["usage_mode"] == "agents-and-skill"
             assert payload["usage_profiles"]["codex-cli"]["certification_level"] == "certified"
             assert payload["usage_profiles"]["codex-cli"]["certification_label"] == "Certified"
-            assert payload["usage_profiles"]["codex-cli"]["runtime_label"] == "Compatible"
+            assert "runtime_label" not in payload["usage_profiles"]["codex-cli"]
             assert (
                 payload["usage_profiles"]["codex-cli"]["path_override"]["env_key"]
                 == "FUNDEV_HOST_PATH_CODEX_CLI"

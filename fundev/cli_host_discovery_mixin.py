@@ -23,7 +23,6 @@ except ImportError:
 
 from . import __version__
 from .catalogs import (
-    HOST_DISPLAY_GROUPS,
     detect_installed_hosts,
     host_display_name,
     host_path_override_guide,
@@ -868,7 +867,6 @@ class CliHostDiscoveryMixin:
         )
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
         selected: set[str] = set(detected_targets)
-        groups = {host: group for group, hosts in HOST_DISPLAY_GROUPS.items() for host in hosts}
         cursor = 0
         status_message = "" if detected_targets else "未检测到已安装的工具，请按空格选择。"
         pending_uninstall = False
@@ -893,7 +891,7 @@ class CliHostDiscoveryMixin:
             )
             header = Panel(
                 normalize_terminal_text(subtitle),
-                title="Fundev · " + groups.get(available_targets[cursor], "其他"),
+                title="Fundev · A–Z",
                 expand=True,
                 padding=(0, 1),
             )
@@ -902,12 +900,11 @@ class CliHostDiscoveryMixin:
             table.add_column("", max_width=3, justify="center")
             table.add_column("#", max_width=3, style="cyan", justify="center")
             table.add_column("宿主", style="bold", ratio=3)
-            table.add_column("接入", min_width=12)
-            table.add_column("运行", min_width=12)
+            table.add_column("适配等级", min_width=12)
             if not compact:
                 table.add_column("触发", ratio=2)
 
-            # 只显示光标附近的候选，组名随光标移动。
+            # 只显示光标附近的候选。
             total = len(available_targets)
             if total <= max_visible:
                 start, end = 0, total
@@ -933,21 +930,11 @@ class CliHostDiscoveryMixin:
                 if is_manual:
                     display_name += " (手动)"
                 host_label.append(display_name, style="bold white" if idx == cursor else "bold")
-                row: list[Any] = [
-                    pointer,
-                    str(idx + 1),
-                    host_label,
-                    profile.certification_label,
-                    profile.runtime_label,
-                ]
+                row: list[Any] = [pointer, str(idx + 1), host_label, profile.certification_label]
                 if not compact:
                     trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
                     row.append(trigger)
-                table.add_row(
-                    *row,
-                    end_section=idx + 1 < end
-                    and groups.get(target) != groups.get(available_targets[idx + 1]),
-                )
+                table.add_row(*row)
 
             # 滚动指示器
             scroll_info = ""
@@ -1163,8 +1150,7 @@ class CliHostDiscoveryMixin:
         table = Table(show_header=True, header_style="bold cyan", expand=True, padding=(0, 1))
         table.add_column("#", style="cyan", max_width=3, justify="center")
         table.add_column("宿主", style="bold", ratio=3)
-        table.add_column("接入", min_width=12)
-        table.add_column("运行", min_width=12)
+        table.add_column("适配等级", min_width=12)
         if not narrow:
             table.add_column("触发", ratio=2)
         if not compact:
@@ -1174,11 +1160,10 @@ class CliHostDiscoveryMixin:
             profile = integration_manager.get_adapter_profile(target)
             is_manual = self._is_manual_install_host(target)
             trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
-            group = next((g for g, hosts in HOST_DISPLAY_GROUPS.items() if target in hosts), "其他")
-            label = f"{group} · {self._host_label(target)}"
+            label = self._host_label(target)
             if is_manual:
                 label = f"{label} [yellow](手动)[/yellow]"
-            row: list[str] = [str(idx), label, profile.certification_label, profile.runtime_label]
+            row: list[str] = [str(idx), label, profile.certification_label]
             if not narrow:
                 row.append(trigger)
             if not compact:
@@ -1223,7 +1208,7 @@ class CliHostDiscoveryMixin:
             "[bold]标准流[/bold]  /fundev 你的需求  |  fundev: 你的需求",
             "[bold]JAM 冲刺模式[/bold]  /fundev-jam 你的需求  |  fundev-jam: 你的需求",
             "",
-            f"当前可接入 {len(available_targets)} 个宿主；按优先展示、其他常用和实验性分组。",
+            f"当前可接入 {len(available_targets)} 个宿主；按名称 A–Z 排列，预选本机检测到的工具。",
             usage,
             scope,
             "先选择宿主并核对范围；确认前不会执行安装、清理或刷新。",

@@ -301,8 +301,6 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             certification_label=self._string_value(
                 certification.get("label"), self.CERTIFICATION_LABELS["experimental"]
             ),
-            runtime_level=str(certification["runtime_level"]),
-            runtime_label=str(certification["runtime_label"]),
             certification_reason=self._string_value(certification.get("reason")),
             certification_evidence=self._string_list(certification.get("evidence")),
             official_docs_url=docs_url,
@@ -420,19 +418,13 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
     def _certification_profile(self, target: str) -> dict[str, object]:
         raw = self.HOST_CERTIFICATIONS.get(target, {})
-
-        def rating(key: str) -> str:
-            value = str(raw.get(key, "")).strip().lower()
-            return value if value in self.CERTIFICATION_LABELS else "experimental"
-
-        level = rating("level")
-        runtime = rating("runtime")
+        level = str(raw.get("level", "experimental")).strip().lower()
+        if level not in self.CERTIFICATION_LABELS:
+            level = "experimental"
         normalized_evidence = self._string_list(raw.get("evidence"))
         return {
             "level": level,
             "label": self.CERTIFICATION_LABELS[level],
-            "runtime_level": runtime,
-            "runtime_label": self.CERTIFICATION_LABELS[runtime],
             "reason": str(raw.get("reason", "")).strip(),
             "evidence": normalized_evidence,
         }

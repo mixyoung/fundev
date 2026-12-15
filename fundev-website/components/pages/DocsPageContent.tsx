@@ -188,7 +188,7 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。向导支持仅当前项目、仅用户级技能、当前项目及用户级技能。接入等级与运行等级分别列出。`,
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。向导支持仅当前项目、仅用户级技能、当前项目及用户级技能。每个工具只显示一个适配等级。`,
   pipelineTitle: '流水线',
   pipelineBody: '标准 UI 流程需要确认核心文档和实际预览。无界面项目按范围判断适用阶段。JAM 采用八阶段冲刺，保留文档确认，合并前后端实施，单独进行演示打磨和快速质量检查。',
   pipelineDescriptions: {
@@ -385,7 +385,7 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The catalog has ${HOST_COUNT} entries. Choose project setup, user skills only, or both. Integration and runtime ratings are separate.`,
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The catalog has ${HOST_COUNT} entries. Choose project setup, user skills only, or both. Each tool has one support level.`,
   pipelineTitle: 'Pipeline',
   pipelineBody: 'Standard UI work requires document and preview approval. UI-free work follows applicable stages. The eight-stage JAM sprint retains document approval and combines implementation, followed by demo polish and rapid quality checks.',
   pipelineDescriptions: {
@@ -761,10 +761,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                             <div className="mb-2 font-mono text-sm text-text-primary">{host.name}</div>
                             <div className="mb-2 flex flex-wrap gap-2">
                               <Badge variant={host.integration}>
-                                {locale === 'zh' ? '接入等级' : 'Integration'} · {HOST_INTEGRATION_LABELS[host.integration][locale]}
-                              </Badge>
-                              <Badge variant={host.runtime}>
-                                {locale === 'zh' ? '运行等级' : 'Runtime'} · {HOST_INTEGRATION_LABELS[host.runtime][locale]}
+                                {locale === 'zh' ? '适配等级' : 'Support level'} · {HOST_INTEGRATION_LABELS[host.integration][locale]}
                               </Badge>
                             </div>
                             <div className="mb-2 font-mono text-xs text-accent-blue">{hostFirstPrompt(host, locale)}</div>

@@ -1440,8 +1440,11 @@ class IntegrationCatalogMixin:
     HOST_CERTIFICATIONS: dict[str, dict[str, object]] = {
         **{
             key: {
-                "level": "experimental",
-                "runtime": "experimental",
+                "level": (
+                    "compatible"
+                    if key in {"qoder-cn", "jetbrains-ai", "junie", "kimi-desktop"}
+                    else "experimental"
+                ),
                 "reason": host.guidance,
                 "evidence": [f"原生技能目录 {host.project}，实际加载需在目标版本核验"],
             }
@@ -1449,22 +1452,18 @@ class IntegrationCatalogMixin:
         },
         "trae-cn": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "TRAE CN 的 IDE 和 Agent 模式共用项目规则和技能，切换模式后请核对当前项目。",
         },
         "cline": {
             "level": "experimental",
-            "runtime": "experimental",
             "reason": "支持 .clinerules 规则和 .cline/skills 项目技能。",
         },
         "roo-code": {
             "level": "experimental",
-            "runtime": "experimental",
             "reason": "只保留旧项目使用的规则和命令，官方服务已停止。",
         },
         "deepseek-harness": {
             "level": "certified",
-            "runtime": "certified",
             "reason": "项目技能提供标准与冲刺入口。启用 fundev-dsh 后，可查询任务状态，并按当前阶段限制文件写入。",
             "evidence": [
                 "DSH 0.2.3-alpha.4 桌面已验证插件装载、原生命令、写入检查、回执和从调研进入文档阶段",
@@ -1473,14 +1472,12 @@ class IntegrationCatalogMixin:
             ],
         },
         "antigravity-cli": {
-            "level": "experimental",
-            "runtime": "experimental",
+            "level": "compatible",
             "reason": "使用原生技能，需在当前 agy 会话核对加载。",
             "evidence": ["项目 .agents/skills 与用户 ~/.gemini/config/skills"],
         },
         "antigravity": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Antigravity 支持项目技能、GEMINI.md 和工作流，使用时请核对客户端加载的目录。",
             "evidence": [
                 "公开资料能确认 GEMINI 上下文、命令面与自然语言/Prompt 工作方式",
@@ -1490,7 +1487,6 @@ class IntegrationCatalogMixin:
         },
         "claude": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Claude Desktop 官方明确支持 Projects、Project Instructions、Project Knowledge 与 desktop extensions / MCP，当前接入按这些正式面而不是猜测 dotfile 路径建模。",
             "evidence": [
                 "官方帮助中心公开 Projects、Project Knowledge 与 Styles/Instructions",
@@ -1499,7 +1495,6 @@ class IntegrationCatalogMixin:
         },
         "claude-code": {
             "level": "certified",
-            "runtime": "compatible",
             "reason": "已收敛到 Claude Code 的官方主模型：项目根 CLAUDE.md + 可选 settings + 项目/用户 skills + 项目/用户 subagents，并仅把 commands/plugin 保留为增强层。",
             "evidence": [
                 "Anthropic 官方文档公开项目/用户 settings、CLAUDE.md 与 `.claude/agents/`",
@@ -1509,7 +1504,6 @@ class IntegrationCatalogMixin:
         },
         "codebuddy-cn": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "CodeBuddyCN 当前按 `CODEBUDDY.md + rules + skills + 中文任务/workspace continuity` 建模，commands/agents 仅保留为当前实现增强面。",
             "evidence": [
                 "官方中文 IDE 文档公开 Rules、Skills 与工作流能力",
@@ -1518,7 +1512,6 @@ class IntegrationCatalogMixin:
         },
         "codex-cli": {
             "level": "certified",
-            "runtime": "compatible",
             "reason": "已按 Codex CLI 的真实能力改成 AGENTS.md + Skills 主面，CLI 官方显式入口是 `$fundev`，不再把 `/fundev` 误当成 CLI 原生入口。",
             "evidence": [
                 "官方产品说明明确 Skills 是 Codex 的主扩展面",
@@ -1529,7 +1522,6 @@ class IntegrationCatalogMixin:
         },
         "codex": {
             "level": "certified",
-            "runtime": "compatible",
             "reason": "Codex App/Desktop 与 CLI 共用 AGENTS.md + Skills 主面，当前已单独建模桌面端 Skill 入口与项目级接入面。",
             "evidence": [
                 "官方文档明确 AGENTS.md、Skills 与 Codex App/Desktop commands",
@@ -1538,7 +1530,6 @@ class IntegrationCatalogMixin:
         },
         "kimi-code": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Kimi Code 官方文档已明确 AGENTS.md、/skill:/flow: 与 session continue / resume；仓库继续把 `.kimi/skills/` 保留为当前增强层而不是对外宣称的唯一官方文件合同。",
             "evidence": [
                 "官方文档公开项目级 `AGENTS.md` 与官方 `/skill:`、`/flow:` 入口",
@@ -1548,7 +1539,6 @@ class IntegrationCatalogMixin:
         },
         "trae": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Trae 官方公开面当前可确认的是项目 rules；用户 rules 与兼容 rules 继续作为可选增强面建模，skills 仍按增强处理，因此当前保持稳定兼容而非认证级。",
             "evidence": [
                 "公开文档确认 Trae project rules 机制，user rules 作为可选增强面保留",
@@ -1559,7 +1549,6 @@ class IntegrationCatalogMixin:
         },
         "trae-solo": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Trae SOLO 公开资料能确认 workspace continuity 与 rules/commands/skills 能力；仓库已把 `.trae/*` 收成当前推荐工作区接入模型，而不是过度宣称为唯一官方文件合同。",
             "evidence": [
                 "公开 SOLO 文档可确认 workspace continuity 与 rules / commands / skills 能力",
@@ -1569,7 +1558,6 @@ class IntegrationCatalogMixin:
         },
         "trae-solocn": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Trae SOLOCN 中国区资料更明确的是 MTC / Code、Skills 与内建 `/plan` `/spec`；仓库已把 `.trae/*` + `~/.trae-cn/skills` 收成当前推荐中文工作区模型，而不是把这些路径硬写成唯一官方合同。",
             "evidence": [
                 "官方中国区页面与 changelog 明确 MTC / Code 双模式",
@@ -1579,7 +1567,6 @@ class IntegrationCatalogMixin:
         },
         "codebuddy-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "官方文档已明确 CODEBUDDY.md + rules + commands + skills + subagents，当前接入已扩展到完整主面，但仍缺少长期真机回归矩阵。",
             "evidence": [
                 "官方文档公开 CODEBUDDY.md、CLI rules、slash commands、skills 与 sub-agents",
@@ -1588,7 +1575,6 @@ class IntegrationCatalogMixin:
         },
         "droid-cli": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "Factory Droid 官方文档已经明确 `AGENTS.md`、`.factory/rules/`、`.factory/skills/`、legacy `.factory/commands/` 与 `droid exec` 的 session 模型，当前接入已按官方宿主面建模。",
             "evidence": [
                 "官方文档公开 `AGENTS.md` 作为 Droid 的仓库/用户 briefing packet",
@@ -1599,7 +1585,6 @@ class IntegrationCatalogMixin:
         },
         "cursor-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Grok Build TUI 官方文档已明确项目根 AGENTS.md 与 `.cursor/rules/` 的上下文模型，当前接入链路完整；根 `CLAUDE.md` 仅保留为兼容说明，但仍需更多运行级认证样本。",
             "evidence": [
                 "官方文档公开 Grok Build TUI 会读取项目根 `AGENTS.md` 与 `.cursor/rules/`",
@@ -1608,7 +1593,6 @@ class IntegrationCatalogMixin:
         },
         "gemini-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Gemini CLI 已按官方 GEMINI.md + settings + custom commands 建模，兼容 skill 面已降到增强层，但还未提升到认证级真机矩阵。",
             "evidence": [
                 "官方文档公开 GEMINI.md、settings、custom commands 与会话/恢复命令",
@@ -1617,7 +1601,6 @@ class IntegrationCatalogMixin:
         },
         "kiro-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "已按 Kiro 官方 AGENTS.md + steering + skills 机制接入，steering 负责长期上下文与行为约束，不再把它误写成 slash 本身。",
             "evidence": [
                 "官方文档公开 Kiro CLI 会读取工作区/全局 AGENTS.md、steering 与 skills",
@@ -1626,7 +1609,6 @@ class IntegrationCatalogMixin:
         },
         "qoder-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Qoder CLI 已按官方 `AGENTS.md + .qoder/rules + .qoder/commands + .qoder/skills` 接入，并把 `.qoder/agents/` 收成增强层。",
             "evidence": [
                 "官方文档公开项目/用户 `AGENTS.md`、`.qoder/rules/`、commands、skills 与 subagents",
@@ -1635,7 +1617,6 @@ class IntegrationCatalogMixin:
         },
         "qwen-code": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Qwen Code 官方文档已明确 QWEN.md、settings、commands、skills、subagents 与 `/resume` / checkpoint restore，当前接入已按官方宿主面建模。",
             "evidence": [
                 "官方文档公开 `QWEN.md`、`.qwen/settings.json`、`.qwen/commands/`、`.qwen/skills/` 与 `.qwen/agents/`",
@@ -1645,7 +1626,6 @@ class IntegrationCatalogMixin:
         },
         "codebuddy": {
             "level": "compatible",
-            "runtime": "compatible",
             "reason": "IDE 侧已对齐官方 CODEBUDDY.md + rules + skills + 任务/workspace 连续性；commands/agents 保留为当前实现增强面，但长期行为仍缺少持续真机验证。",
             "evidence": [
                 "官方文档公开 IDE rules、skills 与工作流能力",
@@ -1654,7 +1634,6 @@ class IntegrationCatalogMixin:
         },
         "copilot-cli": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "Copilot CLI 已按官方 copilot-instructions + AGENTS.md + skills + agents 面建模，文本触发稳定，但自定义 agent 的长期真机回归仍不足。",
             "evidence": [
                 "官方文档公开 AGENTS.md、.github/copilot-instructions.md 与 .github/instructions/**/*.instructions.md",
@@ -1665,7 +1644,6 @@ class IntegrationCatalogMixin:
         },
         "cursor": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "IDE Agent Chat 能力已按官方 AGENTS.md + rules 建模；根 `CLAUDE.md` 只作为兼容说明，`.cursor/commands/` 作为 beta 增强面，项目级 slash 行为仍需持续运行级验证。",
             "evidence": [
                 "官方文档公开 Agent commands、rules，以及项目根 AGENTS.md 上下文",
@@ -1674,7 +1652,6 @@ class IntegrationCatalogMixin:
         },
         "windsurf": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "当前已按官方 AGENTS.md + workflows + skills 与仓库项目 rules 收敛到同一模型，交互模式可用但还未达到认证级稳定性。",
             "evidence": [
                 "官方文档公开 AGENTS.md、workflows 与 custom skills",
@@ -1683,7 +1660,6 @@ class IntegrationCatalogMixin:
         },
         "opencode": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "官方 AGENTS + commands + skills 路径已适配，`.opencode/agents/` 继续作为增强层管理，但仍需要更强的运行级认证覆盖。",
             "evidence": [
                 "官方文档公开项目根 AGENTS.md、~/.config/opencode/AGENTS.md、commands、skills 与 agents",
@@ -1692,7 +1668,6 @@ class IntegrationCatalogMixin:
         },
         "kilo-code": {
             "level": "experimental",
-            "runtime": "experimental",
             "reason": "Kilo Code 按 .kilocode/rules/ 规则目录适配，与 Roo Code 生态类似，但仍需更多真机验证。",
             "evidence": [
                 "Kilo Code 支持项目级 .kilocode/rules/ 规则目录",
@@ -1701,7 +1676,6 @@ class IntegrationCatalogMixin:
         },
         "kiro": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "IDE 侧已按官方 AGENTS.md + steering + skills + Agent Chat continuity 对齐；steering 只负责长期上下文，不再误写成 slash 本体。",
             "evidence": [
                 "官方文档公开工作区/全局 steering、skills，以及工作区和全局 AGENTS.md 支持",
@@ -1710,7 +1684,6 @@ class IntegrationCatalogMixin:
         },
         "qoder": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "官方文档已明确 `AGENTS.md + .qoder/rules + commands + skills`；当前已切到完整主面，并把 `.qoder/agents/` 收成增强层，但仍需要更多真机样本。",
             "evidence": [
                 "官方文档公开项目/用户 `AGENTS.md`、`.qoder/rules/`、commands、skills 与 subagents",
@@ -1718,23 +1691,20 @@ class IntegrationCatalogMixin:
             ],
         },
         "workbuddy": {
-            "level": "compatible",
-            "runtime": "compatible",
-            "reason": "已接入 WorkBuddy 项目技能和同步工具钩子，需按桌面端版本核对授权和事件覆盖。",
+            "level": "certified",
+            "reason": "WorkBuddy 在授权的项目目录中加载技能，通过同步钩子在工具写入前检查当前阶段和文件范围。",
             "evidence": [
                 "官方插件文档支持 Hook、Skills 和 MCP",
                 "WorkBuddy 内置运行器支持项目 settings.local.json",
             ],
         },
         "zcode": {
-            "level": "compatible",
-            "runtime": "compatible",
-            "reason": "ZCode 项目技能及工作区钩子需要在目标版本审核、加载和验收。",
+            "level": "certified",
+            "reason": "ZCode 支持项目与用户技能。审核并信任工作区钩子后，Fundev 会在工具写入前检查当前阶段和文件范围。",
             "evidence": ["官方文档支持项目级 Skills、工作区 hooks.events 与同步进程处理器"],
         },
         "vscode-copilot": {
             "level": "compatible",
-            "runtime": "experimental",
             "reason": "使用 Copilot 项目指令与原生技能，需在目标 VS Code 会话核对加载。",
             "evidence": [
                 "官方文档公开 .github/copilot-instructions.md 作为项目级指令",

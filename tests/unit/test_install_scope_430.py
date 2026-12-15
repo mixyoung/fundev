@@ -108,13 +108,13 @@ def test_text_choice_matches_display_and_empty_cancels(monkeypatch):
     choices = iter(["", "1"])
     monkeypatch.setattr("builtins.input", lambda _: next(choices))
     options = dict(
-        available_targets=["zcode", "codex-cli"],
+        available_targets=["zcode", "codex-cli", "antigravity"],
         host=None,
         all_targets=False,
         non_interactive=False,
     )
     assert cli._resolve_onboard_targets(**options) == []
-    assert cli._resolve_onboard_targets(**options) == ["codex-cli"]
+    assert cli._resolve_onboard_targets(**options) == ["antigravity"]
 
 
 def test_interactive_user_choice_uses_user_scope(tmp_path, monkeypatch):

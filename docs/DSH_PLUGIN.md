@@ -1,6 +1,6 @@
 # 在 DeepSeek Harness 使用 Fundev
 
-[Fundev 宿主矩阵](HOST_MATRIX.md)将 DSH 的接入等级和运行等级均列为 **Certified**。
+DeepSeek Harness（DSH）在 [Fundev 宿主矩阵](HOST_MATRIX.md)中的适配等级为 **Certified**。
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 

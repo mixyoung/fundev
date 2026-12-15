@@ -88,11 +88,11 @@ Reopen the project if prompted. Start a new session and enter your request **in 
 
 For a new project, a sentence is enough to get started. In an existing project, your agent first reviews the code with you to establish what should change and what needs to keep working.
 
-The [integration directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **41 hosts** (17 CLI hosts, 15 IDE hosts, and 9 desktop assistants). Look up your tool for setup instructions, supported commands, and separate integration and runtime ratings.
+The [integration directory](https://github.com/mixyoung/fundev/blob/main/docs/HOST_MATRIX.md) lists **41 hosts** (17 CLI hosts, 15 IDE hosts, and 9 desktop assistants). Look up your tool for setup instructions, supported commands, and its Fundev support level.
 
 ### Optional plugin for DeepSeek Harness
 
-Fundev rates DeepSeek Harness (DSH) **Certified** for both integration and runtime support. The skills menu works without the plugin. To use native commands, check task status, or restrict file changes by stage, enable `fundev-dsh`.
+DeepSeek Harness (DSH) is a **Certified** Fundev integration. The skills menu works without the plugin. To use native commands, check task status, or restrict file changes by stage, enable `fundev-dsh`.
 
 1. Launch DSH once, then quit it completely.
 2. Run `fundev install --host dsh --enable-dsh-plugin` in your project directory.

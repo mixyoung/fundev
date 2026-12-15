@@ -180,7 +180,8 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         assert "HOST_INTEGRATION_LABELS[host.integration][locale]" in matrix
         assert "hostFirstPrompt(host, locale)" in matrix
 
-        assert "HOST_INTEGRATION_LABELS[host.runtime][locale]" in matrix
+        assert "host.runtime" not in matrix
+        assert "适配等级" in matrix
     assert set(order) == set(HOST_TOOL_IDS)
     assert set(order) - set(PRIMARY_HOST_TOOL_IDS) == {
         "roo-code",

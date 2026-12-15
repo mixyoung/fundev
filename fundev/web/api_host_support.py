@@ -316,8 +316,6 @@ def _build_host_tool_catalog_payload() -> list[dict[str, Any]]:
                 "install_mode": install_mode.value if install_mode is not None else "",
                 "certification_level": profile.certification_level,
                 "certification_label": profile.certification_label,
-                "runtime_level": profile.runtime_level,
-                "runtime_label": profile.runtime_label,
                 "certification_reason": profile.certification_reason,
                 "certification_evidence": list(profile.certification_evidence),
                 "host_protocol_mode": profile.host_protocol_mode,

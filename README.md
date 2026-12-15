@@ -50,7 +50,7 @@ fundev --version
 fundev
 ```
 
-第一次用，建议选 **仅当前项目**。向导会勾选检测到的工具。用方向键移动，按空格勾选或取消，按回车安装。以后换项目，在新项目的根目录再运行一次 `fundev`。
+第一次用，建议选 **仅当前项目**。向导会自动勾选检测到的工具。用方向键移动，按空格勾选或取消，按回车安装。以后换项目，在新项目的根目录再运行一次 `fundev`。
 
 <details>
 <summary>想在多个项目里共用技能？</summary>
@@ -92,7 +92,7 @@ fundev install --with-user-skills
 
 ### 在 DeepSeek Harness 里启用插件
 
-DeepSeek Harness（DSH）在 Fundev 的接入和运行两项评级中都是 **Certified**（已认证）。如果你只想用技能菜单，可以跳过这一步。需要原生命令、进度查询和文件写入检查时，请启用 `fundev-dsh` 插件。
+DeepSeek Harness（DSH）的适配等级是 **Certified**（已认证）。如果你只想用技能菜单，可以跳过这一步。需要原生命令、进度查询和文件写入检查时，请启用 `fundev-dsh` 插件。
 
 1. 打开一次 DSH，然后完全退出。
 2. 在项目根目录运行 `fundev install --host dsh --enable-dsh-plugin`。
