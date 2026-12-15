@@ -1,6 +1,6 @@
 # Fundev 宿主使用指南
 
-[Fundev 4.2.0](releases/4.2.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.2.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+[Fundev 4.3.0](releases/4.3.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.3.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 目标
 
@@ -18,7 +18,7 @@
 
 当前默认采用统一宿主矩阵。
 当前公开矩阵按 `CLI / IDE / 桌面助手` 分组。
-按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。向导默认只在项目中写入规则、命令和支持的技能。需要跨项目共享时，在项目根目录改用 `fundev install --with-user-surfaces`。已有的用户级技能不会被自动删除。
+按[安装指南](INSTALL_OPTIONS.md)用 uv 为当前用户安装一次 CLI。每个要接入的项目，在根目录运行一次 `fundev`。向导默认只在项目中写入规则、命令和支持的技能。仅安装用户级技能用 `fundev install --user-skills-only`。项目及用户技能用 `fundev install --with-user-skills`。已有的用户级技能不会被自动删除。
 
 自动检测优先基于命令名、常见安装路径、Windows 注册信息与常见 shim 目录；若用户装在自定义目录，可再配合 `FUNDEV_HOST_PATH_<HOST>` 显式指定安装路径。
 
@@ -107,7 +107,7 @@
 
 ## 公开宿主矩阵
 
-32 个宿主按 12 个 CLI、13 个 IDE 和 7 个桌面助手分组。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
+41 个宿主覆盖 17 个 CLI、15 个 IDE 和 9 个桌面助手。向导优先展示 12 项，再列出其他常用和实验性入口。完整顺序见[宿主矩阵](HOST_MATRIX.md)。接入等级描述项目适配情况，实际功能与操作权限请在当前环境验证。
 
 ### 首选宿主：DeepSeek Harness
 
@@ -139,7 +139,9 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 
 参考 [Codex 工具覆盖范围和信任规则](https://learn.chatgpt.com/docs/hooks)、[Claude Desktop 本地共享配置](https://code.claude.com/docs/en/desktop#shared-configuration)和 [Claude 插件支持范围](https://claude.com/docs/plugins/platform-support)。
 
-### CLI 宿主（12）
+TRAE 国内新版本在 TRAE CN 中切换 Agent 和 IDE 模式，Trae SOLOCN 只为存量版本保留。国际版 TRAE Work 继续沿用 `trae-solo`。Devin Desktop 沿用 `windsurf`。Kimi Code 桌面端和命令行共用技能。
+
+### CLI 宿主（17）
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
@@ -147,6 +149,11 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Codex CLI | Certified | 不支持项目级 slash | 在项目目录完成接入后，在新的 Codex CLI 会话里优先输入 `$fundev`，回退入口是 `fundev: 你的需求` | 是 |
 | OpenCode | Experimental | 支持 | 在 OpenCode 会话中输入 `/fundev 你的需求` | 否 |
 | Droid CLI | Compatible | 支持 | 在 Droid 当前项目会话中优先输入 `/fundev 你的需求`；冲刺模式 `/fundev-jam`；继续当前流程时可回退 `fundev: 你的需求` | 否 |
+| Antigravity CLI | Experimental | 原生技能 | 在 agy 中输入 `/fundev 你的需求` | `/skills reload` |
+| Junie CLI | Experimental | 原生技能 | 在可信项目中启动 Junie CLI，检查 /fundev 和 /fundev-jam。 | 新建会话 |
+| MiniMax Code | Experimental | 原生技能 | 在 mcode 中运行 /skills fundev，核对技能来源与启用状态。 | 新建会话 |
+| Pi | Experimental | 原生技能 | 先核对 Pi 项目信任状态，再用 /reload 加载并检查 /skill:fundev。 | 新建会话 |
+| Warp | Experimental | 原生技能 | 在 Warp Agent 的 /skills 菜单核对当前项目下的 fundev 与 fundev-jam。 | 新建会话 |
 | Gemini CLI | Compatible | 支持 | 在 Gemini CLI 会话中输入 `/fundev 你的需求` | 否 |
 | Kiro CLI | Compatible | 支持 | 重开 Kiro CLI 后优先输入 `/fundev 你的需求`；自然语言 `fundev:` 为回退入口 | 是 |
 | Grok Build TUI | Compatible | 不支持项目级 `/fundev` | 在 Grok Build TUI 会话中输入 `fundev: 你的需求`；若规则未刷新，再重开同一项目会话继续流程 | 否 |
@@ -156,39 +163,43 @@ DeepSeek Harness（DSH）的适配等级为 **Compatible**。在 DSH 的当前�
 | Kimi Code | Compatible | 不支持项目级 `/fundev` | 在 Kimi Code 会话中优先输入 `fundev: 你的需求`；显式入口可用 `/skill:fundev 你的需求` | 是 |
 | Qwen Code | Compatible | 支持 | 在 Qwen Code 会话中输入 `/fundev 你的需求` | 否 |
 
-### IDE 宿主（13）
+### IDE 宿主（15）
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
+| GitHub Copilot（VS Code） | Experimental | 原生技能 | `/fundev 你的需求` | 新开会话 |
+| Qoder CN | Experimental | 原生技能 | 在 Qoder CN 的技能与指令中检查项目与用户来源，输入 /fundev。 | 新建会话 |
+| JetBrains AI | Experimental | 原生技能 | 在 AI Assistant 的 Skills 设置中选择并启用对应的本地技能目录，再核对当前智能体。 | 新建会话 |
 | Antigravity | Experimental | 支持 | 在 Antigravity Agent Chat 中输入 `/fundev 你的需求` | 是 |
 | Grok Build | Experimental | 支持 | 在 Grok Build Agent Chat 中输入 `/fundev 你的需求` | 否 |
-| Windsurf | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
+| Devin Desktop | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | Kiro | Experimental | 支持 | 在 Kiro IDE Agent Chat 中输入 `/fundev 你的需求` | 是 |
 | Trae | Compatible | 不支持 | 在 Trae Agent Chat 中输入 `fundev: 你的需求` | 是 |
-| TraeCN | Experimental | 不支持 | 在 TraeCN 工作区中输入 `fundev: 你的需求` | 是 |
+| TRAE CN | Experimental | 不支持 | 在 TRAE CN 工作区中输入 `fundev: 你的需求` | 是 |
 | CodeBuddy | Experimental | 支持 | 在 CodeBuddy 的 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | CodeBuddyCN | Experimental | 支持 | 在 Agent Chat 中输入 `/fundev 你的需求` | 否 |
 | Qoder | Experimental | 支持 | 在 Qoder IDE Agent Chat 中输入 `/fundev 你的需求` | 否 |
 
-以下四项通过指定宿主接入。具体命令见[完整矩阵](HOST_MATRIX.md)。
+Cline 和 Kilo Code 位于实验性分组。Roo Code 仅供历史兼容。具体命令见[完整矩阵](HOST_MATRIX.md)。
 
 | 宿主 | 接入等级 | 是否支持 `/fundev` | 触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | Cline | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 | Kilo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
-| Roo Code | Experimental | 不支持 | `fundev: 你的需求` | 否 |
-| Copilot（VS Code） | Experimental | 不支持 | `fundev: 你的需求` | 否 |
+| Roo Code（历史兼容） | Experimental | 不支持 | `fundev: 你的需求` | 否 |
 
-### 桌面助手（7）
+### 桌面助手（9）
 
 | 宿主 | 认证等级 | 是否支持 `/fundev` | 正确触发方式 | 接入后是否需要重启 |
 | --- | --- | --- | --- | --- |
 | DeepSeek Harness（桌面版） | Compatible；已完成当前版本适配，额外桌面能力复核另列 | 原生技能菜单；不生成命令文件 | 在 DSH 当前项目选择 `/fundev` 或 `/fundev-jam`；自然语言 `fundev:` 为回退入口 | 否 |
 | Claude | Compatible | 不支持 | 在 Claude Desktop 的 Project / Instructions / Knowledge / extensions 场景里输入 `fundev: 你的需求` | 是 |
 | Codex | Certified | App/Desktop 支持技能入口 | 在 Codex App/Desktop 的 `/` 列表里选择 `fundev`；CLI 入口另见 `Codex CLI` | 是 |
+| Kimi Code Desktop | Experimental | 原生技能 | 在 Kimi Code 桌面会话中从技能列表选择 fundev 或 fundev-jam。 | 新建会话 |
+| GitHub Copilot App | Experimental | 原生技能 | 在 Copilot App 的 Customize → Skills 中核对当前项目与个人技能。 | 新建会话 |
 | WorkBuddy | Experimental | 使用项目技能 | 在授权的任务目录中输入 `fundev: 你的需求` 或 `fundev-jam: 比赛需求` | 新建任务 |
 | ZCode | Experimental | 使用内置 `/skill` | `/skill fundev 你的需求` 或 `/skill fundev-jam 比赛需求` | 审核后重载 |
-| Trae SOLO | Compatible | 支持 | 在 Trae SOLO workspace 中优先输入 `/fundev 你的需求` | 是 |
+| TRAE Work | Compatible | 支持 | 在 TRAE Work workspace 中优先输入 `/fundev 你的需求` | 是 |
 | Trae SOLOCN | Compatible | 不支持项目级 `/fundev` | 在 Trae SOLOCN 工作区中输入 `fundev: 你的需求` | 是 |
 
 ### 接入 WorkBuddy 和 ZCode
@@ -212,7 +223,7 @@ WorkBuddy 从 `.workbuddy/skills/` 加载项目技能，使用 `.workbuddy/setti
 2. 优先选择 `Certified` 宿主，其次是 `Compatible`。
 3. 如果是 `Codex CLI`，不要把 `/fundev` 理解成项目自定义 slash 文件；App/Desktop 优先从 `/` 列表选择 `fundev`，CLI 优先用 `$fundev`，`fundev: 你的需求` 作为自然语言回退入口。
 4. 如果是 `Codex` 桌面助手，优先从 `/` 列表选择 `fundev`，不要把它当成 CLI 终端入口。
-5. 如果是 `Trae` 或 `TraeCN`，不要试 `/fundev`，直接在当前 Agent Chat / 工作区输入 `fundev: 你的需求`；如果是 `Trae SOLO`，优先使用 `/fundev`；如果是 `Trae SOLOCN`，优先使用 `fundev: 你的需求`。
+5. 如果是 `Trae` 或 `TRAE CN`，不要试 `/fundev`，直接在当前 Agent Chat / 工作区输入 `fundev: 你的需求`；如果是 `Trae SOLO`，优先使用 `/fundev`；如果是 `Trae SOLOCN`，优先使用 `fundev: 你的需求`。
 
 ### 安装后先看这两句
 
@@ -631,7 +642,7 @@ fundev
 2. 若新增命令未出现，先确认 `AGENTS.md`、`.qoder/commands/fundev.md` 与 `.qoder/rules/fundev.md` 已生成，再重新打开项目或新开一个 Agent Chat。
 3. 官方核心接入面是 `AGENTS.md`、`.qoder/rules/`、`.qoder/commands/`、`.qoder/skills/` 与 `~/.qoder/AGENTS.md` / `~/.qoder/commands/` / `~/.qoder/skills/`；`.qoder/agents/` 继续只作为增强面。
 
-#### 13. Windsurf
+#### 13. Devin Desktop
 
 安装：
 ```bash
@@ -639,7 +650,7 @@ fundev
 ```
 
 触发位置：
-打开 Windsurf 的 Agent Chat / Workflow 入口，在项目上下文内触发。
+打开 Devin Desktop 的 Agent Chat / Workflow 入口，在项目上下文内触发。
 
 触发命令：
 ```text
@@ -731,7 +742,7 @@ fundev: 你的需求
 3. 完成接入后建议重开 Trae 或至少新开一个 Agent Chat，使规则生效；如果兼容 Skill 已安装，也会一起生效。
 4. 随后按 `output/*` 与 `.fundev/changes/*/tasks.md` 推进开发。
 
-#### Trae SOLO
+#### TRAE Work
 
 安装：
 ```bash
@@ -739,7 +750,7 @@ fundev
 ```
 
 触发位置：
-打开 Trae SOLO Desktop / Web 当前 workspace，并确认工作区就是目标项目。
+打开 TRAE Work Desktop / Web 当前 workspace，并确认工作区就是目标项目。
 
 触发命令：
 ```text
@@ -753,7 +764,7 @@ fundev
 接入后是否需要重启：是
 
 补充说明：
-1. Trae SOLO 当前优先走 `AGENTS.md + .trae/rules/ + .trae/commands/ + .trae/skills/` 这套工作区接入模型，而不是只靠自然语言热启动。
+1. TRAE Work 当前优先走 `AGENTS.md + .trae/rules/ + .trae/commands/ + .trae/skills/` 这套工作区接入模型，而不是只靠自然语言热启动。
 2. slash 未刷新时回退到 `fundev: 你的需求`，但不要把它当成默认路径。
 3. 恢复时优先沿用当前 workspace continuity，不要为了继续流程重新开一个工作区或会话。
 
@@ -797,8 +808,8 @@ fundev: 你的需求
 接入后是否需要重启：否
 
 补充说明：
-1. VS Code Copilot 当前按 `.github/copilot-instructions.md` + `AGENTS.md` 工作。
-2. 不使用 `/fundev`，直接在 Copilot Chat 输入 `fundev:` 或 `fundev：`。
+1. VS Code Copilot 读取 `.github/copilot-instructions.md` 与 `.github/skills/`。
+2. 在 Copilot 会话的技能菜单中选择 `/fundev` 或 `/fundev-jam`。
 3. 如果当前聊天没有重新加载规则，先重开工作区或新开一个 Copilot Chat。
 
 #### 17. Droid CLI

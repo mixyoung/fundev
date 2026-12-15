@@ -19,11 +19,12 @@ import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import {
-  HOST_CATEGORY_TITLES,
+  HOST_GROUP_TITLES,
   HOST_COUNT,
   HOST_INTEGRATION_LABELS,
   HOST_MATRIX_GROUPS,
   INSTALL_COMMAND,
+  USER_SKILLS_COMMAND,
   USER_SETUP_COMMAND,
   PREFERRED_HOST,
   RELEASE_TAG,
@@ -121,7 +122,7 @@ const zhContent: Content = {
   installBullets: [
     `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
     '在项目根目录运行 fundev，选择编程工具。接入完成后重新打开项目，在新会话中提出需求。',
-    '默认只写入当前项目。若选择用户级共享，向导还会将支持的技能、规则和命令写入用户目录。',
+    '默认只接入当前项目。也可仅安装用户级技能，或同时接入项目及用户级技能。',
   ],
   installCode:
     `# 1. 每个用户只安装一次\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. 在每个项目根目录运行一次\nfundev`,
@@ -187,7 +188,7 @@ const zhContent: Content = {
     },
   ],
   matrixTitle: '宿主矩阵',
-  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。ZCode、Cline、Kilo Code、Roo Code 和 VS Code 中的 Copilot 为按需接入的实验项。接入等级与运行等级分别列出。`,
+  matrixBody: `首选宿主为 ${PREFERRED_HOST.name}。目录覆盖全部 ${HOST_COUNT} 个宿主。向导支持仅当前项目、仅用户级技能、当前项目及用户级技能。接入等级与运行等级分别列出。`,
   pipelineTitle: '流水线',
   pipelineBody: '标准 UI 流程需要确认核心文档和实际预览。无界面项目按范围判断适用阶段。JAM 采用八阶段冲刺，保留文档确认，合并前后端实施，单独进行演示打磨和快速质量检查。',
   pipelineDescriptions: {
@@ -318,7 +319,7 @@ const enContent: Content = {
   installBullets: [
     `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
     'Run fundev at the project root and select your coding tool. Reopen the project and start a new session.',
-    'The wizard sets up this project by default. User-level sharing also installs supported skills, rules and commands in your user directory.',
+    'The wizard defaults to this project. Install only user skills or combine them with project setup if needed.',
   ],
   installCode:
     `# 1. Install once per user\n${INSTALL_COMMAND}\nfundev --version\n\n# 2. Run once at each project root\nfundev`,
@@ -384,7 +385,7 @@ const enContent: Content = {
     },
   ],
   matrixTitle: 'Host matrix',
-  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The ${HOST_COUNT} entries include five opt-in experimental integrations. Integration and runtime ratings are separate.`,
+  matrixBody: `${PREFERRED_HOST.name} is the preferred host. The catalog has ${HOST_COUNT} entries. Choose project setup, user skills only, or both. Integration and runtime ratings are separate.`,
   pipelineTitle: 'Pipeline',
   pipelineBody: 'Standard UI work requires document and preview approval. UI-free work follows applicable stages. The eight-stage JAM sprint retains document approval and combines implementation, followed by demo polish and rapid quality checks.',
   pipelineDescriptions: {
@@ -651,9 +652,13 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 <div className="min-w-0 space-y-3">
                   <CodeBlock locale={locale} code={content.installCode} filename={locale === 'en' ? 'Terminal' : '终端'} />
                   <p className="text-sm leading-6 text-text-secondary">
+                    {locale === 'en' ? 'Install user skills only and leave the project unchanged.' : '仅安装用户技能，保留现有项目文件和钩子。'}
+                  </p>
+                  <CopyCommand command={USER_SKILLS_COMMAND} locale={locale} />
+                  <p className="text-sm leading-6 text-text-secondary">
                     {locale === 'en'
-                      ? 'Optional user-level sharing — use this command instead of step 2.'
-                      : '可选用户级共享。需要跨项目共享时，第二步改用下方命令。'}
+                      ? 'Set up this project and install user skills.'
+                      : '同时接入当前项目并安装用户级技能。'}
                   </p>
                   <CopyCommand command={USER_SETUP_COMMAND} locale={locale} />
                 </div>
@@ -745,7 +750,7 @@ export function DocsPageContent({ locale = 'zh' }: { locale?: SiteLocale }) {
                 {HOST_MATRIX_GROUPS.map(({ key, hosts }) => (
                   <div key={key} className="rounded-2xl border border-border-default bg-bg-secondary p-5">
                     <div className="mb-5 flex items-center justify-between gap-3">
-                      <h3 className="text-lg font-semibold text-text-primary">{HOST_CATEGORY_TITLES[key][locale]}</h3>
+                      <h3 className="text-lg font-semibold text-text-primary">{HOST_GROUP_TITLES[key][locale]}</h3>
                       <Badge variant="version">{hosts.length}</Badge>
                     </div>
                     <div className="space-y-3">

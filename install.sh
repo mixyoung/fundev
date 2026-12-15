@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-FUNDEV_VERSION="4.2.0"
+FUNDEV_VERSION="4.3.0"
 INSTALL_COMMAND="uv tool install --default-index https://pypi.org/simple \"fundev==${FUNDEV_VERSION}\""
 
 RED='\033[0;31m'
@@ -28,10 +28,10 @@ success() { echo -e "${GREEN}${NC} $1"; }
 warning() { echo -e "${YELLOW}${NC} $1"; }
 error() { echo -e "${RED}${NC} $1"; }
 
-ALL_TARGETS_CSV="deepseek-harness,claude-code,codex,codex-cli,codebuddy-cli,droid-cli,gemini-cli,kiro-cli,qoder-cli,qwen-code,trae-solo,codebuddy-cn,copilot-cli,cursor-cli,kimi-code,claude,trae-solocn,trae,opencode,antigravity,codebuddy,cursor,kiro,qoder,windsurf,workbuddy,trae-cn"
-CLI_TARGETS_CSV="claude-code,codex-cli,opencode,droid-cli,gemini-cli,kiro-cli,cursor-cli,copilot-cli,qoder-cli,codebuddy-cli,kimi-code,qwen-code"
-IDE_TARGETS_CSV="antigravity,cursor,windsurf,kiro,trae,trae-cn,codebuddy,codebuddy-cn,qoder"
-ASSISTANT_TARGETS_CSV="deepseek-harness,claude,codex,workbuddy,trae-solo,trae-solocn"
+ALL_TARGETS_CSV="deepseek-harness,claude-code,codex,codex-cli,vscode-copilot,cursor,opencode,antigravity,trae-cn,qoder-cn,workbuddy,zcode,kimi-code,qwen-code,codebuddy,kiro,antigravity-cli,copilot-cli,windsurf,droid-cli,cursor-cli,trae,jetbrains-ai,kimi-desktop,codebuddy-cn,codebuddy-cli,kiro-cli,qoder,qoder-cli,trae-solo,junie,minimax-code,pi,warp,copilot-app,cline,kilo-code"
+CLI_TARGETS_CSV="claude-code,codex-cli,opencode,kimi-code,qwen-code,antigravity-cli,copilot-cli,droid-cli,cursor-cli,codebuddy-cli,kiro-cli,qoder-cli,junie,minimax-code,pi,warp"
+IDE_TARGETS_CSV="vscode-copilot,cursor,antigravity,trae-cn,qoder-cn,codebuddy,kiro,windsurf,trae,jetbrains-ai,codebuddy-cn,qoder,cline,kilo-code"
+ASSISTANT_TARGETS_CSV="deepseek-harness,codex,workbuddy,zcode,kimi-desktop,trae-solo,copilot-app"
 
 TARGETS="$ALL_TARGETS_CSV"
 WITH_SKILL="true"
@@ -302,11 +302,12 @@ run_guided_selector() {
   echo "=================================="
   echo "定位：终端只负责接入；真正开发回到宿主里。"
   echo "默认：先选择并核对范围；确认前不执行安装。"
-  echo "顺序：DSH / Claude Code / Codex / Codex CLI 置顶，其余按当前排名。"
+  echo "顺序：DSH / Claude Code / Codex / Codex CLI 置顶，其余按优先展示、其他常用和实验性排列。"
   echo "触发：支持 slash 的宿主用 /fundev；其他宿主使用 fundev: 或 fundev："
   echo "当前宿主矩阵：${HOST_TOTAL_COUNT} 个（CLI ${CLI_HOST_COUNT} / IDE ${IDE_HOST_COUNT} / 桌面助手 ${ASSISTANT_HOST_COUNT}）"
   echo "请选择要接入的宿主工具（支持多选）"
   echo ""
+  echo "手动接入用 fundev install --host claude。历史兼容用 --host 指定 gemini-cli、trae-solocn 或 roo-code。"
   echo "宿主列表（按当前排名，方括号内为类别）:"
   for target in "${ALL_TARGET_ARRAY[@]}"; do
     printf "  %2d. %s [%s]\n" "$index" "$target" "$(target_group_label "$target")"
@@ -456,8 +457,8 @@ elif [[ "$GUIDED" == "auto" && "$TARGETS_EXPLICIT" == "false" ]]; then
   if [[ -t 0 ]]; then
     run_guided_selector
   else
-    warning "检测到非交互终端，自动使用 all 目标。可通过 --targets 指定。"
-    TARGETS="$ALL_TARGETS_CSV"
+    error "非交互安装请用 --targets 指定宿主，需要全部候选时显式传入 --targets all。"
+    exit 2
   fi
 fi
 

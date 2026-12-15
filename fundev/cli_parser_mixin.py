@@ -496,7 +496,18 @@ class CliParserMixin:
         install_parser.add_argument(
             "--skip-slash", action="store_true", help="跳过 /fundev 命令映射文件生成"
         )
-        install_parser.add_argument(
+        scope = install_parser.add_mutually_exclusive_group()
+        scope.add_argument(
+            "--user-skills-only",
+            action="store_true",
+            help="仅安装当前用户的内置技能，不更改项目、规则或钩子",
+        )
+        scope.add_argument(
+            "--with-user-skills",
+            action="store_true",
+            help="接入当前项目并仅额外安装用户级技能，不写用户规则和命令",
+        )
+        scope.add_argument(
             "--with-user-surfaces",
             action="store_true",
             help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
@@ -516,7 +527,7 @@ class CliParserMixin:
             "--force", action="store_true", help="覆盖已存在文件并重装 Skill"
         )
         install_parser.add_argument(
-            "--yes", action="store_true", help="非交互模式（未指定 --host 时默认等价 --all）"
+            "--yes", action="store_true", help="非交互模式（未指定范围时只接入检测到的宿主）"
         )
 
         uninstall_parser = subparsers.add_parser(

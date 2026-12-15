@@ -8,6 +8,15 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-15',
+      type: 'minor' as const,
+      changes: [
+        '向导优先展示 12 项常用工具，区分桌面端与 CLI，单列手动接入和历史兼容项。',
+        '可单独安装用户技能。改进 Windows 自定义目录识别，避免空输入安装全部工具。',
+      ],
+    },
+    {
+      version: '4.2.0',
       date: '2026-12-14',
       type: 'minor' as const,
       changes: [
@@ -86,6 +95,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-15',
+      type: 'minor' as const,
+      changes: [
+        'The wizard highlights 12 tools and separates manual and legacy setup from active integrations.',
+        'Install user skills separately, detect custom Windows locations, and cancel on empty text input.',
+      ],
+    },
+    {
+      version: '4.2.0',
       date: '2026-12-14',
       type: 'minor' as const,
       changes: [

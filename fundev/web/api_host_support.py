@@ -1,21 +1,18 @@
 """Host discovery, guidance and validation helpers for the Web API."""
 
-import glob
 import logging
 import os
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException
 
 from fundev.catalogs import (
-    HOST_COMMAND_CANDIDATES,
     HOST_TOOL_CATALOG,
     HOST_TOOL_CATEGORY_MAP,
     PRIMARY_HOST_TOOL_IDS,
-    host_detection_path_candidates,
+    detect_installed_hosts,
     host_path_override_guide,
     host_runtime_validation_overrides,
 )
@@ -410,24 +407,7 @@ def _build_host_tool_catalog_payload() -> list[dict[str, Any]]:
 
 
 def _detect_host_targets(available_targets: list[str]) -> tuple[list[str], dict[str, list[str]]]:
-    detected: list[str] = []
-    details: dict[str, list[str]] = {}
-    for target in available_targets:
-        reasons: list[str] = []
-        for command in HOST_COMMAND_CANDIDATES.get(target, []):
-            if shutil.which(command):
-                reasons.append(f"cmd:{command}")
-                break
-
-        for source, candidate in host_detection_path_candidates(target):
-            if glob.glob(candidate):
-                reasons.append(f"{source}:{candidate}")
-                break
-
-        if reasons:
-            detected.append(target)
-            details[target] = reasons
-    return detected, details
+    return detect_installed_hosts(available_targets)
 
 
 def _format_detection_reason(reason: str) -> str:

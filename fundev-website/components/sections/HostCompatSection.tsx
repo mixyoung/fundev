@@ -1,13 +1,13 @@
 import { HostMarquee } from './HostMarquee';
 import { Badge } from '@/components/ui/Badge';
-import { HOST_CATEGORY_TITLES, HOST_COUNT, HOST_INTEGRATION_LABELS, HOST_MATRIX_GROUPS, HOSTS, PREFERRED_HOST, hostFirstPrompt, hostTriggerLabel, type HostStatus } from '@/lib/constants';
+import { HOST_CATEGORY_TITLES, HOST_GROUP_TITLES, HOST_COUNT, HOST_INTEGRATION_LABELS, HOST_MATRIX_GROUPS, HOSTS, PREFERRED_HOST, hostFirstPrompt, hostTriggerLabel, type HostStatus } from '@/lib/constants';
 import type { SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
 
 const COPY = {
   zh: {
     title: `${HOST_COUNT} 个宿主，继续用你熟悉的工具`,
-    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。ZCode 和 4 个实验性 IDE 按需接入。接入与运行分别评级。',
+    body: '优先体验 DeepSeek Harness、Claude Code 和 Codex。向导仅预选检测到的工具。接入与运行分别评级。',
     matrixTitle: '宿主矩阵',
     host: '宿主',
     protocol: '会先读什么',
@@ -19,14 +19,16 @@ const COPY = {
     preferred: '首选宿主',
     dshBody: '项目技能提供流程指导。启用可选插件后，已接入项目的会话要先绑定工作项，再按阶段写入。未绑定时可读取和查询状态，编辑、补丁和终端调用受限。普通项目沿用宿主权限。',
     groups: {
-      cli: '安装后可以回到当前终端或配套应用的会话，提交首句提示。',
-      ide: '适合在同一工作区内持续实现、返工和联调。',
-      assistant: '适合使用项目指令和项目知识，以及跨会话继续项目。',
+      featured: '按推荐顺序展示。选择前请核对实际使用的客户端。',
+      common: '同一产品的桌面端与终端可分别选择。',
+      experimental: '在目标版本的新会话中核对技能和权限。',
+      manual: '运行 fundev install --host claude 查看操作指南。',
+      legacy: '仅用于旧项目。Roo Code 官方服务已关闭。',
     },
   },
   en: {
     title: `Onboarding and first prompts for ${HOST_COUNT} hosts`,
-    body: 'Start with DeepSeek Harness, Claude Code or Codex. ZCode and four experimental IDE integrations are opt-in. Integration and runtime ratings are separate.',
+    body: 'Start with DeepSeek Harness, Claude Code or Codex. Only detected tools are preselected. Integration and runtime ratings are separate.',
     matrixTitle: 'Host matrix',
     host: 'Host',
     protocol: 'Loads first',
@@ -38,9 +40,11 @@ const COPY = {
     preferred: 'Preferred host',
     dshBody: 'Skills guide the workflow. With the optional plugin active in an enrolled project, bind the session to a work item before writing. Until then, reads and status checks are available, while edits, patches and shell calls are restricted. Other projects keep their host permissions.',
     groups: {
-      cli: 'After installation, give the first prompt in your current terminal or companion app session.',
-      ide: 'Best for implementation, revisions, and integration work in the same workspace.',
-      assistant: 'Best for project instructions, project knowledge, and continuing across sessions.',
+      featured: 'Choose the clients you actually use.',
+      common: 'Select desktop and terminal clients independently.',
+      experimental: 'Verify skills and permissions in a new session.',
+      manual: 'Run fundev install --host claude to view the guide.',
+      legacy: 'For older projects only. Roo Code services have closed.',
     },
   },
 } as const;
@@ -73,7 +77,7 @@ export function HostCompatSection({ locale = 'zh' }: { locale?: SiteLocale }) {
           {HOST_MATRIX_GROUPS.map((group) => (
             <article key={group.key} className={`${styles.surface} p-5 sm:p-6`}>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-xl font-semibold text-text-primary">{HOST_CATEGORY_TITLES[group.key][locale]}</h3>
+                <h3 className="text-xl font-semibold text-text-primary">{HOST_GROUP_TITLES[group.key][locale]}</h3>
                 <Badge variant="version">{group.hosts.length}</Badge>
               </div>
               <p className="mb-5 text-sm leading-7 text-text-secondary">

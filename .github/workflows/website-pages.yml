@@ -69,7 +69,8 @@ jobs:
               grep -Fq "/docs/releases/${RELEASE_TAG#v}.md" "$page"
             else
               grep -Fq "uv tool install fundev" "$page"
-              grep -Fq "fundev install --with-user-surfaces" "$page"
+              grep -Fq "fundev install --user-skills-only" "$page"
+              grep -Fq "fundev install --with-user-skills" "$page"
             fi
           done
           {

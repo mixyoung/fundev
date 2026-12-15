@@ -57,7 +57,6 @@ class CliHostCommandsMixin:
             targets = available_targets
         elif args.auto:
             targets, detected_meta = self._detect_host_targets(available_targets=available_targets)
-            targets = self._deduplicate_host_family(targets)
             if not targets:
                 self.console.print("[red]未检测到可用宿主，请改用 --host 指定或使用 --all[/red]")
                 self.console.print(f"[dim]{self._custom_host_path_override_hint()}[/dim]")
@@ -105,6 +104,12 @@ class CliHostCommandsMixin:
             targets = stable_targets
 
         setattr(args, "_selected_targets", list(targets))
+        if getattr(args, "with_user_skills", False):
+            try:
+                skill_manager.install_user_builtins(targets, check_only=True)
+            except (ValueError, OSError) as exc:
+                self.console.print(f"用户技能预检失败，项目保持不变。{exc}", markup=False)
+                return 1
 
         self.console.print("")
         from rich.panel import Panel
@@ -398,8 +403,8 @@ class CliHostCommandsMixin:
                                     )
                     else:
                         self.console.print(
-                            "  [dim]- DSH 使用原生技能菜单，已跳过自定义命令文件[/dim]"
-                            if target == "deepseek-harness"
+                            "  [dim]- 宿主使用原生技能菜单，已跳过自定义命令文件[/dim]"
+                            if target in {"deepseek-harness", "antigravity-cli", "vscode-copilot"}
                             else "  [dim]- 该宿主不支持 /fundev 或 /fundev-jam，已跳过 slash 映射[/dim]"
                         )
                 except Exception as exc:
@@ -473,7 +478,19 @@ class CliHostCommandsMixin:
             else:
                 self.console.print("  [green]✓[/green] 宿主契约校验通过")
                 if not manifest_paths or (
-                    target in SkillManager.OWNED_SKILL_HOSTS and not target_errors
+                    target
+                    in (
+                        SkillManager.OWNED_SKILL_HOSTS
+                        | {
+                            "codex",
+                            "codex-cli",
+                            "antigravity",
+                            "antigravity-cli",
+                            "vscode-copilot",
+                            "copilot-cli",
+                        }
+                    )
+                    and not target_errors
                 ):
                     managed_surfaces = integration_manager.collect_managed_surface_paths(
                         target=target,
@@ -542,7 +559,17 @@ class CliHostCommandsMixin:
                 )
             )
             return 0
+
+        combined = bool(getattr(args, "with_user_skills", False))
+        if combined and not has_error:
+            try:
+                paths = skill_manager.install_user_builtins(targets)
+                self.console.print(f"已核对 {len(paths)} 个用户技能文件，用户规则与命令保持不变。")
+            except (ValueError, OSError) as exc:
+                has_error = True
+                self.console.print(f"项目已接入，用户技能写入失败。{exc}", markup=False)
         smoke_report_paths = self._write_onboard_smoke_report(
+            include_user_skills=combined,
             project_dir=project_dir,
             integration_manager=integration_manager,
             include_user_surfaces=include_user_surfaces,
@@ -935,6 +962,7 @@ class CliHostCommandsMixin:
             )
         setup_all = bool(args.all or (bool(args.yes) and not args.host and not args.auto))
         onboard_args = argparse.Namespace(
+            with_user_skills=bool(getattr(args, "with_user_skills", False)),
             host=args.host,
             all=setup_all,
             auto=bool(args.auto and not args.host and not args.all),
@@ -1038,6 +1066,56 @@ class CliHostCommandsMixin:
         )
         return int(self._cmd_doctor(doctor_args))
 
+    def _install_user_skills_only(self, args) -> int:
+        from .integrations import IntegrationManager
+        from .skills import SkillManager
+        from .user_directories import UserDirectoryContext
+
+        if (
+            args.no_skill
+            or args.skill_name != "fundev"
+            or args.with_dsh_plugin
+            or args.enable_dsh_plugin
+            or args.with_user_surfaces
+        ):
+            self.console.print("仅用户技能模式只支持内置技能，不能同时安装插件或其他配置。")
+            return 1
+        directories = UserDirectoryContext.current()
+        skills = SkillManager(directories.home, directories)
+        available = self._public_host_targets(
+            integration_manager=IntegrationManager(directories.home, directories)
+        )
+        if args.host:
+            targets = [args.host]
+        elif args.all:
+            targets = available
+        elif args.auto or args.yes:
+            targets, _ = self._detect_host_targets(available_targets=available)
+        else:
+            try:
+                targets = self._resolve_onboard_targets(
+                    available_targets=available,
+                    host=None,
+                    all_targets=False,
+                    non_interactive=False,
+                    user_only=True,
+                )
+            except ValueError as exc:
+                self.console.print(str(exc), markup=False)
+                return 1
+        if not targets:
+            self.console.print("未选择可安装的宿主，未写入文件。")
+            return 1
+        try:
+            paths = skills.install_user_builtins(targets)
+        except (ValueError, OSError) as exc:
+            self.console.print(f"用户级技能安装受阻：{exc}", markup=False)
+            return 1
+        for path in paths:
+            self.console.print(str(path), markup=False, soft_wrap=True)
+        self.console.print("用户级技能已就绪。项目、规则与钩子保持不变。")
+        return 0
+
     def _cmd_install(self, args) -> int:
         """面向 PyPI 用户的一键安装入口"""
         enable = bool(getattr(args, "enable_dsh_plugin", False))
@@ -1047,6 +1125,49 @@ class CliHostCommandsMixin:
                 "--with-dsh-plugin 或 --enable-dsh-plugin 需要 --host deepseek-harness"
             )
             return 1
+        args.with_dsh_plugin = with_plugin
+        args.enable_dsh_plugin = enable
+        args.with_user_surfaces = bool(getattr(args, "with_user_surfaces", False))
+        only = bool(getattr(args, "user_skills_only", False))
+        both = bool(getattr(args, "with_user_skills", False))
+        if both and (args.no_skill or args.skip_integrate or args.skill_name != "fundev"):
+            self.console.print("项目及用户技能模式需安装内置技能和项目接入文件。")
+            return 1
+        if (
+            not any(
+                (
+                    only,
+                    both,
+                    args.with_user_surfaces,
+                    args.host,
+                    args.all,
+                    args.auto,
+                    args.yes,
+                    args.no_skill,
+                    args.skip_integrate,
+                    args.skip_slash,
+                )
+            )
+            and sys.stdin.isatty()
+            and sys.stdout.isatty()
+        ):
+            self.console.print(
+                "选择安装范围\n  1 仅当前项目（默认）\n  2 仅用户级技能（跨项目，不写规则和钩子）\n  3 当前项目及用户级技能"
+            )
+            try:
+                choice = input("范围 [1/2/3]，输入 q 取消：").strip() or "1"
+            except EOFError:
+                return 1
+            if choice not in {"1", "2", "3"}:
+                self.console.print("已取消安装。")
+                return 1
+            only = choice == "2"
+            both = choice == "3"
+        if only:
+            return self._install_user_skills_only(args)
+        if args.yes and not args.host and not args.all:
+            args.auto = True
+        args.with_user_skills = both
         self._render_install_intro(args=args)
         if self._is_manual_install_host(getattr(args, "host", None)):
             return int(
@@ -1056,6 +1177,7 @@ class CliHostCommandsMixin:
             )
         setup_args = argparse.Namespace(
             _plugin_install=True,
+            with_user_skills=both,
             with_dsh_plugin=with_plugin,
             enable_dsh_plugin=enable,
             host=args.host,
@@ -1169,6 +1291,14 @@ class CliHostCommandsMixin:
 
                 if skill_manager.skill_surface_available(target):
                     for skill_name in cleanup_skill_names:
+                        if any(
+                            path in integration_manager._other_managed_paths(target)
+                            for directory in skill_manager.managed_skill_cleanup_paths(
+                                target, skill_name
+                            )
+                            for path in (directory, directory / "SKILL.md")
+                        ):
+                            continue
                         existing_paths = self._stringify_existing_paths(
                             skill_manager.managed_skill_cleanup_paths(target, skill_name)
                         )

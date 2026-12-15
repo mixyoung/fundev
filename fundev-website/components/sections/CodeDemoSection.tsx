@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { CopyCommand } from '@/components/ui/CopyCommand';
 import { TerminalWindow } from '@/components/ui/TerminalWindow';
-import { INSTALL_COMMAND, PREFERRED_HOST, USER_SETUP_COMMAND } from '@/lib/constants';
+import { INSTALL_COMMAND, PREFERRED_HOST, USER_SKILLS_COMMAND, USER_SETUP_COMMAND } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { localizedPath, type SiteLocale } from '@/lib/site-locale';
 import styles from './HomepageSections.module.css';
@@ -101,10 +101,11 @@ const COPY = {
     dsh: '使用 DeepSeek Harness？安装并启用 fundev-dsh 插件后，即可在会话中查询状态、按阶段控制写入。',
     dshGuide: '查看 DSH 安装步骤',
     install: '1. 为当前用户安装一次 CLI',
-    installer: '2. 在项目根目录二选一',
+    installer: '2. 选择安装范围',
     project: '仅当前项目（默认）',
-    shared: '当前项目 + 用户级共享（可选）',
-    scope: '用户级共享会把编程工具支持的技能、规则和命令额外写入用户目录。新项目仍需单独接入。',
+    skills: '仅用户级技能（不写项目文件）',
+    shared: '当前项目及用户级技能',
+    scope: '仅用户技能可跨项目使用。需要项目规则或钩子时，请在目标项目根目录接入。',
     scopeGuide: '查看安装范围',
     docs: '查看完整文档',
   },
@@ -114,10 +115,11 @@ const COPY = {
     dsh: 'Using DeepSeek Harness? Install and enable fundev-dsh to check project status and control which files the agent can edit at each stage.',
     dshGuide: 'Set up the DSH plugin',
     install: '1. Install the CLI once per user',
-    installer: '2. Choose one command at the project root',
+    installer: '2. Choose where to install',
     project: 'This project only (default)',
-    shared: 'Project + user-level sharing (optional)',
-    scope: 'Sharing also installs supported skills, rules and commands in your user directory. Connect each new project separately.',
+    skills: 'User skills only (leaves the project unchanged)',
+    shared: 'This project and user skills',
+    scope: 'User skills work across projects. For project rules or hooks, run setup in each project root.',
     scopeGuide: 'Check installation scope',
     docs: 'Read full docs',
   },
@@ -189,10 +191,14 @@ export function CodeDemoSection({ locale = 'zh' }: { locale?: SiteLocale }) {
                 <p className="text-sm font-semibold text-text-primary">{copy.install}</p>
                 <CopyCommand command={INSTALL_COMMAND} tone="liquid" locale={locale} />
                 <p className="text-sm font-semibold text-text-primary">{copy.installer}</p>
-                <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_2fr]">
+                <div className="grid min-w-0 gap-4">
                   <div className="min-w-0 space-y-2" role="group" aria-label={copy.project}>
                     <p className="text-sm text-text-secondary">{copy.project}</p>
                     <CopyCommand command="fundev" locale={locale} />
+                  </div>
+                  <div className="min-w-0 space-y-2" role="group" aria-label={copy.skills}>
+                    <p className="text-sm text-text-secondary">{copy.skills}</p>
+                    <CopyCommand command={USER_SKILLS_COMMAND} locale={locale} />
                   </div>
                   <div className="min-w-0 space-y-2" role="group" aria-label={copy.shared}>
                     <p className="text-sm text-text-secondary">{copy.shared}</p>

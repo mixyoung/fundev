@@ -7,11 +7,17 @@
 from __future__ import annotations
 
 import contextlib
+import glob
+import json
 import os
+import re
+import shutil
+import sys
 from pathlib import Path
 from typing import Any, cast
 
 from .host_adapters import get_pass_criteria, get_resume_checklist, get_runtime_checklist
+from .native_skill_hosts import NATIVE_SKILL_HOSTS
 
 PLATFORM_CATALOG: list[dict[str, str]] = [
     {"id": "web", "name": "Web 应用"},
@@ -150,6 +156,8 @@ CICD_PLATFORM_TARGET_IDS: tuple[str, ...] = tuple(
 )
 
 HOST_TOOL_CATALOG: list[dict[str, str]] = [
+    *({"id": key, "name": host.name} for key, host in NATIVE_SKILL_HOSTS.items()),
+    {"id": "antigravity-cli", "name": "Antigravity CLI"},
     {"id": "antigravity", "name": "Antigravity"},
     {"id": "claude", "name": "Claude"},
     {"id": "claude-code", "name": "Claude Code"},
@@ -163,7 +171,7 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "codex-cli", "name": "Codex CLI"},
     {"id": "copilot-cli", "name": "Copilot CLI"},
     {"id": "cursor-cli", "name": "Grok Build TUI"},
-    {"id": "windsurf", "name": "Windsurf"},
+    {"id": "windsurf", "name": "Devin Desktop"},
     {"id": "gemini-cli", "name": "Gemini CLI"},
     {"id": "kimi-code", "name": "Kimi Code"},
     {"id": "kilo-code", "name": "Kilo Code"},
@@ -172,13 +180,13 @@ HOST_TOOL_CATALOG: list[dict[str, str]] = [
     {"id": "qoder-cli", "name": "Qoder CLI"},
     {"id": "qwen-code", "name": "Qwen Code"},
     {"id": "roo-code", "name": "Roo Code"},
-    {"id": "vscode-copilot", "name": "Copilot"},
-    {"id": "cursor", "name": "Grok Build"},
+    {"id": "vscode-copilot", "name": "GitHub Copilot（VS Code）"},
+    {"id": "cursor", "name": "Grok Build（原 Cursor）"},
     {"id": "kiro", "name": "Kiro"},
     {"id": "qoder", "name": "Qoder"},
     {"id": "trae", "name": "Trae"},
-    {"id": "trae-cn", "name": "TraeCN"},
-    {"id": "trae-solo", "name": "Trae SOLO"},
+    {"id": "trae-cn", "name": "TRAE CN"},
+    {"id": "trae-solo", "name": "TRAE Work"},
     {"id": "trae-solocn", "name": "Trae SOLOCN"},
     {"id": "workbuddy", "name": "WorkBuddy"},
     {"id": "zcode", "name": "ZCode"},
@@ -195,65 +203,76 @@ HOST_TOOL_ALIASES: dict[str, list[str]] = {
     "codex": ["codex-app", "codex-desktop"],
     "codex-cli": ["codexcli", "openai-codex-cli"],
     "copilot-cli": ["copilot"],
-    "cursor-cli": ["cursor-agent"],
+    "cursor-cli": ["cursor-agent", "grok", "grok-build-tui"],
     "gemini-cli": ["gemini"],
+    "antigravity-cli": ["agy"],
+    "windsurf": ["devin-desktop"],
+    "cursor": ["grok-build"],
+    "trae-solo": ["traesolo", "trae-work", "traework"],
     "kimi-code": ["kimi", "moonshot-kimi"],
+    "kimi-desktop": ["kimi-code-desktop"],
+    "minimax-code": ["mcode"],
+    "qoder-cn": ["qodercn"],
+    "jetbrains-ai": ["jetbrains-ai-assistant"],
     "opencode": ["open-code"],
     "qwen-code": ["qwen", "qwen-cli", "qwencli"],
     "trae-cn": ["traecn", "trae-ide-cn"],
-    "trae-solo": ["traesolo"],
     "trae-solocn": ["trae-solo-cn", "traecnsolo"],
     "workbuddy": ["work-buddy", "腾讯虾"],
     "zcode": ["z-code", "zcode-desktop"],
     "vscode-copilot": ["copilot-chat", "vscode"],
 }
 
-PRIMARY_CLI_HOST_TOOL_IDS: tuple[str, ...] = (
-    "claude-code",
-    "droid-cli",
-    "codex-cli",
-    "copilot-cli",
-    "gemini-cli",
-    "kimi-code",
-    "opencode",
-    "kiro-cli",
-    "cursor-cli",
-    "qoder-cli",
-    "codebuddy-cli",
-    "qwen-code",
-)
-
-PRIMARY_IDE_HOST_TOOL_IDS: tuple[str, ...] = (
-    "antigravity",
-    "cursor",
-    "windsurf",
-    "kiro",
-    "qoder",
-    "codebuddy",
-    "trae",
-    "trae-cn",
-    "codebuddy-cn",
-)
-
-DESKTOP_ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
+# Presentation priority is separate from runtime certification and local evidence.
+FEATURED_HOSTS = (
     "deepseek-harness",
-    "claude",
+    "claude-code",
     "codex",
+    "codex-cli",
+    "vscode-copilot",
+    "cursor",
+    "opencode",
+    "antigravity",
+    "trae-cn",
+    "qoder-cn",
     "workbuddy",
+    "zcode",
+)
+COMMON_HOSTS = (
+    "kimi-code",
+    "qwen-code",
+    "codebuddy",
+    "kiro",
+    "antigravity-cli",
+    "copilot-cli",
+    "windsurf",
+    "droid-cli",
+    "cursor-cli",
+    "trae",
+    "jetbrains-ai",
+    "kimi-desktop",
+    "codebuddy-cn",
+    "codebuddy-cli",
+    "kiro-cli",
+    "qoder",
+    "qoder-cli",
     "trae-solo",
-    "trae-solocn",
+    "junie",
 )
-
-PRIMARY_HOST_TOOL_IDS: tuple[str, ...] = (
-    PRIMARY_CLI_HOST_TOOL_IDS + PRIMARY_IDE_HOST_TOOL_IDS + DESKTOP_ASSISTANT_HOST_TOOL_IDS
-)
+EXPERIMENTAL_HOSTS = ("minimax-code", "pi", "warp", "copilot-app", "cline", "kilo-code")
+MANUAL_HOSTS = ("claude",)
+LEGACY_HOSTS = ("gemini-cli", "trae-solocn", "roo-code")
+HOST_DISPLAY_GROUPS = {
+    "优先展示": FEATURED_HOSTS,
+    "其他常用": COMMON_HOSTS,
+    "实验性": EXPERIMENTAL_HOSTS,
+    "手动接入": MANUAL_HOSTS,
+    "历史兼容": LEGACY_HOSTS,
+}
+PRIMARY_HOST_TOOL_IDS = FEATURED_HOSTS + COMMON_HOSTS + EXPERIMENTAL_HOSTS
 SPECIAL_INSTALL_HOST_TOOL_IDS: tuple[str, ...] = ()
-PRODUCT_HOST_TOOL_IDS: tuple[str, ...] = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
-
-
-# The public directory includes every registered integration. Installation defaults
-# stay on the primary list so publishing an entry never expands install permissions.
-PUBLIC_HOST_TOOL_IDS = tuple(dict.fromkeys((*PRIMARY_HOST_TOOL_IDS, *HOST_TOOL_IDS)))
+PRODUCT_HOST_TOOL_IDS = PRIMARY_HOST_TOOL_IDS + SPECIAL_INSTALL_HOST_TOOL_IDS
+PUBLIC_HOST_TOOL_IDS = PRIMARY_HOST_TOOL_IDS + MANUAL_HOSTS + LEGACY_HOSTS
 
 
 def public_host_counts() -> dict[str, int]:
@@ -266,6 +285,7 @@ def public_host_counts() -> dict[str, int]:
 
 
 CLI_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "cli"),
     "claude-code",
     "codebuddy-cli",
     "droid-cli",
@@ -273,6 +293,7 @@ CLI_HOST_TOOL_IDS: tuple[str, ...] = (
     "copilot-cli",
     "cursor-cli",
     "gemini-cli",
+    "antigravity-cli",
     "kimi-code",
     "kiro-cli",
     "opencode",
@@ -280,6 +301,7 @@ CLI_HOST_TOOL_IDS: tuple[str, ...] = (
     "qwen-code",
 )
 IDE_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "ide"),
     "antigravity",
     "cline",
     "codebuddy",
@@ -295,6 +317,7 @@ IDE_HOST_TOOL_IDS: tuple[str, ...] = (
     "windsurf",
 )
 ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
+    *(key for key, host in NATIVE_SKILL_HOSTS.items() if host.category == "assistant"),
     "deepseek-harness",
     "claude",
     "codex",
@@ -302,6 +325,12 @@ ASSISTANT_HOST_TOOL_IDS: tuple[str, ...] = (
     "trae-solocn",
     "workbuddy",
     "zcode",
+)
+
+PRIMARY_CLI_HOST_TOOL_IDS = tuple(h for h in PRIMARY_HOST_TOOL_IDS if h in CLI_HOST_TOOL_IDS)
+PRIMARY_IDE_HOST_TOOL_IDS = tuple(h for h in PRIMARY_HOST_TOOL_IDS if h in IDE_HOST_TOOL_IDS)
+DESKTOP_ASSISTANT_HOST_TOOL_IDS = tuple(
+    h for h in PRIMARY_HOST_TOOL_IDS if h in ASSISTANT_HOST_TOOL_IDS
 )
 
 HOST_TOOL_CATEGORY_MAP: dict[str, str] = {}
@@ -633,39 +662,57 @@ def host_runtime_validation_overrides(target: str) -> dict[str, list[str]]:
 
 
 HOST_COMMAND_CANDIDATES: dict[str, list[str]] = {
+    **{key: list(host.commands) for key, host in NATIVE_SKILL_HOSTS.items() if host.commands},
     "deepseek-harness": ["dsh"],
     "antigravity": ["antigravity"],
-    "claude": ["claude"],
+    "antigravity-cli": ["agy"],
     "claude-code": ["claude", "claude-code"],
     "cline": ["cline"],
     "codebuddy-cli": ["codebuddy", "codebuddy-cli"],
     "codebuddy-cn": ["codebuddy-cn"],
     "droid-cli": ["droid", "factory-droid"],
-    "codebuddy": ["codebuddy"],
-    "codex": ["codex"],
     "codex-cli": ["codex"],
     "copilot-cli": ["copilot", "copilot-cli"],
-    "cursor-cli": ["cursor-agent", "cursor", "cursor-cli"],
-    "windsurf": ["windsurf"],
+    "cursor-cli": ["grok", "cursor-agent", "cursor-cli"],
+    "windsurf": ["devin-desktop", "windsurf"],
     "gemini-cli": ["gemini", "gemini-cli"],
     "kimi-code": ["kimi", "kimi-code"],
     "kilo-code": ["kilo-code"],
     "kiro-cli": ["kiro"],
     "opencode": ["opencode"],
-    "qoder-cli": ["qoder", "qoder-cli"],
+    "qoder-cli": ["qoder", "qodercli", "qoder-cli", "qodercli-cn"],
     "qwen-code": ["qwen", "qwen-code"],
     "roo-code": ["roo", "roo-code"],
-    "cursor": ["cursor"],
-    "qoder": ["qoder"],
     "trae": ["trae"],
     "trae-cn": ["trae-cn", "traecn"],
-    "trae-solo": ["trae-solo", "traesolo"],
+    "trae-solo": ["traework", "trae-work", "trae-solo", "traesolo"],
     "trae-solocn": ["trae-solocn", "traecnsolo"],
     "workbuddy": ["workbuddy"],
     "zcode": ["zcode"],
 }
 
 HOST_PATH_PATTERNS: dict[str, list[str]] = {
+    **{
+        key: [
+            pattern
+            for app in host.applications
+            for pattern in (
+                f"%LOCALAPPDATA%/Programs/{app}/{app}.exe",
+                f"%PROGRAMFILES%/{app}/{app}.exe",
+                f"/Applications/{app}.app",
+                f"~/Applications/{app}.app",
+            )
+        ]
+        for key, host in NATIVE_SKILL_HOSTS.items()
+        if host.applications
+    },
+    "jetbrains-ai": [
+        "%APPDATA%/JetBrains/*/plugins/llm/lib/*.jar",
+        "~/.local/share/JetBrains/*/plugins/llm/lib/*.jar",
+        "~/Library/Application Support/JetBrains/*/plugins/llm/lib/*.jar",
+    ],
+    "cline": ["~/.vscode/extensions/saoudrizwan.claude-dev-*/package.json"],
+    "kilo-code": ["~/.vscode/extensions/kilocode.kilo-code-*/package.json"],
     "deepseek-harness": [
         "%LOCALAPPDATA%/Programs/DeepSeek Harness/DeepSeek Harness.exe",
         "%PROGRAMFILES%/DeepSeek Harness/DeepSeek Harness.exe",
@@ -695,11 +742,11 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES(X86)%/CodeBuddy/CodeBuddy.exe",
     ],
     "codebuddy-cn": [
-        "~/Applications/CodeBuddy.app",
-        "/Applications/CodeBuddy.app",
-        "%LOCALAPPDATA%/Programs/CodeBuddy/CodeBuddy.exe",
-        "%PROGRAMFILES%/CodeBuddy/CodeBuddy.exe",
-        "%PROGRAMFILES(X86)%/CodeBuddy/CodeBuddy.exe",
+        "~/Applications/CodeBuddyCN.app",
+        "/Applications/CodeBuddyCN.app",
+        "%LOCALAPPDATA%/Programs/CodeBuddyCN/CodeBuddyCN.exe",
+        "%PROGRAMFILES%/CodeBuddyCN/CodeBuddyCN.exe",
+        "%PROGRAMFILES(X86)%/CodeBuddyCN/CodeBuddyCN.exe",
     ],
     "codex": [
         "~/Applications/Codex.app",
@@ -713,32 +760,10 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES%/OpenAI Codex/Codex.exe",
         "%PROGRAMFILES(X86)%/OpenAI Codex/Codex.exe",
     ],
-    "codex-cli": [
-        "~/Applications/Codex.app",
-        "/Applications/Codex.app",
-        "~/Applications/OpenAI Codex.app",
-        "/Applications/OpenAI Codex.app",
-        "%LOCALAPPDATA%/Programs/Codex/Codex.exe",
-        "%PROGRAMFILES%/Codex/Codex.exe",
-        "%PROGRAMFILES(X86)%/Codex/Codex.exe",
-        "%LOCALAPPDATA%/Programs/OpenAI Codex/Codex.exe",
-        "%PROGRAMFILES%/OpenAI Codex/Codex.exe",
-        "%PROGRAMFILES(X86)%/OpenAI Codex/Codex.exe",
-    ],
-    "kimi-code": [
-        "~/.kimi",
-    ],
-    "qwen-code": [
-        "~/.qwen",
-    ],
-    "cursor-cli": [
-        "~/Applications/Cursor.app",
-        "/Applications/Cursor.app",
-        "%LOCALAPPDATA%/Programs/Cursor/Cursor.exe",
-        "%PROGRAMFILES%/Cursor/Cursor.exe",
-        "%PROGRAMFILES(X86)%/Cursor/Cursor.exe",
-    ],
     "cursor": [
+        "%LOCALAPPDATA%/Programs/Grok Build/Grok Build.exe",
+        "%PROGRAMFILES%/Grok Build/Grok Build.exe",
+        "/Applications/Grok Build.app",
         "~/Applications/Cursor.app",
         "/Applications/Cursor.app",
         "%LOCALAPPDATA%/Programs/Cursor/Cursor.exe",
@@ -753,18 +778,14 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES(X86)%/Kiro/Kiro.exe",
     ],
     "windsurf": [
+        "%LOCALAPPDATA%/Programs/Devin Desktop/Devin Desktop.exe",
+        "%PROGRAMFILES%/Devin Desktop/Devin Desktop.exe",
+        "/Applications/Devin Desktop.app",
         "~/Applications/Windsurf.app",
         "/Applications/Windsurf.app",
         "%LOCALAPPDATA%/Programs/Windsurf/Windsurf.exe",
         "%PROGRAMFILES%/Windsurf/Windsurf.exe",
         "%PROGRAMFILES(X86)%/Windsurf/Windsurf.exe",
-    ],
-    "qoder-cli": [
-        "~/Applications/Qoder.app",
-        "/Applications/Qoder.app",
-        "%LOCALAPPDATA%/Programs/Qoder/Qoder.exe",
-        "%PROGRAMFILES%/Qoder/Qoder.exe",
-        "%PROGRAMFILES(X86)%/Qoder/Qoder.exe",
     ],
     "qoder": [
         "~/Applications/Qoder.app",
@@ -781,25 +802,27 @@ HOST_PATH_PATTERNS: dict[str, list[str]] = {
         "%PROGRAMFILES(X86)%/Trae/Trae.exe",
     ],
     "trae-cn": [
-        "~/Applications/Trae.app",
-        "/Applications/Trae.app",
-        "%LOCALAPPDATA%/Programs/Trae/Trae.exe",
-        "%PROGRAMFILES%/Trae/Trae.exe",
-        "%PROGRAMFILES(X86)%/Trae/Trae.exe",
-    ],
-    "vscode-copilot": [
-        "~/Applications/Visual Studio Code.app",
-        "/Applications/Visual Studio Code.app",
-        "%LOCALAPPDATA%/Programs/Microsoft VS Code/Code.exe",
-        "%PROGRAMFILES%/Microsoft VS Code/Code.exe",
-        "%PROGRAMFILES(X86)%/Microsoft VS Code/Code.exe",
+        "~/Applications/TraeCN.app",
+        "/Applications/TraeCN.app",
+        "%LOCALAPPDATA%/Programs/TraeCN/TraeCN.exe",
+        "%PROGRAMFILES%/TraeCN/TraeCN.exe",
+        "%PROGRAMFILES(X86)%/TraeCN/TraeCN.exe",
     ],
     "zcode": [
         "~/Applications/ZCode.app",
         "/Applications/ZCode.app",
         "%LOCALAPPDATA%/Programs/ZCode/ZCode.exe",
         "%PROGRAMFILES%/ZCode/ZCode.exe",
-        "~/.zcode/cli",
+    ],
+    "trae-solo": [
+        "%LOCALAPPDATA%/Programs/TraeWork/TraeWork.exe",
+        "%PROGRAMFILES%/TraeWork/TraeWork.exe",
+        "/Applications/TraeWork.app",
+    ],
+    "vscode-copilot": [
+        "~/.vscode/extensions/github.copilot-chat-*/package.json",
+        "~/.vscode/extensions/github.copilot-*/package.json",
+        "~/.vscode-insiders/extensions/github.copilot-chat-*/package.json",
     ],
     "workbuddy": [
         "~/Applications/WorkBuddy.app",
@@ -885,6 +908,8 @@ def _host_windows_probe_names(host_id: str) -> list[str]:
         names.add(f"{cmd}.exe")
         names.add(f"{cmd}.cmd")
     for pattern in HOST_PATH_PATTERNS.get(host_id, []):
+        if "*" in pattern:
+            continue
         base = Path(_expand_host_pattern(pattern)).name.strip()
         if base:
             names.add(base)
@@ -959,6 +984,129 @@ def _windows_package_manager_candidates(host_id: str) -> list[str]:
             seen.add(candidate)
             candidates.append(candidate)
     return candidates
+
+
+def _bundled_copilot(code: Path) -> Path | None:
+    """A registered editor alone does not establish Copilot availability."""
+    if code.name.lower() != "code.exe" or not code.is_file():
+        return None
+    for pattern in (
+        "resources/app/extensions/copilot/package.json",
+        "*/resources/app/extensions/copilot/package.json",
+        "data/extensions/github.copilot-chat-*/package.json",
+    ):
+        for manifest in code.parent.glob(pattern):
+            with contextlib.suppress(OSError, ValueError):
+                if manifest.stat().st_size > 8 * 1024 * 1024:
+                    continue
+                package = json.loads(manifest.read_text("utf-8-sig"))
+                if (
+                    isinstance(package, dict)
+                    and package.get("publisher") == "GitHub"
+                    and package.get("name") in ("copilot-chat", "copilot")
+                ):
+                    return manifest
+    return None
+
+
+def windows_desktop_installations() -> dict[str, list[str]]:
+    """Resolve custom Windows installs once per scan, without launching uninstallers."""
+    if sys.platform != "win32":
+        return {}
+    import winreg
+
+    executables = {
+        Path(pattern).name.lower(): target
+        for target, patterns in HOST_PATH_PATTERNS.items()
+        for pattern in patterns
+        if pattern.endswith(".exe")
+    }
+    found: dict[str, list[str]] = {}
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for branch in ("Software", r"Software\WOW6432Node"):
+            key = branch + r"\Microsoft\Windows\CurrentVersion\Uninstall"
+            with contextlib.suppress(OSError), winreg.OpenKey(hive, key) as root:
+                for index in range(winreg.QueryInfoKey(root)[0]):
+                    with (
+                        contextlib.suppress(OSError),
+                        winreg.OpenKey(root, winreg.EnumKey(root, index)) as item,
+                    ):
+                        for field in ("DisplayIcon", "InstallLocation"):
+                            try:
+                                value = str(winreg.QueryValueEx(item, field)[0]).strip()
+                            except OSError:
+                                continue
+                            if field == "DisplayIcon":
+                                value = re.sub(r",\s*-?\d+$", "", value)
+                            path = Path(os.path.expandvars(value.strip('"')))
+                            if not path.is_absolute() or str(path).startswith("\\\\"):
+                                continue
+                            folder = path.parent if field == "DisplayIcon" else path
+                            if path.name.lower() in executables:
+                                names = [path.name.lower()]
+                            else:
+                                names = [
+                                    name for name in executables if name[:-4] == folder.name.lower()
+                                ]
+                            for name in names:
+                                exe = folder / name
+                                if exe.is_file():
+                                    found.setdefault(executables[name], []).append(str(exe))
+    # Portable builds may only register the vscode:// handler.
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for key in (
+            r"Software\Classes\vscode\shell\open\command",
+            r"Software\Microsoft\Windows\CurrentVersion\App Paths\Code.exe",
+        ):
+            with contextlib.suppress(OSError), winreg.OpenKey(hive, key) as handle:
+                value = str(winreg.QueryValueEx(handle, "")[0]).strip()
+                code = Path(_normalize_windows_launch_target(value))
+                if code.is_absolute() and not str(code).startswith("\\\\"):
+                    manifest = _bundled_copilot(code)
+                    if manifest is not None:
+                        found["vscode-copilot"] = [str(manifest)]
+    # Store desktop packages do not necessarily have an entry in App Paths.
+    store = (
+        r"Software\Classes\Local Settings\Software\Microsoft\Windows"
+        r"\CurrentVersion\AppModel\Repository\Packages"
+    )
+    with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, store) as packages:
+        for index in range(winreg.QueryInfoKey(packages)[0]):
+            package = winreg.EnumKey(packages, index)
+            if package.startswith("OpenAI.Codex_") and package.endswith("__2p2nqsd0c76g0"):
+                found["codex"] = [package]
+    return found
+
+
+def detect_installed_hosts(available_targets: list[str]) -> tuple[list[str], dict[str, list[str]]]:
+    """Use the same installation evidence in terminal and dashboard."""
+    detected: list[str] = []
+    details: dict[str, list[str]] = {}
+
+    installed = windows_desktop_installations()
+    for target in available_targets:
+        reasons: list[str] = []
+
+        for command in HOST_COMMAND_CANDIDATES.get(target, []):
+            if shutil.which(command):
+                reasons.append(f"cmd:{command}")
+                break
+
+        for source, candidate in host_detection_path_candidates(target):
+            if any(
+                Path(hit).is_file() or source == "env" or hit.endswith(".app")
+                for hit in glob.glob(candidate)
+            ):
+                reasons.append(f"{source}:{candidate}")
+                break
+
+        if not reasons and installed.get(target):
+            reasons.append(f"registry:{installed[target][0]}")
+        if reasons:
+            detected.append(target)
+            details[target] = reasons
+
+    return detected, details
 
 
 def host_detection_path_candidates(host_id: str) -> list[tuple[str, str]]:

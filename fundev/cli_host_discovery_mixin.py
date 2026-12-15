@@ -1,6 +1,5 @@
 """Host discovery, diagnostics and onboarding preparation."""
 
-import glob
 import importlib.metadata
 import json
 import os
@@ -24,8 +23,8 @@ except ImportError:
 
 from . import __version__
 from .catalogs import (
-    HOST_COMMAND_CANDIDATES,
-    host_detection_path_candidates,
+    HOST_DISPLAY_GROUPS,
+    detect_installed_hosts,
     host_display_name,
     host_path_override_guide,
     host_runtime_validation_overrides,
@@ -149,7 +148,13 @@ class CliHostDiscoveryMixin:
         include_user_surfaces: bool,
         target_results: list[dict[str, Any]],
         status: str,
+        include_user_skills: bool = False,
     ) -> dict[str, str]:
+        install_scope = (
+            "project+user-surfaces"
+            if include_user_surfaces
+            else ("project+user-skills" if include_user_skills else "project-only")
+        )
         report_paths = self._onboard_smoke_report_paths(project_dir)
         generated_at = datetime.now(timezone.utc).isoformat()
         targets_payload: list[dict[str, Any]] = []
@@ -158,7 +163,7 @@ class CliHostDiscoveryMixin:
             "",
             f"- Generated At: {generated_at}",
             f"- Project: {project_dir}",
-            f"- Install Scope: {'project + user surfaces' if include_user_surfaces else 'project surfaces only'}",
+            f"- Install Scope: {install_scope}",
             f"- Status: {status}",
             "",
         ]
@@ -219,6 +224,7 @@ class CliHostDiscoveryMixin:
                 "host_name": self._host_label(target),
                 "status": "ready" if not item.get("errors") else "partial",
                 "include_user_surfaces": include_user_surfaces,
+                "include_user_skills": include_user_skills or include_user_surfaces,
                 "standard_flow_first_prompt": standard_first_prompt,
                 "competition_flow_first_prompt": competition_first_prompt,
                 "post_onboard_self_check": post_onboard_self_check,
@@ -258,7 +264,7 @@ class CliHostDiscoveryMixin:
                     f"- Status: {target_payload['status']}",
                     f"- Standard Flow First Prompt: `{standard_first_prompt}`",
                     f"- Competition Flow First Prompt: `{competition_first_prompt}`",
-                    f"- Install Scope: {'project + user surfaces' if include_user_surfaces else 'project surfaces only'}",
+                    f"- Install Scope: {install_scope}",
                     "",
                     "### Start Playbook",
                 ]
@@ -335,7 +341,7 @@ class CliHostDiscoveryMixin:
             "generated_at": generated_at,
             "project_dir": str(project_dir),
             "status": status,
-            "install_scope": "project+user-surfaces" if include_user_surfaces else "project-only",
+            "install_scope": install_scope,
             "framework_playbook": (
                 framework_playbook if isinstance(framework_playbook, dict) else {}
             ),
@@ -568,7 +574,6 @@ class CliHostDiscoveryMixin:
 
     def _auto_fix_runtime_install(self, runtime_health: dict[str, Any]) -> None:
         """自动清理旧版本残留并重新安装。"""
-        import shutil
 
         fixed: list[str] = []
         failed: list[str] = []
@@ -736,6 +741,7 @@ class CliHostDiscoveryMixin:
         host: str | None,
         all_targets: bool,
         non_interactive: bool,
+        user_only: bool = False,
     ) -> list[str]:
         targets: list[str] = []
         if all_targets:
@@ -745,14 +751,28 @@ class CliHostDiscoveryMixin:
         if non_interactive:
             return available_targets
 
-        interactive_targets = self._interactive_host_selector(available_targets=available_targets)
+        interactive_targets = (
+            self._interactive_host_selector(available_targets=available_targets, user_only=True)
+            if user_only
+            else self._interactive_host_selector(available_targets=available_targets)
+        )
         if interactive_targets is not None:
             return interactive_targets
 
+        from .integrations import IntegrationManager
+
+        available_targets = rank_host_targets_for_display(
+            integration_manager=IntegrationManager(Path.cwd()), targets=available_targets
+        )
+        self.console.print("手动接入 Claude 请运行 fundev install --host claude。")
+        self.console.print("历史兼容请用 --host 指定 gemini-cli、trae-solocn 或已停服的 roo-code。")
         self._render_host_selection_guide(available_targets=available_targets)
-        raw = input("宿主选择: ").strip()
+        try:
+            raw = input("宿主选择: ").strip()
+        except EOFError:
+            return []
         if not raw:
-            return available_targets
+            return []
         try:
             selected_indices = [int(item.strip()) for item in raw.split(",") if item.strip()]
         except ValueError:
@@ -784,9 +804,9 @@ class CliHostDiscoveryMixin:
         if os.name == "nt":
             import msvcrt
 
-            key = msvcrt.getwch()
+            key = str(msvcrt.getwch())
             if key in ("\x00", "\xe0"):
-                special = msvcrt.getwch()
+                special = str(msvcrt.getwch())
                 return {
                     "H": "UP",
                     "P": "DOWN",
@@ -829,7 +849,9 @@ class CliHostDiscoveryMixin:
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
-    def _interactive_host_selector(self, *, available_targets: list[str]) -> list[str] | None:
+    def _interactive_host_selector(
+        self, *, available_targets: list[str], user_only: bool = False
+    ) -> list[str] | None:
         from .integrations import IntegrationManager
 
         if not RICH_AVAILABLE:
@@ -846,8 +868,9 @@ class CliHostDiscoveryMixin:
         )
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
         selected: set[str] = set(detected_targets)
+        groups = {host: group for group, hosts in HOST_DISPLAY_GROUPS.items() for host in hosts}
         cursor = 0
-        status_message = ""
+        status_message = "" if detected_targets else "未检测到已安装的工具，请按空格选择。"
         pending_uninstall = False
 
         def renderable() -> Group:
@@ -863,13 +886,14 @@ class CliHostDiscoveryMixin:
             max_visible = max(1, term_height - 18)
             compact = term_width < 100
 
-            subtitle = (
-                "Space 勾选  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空\n"
-                "Enter 安装  U 卸载（再按 U 确认）  Esc 取消"
+            subtitle = "Space 勾选  ↑↓ 移动  A 全选  C 仅选 CLI  I 仅选 IDE  R 清空\n" + (
+                "Enter 安装用户技能  Esc 取消"
+                if user_only
+                else "Enter 安装  U 卸载（再按 U 确认）  Esc 取消"
             )
             header = Panel(
                 normalize_terminal_text(subtitle),
-                title="Fundev",
+                title="Fundev · " + groups.get(available_targets[cursor], "其他"),
                 expand=True,
                 padding=(0, 1),
             )
@@ -882,7 +906,7 @@ class CliHostDiscoveryMixin:
             if not compact:
                 table.add_column("触发", ratio=2)
 
-            # 滚动窗口：只显示光标附��的 max_visible 行
+            # 只显示光标附近的候选，组名随光标移动。
             total = len(available_targets)
             if total <= max_visible:
                 start, end = 0, total
@@ -912,7 +936,11 @@ class CliHostDiscoveryMixin:
                 if not compact:
                     trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
                     row.append(trigger)
-                table.add_row(*row)
+                table.add_row(
+                    *row,
+                    end_section=idx + 1 < end
+                    and groups.get(target) != groups.get(available_targets[idx + 1]),
+                )
 
             # 滚动指示器
             scroll_info = ""
@@ -991,7 +1019,7 @@ class CliHostDiscoveryMixin:
                     selected.clear()
                     live.update(renderable(), refresh=True)
                     continue
-                if key in ("u", "U"):
+                if key in ("u", "U") and not user_only:
                     if not selected:
                         pending_uninstall = False
                         status_message = "请先选中要卸载的宿主"
@@ -1111,7 +1139,7 @@ class CliHostDiscoveryMixin:
             self.console.print("[cyan]请选择宿主 AI Coding 工具（可多选）:[/cyan]")
             for idx, target in enumerate(available_targets, 1):
                 self.console.print(f"  {idx}. {self._host_label(target)}")
-            self.console.print("[dim]输入编号（逗号分隔），直接回车表示全部[/dim]")
+            self.console.print("[dim]输入编号（逗号分隔），直接回车取消[/dim]")
             return
 
         detected_targets, _ = self._detect_host_targets(available_targets=available_targets)
@@ -1138,7 +1166,8 @@ class CliHostDiscoveryMixin:
             profile = integration_manager.get_adapter_profile(target)
             is_manual = self._is_manual_install_host(target)
             trigger = str(profile.trigger_command).replace("<需求描述>", "").strip()
-            label = self._host_label(target)
+            group = next((g for g, hosts in HOST_DISPLAY_GROUPS.items() if target in hosts), "其他")
+            label = f"{group} · {self._host_label(target)}"
             if is_manual:
                 label = f"{label} [yellow](手动)[/yellow]"
             row: list[str] = [str(idx), label, profile.certification_label]
@@ -1149,7 +1178,7 @@ class CliHostDiscoveryMixin:
                 row.append(detected)
             table.add_row(*row)
         self.console.print(table)
-        self.console.print("[dim]输入编号（逗号分隔），直接回车表示全部[/dim]")
+        self.console.print("[dim]输入编号（逗号分隔），直接回车取消[/dim]")
 
     def _render_install_intro(self, *, args) -> None:
         from .integrations import IntegrationManager
@@ -1160,6 +1189,8 @@ class CliHostDiscoveryMixin:
             if self._include_user_surfaces(args)
             else "默认只在当前项目接入 Skill 和规则。跨项目共享请用 fundev install --with-user-surfaces。"
         )
+        if getattr(args, "with_user_skills", False):
+            scope = "接入当前项目，额外安装用户技能。不会写入用户级规则和命令。"
         usage = "CLI 只需安装一次。换项目时，在新项目根目录运行 fundev 并选择编程工具。"
         if not RICH_AVAILABLE:
             self.console.print("[cyan]Fundev 安装入口[/cyan]")
@@ -1179,10 +1210,12 @@ class CliHostDiscoveryMixin:
         integration_manager = IntegrationManager(Path.cwd())
         available_targets = self._public_host_targets(integration_manager=integration_manager)
         lines = [
+            "手动接入 Claude 请运行 fundev install --host claude。",
+            "历史兼容请用 --host 指定 gemini-cli、trae-solocn 或已停服的 roo-code。",
             "[bold]标准流[/bold]  /fundev 你的需求  |  fundev: 你的需求",
             "[bold]JAM 冲刺模式[/bold]  /fundev-jam 你的需求  |  fundev-jam: 你的需求",
             "",
-            f"当前可接入 {len(available_targets)} 个宿主；DSH、Claude Code、Codex、Codex CLI 置顶，其余按当前排名。",
+            f"当前可接入 {len(available_targets)} 个宿主；按优先展示、其他常用和实验性分组。",
             usage,
             scope,
             "先选择宿主并核对范围；确认前不会执行安装、清理或刷新。",
@@ -1205,30 +1238,10 @@ class CliHostDiscoveryMixin:
         *,
         available_targets: list[str],
     ) -> tuple[list[str], dict[str, list[str]]]:
-        detected: list[str] = []
-        details: dict[str, list[str]] = {}
-
-        for target in available_targets:
-            reasons: list[str] = []
-
-            for command in HOST_COMMAND_CANDIDATES.get(target, []):
-                if shutil.which(command):
-                    reasons.append(f"cmd:{command}")
-                    break
-
-            for source, candidate in host_detection_path_candidates(target):
-                if glob.glob(candidate):
-                    reasons.append(f"{source}:{candidate}")
-                    break
-
-            if reasons:
-                detected.append(target)
-                details[target] = reasons
-
-        return detected, details
+        return detect_installed_hosts(available_targets)
 
     def _deduplicate_host_family(self, detected: list[str]) -> list[str]:
-        """When both CLI and IDE variants of the same host are detected, keep only CLI."""
+        """Prefer CLI for a single recommendation, never for project installation."""
         result = list(detected)
         for cli_variant, ide_variant in self._HOST_FAMILIES:
             if cli_variant in result and ide_variant in result:

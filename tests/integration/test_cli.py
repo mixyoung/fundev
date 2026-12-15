@@ -4014,9 +4014,10 @@ class TestCLISkillAndIntegrate:
         try:
             monkeypatch.setenv("PATH", str(temp_project_dir / "empty-bin"))
             monkeypatch.setattr(
-                "fundev.cli_host_discovery_mixin.host_detection_path_candidates",
+                "fundev.catalogs.host_detection_path_candidates",
                 lambda _target: [],
             )
+            monkeypatch.setattr("fundev.catalogs.windows_desktop_installations", dict)
             cli = FundevCLI()
             result = cli.run(["start", "--json", "--skip-onboard"])
             assert result == 1

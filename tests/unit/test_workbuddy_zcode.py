@@ -65,8 +65,8 @@ def test_project_hooks_preserve_settings_and_round_trip(tmp_path, host, filename
     assert not (project / f".{host}/skills/fundev-jam/SKILL.md").exists()
 
 
-def test_zcode_registration_is_explicit():
-    assert "zcode" in PUBLIC_HOST_TOOL_IDS and "zcode" not in PRIMARY_HOST_TOOL_IDS
+def test_zcode_and_workbuddy_are_wizard_candidates():
+    assert "zcode" in PUBLIC_HOST_TOOL_IDS and "zcode" in PRIMARY_HOST_TOOL_IDS
     assert "workbuddy" in PRIMARY_HOST_TOOL_IDS
 
 

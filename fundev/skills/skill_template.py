@@ -157,6 +157,29 @@ class FundevSkillContent:
 
     def render_body(self) -> str:
         """Return the full Markdown body (everything below the frontmatter)."""
+        from ..native_skill_hosts import NATIVE_SKILL_HOSTS
+
+        if self.host in NATIVE_SKILL_HOSTS:
+            host = NATIVE_SKILL_HOSTS[self.host]
+            body = (
+                self._render_jam_generic_body()
+                if self.skill_name == JAM_SKILL_NAME
+                else self._render_generic_body()
+            )
+            return (
+                f"{host.name} 使用 {host.entry} 和 {host.jam} 进入对应流程。"
+                "涉及界面实现时使用已确认的设计变量（design tokens）。\n\n" + body
+            )
+        if self.host in {"antigravity-cli", "antigravity", "vscode-copilot"}:
+            body = (
+                self._render_jam_generic_body()
+                if self.skill_name == JAM_SKILL_NAME
+                else self._render_generic_body()
+            )
+            return (
+                "通过宿主原生技能菜单启动当前项目。仅在实现界面时，遵循已确认的设计变量（design tokens）。\n\n"
+                + body
+            )
         if self.host in {"workbuddy", "zcode"}:
             setup = (
                 "在 ZCode 设置中核对工作区钩子的审核状态，配置更新后重载会话。"

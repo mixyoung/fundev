@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+from .native_skill_hosts import NATIVE_SKILL_HOSTS
+
 
 class HostInstallMode(str, Enum):
     """How a host is installed and maintained."""
@@ -89,6 +91,19 @@ def _tuple(*items: str) -> tuple[str, ...]:
 
 DEFAULT_HOST_REGISTRY = HostRegistry(
     definitions=(
+        *(
+            HostDefinition(
+                host_id=key,
+                display_name=host.name,
+                install_mode=HostInstallMode.HYBRID,
+                protocol_mode="official-skill",
+                protocol_summary=f"{host.name} 项目技能 {host.project}",
+                supports_slash=host.slash,
+                triggers=_tuple(host.entry, host.jam),
+                docs=_tuple(host.docs, host.project, host.user),
+            )
+            for key, host in NATIVE_SKILL_HOSTS.items()
+        ),
         HostDefinition(
             host_id="deepseek-harness",
             display_name="DeepSeek Harness（桌面版）",
@@ -104,6 +119,16 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
                 "Optional user-level `$DSH_HOME/skills/` (default `~/.dsh/skills/`)",
                 "Native skill slash entries; no custom command files",
             ),
+        ),
+        HostDefinition(
+            host_id="antigravity-cli",
+            display_name="Antigravity CLI",
+            install_mode=HostInstallMode.HYBRID,
+            protocol_mode="official-skill",
+            protocol_summary="agy 原生项目技能与可选用户技能",
+            supports_slash=True,
+            triggers=_tuple("/fundev", "/fundev-jam", "fundev:"),
+            docs=_tuple("Project .agents/skills/", "User ~/.gemini/config/skills/"),
         ),
         HostDefinition(
             host_id="antigravity",
@@ -317,7 +342,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="cursor",
-            display_name="Grok Build",
+            display_name="Grok Build（原 Cursor）",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="official-context",
             protocol_summary="官方 Agent Chat + AGENTS.md + rules (+ beta commands)",
@@ -507,14 +532,15 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="vscode-copilot",
-            display_name="Copilot",
+            display_name="GitHub Copilot（VS Code）",
             install_mode=HostInstallMode.PROJECT,
-            protocol_mode="official-context",
-            protocol_summary="官方 copilot-instructions.md + @workspace 项目上下文",
-            supports_slash=False,
-            triggers=_tuple("fundev:", "fundev："),
+            protocol_mode="official-skill",
+            protocol_summary="Copilot 项目指令与 .github/skills 原生技能",
+            supports_slash=True,
+            triggers=_tuple("/fundev", "/fundev-jam", "fundev:", "fundev："),
             docs=_tuple(
                 "Project-level `.github/copilot-instructions.md`",
+                "Project-level `.github/skills/`",
                 "Project root `AGENTS.md` (compatibility enhancement)",
             ),
         ),
@@ -536,7 +562,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="trae-cn",
-            display_name="TraeCN",
+            display_name="TRAE CN",
             install_mode=HostInstallMode.HYBRID,
             protocol_mode="recommended-cn-workspace-flow",
             protocol_summary="当前推荐中文工作区模型: workspace skills + built-in /plan /spec + CN continuity",
@@ -551,7 +577,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="trae-solo",
-            display_name="Trae SOLO",
+            display_name="TRAE Work",
             install_mode=HostInstallMode.PROJECT,
             protocol_mode="workspace-rules-commands-skills",
             protocol_summary="当前推荐工作区接入模型: rules + commands + skills + workspace continuity",
@@ -581,7 +607,7 @@ DEFAULT_HOST_REGISTRY = HostRegistry(
         ),
         HostDefinition(
             host_id="windsurf",
-            display_name="Windsurf",
+            display_name="Devin Desktop",
             install_mode=HostInstallMode.HYBRID,
             protocol_mode="official-workflow",
             protocol_summary="官方 AGENTS.md + rules + workflows + skills",
