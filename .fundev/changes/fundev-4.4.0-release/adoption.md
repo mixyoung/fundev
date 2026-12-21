@@ -69,6 +69,7 @@
 - fundev/experts/playbooks/ux_playbook.md
 - fundev/experts/toolkit.py
 - fundev/integrations/dsh_plugin/package.json
+- fundev/integrations/dsh_plugin_bridge.py
 - fundev/orchestrator/knowledge.py
 - fundev/reviewers/ui_review.py
 - fundev/reviewers/ui_review_execution_mixin.py
@@ -113,6 +114,8 @@
 - uv.lock
 
 ## 验证与未验证
+
+PR #73 首次 CI 使用 mypy 2.5.0，在 DSH 修订范围计算处将文档后缀推断为固定长度元组。补充可变长度字符串元组标注，保留原有分支与文件范围，复核三组 Python 版本的类型检查。
 
 Windows Python 3.13 隔离用户目录的设计、文档、检索与交付等定向测试共 602 项通过，类型修正后另复测 156 项。八条中文需求复测主色一致，纯后端请求不优先选择设计领域。新增回归见 tests/unit/test_design_decisions.py。完整矩阵以本次 GitHub Actions 结果为准，未进行跨模型审美评测及 Next.js 完整构建。
 
