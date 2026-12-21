@@ -506,7 +506,7 @@ export default defineConfig({
 - `vite build` 后单个 chunk > 250KB。
 
 ### 修复步骤
-1. 设定性能预算：LCP < 2.5s、FID < 100ms、CLS < 0.1、bundle < 500KB gzipped。
+1. 设定性能预算：LCP < 2.5s、INP ≤ 200ms、CLS < 0.1、bundle < 500KB gzipped。
 2. 使用 `React.memo` / `useMemo` / `useCallback` 减少不必要的重渲染。
 3. 列表超过 50 条使用虚拟滚动。
 4. 重型计算使用 Web Worker。

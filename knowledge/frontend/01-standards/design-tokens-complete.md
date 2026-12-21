@@ -299,7 +299,23 @@ export default config;
 
 ## 工具链
 
-### Style Dictionary
+### 交换格式和主题
+
+2026-12-19 核对 DTCG 社区组稳定规范 [Format](https://www.designtokens.org/tr/2025.10/format/)、[Color](https://www.designtokens.org/tr/2025.10/color/) 和 [Resolver](https://www.designtokens.org/tr/2025.10/resolver/)。需要跨工具交换时按版本约定序列化。CSS 自定义属性仍可作为项目原有事实来源。
+
+```json
+{
+  "ink": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.1, 0.2, 0.3], "alpha": 1 }
+  },
+  "body": { "$type": "color", "$value": "{ink}", "$description": "正文前景" }
+}
+```
+
+按品牌、亮暗主题与密度选择适用组合，检查引用能否解析、环路、类型和输出值。对照设计决策、构建产物与实际计算样式，未知格式需显式说明。旧工具的 value/type 与 DTCG 的 $value/$type 不在同一份数据里混用。
+
+### Style Dictionary 传统格式示例
 
 ```json
 // tokens/color/base.json

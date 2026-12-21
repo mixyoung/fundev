@@ -8,7 +8,6 @@
 
 import csv
 import logging
-import random
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -236,7 +235,7 @@ class UXGuideEngine:
         # 基于领域添加资源
         domain_resources = {
             UXDomain.A11Y: [
-                "WCAG 2.1 Guidelines: https://www.w3.org/WAI/WCAG21/quickref/",
+                "WCAG 2.2 Guidelines: https://www.w3.org/WAI/WCAG22/quickref/",
                 "WebAIM Contrast Checker: https://webaim.org/resources/contrastchecker/",
             ],
             UXDomain.PERFORMANCE: [
@@ -305,7 +304,6 @@ class UXGuideEngine:
         # 从每个领域选择最好的
         result: list[UXRecommendation] = []
         domains = list(domain_groups.keys())
-        random.shuffle(domains)
 
         while len(result) < max_results and domains:
             domain = domains.pop(0)

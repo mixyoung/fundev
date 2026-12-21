@@ -152,7 +152,7 @@
 
 ## 参考
 
-- OWASP Top 10 (2021) — https://owasp.org/Top10/
+- [OWASP Top 10 2025](https://top10.owasp.org/2025/0x00_2025-Introduction/) 及项目已有防护，风险目录不代替验证
 - OWASP ASVS (Application Security Verification Standard) — https://owasp.org/www-project-application-security-verification-standard/
 - CWE/SANS Top 25 — https://cwe.mitre.org/top25/
 - NIST Cybersecurity Framework — https://www.nist.gov/cyberframework

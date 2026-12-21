@@ -8,8 +8,11 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
+from . import brief
+from .contrast import contrast_ratio, on_color
 from .ui_intelligence_foundation_catalog import UIIntelligenceFoundationCatalogMixin
 from .ui_intelligence_models import (
     DesignReference,
@@ -75,17 +78,27 @@ class UIIntelligenceAdvisor(
             if luminance < 0.4:
                 return dict(palette)  # Already dark
 
-        # Generate dark variant
+        # Preserve hue in the neutral layers without mapping every brand to navy.
+        primary = palette.get("primary", "#2563EB")
+
+        def tinted(level: int) -> str:
+            rgb = primary.lstrip("#")
+            if not re.fullmatch(r"[0-9A-Fa-f]{6}", rgb):
+                return f"#{level:02X}{level:02X}{level:02X}"
+            return "#" + "".join(f"{level+int(rgb[i:i+2],16)//16:02X}" for i in (0, 2, 4))
+
         return {
             "primary": palette.get("primary", "#2563EB"),
             "secondary": palette.get("secondary", "#3B82F6"),
             "accent": palette.get("accent", "#EA580C"),
-            "background": "#0F172A",
+            "background": tinted(14),
             "text": "#F8FAFC",
-            "card": "#1E293B",
-            "muted": "#334155",
-            "border": "#475569",
+            "card": tinted(29),
+            "muted": tinted(49),
+            "border": tinted(84),
             "name": palette.get("name", "Dark") + " Dark",
+            "on-primary": on_color(primary),
+            "on-secondary": on_color(palette.get("secondary", "#3B82F6")),
         }
 
     def recommend(
@@ -148,7 +161,56 @@ class UIIntelligenceAdvisor(
             "同一产品在 Web/H5/小程序/APP 需保持品牌一致，同时保留平台原生交互习惯",
         ]
 
-        trust_modules = list(industry_rules["trust_modules"]) + list(profile["conversion_modules"])
+        intent = brief.intent(description, product_type)
+        if intent == "experience":
+            profile = dict(
+                profile,
+                surface="创作画布与上下文操作",
+                component_priorities=["canvas", "toolbar", "inspector", "history"],
+                page_blueprints=[
+                    {
+                        "page": "编辑画布",
+                        "sections": ["工具", "画布", "检查器", "历史"],
+                        "focus": "主对象、选区与可恢复编辑",
+                    }
+                ],
+                banned_patterns=["固定侧栏挤占画布", "只有拖动没有替代路径"],
+            )
+        elif intent == "read" and product_type == "general":
+            profile = self.PRODUCT_PROFILES["content"]
+        elif intent == "operate" and product_type == "general":
+            profile = dict(
+                profile,
+                surface="任务入口与结果反馈",
+                component_priorities=["当前对象", "主要操作", "处理状态"],
+                page_blueprints=[
+                    {
+                        "page": "主任务",
+                        "sections": ["上下文", "操作", "结果"],
+                        "focus": "仅保留本轮任务需要的步骤",
+                    }
+                ],
+                banned_patterns=["装饰遮挡关键操作"],
+            )
+        elif intent == "operate" and product_type == "saas":
+            profile = dict(
+                profile,
+                page_blueprints=[
+                    page for page in profile["page_blueprints"] if "官网" not in page["page"]
+                ],
+            )
+        surface_intent_plan = self._build_surface_intent_plan(
+            description=description,
+            product_type=product_type,
+            page_blueprints=list(profile["page_blueprints"]),
+        )
+        marketing = intent == "persuade"
+        trust_modules = list(industry_rules["trust_modules"])
+        if marketing:
+            trust_modules.extend(profile["conversion_modules"])
+        elif industry == "general":
+            trust_modules = ["状态与来源可核验", "风险提示和恢复路径"]
+
         banned_patterns = (
             list(profile["banned_patterns"])
             + list(industry_rules["banned_patterns"])
@@ -213,8 +275,12 @@ class UIIntelligenceAdvisor(
         ]
         quality_checklist = [
             "必须提供 token（color/typography/spacing/radius/shadow/motion）并可复用",
-            "必须覆盖关键状态（loading/empty/error/success/permission）",
-            "必须具备商业信任模块（案例、指标、定价、FAQ、合规）",
+            "按本轮交互覆盖适用的 loading/empty/error/success/permission 状态",
+            (
+                "根据转化任务选用可核验的证明材料，缺少事实依据时不虚构。"
+                if marketing
+                else "复核当前对象、可用操作、上下文和失败恢复，不强加营销模块。"
+            ),
             "必须通过可访问性检查（对比度、键盘、focus、reduced motion）",
             "必须通过品牌差异化检查（字体层级、配色节奏、图形语言）",
             "必须通过反 AI 味检查（拒绝科技 cliché、聊天壳模板和无意义炫技）",
@@ -236,17 +302,11 @@ class UIIntelligenceAdvisor(
         if palette_key not in self.PRODUCT_COLOR_PALETTES:
             # Try industry match
             palette_key = industry if industry in self.PRODUCT_COLOR_PALETTES else "general"
-        color_palette = self.PRODUCT_COLOR_PALETTES.get(
-            palette_key, self.PRODUCT_COLOR_PALETTES["general"]
-        )
 
         # Find matching typography
         typo_key = product_type
         if typo_key not in self.PRODUCT_TYPOGRAPHY_PRESETS:
             typo_key = industry if industry in self.PRODUCT_TYPOGRAPHY_PRESETS else "general"
-        typography_preset = self.PRODUCT_TYPOGRAPHY_PRESETS.get(
-            typo_key, self.PRODUCT_TYPOGRAPHY_PRESETS["general"]
-        )
         selected_reference = self.get_design_reference(preferred_design_reference_slug)
         design_reference_items = self._select_design_references(
             product_type=product_type,
@@ -260,12 +320,14 @@ class UIIntelligenceAdvisor(
             raw_frontend=raw_frontend,
             normalized_frontend=normalized_frontend,
         )
+        signal, reason = brief.art_signal(description, intent, style)
         art_direction_candidates = self._select_art_direction_candidates(
             product_type=product_type,
             industry=industry,
             style=style,
             frontend=normalized_frontend,
             selected_reference_slug=selected_reference.slug if selected_reference else None,
+            signal=signal,
         )
         design_direction_manifest = self._build_design_direction_manifest(
             description=description,
@@ -273,6 +335,37 @@ class UIIntelligenceAdvisor(
             art_direction_candidates=art_direction_candidates,
             selected_reference=selected_reference.to_dict() if selected_reference else None,
         )
+        direction = design_direction_manifest["direction_id"]
+        if direction == signal:
+            design_direction_manifest["why_this_direction"] = reason
+        if marketing:
+            palette_key, typo_key = {
+                "quiet-luxury": ("luxury-brand", "content"),
+                "editorial-swiss": ("magazine", "content"),
+                "playful-modular": ("childcare", "education"),
+            }.get(direction, (palette_key, typo_key))
+        elif intent == "experience":
+            palette_key, typo_key = "design-tool", "dashboard"
+        elif (
+            industry in self.PRODUCT_COLOR_PALETTES
+            and industry != "general"
+            and product_type != "dashboard"
+        ):
+            palette_key = industry
+        color_palette = dict(self.PRODUCT_COLOR_PALETTES[palette_key])
+        color_palette["on-primary"] = on_color(color_palette["primary"])
+        color_palette["on-secondary"] = on_color(color_palette["secondary"])
+        typography_preset = dict(self.PRODUCT_TYPOGRAPHY_PRESETS[typo_key])
+        if "宋体" in description and not re.search(r"(不要|不用|避免|禁用).{0,3}宋体", description):
+            typography_preset.update(heading="Noto Serif SC", css_import="")
+        if re.search(r"[\u4e00-\u9fff]", description):
+            typography_preset["fallback"] = "PingFang SC, Microsoft YaHei, sans-serif"
+        if not marketing:
+            design_direction_manifest.update(
+                hero_treatment="优先呈现主任务和上下文。",
+                proof_strategy="把来源、状态和可执行操作放在相关内容附近。",
+                narrative_mode=surface_intent_plan["primary_profile"]["label"],
+            )
         brand_signal_manifest = self._build_brand_signal_manifest(
             product_type=product_type,
             industry=industry,
@@ -304,13 +397,30 @@ class UIIntelligenceAdvisor(
             art_direction_candidates=art_direction_candidates,
             density=density,
         )
-        surface_intent_plan = self._build_surface_intent_plan(
-            description=description,
-            product_type=product_type,
-            page_blueprints=list(profile["page_blueprints"]),
-        )
+        if not marketing:
+            evidence = {
+                "operate": ["当前对象和选择范围", "权限与操作后果", "处理状态与恢复路径"],
+                "experience": ["选区与变更预览", "保存状态", "可撤回范围"],
+                "read": ["作者与出处", "更新日期", "引用边界"],
+            }[intent]
+            brand_signal_manifest["credibility_devices"] = evidence
+            brand_signal_manifest["premium_surfaces"] = [
+                surface_intent_plan["primary_profile"]["label"]
+            ]
+            proof_composition_rules.update(
+                # Keep the legacy first-screen field for consumers of existing recipes.
+                hero_proof_stack=evidence,
+                trust_sequence=evidence,
+                evidence_priority=evidence,
+                marketing=False,
+                proof_density_rule="只在决策发生处展示相关依据，保留主任务空间。",
+            )
+            layout_tension_rules = list(surface_intent_plan["primary_profile"]["layout_rules"])
+            anti_ai_slop_guardrails["hierarchy_rules"] = layout_tension_rules
+        guidance = brief.guidance(description, intent, design_direction_manifest["direction_id"])
 
         return {
+            "design_guidance": guidance,
             "frontend_variant": raw_frontend,
             "normalized_frontend": normalized_frontend,
             "surface": profile["surface"],
@@ -362,33 +472,7 @@ class UIIntelligenceAdvisor(
         page_blueprints: list[Any],
     ) -> dict[str, Any]:
         """为产品及各页面骨架分配正交的 ``surface_intent`` (operate|persuade|read|experience)。"""
-        lowered = f"{product_type} {description}".lower()
-        if any(
-            kw in lowered
-            for kw in (
-                "studio",
-                "canvas",
-                "editor",
-                "whiteboard",
-                "graph",
-                "player",
-                "game",
-                "画布",
-            )
-        ):
-            primary = "experience"
-        elif any(
-            kw in lowered
-            for kw in ("docs", "blog", "wiki", "knowledge", "article", "editorial", "阅读", "文档")
-        ):
-            primary = "read"
-        elif any(
-            kw in lowered
-            for kw in ("landing", "marketing", "showcase", "website", "官网", "转化", "pricing")
-        ):
-            primary = "persuade"
-        else:
-            primary = "operate"
+        primary = brief.intent(description, product_type)
 
         page_intents: list[dict[str, Any]] = []
         for page in page_blueprints:
@@ -400,9 +484,7 @@ class UIIntelligenceAdvisor(
                     or page.get("id")
                     or ""
                 ).strip()
-                page_lower = " ".join(
-                    str(v).lower() for v in page.values() if isinstance(v, (str, int, float))
-                )
+                page_lower = page_label.lower()
             else:
                 page_label = str(page).strip()
                 page_lower = page_label.lower()
@@ -454,6 +536,7 @@ class UIIntelligenceAdvisor(
         style: str,
         frontend: str,
         selected_reference_slug: str | None = None,
+        signal: str = "",
     ) -> list[dict[str, Any]]:
         reference_bias = {
             "linear.app": {"precision-workspace"},
@@ -467,7 +550,7 @@ class UIIntelligenceAdvisor(
         }
         scored: list[tuple[int, dict[str, Any]]] = []
         for candidate in self.ART_DIRECTION_LIBRARY:
-            score = 0
+            score = 6 if signal and candidate["id"] == signal else 0
             if product_type in candidate.get("fit_product_types", ()):
                 score += 4
             if style in candidate.get("fit_styles", ()):
@@ -540,7 +623,7 @@ class UIIntelligenceAdvisor(
             "alternatives": [
                 {
                     "name": item.get("name", ""),
-                    "why_not_primary": "可作为备选方向，但在当前业务语境下不如主方向稳定。",
+                    "why_not_primary": f"比较其取舍（{item.get('visual_tension', '')}），用同一任务检验主次是否更清楚。",
                 }
                 for item in alternatives
             ],
@@ -572,7 +655,7 @@ class UIIntelligenceAdvisor(
             tone_descriptors.extend(["合规权威", "风险可见"])
         credibility_devices = [
             "真实界面截图或高保真流程示意，而不是抽象插画占位",
-            "关键指标、客户/案例、合规/安全与能力边界要同屏出现",
+            "按决策需要选取已核实的指标、案例或合规信息",
             "Hero 下方第一屏必须出现证据，而不是拖到页面底部",
         ]
         premium_surfaces = [
@@ -612,7 +695,7 @@ class UIIntelligenceAdvisor(
         evidence_priority = [
             str(design_direction_manifest.get("proof_strategy") or "真实截图与数据优先"),
             "真实工作流/操作路径优先于抽象卖点",
-            "用户在首屏和次屏必须看到至少两类不同证据",
+            "按内容提供已核实的依据，缺失时标明限制",
         ]
         return {
             "hero_proof_stack": hero_proof_stack,
@@ -621,7 +704,7 @@ class UIIntelligenceAdvisor(
             "proof_density_rule": (
                 "高密度产品每个关键页面至少出现 2 个证明模块，低密度产品至少出现 1 个强证明模块。"
                 if density == "high"
-                else "每个关键页面至少出现 1 个强证明模块，并在收尾区域补齐 FAQ / 案例 / 合规。"
+                else "根据用户顾虑选用真实证据，避免为凑模块编造材料。"
             ),
         }
 
@@ -682,7 +765,7 @@ class UIIntelligenceAdvisor(
         product_type: str,
     ) -> dict[str, Any]:
         forbidden_motifs = [
-            "紫粉赛博霓虹、渐变圆球、数字雨、电路板、发光脑图",
+            "缺少品牌或任务依据的默认霓虹渐变与科技装饰",
             "只有一句 slogan 的空洞 Hero",
             "默认灰黑聊天壳层、窄中栏对话布局、模型切换器 UI",
             "过量玻璃拟态、模糊背景和无意义粒子动画",
@@ -1236,7 +1319,7 @@ class UIIntelligenceAdvisor(
                     "severity": "high",
                     "message": f"{len(imgs_without_alt)} 个图片缺少 alt 属性：{', '.join(imgs_without_alt[:5])}",
                     "fix": '为所有 <img> 标签添加描述性 alt 属性。纯装饰图片使用 alt=""',
-                    "wcag": "WCAG 2.1 SC 1.1.1 Non-text Content (Level A)",
+                    "wcag": "WCAG 2.2 SC 1.1.1 Non-text Content (Level A)",
                 }
             )
             score -= min(len(imgs_without_alt) * 5, 20)
@@ -1273,7 +1356,7 @@ class UIIntelligenceAdvisor(
                     "severity": "high",
                     "message": f"{len(inputs_without_label)} 个表单元素缺少关联的 <label> 或 aria-label",
                     "fix": '使用 <label for="id"> 或 aria-label / aria-labelledby 关联表单控件',
-                    "wcag": "WCAG 2.1 SC 1.3.1 Info and Relationships (Level A)",
+                    "wcag": "WCAG 2.2 SC 1.3.1 Info and Relationships (Level A)",
                 }
             )
             score -= min(len(inputs_without_label) * 5, 20)
@@ -1282,54 +1365,60 @@ class UIIntelligenceAdvisor(
 
         # 3. Color contrast check (extract CSS variables and calculate)
         color_contrast_issues: list[dict[str, str]] = []
+        checked = unresolved = 0
         if css_content:
             # Extract CSS custom properties (color values)
             color_vars: dict[str, str] = {}
-            var_pattern = re.compile(
-                r"--([a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,8}|rgb[a]?\([^)]+\))"
-            )
-            for match in var_pattern.finditer(css_content):
-                color_vars[match.group(1)] = match.group(2)
+            # Only evaluate pairs used together in one declaration block. Unknown
+            # themes, expressions and translucent backdrops need browser evidence.
+            css = re.sub(r"/\*.*?\*/", "", css_content, flags=re.S)
+            for name, value in re.findall(r"--([\w-]+)\s*:\s*([^;{}]+)", css):
+                value = value.strip()
+                if name in color_vars and color_vars[name] != value:
+                    value = ""
+                color_vars[name] = value
 
-            # Check text/background contrast pairs
-            text_keys = [
-                k for k in color_vars if any(t in k.lower() for t in ["text", "foreground", "fg"])
-            ]
-            bg_keys = [
-                k
-                for k in color_vars
-                if any(t in k.lower() for t in ["background", "bg", "surface"])
-            ]
+            def resolve(value: str) -> str:
+                ref = re.fullmatch(r"var\(\s*--([\w-]+)\s*\)", value)
+                return color_vars.get(ref.group(1), "") if ref else value
 
-            for text_key in text_keys:
-                for bg_key in bg_keys:
-                    text_color = color_vars[text_key]
-                    bg_color = color_vars[bg_key]
-                    contrast = self._calculate_contrast_ratio(text_color, bg_color)
-                    if contrast is not None and contrast < 4.5:
-                        color_contrast_issues.append(
-                            {
-                                "text_var": f"--{text_key}",
-                                "bg_var": f"--{bg_key}",
-                                "text_color": text_color,
-                                "bg_color": bg_color,
-                                "ratio": f"{contrast:.2f}:1",
-                                "required": "4.5:1 (WCAG AA)",
-                            }
-                        )
+            for block in re.findall(r"\{([^{}]*)\}", css):
+                props: dict[str, str] = dict(
+                    re.findall(r"(?:^|;)\s*(color|background(?:-color)?)\s*:\s*([^;]+)", block)
+                )
+                if "color" not in props:
+                    continue
+                fg = props["color"].strip()
+                bg = props.get("background-color", props.get("background", "")).strip()
+                contrast = self._calculate_contrast_ratio(resolve(fg), resolve(bg))
+                if contrast is None:
+                    unresolved += 1
+                    continue
+                checked += 1
+                if contrast < 4.5:
+                    color_contrast_issues.append(
+                        {
+                            "text_var": fg,
+                            "bg_var": bg,
+                            "text_color": resolve(fg),
+                            "bg_color": resolve(bg),
+                            "ratio": f"{contrast:.4f}:1",
+                            "required": "4.5:1 (normal text)",
+                        }
+                    )
 
             if color_contrast_issues:
                 issues.append(
                     {
                         "severity": "high",
-                        "message": f"{len(color_contrast_issues)} 对文字/背景色对比度不满足 WCAG AA (4.5:1)",
+                        "message": f"{len(color_contrast_issues)} 对声明低于普通文字参考值，需复核实际字号和背景",
                         "fix": "调整颜色变量确保文字与背景的对比度至少为 4.5:1（大文字至少 3:1）",
-                        "wcag": "WCAG 2.1 SC 1.4.3 Contrast (Minimum) (Level AA)",
+                        "wcag": "WCAG 2.2 SC 1.4.3 Contrast (Minimum) (Level AA)",
                     }
                 )
                 score -= min(len(color_contrast_issues) * 5, 20)
-            elif color_vars:
-                passes.append("CSS 变量中的颜色对比度满足 WCAG AA 标准")
+            elif checked and not unresolved:
+                passes.append("已解析的静态文字配色达到普通文字参考值，实际渲染待复核")
 
         # 4. Check for skip navigation link
         has_skip_nav = bool(
@@ -1353,7 +1442,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": "未发现 Skip Navigation 链接",
                     "fix": '在页面顶部添加 <a href="#main" class="skip-nav">跳到主内容</a>',
-                    "wcag": "WCAG 2.1 SC 2.4.1 Bypass Blocks (Level A)",
+                    "wcag": "WCAG 2.2 SC 2.4.1 Bypass Blocks (Level A)",
                 }
             )
             score -= 10
@@ -1378,7 +1467,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": '缺少 <main> 元素或 role="main" 标记',
                     "fix": "使用 <main> 语义元素包裹页面主要内容区域",
-                    "wcag": "WCAG 2.1 SC 1.3.1 Info and Relationships (Level A)",
+                    "wcag": "WCAG 2.2 SC 1.3.1 Info and Relationships (Level A)",
                 }
             )
             score -= 8
@@ -1394,7 +1483,7 @@ class UIIntelligenceAdvisor(
                     "severity": "high",
                     "message": "移除了 outline 但未提供替代的 focus 样式",
                     "fix": "如果移除 outline，必须使用 :focus-visible 提供替代的焦点指示器",
-                    "wcag": "WCAG 2.1 SC 2.4.7 Focus Visible (Level AA)",
+                    "wcag": "WCAG 2.2 SC 2.4.7 Focus Visible (Level AA)",
                 }
             )
             score -= 15
@@ -1419,7 +1508,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": "页面包含动画/过渡效果但未处理 prefers-reduced-motion 偏好",
                     "fix": "添加 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s; transition-duration: 0s; } }",
-                    "wcag": "WCAG 2.1 SC 2.3.3 Animation from Interactions (Level AAA)",
+                    "wcag": "WCAG 2.2 SC 2.3.3 Animation from Interactions (Level AAA)",
                 }
             )
             score -= 8
@@ -1447,7 +1536,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": "标题层级结构不正确：" + "；".join(heading_issues),
                     "fix": "确保标题层级从 h1 开始且不跳级（h1 > h2 > h3 ...）",
-                    "wcag": "WCAG 2.1 SC 1.3.1 Info and Relationships (Level A)",
+                    "wcag": "WCAG 2.2 SC 1.3.1 Info and Relationships (Level A)",
                 }
             )
             score -= 8
@@ -1462,7 +1551,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": "HTML 标签缺少 lang 属性",
                     "fix": '在 <html> 标签添加 lang 属性，如 <html lang="zh-CN">',
-                    "wcag": "WCAG 2.1 SC 3.1.1 Language of Page (Level A)",
+                    "wcag": "WCAG 2.2 SC 3.1.1 Language of Page (Level A)",
                 }
             )
             score -= 5
@@ -1486,7 +1575,7 @@ class UIIntelligenceAdvisor(
                     "severity": "medium",
                     "message": f"{len(icon_buttons_without_label)} 个图标按钮缺少 aria-label 或 title",
                     "fix": "为仅包含图标的按钮添加 aria-label 描述其功能",
-                    "wcag": "WCAG 2.1 SC 4.1.2 Name, Role, Value (Level A)",
+                    "wcag": "WCAG 2.2 SC 4.1.2 Name, Role, Value (Level A)",
                 }
             )
             score -= min(len(icon_buttons_without_label) * 3, 10)
@@ -1500,7 +1589,8 @@ class UIIntelligenceAdvisor(
                 if score >= 90
                 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "F"
             ),
-            "wcag_level": "AA" if score >= 75 else "A" if score >= 50 else "Fail",
+            "wcag_level": "unverified",
+            "evidence": "static-only",
             "images": {
                 "total": len(img_tags),
                 "with_alt": imgs_with_alt,
@@ -1513,6 +1603,13 @@ class UIIntelligenceAdvisor(
                 "missing_labels": inputs_without_label[:10],
             },
             "color_contrast": {
+                "checked": checked,
+                "unresolved": unresolved,
+                "status": (
+                    "needs_review"
+                    if color_contrast_issues
+                    else "unknown" if not checked or unresolved else "checked_pairs_only"
+                ),
                 "issues_found": len(color_contrast_issues),
                 "details": color_contrast_issues[:5],
             },
@@ -1543,75 +1640,7 @@ class UIIntelligenceAdvisor(
         }
 
     def _calculate_contrast_ratio(self, color1: str, color2: str) -> float | None:
-        """
-        计算两个颜色之间的对比度比率（WCAG 2.1 算法）。
-
-        Args:
-            color1: 第一个颜色值（#hex 或 rgb()/rgba()）
-            color2: 第二个颜色值（#hex 或 rgb()/rgba()）
-
-        Returns:
-            对比度比率，如果无法解析颜色则返回 None
-        """
-        import re
-
-        def hex_to_rgb(hex_str: str) -> tuple[int, int, int] | None:
-            hex_str = hex_str.lstrip("#")
-            if len(hex_str) == 3:
-                hex_str = "".join(c * 2 for c in hex_str)
-            if len(hex_str) == 6:
-                return (
-                    int(hex_str[0:2], 16),
-                    int(hex_str[2:4], 16),
-                    int(hex_str[4:6], 16),
-                )
-            if len(hex_str) == 8:
-                return (
-                    int(hex_str[0:2], 16),
-                    int(hex_str[2:4], 16),
-                    int(hex_str[4:6], 16),
-                )
-            return None
-
-        def parse_rgb(color_str: str) -> tuple[int, int, int] | None:
-            match = re.match(
-                r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)",
-                color_str,
-            )
-            if match:
-                return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
-            return None
-
-        def parse_color(color_str: str) -> tuple[int, int, int] | None:
-            color_str = color_str.strip()
-            if color_str.startswith("#"):
-                return hex_to_rgb(color_str)
-            if color_str.startswith("rgb"):
-                return parse_rgb(color_str)
-            return None
-
-        def relative_luminance(r: int, g: int, b: int) -> float:
-            def srgb(c: int) -> float:
-                s: float = c / 255.0
-                if s <= 0.04045:
-                    value = s / 12.92
-                else:
-                    value = ((s + 0.055) / 1.055) ** 2.4
-                return float(value)
-
-            return 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b)
-
-        rgb1 = parse_color(color1)
-        rgb2 = parse_color(color2)
-        if rgb1 is None or rgb2 is None:
-            return None
-
-        l1 = relative_luminance(*rgb1)
-        l2 = relative_luminance(*rgb2)
-        lighter = max(l1, l2)
-        darker = min(l1, l2)
-
-        return round((lighter + 0.05) / (darker + 0.05), 2)
+        return contrast_ratio(color1, color2)
 
     # ------------------------------------------------------------------
     # Design Token Consistency Check

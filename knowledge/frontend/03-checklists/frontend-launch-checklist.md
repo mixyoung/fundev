@@ -150,7 +150,7 @@
 
 ### 4.1 WCAG 合规
 
-- [ ] **[CRITICAL]** WCAG 2.1 AA 级合规（或满足业务要求的合规等级）
+- [ ] **[CRITICAL]** WCAG 2.2 AA 级合规（或满足业务要求的合规等级）
 - [ ] **[HIGH]** 已使用自动化工具扫描（axe-core、Lighthouse Accessibility）
 - [ ] **[HIGH]** 颜色对比度满足 WCAG 要求（正文 ≥ 4.5:1，大文本 ≥ 3:1）
 - [ ] **[MEDIUM]** 已进行真人无障碍测试（邀请视障/运动障碍用户参与）

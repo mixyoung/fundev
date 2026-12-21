@@ -710,50 +710,19 @@ class UIReviewReviewer(UIReviewExecutionMixin):
             return {}
 
     def _infer_product_type(self, description: str) -> str:
-        text = description.lower()
-        if any(
-            word in text for word in ["dashboard", "仪表盘", "后台", "admin", "工作台", "workspace"]
-        ):
-            return "dashboard"
-        if any(
-            word in text for word in ["landing", "落地页", "营销页", "官网", "official website"]
-        ):
-            return "landing"
-        if any(word in text for word in ["saas", "平台", "platform", "软件服务"]):
-            return "saas"
-        if any(word in text for word in ["商城", "电商", "store", "shop", "checkout"]):
-            return "ecommerce"
-        if any(word in text for word in ["博客", "内容", "blog", "cms", "文档"]):
-            return "content"
-        return "general"
+        from fundev.design.brief import product_type
+
+        return product_type(description)
 
     def _infer_industry(self, description: str) -> str:
-        text = description.lower()
-        if any(word in text for word in ["医疗", "健康", "health", "medical", "care"]):
-            return "healthcare"
-        if any(word in text for word in ["金融", "支付", "bank", "fintech", "结算"]):
-            return "fintech"
-        if any(word in text for word in ["教育", "培训", "education", "learning"]):
-            return "education"
-        if any(word in text for word in ["法律", "法务", "legal", "律师"]):
-            return "legal"
-        if any(word in text for word in ["政务", "government", "public"]):
-            return "government"
-        if any(word in text for word in ["美容", "美业", "wellness", "beauty", "spa"]):
-            return "beauty"
-        return "general"
+        from fundev.design.brief import industry
+
+        return industry(description)
 
     def _infer_style(self, description: str) -> str:
-        text = description.lower()
-        if any(word in text for word in ["极简", "minimal", "简约"]):
-            return "minimal"
-        if any(word in text for word in ["专业", "商务", "professional", "business"]):
-            return "professional"
-        if any(word in text for word in ["活泼", "playful", "fun"]):
-            return "playful"
-        if any(word in text for word in ["奢华", "premium", "luxury", "高端"]):
-            return "luxury"
-        return "modern"
+        from fundev.design.brief import style
+
+        return style(description)
 
     def _is_cross_platform_frontend(self, frontend: str) -> bool:
         normalized = UIIntelligenceAdvisor.FRONTEND_ALIASES.get(

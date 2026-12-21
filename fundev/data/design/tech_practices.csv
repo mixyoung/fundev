@@ -5,7 +5,7 @@ export default function Profile() {
 }
 // Client Component
 'use client'
-export function Button() { return <button>Click</button> }",Reduced bundle size, improved performance, simpler data fetching,low
+export function Button() { return <button>Click</button> }","Reduced bundle size, improved performance, simpler data fetching",low
 Next.js,performance,Image Optimization,Use next/image for all images,Use regular img tag,"import Image from 'next/image'
 <Image src='/hero.jpg' alt='Hero' width={1200} height={600} />",Automatic optimization lazy loading responsive images,low
 Next.js,performance,Dynamic Imports,Use dynamic() for code splitting,Import all components at top,"const Dashboard = dynamic(() => import('./Dashboard'), {
@@ -26,12 +26,7 @@ test('navigation works', async ({ page }) => {
   await expect(page).toHaveTitle(/Next.js/)
 })",Catch regressions before users,medium
 Next.js,deployment,Vercel Deployment,Deploy to Vercel with zero config,Manual deployment,Just connect git repo and push,Built-in CI/CD global CDN zero-config,low
-Next.js,security,Middleware Protection,Use middleware for auth,Check auth on every page,"export middleware from './middleware.ts'
-// middleware.ts
-export function middleware(request: NextRequest) {
-  const token = request.cookies.get('token')
-  if (!token) return NextResponse.redirect('/login')
-}",Centralized auth logic consistent enforcement,medium
+Next.js,security,Request boundaries,Authorize at the server data boundary,Trust a routing check alone,Verify the session and resource policy inside each server action,Consistent access control,medium
 Next.js,accessibility,Next Link,Use Link component for navigation,Use <a> tags,"import Link from 'next/link'
 <Link href=""/dashboard"">Dashboard</Link>",Built-in prefetching better performance,low
 React,performance,Code Splitting,Use React.lazy and Suspense,Load entire app bundle,"const Dashboard = React.lazy(() => import('./Dashboard'))
@@ -88,7 +83,7 @@ test('button click', () => {
   wrapper.find('button').trigger('click')
   expect(wrapper.emitted()).toHaveProperty('click')
 })",Fast testing native ESM,low
-Vue,deployment,Vercel Integration,Deploy with Vercel preset,Manual server config,Auto-detects Vue framework zero-config,low
+Vue,deployment,Vercel Integration,Deploy with Vercel preset,Manual server config,Use the project build and output settings,Auto-detects Vue framework zero-config,low
 Vue,security,v-html Sanitization,Sanitize v-html content,Use v-html directly,"<template>
   <div v-html=""DOMPurify.sanitize(htmlContent)""></div>
 </template>",Prevent XSS attacks,low
@@ -121,7 +116,7 @@ export const actions = {
     // CSRF already validated
   }
 }",Automatic protection no manual setup,low
-SvelteKit,accessibility,Svelte A11y,Use svelte-a11y plugin,No linting,"npm install -D eslint-plugin-svelte-a11y",Catch accessibility issues during dev,low
+SvelteKit,accessibility,Svelte A11y,Use svelte-a11y plugin,No linting,npm install -D eslint-plugin-svelte-a11y,Catch accessibility issues during dev,low
 Remix,architecture,Nested Routes,Use nested layouts with file routing,Flat route structure,"// app/routes/dashboard.tsx
 export default function Dashboard() {
   return <Outlet />
@@ -142,7 +137,7 @@ Remix,styling,CSS Modules,Use CSS Modules for styles,Global CSS,"import styles f
 <button className={styles.button}>Click</button>",Scoped styles familiar CSS,low
 Remix,testing,Remix Testing Library,Test loaders and actions,Only test UI,"import { json, redirect } from '@remix-run/node'
 import { test, expect } from '@playwright/test'",Test full stack not just UI,medium
-Remix,deployment,Anywhere Deployment,Deploy anywhere with adapters,Vercel-only,"import { createCloudflareWorkersAdapter } from '@remix-run/cloudflare-workers",Deploy to Cloudflare Workers Node.js Fly.io,medium
+Remix,deployment,Anywhere Deployment,Deploy anywhere with adapters,Vercel-only,import { createCloudflareWorkersAdapter } from '@remix-run/cloudflare-workers,Deploy to Cloudflare Workers Node.js Fly.io,medium
 Remix,security,Form Validation,Use formData with validation,Trust client data,"export async function action({ request }) {
   const formData = await request.formData()
   const errors = validate(formData)

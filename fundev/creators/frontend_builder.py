@@ -313,7 +313,7 @@ class FrontendScaffoldBuilder(FrontendFrameworkProjectsMixin, FrontendQualityCon
           <span>{html.escape(self.name)}</span>
         </div>
         <div class="top-actions">
-          <a href="#trust">客户证明</a>
+          <a href="#trust">交付依据</a>
           <a href="#recipe-map">页面蓝图</a>
           <a href="#design-directions">视觉方向</a>
           <a href="#workspace">交付路径</a>
@@ -351,9 +351,9 @@ class FrontendScaffoldBuilder(FrontendFrameworkProjectsMixin, FrontendQualityCon
             <h2>{html.escape(hero_panel_title)}</h2>
             <p>{html.escape(hero_panel_copy)}</p>
             <div class="metric-grid">
-              <div><strong>{len(screen_recipes) or 1}</strong><span>页面蓝图</span></div>
-              <div><strong>{trust_module_count or 3}</strong><span>信任模块</span></div>
-              <div><strong>{verification_count or 4}</strong><span>验证节点</span></div>
+              <div><strong>{len(screen_recipes)}</strong><span>页面蓝图</span></div>
+              <div><strong>{trust_module_count}</strong><span>信任模块</span></div>
+              <div><strong>{verification_count}</strong><span>验证节点</span></div>
             </div>
           </div>
         </div>
@@ -587,9 +587,9 @@ class FrontendScaffoldBuilder(FrontendFrameworkProjectsMixin, FrontendQualityCon
 :root {
   --bg-0: __BG0__;
   --bg-1: __BG1__;
-  --surface: rgba(255, 255, 255, 0.86);
-  --surface-strong: rgba(255, 255, 255, 0.96);
-  --panel-surface: rgba(255, 255, 255, 0.98);
+  --surface: var(--color-surface, rgba(255, 255, 255, 0.86));
+  --surface-strong: var(--color-surface, rgba(255, 255, 255, 0.96));
+  --panel-surface: var(--color-surface, rgba(255, 255, 255, 0.98));
   --stroke: __STROKE__;
   --text: __TEXT__;
   --muted: __MUTED__;
@@ -610,8 +610,8 @@ class FrontendScaffoldBuilder(FrontendFrameworkProjectsMixin, FrontendQualityCon
   --panel-highlight: __PRIMARY_ALPHA_08__;
   --direction-stage-surface: rgba(255, 255, 255, 0.92);
   --display-letter-spacing: -0.03em;
-  --font-heading: "__HEADING_FONT__", sans-serif;
-  --font-body: "__BODY_FONT__", system-ui, sans-serif;
+  --font-heading: "__HEADING_FONT__", var(--font-fallback, sans-serif);
+  --font-body: "__BODY_FONT__", var(--font-fallback, system-ui), sans-serif;
 }
 
 * {
@@ -749,7 +749,7 @@ body {
 
 .button-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--color-on-primary, #ffffff);
 }
 
 .button-secondary {
@@ -1106,18 +1106,12 @@ body[data-direction="warm-trust"] {
 }
 
 body[data-direction="cinematic-product"] {
-  --bg-0: #081019;
-  --surface: rgba(10, 17, 26, 0.82);
-  --panel-surface: rgba(11, 20, 31, 0.92);
-  --text: #eef4fb;
-  --muted: rgba(238, 244, 251, 0.72);
-  --stroke: rgba(140, 168, 199, 0.18);
   --hero-grid-left: 1.3fr;
   --hero-grid-right: 0.98fr;
   --hero-padding: 32px 32px 30px;
   --hero-radius: 24px;
-  --hero-surface: linear-gradient(145deg, rgba(9, 18, 30, 0.96), rgba(12, 28, 43, 0.82));
-  --direction-stage-surface: linear-gradient(145deg, rgba(9, 18, 30, 0.92), rgba(12, 23, 37, 0.82));
+  --hero-surface: var(--surface);
+  --direction-stage-surface: var(--surface-strong);
   --recipe-surface: rgba(255, 255, 255, 0.05);
   --panel-highlight: rgba(15, 124, 250, 0.16);
   --display-letter-spacing: -0.045em;
@@ -1125,7 +1119,7 @@ body[data-direction="cinematic-product"] {
 
 body[data-direction="cinematic-product"] .brand-mark {
   background: linear-gradient(145deg, var(--accent), var(--primary));
-  color: #081019;
+  color: var(--color-on-primary, white);
 }
 
 body[data-direction="quiet-luxury"] {
@@ -1181,7 +1175,7 @@ body[data-direction="playful-modular"] .faq-list article {
 }
 """
         return (
-            template.replace("__BG0__", self._lighten(background, 0.08))
+            template.replace("__BG0__", background)
             .replace("__BG1__", self._lighten(accent, 0.9))
             .replace("__STROKE__", self._alpha(border, 0.78))
             .replace("__TEXT__", text)
@@ -1403,9 +1397,14 @@ function relativePath(path) {{
                 payload = json.loads(contract_path.read_text(encoding="utf-8"))
                 if not isinstance(payload, dict):
                     raise ValueError("UI 契约必须是 JSON 对象")
+                from fundev.design.decisions import decision_conflicts
+
+                conflicts = decision_conflicts(payload)
+                if conflicts:
+                    raise ValueError("UI 决策冲突，已保留原文件：" + ", ".join(conflicts))
                 return payload
-            except (json.JSONDecodeError, OSError):
-                pass
+            except (json.JSONDecodeError, OSError) as error:
+                raise ValueError(f"已有 UI 契约无法读取，保留原文件：{contract_path}") from error
 
         from fundev.creators.document_generator import DocumentGenerator
 

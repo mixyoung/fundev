@@ -6,7 +6,7 @@ category: 02-playbooks
 difficulty: advanced
 tags: [frontend, performance, optimization]
 quality_score: 91
-last_updated: 2026-03-29
+last_updated: 2026-12-19
 ---
 
 # 前端性能优化实战剧本
@@ -15,7 +15,7 @@ last_updated: 2026-03-29
 
 ### 目标指标
 - LCP (Largest Contentful Paint): < 2.5s
-- FID (First Input Delay): < 100ms
+- INP (Interaction to Next Paint): ≤ 200ms
 - CLS (Cumulative Layout Shift): < 0.1
 
 ### 优化 LCP
@@ -34,7 +34,7 @@ last_updated: 2026-03-29
 <link rel="preload" href="analytics.js" as="script" onload="this.onload=null">
 ```
 
-### 优化 FID
+### 优化 INP
 
 ```javascript
 // 1. 代码分割

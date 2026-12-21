@@ -1,7 +1,7 @@
 # UI 全生命周期跨平台设计手册（商业级）
 
 > 来源：Material Design 3、Apple HIG、Microsoft Fluent 2、Refactoring UI、TDesign、shadcn/ui、Tailwind CSS v4、微信小程序设计指南、48+ 开源设计系统、Awwwards 趋势研究
-> 版本：2026-03-20
+> 初版 2026-03-20，2026-12-19 复核跨端尺寸、材质与适用性。尺寸和风格均为候选，项目已确认的要求优先。
 > 适用平台：Web / H5 / 微信小程序 / APP (iOS/Android) / 桌面端 (Electron/Tauri)
 
 ---
@@ -25,7 +25,7 @@
 | 微信设计指南 | developers.weixin.qq.com/miniprogram/design/ | 小程序导航/反馈/适配 |
 | Refactoring UI | refactoringui.com | 200+ 实战设计策略 |
 | Design System Checklist | designsystemchecklist.com | 完整设计系统清单 |
-| WCAG 2.1 | w3.org/WAI/standards-guidelines/wcag/ | 无障碍标准 |
+| WCAG 2.2 | w3.org/WAI/standards-guidelines/wcag/ | 无障碍标准 |
 
 ---
 
@@ -94,7 +94,7 @@
 
 ### 1.3 色阶生成规则（Refactoring UI + Tailwind 方法）
 
-每种品牌色必须生成 11 个色阶（50-950）：
+已有品牌按需复用。下表示意需要完整色阶的系统，按实际组件和状态选取，百分比不用于计算对比度。
 
 | 色阶 | 亮度定位 | 典型用途 |
 |:---|:---|:---|
@@ -395,7 +395,7 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
 | 半屏弹窗 | 用户主动关闭 | 需要确认的操作 |
 | 全屏结果页 | 用户主动操作 | 流程终点 |
 
-**触控规范**：最小触控目标 44rpx (约 7mm)
+**触控区域**按目标平台的逻辑尺寸复核。750rpx 对应屏幕逻辑宽度，在 375px 宽屏上 44rpx 只有 22px。若项目要求 44px，该宽度需 88rpx 或等效扩大命中区；在其他宽度重新验证。[单位换算](https://uniapp.dcloud.net.cn/frame)
 
 **包体管理**：
 - 单包上限 2MB，总包上限 20MB
@@ -447,7 +447,17 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
 
 ---
 
-## 四、商业级 UI 反模式清单（强制检测）
+### 3.5 跨平台取舍
+
+- Apple 平台的 Liquid Glass 优先服务导航与控件。内容区验证透明背景、滚动遮挡与减少透明度；普通网页不强制模仿。
+- Android 的 Material 3 Expressive 用形状、动效与色彩表达操作层级。小屏单栏与大屏主从切换时保留对象和焦点。原生安全区读取实际窗口参数。
+- Web 组合组件按可用容器宽度重排，新能力按[目标浏览器支持范围](https://web.dev/baseline/2026)渐进增强。桌面检查同窗缩放、键盘路径和指针可达性。
+
+参见[视觉与资产取舍](02-playbooks/art-direction-and-critique.md)和[工作台与画布](01-standards/workspace-and-ai-interaction.md)。
+
+## 四、常见反模式与适用条件
+
+以下现象用于诊断无理由的模板化表达。尊重明确的品牌偏好和原生惯例，保留图标与无障碍要求。
 
 ### 4.1 AI 生成的典型问题
 
@@ -455,7 +465,7 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
 |:---|:---|:---|
 | 紫/粉渐变主视觉 | AI 工具默认偏好，缺乏品牌感 | 使用产品专属配色方案 |
 | Emoji 充当功能图标 | 跨平台不一致、不专业、无法搜索 | Lucide / Heroicons / Tabler SVG |
-| 系统字体直出 | Inter/Arial 直出无品牌识别 | 定义品牌字体组合 + 字号层级 |
+| 字体层次缺失 | 字重、回退和混排未经验证 | 定义品牌字体组合 + 字号层级 |
 | 同质化卡片墙 | 所有模块同一层级无重点 | 建立信息层级和视觉重量差异 |
 | 空洞 Hero 区 | 只有口号没有截图/数据/证据 | 产品截图 + 价值数据 + CTA |
 | 边框泛滥 | 每个元素都有 1px 边框 | 用间距/背景色/阴影分隔 |
@@ -519,7 +529,7 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
 ### 5.3 Dashboard / 数据看板
 
 **核心能力**：一屏读懂风险与优先级
-**布局策略**：顶部 KPI 卡片 + 中部图表区 + 底部数据表格
+**布局策略**：按问题选择总览、异常队列、趋势图或可核对的表格。没有真实指标时不生成 KPI 卡片。
 **关键要求**：数据可读（读出结论不是看图表）、操作直达（数据到操作 <= 2 步）
 **禁止**：装饰性图表、没有业务含义的可视化
 

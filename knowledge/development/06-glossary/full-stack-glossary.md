@@ -41,9 +41,9 @@
 | **Tree Shaking** | 树摇优化，移除未使用代码以减小打包体积 |
 | **Code Splitting** | 代码分割，按需加载 JavaScript 模块 |
 | **Hot Module Replacement (HMR)** | 热模块替换，开发时无需刷新页面即可更新模块 |
-| **Web Vitals** | Google 定义的网页性能指标 (LCP, FID, CLS) |
+| **Web Vitals** | Google 定义的网页性能指标 (LCP, INP, CLS) |
 | **LCP** | Largest Contentful Paint，最大内容绘制（< 2.5s） |
-| **FID** | First Input Delay，首次输入延迟（< 100ms） |
+| **INP** | Interaction to Next Paint，交互响应（第 75 百分位 ≤ 200ms） |
 | **CLS** | Cumulative Layout Shift，累积布局偏移（< 0.1） |
 | **CORS** | Cross-Origin Resource Sharing，跨域资源共享 |
 | **CSP** | Content Security Policy，内容安全策略 |

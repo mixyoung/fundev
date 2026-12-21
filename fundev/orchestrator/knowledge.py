@@ -50,6 +50,16 @@ class KnowledgeItem:
 
 # 中英文关键词映射表
 KEYWORD_TRANSLATIONS: dict[str, list[str]] = {
+    "后台": ["dashboard", "admin"],
+    "工作台": ["workspace"],
+    "表格": ["table", "grid"],
+    "无障碍": ["accessibility", "wcag"],
+    "排版": ["typography"],
+    "设计变量": ["design tokens"],
+    "对账": ["reconciliation"],
+    "审核": ["approval"],
+    "画布": ["canvas"],
+    "官网": ["landing"],
     "购物车": ["shopping cart", "cart"],
     "电商": ["ecommerce", "e-commerce", "online shop"],
     "博客": ["blog"],
@@ -114,6 +124,19 @@ class KnowledgeAugmenter:
         "delivery",
     ]
     _DOMAIN_STAGE_MAP = {
+        "frontend": ["uiux", "frontend", "quality"],
+        "mobile": ["uiux", "architecture", "frontend", "quality"],
+        "backend": ["architecture", "spec", "backend", "quality"],
+        "api": ["architecture", "spec", "frontend", "backend", "quality"],
+        "database": ["architecture", "backend", "quality"],
+        "data-engineering": ["architecture", "backend", "quality", "delivery"],
+        "cloud-native": ["architecture", "backend", "quality", "delivery"],
+        "devops": ["architecture", "quality", "delivery"],
+        "industries": ["research", "prd", "architecture", "quality"],
+        "edge-iot": ["research", "architecture", "backend", "quality"],
+        "low-code": ["research", "architecture", "frontend", "backend"],
+        "quantum": ["research", "architecture"],
+        "blockchain": ["research", "architecture", "backend", "quality"],
         "product": ["research", "prd", "spec"],
         "design": ["research", "uiux", "frontend"],
         "architecture": ["architecture", "spec", "backend"],
@@ -183,10 +206,12 @@ class KnowledgeAugmenter:
         """对需求做知识增强"""
         query = requirement.strip()
         keywords = self._extract_keywords(query)
+        preferred = self._preferred_domains(query, domain)
 
         local_items = self._collect_local_items(
             keywords=keywords,
             max_results=max_local_results,
+            preferred=preferred,
         )
         web_items = self._collect_web_items(
             query=self._build_web_query(query, domain),
@@ -508,33 +533,38 @@ class KnowledgeAugmenter:
 
     def _extract_keywords(self, text: str) -> list[str]:
         lowered = text.lower()
-        mixed_tokens = re.findall(r"[A-Za-z0-9_\u4e00-\u9fff]{2,}", lowered)
-        expanded: list[str] = []
-        for token in mixed_tokens:
-            expanded.append(token)
-            ascii_parts = re.findall(r"[a-z0-9_]{2,}", token)
-            zh_parts = re.findall(r"[\u4e00-\u9fff]{2,}", token)
-            expanded.extend(ascii_parts)
-            expanded.extend(zh_parts)
-            for zh in zh_parts:
-                if len(zh) >= 3:
-                    for i in range(len(zh) - 1):
-                        expanded.append(zh[i : i + 2])
+        # Keep business words from every clause before filling the budget with bigrams.
+        parts = re.findall(r"[a-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", lowered)
+        topics = [key for key in KEYWORD_TRANSLATIONS if not key.isascii() and key in lowered]
+        words = [p for p in parts if p.isascii() or len(p) <= 6]
+        terms = list(dict.fromkeys([*topics, *words]))
+        expanded = self._expand_keywords([p for p in terms if p not in self._STOPWORDS])
+        chinese = [p for p in parts if not p.isascii()]
+        for offset in range(min(32, max(map(len, chinese), default=0))):
+            for part in chinese:
+                pair = part[offset : offset + 2]
+                if len(pair) == 2 and pair not in self._STOPWORDS and pair not in expanded:
+                    expanded.append(pair)
+            if len(expanded) >= 32:
+                break
+        return expanded[:32]
 
-        unique: list[str] = []
-        for token in expanded:
-            if token in self._STOPWORDS:
-                continue
-            if token not in unique:
-                unique.append(token)
-
-        # 扩展中英文对应词
-        try:
-            unique = self._expand_keywords(unique)
-        except Exception:
-            pass
-
-        return unique[:16]
+    @staticmethod
+    def _preferred_domains(query: str, domain: str) -> set[str]:
+        """Routing hints influence ordering only. A topic match never grants authority."""
+        text = query.casefold()
+        preferred = {domain.lower()} if domain else set()
+        if re.search(r"纯后端|无界面|无需前端|不涉及界面|backend.only|no ui", text):
+            return {"backend", "api", "architecture"}
+        if re.search(
+            r"后台|工作台|界面|表格|排版|无障碍|官网|画布|编辑器|组件|前端|设计变量|"
+            r"\b(?:ui|ux|dashboard|frontend|accessibility|wcag|layout|typography)\b",
+            text,
+        ):
+            preferred.update(("design", "frontend"))
+        if re.search(r"小程序|移动端|android|ios\b|flutter", text):
+            preferred.add("mobile")
+        return preferred
 
     def _expand_keywords(self, keywords: list[str]) -> list[str]:
         """根据中英文映射表扩展关键词"""
@@ -746,7 +776,11 @@ class KnowledgeAugmenter:
         return bm25_scores, cached_bodies
 
     def _collect_local_items(
-        self, keywords: list[str], max_results: int, current_stage: str = "research"
+        self,
+        keywords: list[str],
+        max_results: int,
+        current_stage: str = "research",
+        preferred: set[str] | None = None,
     ) -> list[KnowledgeItem]:
         if not keywords:
             return []
@@ -754,6 +788,7 @@ class KnowledgeAugmenter:
         local_files = self._iter_local_files()
         bm25_bonuses, cached_bodies = self._query_fts_scores(local_files, keywords)
         items: list[KnowledgeItem] = []
+        sources: dict[str, Path] = {}
         for file_path in local_files:
             try:
                 resolved_path = file_path.resolve()
@@ -781,10 +816,13 @@ class KnowledgeAugmenter:
 
             snippet = self._first_matching_snippet(content, keywords)
             source_path = self._format_source_path(file_path)
-            is_standard = any(
-                token in source_path.lower()
-                for token in ("standard", "checklist", "baseline", "gate")
-            )
+            sources[source_path] = file_path
+            if preferred and source_path.startswith("knowledge/"):
+                if source_path.split("/")[1] in preferred:
+                    score += 4.0
+            # Titles and catalog paths carry more intent than incidental body matches.
+            title = file_path.stem.replace("-", " ").lower()
+            score += sum(1.5 for word in keywords if word in title)
             items.append(
                 KnowledgeItem(
                     source=source_path,
@@ -794,26 +832,25 @@ class KnowledgeAugmenter:
                 )
             )
 
-            # 记录知识引用追踪
-            if self._tracker:
+        items.sort(key=lambda item: (-item.score, item.source))
+        selected = items[: max(0, max_results)]
+        if self._tracker:
+            for item in selected:
                 try:
-                    # 将 augmenter 阶段名映射到 tracker 有效阶段名
-                    tracker_phase = self._map_stage_to_tracker_phase(current_stage)
-                    # 归一化 score 到 0-1 区间
-                    max_possible = len(keywords) + 1.5  # 关键词数 + 最大 boost
-                    normalized_score = min(score / max_possible, 1.0) if max_possible > 0 else 0.5
                     self._tracker.track_reference(
-                        knowledge_file=str(file_path),
-                        phase=tracker_phase,
-                        usage_type="constraint" if is_standard else "reference",
-                        relevance_score=normalized_score,
-                        excerpt=snippet[:200],
+                        knowledge_file=str(sources[item.source]),
+                        phase=self._map_stage_to_tracker_phase(current_stage),
+                        usage_type=(
+                            "constraint"
+                            if self._constraint_type(item) == "hard-gate"
+                            else "reference"
+                        ),
+                        relevance_score=min(item.score / (len(keywords) + 1.5), 1.0),
+                        excerpt=item.snippet[:200],
                     )
-                except Exception:
-                    pass
-
-        items.sort(key=lambda item: item.score, reverse=True)
-        return items[:max_results]
+                except Exception as error:
+                    self.logger.debug("Knowledge tracking unavailable: %s", error)
+        return selected
 
     @staticmethod
     def _map_stage_to_tracker_phase(stage: str) -> str:
@@ -845,11 +882,14 @@ class KnowledgeAugmenter:
 
     def _first_matching_snippet(self, content: str, keywords: list[str]) -> str:
         lines = [line.strip() for line in content.splitlines() if line.strip()]
-        for line in lines:
+        if not lines:
+            return ""
+
+        def rank(line: str) -> int:
             lowered = line.lower()
-            if any(keyword in lowered for keyword in keywords):
-                return line[:220]
-        return lines[0][:220] if lines else ""
+            return sum(1 for keyword in keywords if keyword in lowered)
+
+        return max(lines, key=rank)[:220] if lines else ""
 
     def _format_source_path(self, file_path: Path) -> str:
         try:
@@ -1274,7 +1314,12 @@ class KnowledgeAugmenter:
 
     def _constraint_type(self, item: KnowledgeItem) -> str:
         lowered = f"{item.source} {item.title}".lower()
-        if any(token in lowered for token in ["checklist", "baseline", "gate", "criteria"]):
+        # Only a named local baseline or gate has legacy constraint semantics.
+        # A checklist, a gateway or a matching directory name is not a baseline.
+        stem = Path(item.source).stem.lower()
+        if item.source.startswith("knowledge/") and re.search(
+            r"(?:^|[-_])(?:baseline|gates?|exit[-_]criteria)$", stem
+        ):
             return "hard-gate"
         if any(token in lowered for token in ["template", "catalog", "index", "taxonomy", "map"]):
             return "reference"
@@ -1398,7 +1443,7 @@ class KnowledgeAugmenter:
                 if entry not in stage_guidance[stage]:
                     stage_guidance[stage].append(entry)
             if self._constraint_type(item) == "hard-gate":
-                hard_rule = f"{item.title}（{item.source}）属于硬门禁/基线，命中后必须进入对应阶段的文档、Spec 或验收。"
+                hard_rule = f"{item.title}（{item.source}）为基线候选，按原文核对适用条件，保留已确认的要求和验收标准。"
                 if hard_rule not in hard_constraints:
                     hard_constraints.append(hard_rule)
 

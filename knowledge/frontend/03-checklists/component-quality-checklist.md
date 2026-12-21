@@ -42,7 +42,7 @@
 - [ ] 自定义控件设置正确的 ARIA role（`role="dialog"`、`role="tablist"` 等）
 - [ ] 焦点管理正确：模态框打开时焦点移入，关闭时焦点回到触发元素
 - [ ] 键盘可完整操作：Tab 导航、Enter/Space 激活、Escape 关闭
-- [ ] 颜色对比度满足 WCAG 2.1 AA 标准（正文 ≥ 4.5:1，大文本 ≥ 3:1）
+- [ ] 颜色对比度满足 WCAG 2.2 AA 标准（正文 ≥ 4.5:1，大文本 ≥ 3:1）
 - [ ] 动态内容变更使用 `aria-live` 通知屏幕阅读器
 - [ ] 禁用状态使用 `aria-disabled` 而非仅视觉变灰
 - [ ] 通过 axe-core 或 Lighthouse 无障碍扫描无严重错误

@@ -29,9 +29,8 @@ npx lighthouse https://example.com \
 | 指标 | 良好 | 需改善 | 差 |
 |------|------|--------|----|
 | LCP (Largest Contentful Paint) | < 2.5s | 2.5-4.0s | > 4.0s |
-| FID (First Input Delay) | < 100ms | 100-300ms | > 300ms |
 | CLS (Cumulative Layout Shift) | < 0.1 | 0.1-0.25 | > 0.25 |
-| INP (Interaction to Next Paint) | < 200ms | 200-500ms | > 500ms |
+| INP (Interaction to Next Paint) | ≤ 200ms | > 200 至 500ms | > 500ms |
 | TTFB (Time to First Byte) | < 800ms | 800-1800ms | > 1800ms |
 
 ### 1.2 WebPageTest 审计
@@ -493,7 +492,7 @@ export default defineConfig({
 ### 8.1 采集 Web Vitals
 
 ```ts
-import { onCLS, onFID, onLCP, onINP, onTTFB } from 'web-vitals';
+import { onCLS, onLCP, onINP, onTTFB } from 'web-vitals';
 
 interface PerfMetric {
   name: string;
@@ -514,7 +513,6 @@ function sendToAnalytics(metric: PerfMetric) {
 }
 
 onCLS(sendToAnalytics);
-onFID(sendToAnalytics);
 onLCP(sendToAnalytics);
 onINP(sendToAnalytics);
 onTTFB(sendToAnalytics);

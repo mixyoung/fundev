@@ -1,0 +1,5 @@
+name,type,description,keywords,structure,responsive,best_for,css_grid
+Master Detail,workspace,保留筛选和选择并展示当前记录,"主从布局,表格,审核,对账,master,detail",检索区与列表加详情,窄屏切换到详情并记住行位置,批量审查,"minmax(0, 2fr) minmax(18rem, 1fr)"
+Editorial Spread,editorial,按阅读顺序组织图片与文字,"编辑式布局,排版,摄影,文化,editorial",标题与主图加图注和正文,按语义顺序转为单列,长文与品牌叙事,"repeat(12, minmax(0, 1fr))"
+Canvas Studio,canvas,工作对象居中且工具不遮挡选区,"画布,编辑器,布局,canvas,editor",素材区与工作区加检查器,工具面板折叠并保留当前选区,视频与图像编辑,"auto minmax(0, 1fr) auto"
+Timeline,sequence,按发生顺序对齐事件和证据,"时间轴,进度,布局,timeline,history",时间与事件加状态,窄屏时间置于事件上方,工作记录与历史档案,"max-content minmax(0, 1fr)"

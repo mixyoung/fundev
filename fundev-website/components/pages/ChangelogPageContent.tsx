@@ -8,6 +8,15 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-21',
+      type: 'minor' as const,
+      changes: [
+        '统一设计合同、文档和参考样式的配色与字体，区分工作台、画布和阅读任务。',
+        '修复图表与设计数据解析，改进中文检索，补充中文排版和 AI 操作反馈指南。',
+      ],
+    },
+    {
+      version: '4.3.0',
       date: '2026-12-15',
       type: 'minor' as const,
       changes: [
@@ -95,6 +104,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-21',
+      type: 'minor' as const,
+      changes: [
+        'Aligned colors and fonts across design contracts, documents, and reference styles for workspaces, canvases, and reading views.',
+        'Fixed chart data parsing, improved Chinese search, and added guidance on typography and AI action feedback.',
+      ],
+    },
+    {
+      version: '4.3.0',
       date: '2026-12-15',
       type: 'minor' as const,
       changes: [

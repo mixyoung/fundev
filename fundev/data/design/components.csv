@@ -1,0 +1,5 @@
+name,type,description,keywords,use_case,complexity,accessibility,responsive,frameworks,code_example,props
+Data Table,grid,按列比较并保留筛选与选中范围,"表格,对账,table,批量审批,退款",逐行审查与批量处理,high,优先原生表格并为行选择提供可区分的名称,关键列固定且详情可展开,Web,"<th scope=""col"">金额</th>","rows,selection,sort"
+Command Palette,dialog,通过搜索执行动作并可退回原上下文,"命令面板,command,search",高频操作,medium,键盘选择并在取消后还原焦点,触屏保留可见入口,Web,"<dialog aria-label=""查找操作""></dialog>","actions,query"
+Action Button,button,按操作风险给出提交中和失败后的反馈,"按钮,button,提交",提交与重试,low,可见操作名并防止重复提交,扩展触控区域,Web,"<button type=""submit"">提交</button>","pending,disabled"
+Task Inspector,panel,保留原内容并并排呈现变更和来源,"AI,差异,审批,inspector",变更复核,medium,说明变更范围并提供键盘可达的拒绝动作,窄屏单独打开并可返回,Web,"<aside aria-label=""变更预览""></aside>","diff,sources,status"

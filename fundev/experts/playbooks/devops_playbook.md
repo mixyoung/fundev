@@ -90,7 +90,7 @@ hotfix/*分支:
 ```dockerfile
 # 多阶段构建示例
 # 阶段1：构建
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --production=false
@@ -98,7 +98,7 @@ COPY . .
 RUN npm run build
 
 # 阶段2：运行
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 RUN addgroup -g 1001 -S appgroup && \
     adduser -S appuser -u 1001 -G appgroup
 WORKDIR /app

@@ -185,7 +185,9 @@ def _revision_scope(project: Path, item: str, summary: dict[str, Any]) -> dict[s
         at_gate = summary["current_stage_canonical_id"] in (
             {"docs", "docs_confirm"} if gate == "docs" else {stage}
         )
-        suffixes = DOC_SUFFIXES if gate == "docs" else ("uiux.md", "ui-contract.json")
+        suffixes: tuple[str, ...] = (
+            DOC_SUFFIXES if gate == "docs" else ("uiux.md", "ui-contract.json")
+        )
         if gate == "docs" and summary.get("frontend_required"):
             suffixes = (*suffixes, "ui-contract.json")
         uiux = _read_file(project / "output" / f"{item}-uiux.md") or b""

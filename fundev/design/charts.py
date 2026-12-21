@@ -27,6 +27,9 @@ class ChartCategory(str, Enum):
     FLOW = "Flow"
     MULTIVARIATE = "Multivariate"
     STATISTICAL = "Statistical"
+    MATRIX = "Matrix"
+    SINGLE_VALUE = "Single-value"
+    TEXT = "Text"
 
 
 class DataType(str, Enum):
@@ -41,6 +44,12 @@ class DataType(str, Enum):
     SPATIAL = "Spatial"
     SINGLE_VALUE = "Single-value"
     DIRECTIONAL = "Directional"
+    MULTI_DIMENSIONAL = "Multi-dimensional"
+    TIME_SERIES = "Time Series"
+    CUMULATIVE = "Cumulative"
+    STRUCTURAL = "Structural"
+    FREQUENCY = "Frequency"
+    DENSITY = "Density"
 
 
 @dataclass

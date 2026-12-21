@@ -251,7 +251,7 @@ const FormField: React.FC<FormFieldProps> = ({ label, error, hint, required, chi
 
 ## 无障碍 (Accessibility)
 
-### WCAG 2.1 核心要求
+### WCAG 2.2 核心要求
 
 ```tsx
 // 1. 颜色对比度 >= 4.5:1 (普通文字) / >= 3:1 (大文字)
@@ -404,7 +404,7 @@ Agent 在实现 UI 时必须检查:
 - [Radix UI](https://www.radix-ui.com/)
 - [shadcn/ui](https://ui.shadcn.com/)
 - [Material Design 3](https://m3.material.io/)
-- [WCAG 2.1](https://www.w3.org/WAI/WCAG21/quickref/)
+- [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/)
 
 ---
 

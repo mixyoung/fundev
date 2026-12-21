@@ -550,13 +550,17 @@ class DocumentDeliveryContentMixin:
 
     def _generate_trust_and_conversion_rules(self, profile: dict | None = None) -> str:
         profile = profile or self._get_ui_intelligence()
+        if profile.get("surface_intent") in {"operate", "read", "experience"}:
+            return "\n".join(
+                f"- {item}" for item in profile["proof_composition_rules"]["evidence_priority"]
+            )
         lines = [
             "- 对外页面应优先展示价值主张、能力边界、案例证明、客户证言、数据指标或合规信息。",
             "- CTA 不应只在 hero 区出现，关键转化节点要有连续但不过度打扰的引导。",
             "- 对内工作台则应突出当前任务、风险提示、审批状态、待办优先级和最近操作。",
             "- 所有高价值页面都应体现“用户为什么相信并继续使用这个产品”。",
             "",
-            "**当前项目必须优先出现的信任/转化模块**:",
+            "**按任务与已有证据选用的信任/转化模块**:",
         ]
         lines.extend(f"- {item}" for item in profile.get("trust_modules", [])[:8])
         return "\n".join(lines)
