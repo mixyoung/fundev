@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-FUNDEV_VERSION="4.3.0"
+FUNDEV_VERSION="4.4.0"
 INSTALL_COMMAND="uv tool install --default-index https://pypi.org/simple \"fundev==${FUNDEV_VERSION}\""
 
 RED='\033[0;31m'

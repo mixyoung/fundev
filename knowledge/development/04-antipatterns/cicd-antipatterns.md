@@ -347,7 +347,7 @@ systemctl restart nginx
 ### 正确示例
 ```dockerfile
 # 所有环境使用相同的 Docker 镜像
-FROM node:18.19.0-slim AS base
+FROM node:24-slim AS base
 WORKDIR /app
 
 FROM base AS deps

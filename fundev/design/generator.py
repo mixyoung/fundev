@@ -130,6 +130,8 @@ class DesignSystemGenerator:
         keywords: list[str],
         platform: str = "web",
         aesthetic: str | None = None,
+        *,
+        profile: dict[str, Any] | None = None,
     ) -> DesignSystem:
         """
         生成完整的设计系统
@@ -144,26 +146,23 @@ class DesignSystemGenerator:
         Returns:
             完整的设计系统
         """
-        # 获取智能推荐
-        recommendation = self.engine.recommend_design_system(
-            product_type=product_type,
-            industry=industry,
-            keywords=keywords,
-            platform=platform,
+        # Only standalone exploration queries the catalog. A UI profile already
+        # contains the selected decisions and must never be re-rolled.
+        recommendation = (
+            profile
+            if profile is not None
+            else self.engine.recommend_design_system(
+                product_type=product_type,
+                industry=industry,
+                keywords=keywords,
+                platform=platform,
+            )
         )
-
-        # 生成或使用指定的美学方向
-        if aesthetic:
-            try:
-                direction = AestheticDirectionType[aesthetic.upper()]
-            except KeyError:
-                direction = None
+        aesthetic_config = None
+        if profile is None and aesthetic:
+            direction = AestheticDirectionType.__members__.get(aesthetic.upper())
             if direction is not None:
                 aesthetic_config = self.aesthetic_engine.generate_direction(direction)
-            else:
-                aesthetic_config = self.aesthetic_engine.generate_direction()
-        else:
-            aesthetic_config = self.aesthetic_engine.generate_direction()
 
         # 创建设计系统
         design_system = DesignSystem(
@@ -179,7 +178,7 @@ class DesignSystemGenerator:
             "secondary": color_palette.get("secondary", "#8B5CF6"),
             "accent": color_palette.get("accent", "#EC4899"),
             "background": color_palette.get("background", "#FFFFFF"),
-            "surface": color_palette.get("surface", "#F9FAFB"),
+            "surface": color_palette.get("card", color_palette.get("surface", "#F9FAFB")),
             "text": color_palette.get("text", "#111827"),
             "text-muted": color_palette.get("text_muted", "#6B7280"),
             "border": color_palette.get("border", "#E5E7EB"),
@@ -192,6 +191,21 @@ class DesignSystemGenerator:
             "body": typography_config.get("body_font", "Inter"),
             "accent": typography_config.get("accent_font", ""),
         }
+
+        if profile is not None:
+            fonts = profile["typography_preset"]
+            design_system.typography = {
+                "heading": fonts["heading"],
+                "body": fonts["body"],
+                "accent": fonts.get("accent") or fonts["heading"],
+            }
+            if fonts.get("fallback"):
+                design_system.typography["fallback"] = fonts["fallback"]
+            design_system.colors["muted"] = color_palette["muted"]
+        from .contrast import on_color
+
+        for role in ("primary", "secondary"):
+            design_system.colors[f"on-{role}"] = on_color(design_system.colors[role])
 
         # 间距（8pt 栅格）
         design_system.spacing = {
@@ -239,7 +253,7 @@ class DesignSystemGenerator:
             "button": {
                 "primary": {
                     "background": "var(--color-primary)",
-                    "color": "var(--color-background)",
+                    "color": "var(--color-on-primary)",
                     "padding": "var(--space-sm) var(--space-lg)",
                     "border-radius": "var(--radius-md)",
                     "font-weight": "600",
@@ -247,7 +261,7 @@ class DesignSystemGenerator:
                 },
                 "secondary": {
                     "background": "var(--color-secondary)",
-                    "color": "var(--color-background)",
+                    "color": "var(--color-on-secondary)",
                     "padding": "var(--space-sm) var(--space-lg)",
                     "border-radius": "var(--radius-md)",
                     "font-weight": "600",

@@ -2,11 +2,13 @@
 
 ## 概述
 
-Web 性能直接影响用户体验、SEO 排名和业务转化率。Google 研究表明页面加载时间每增加 1 秒，转化率下降 7%。本指南覆盖 Core Web Vitals 优化、资源优化、渲染优化和网络优化的完整策略。
+Web 性能直接影响用户体验、SEO 排名和业务转化率。转化影响需结合自身用户数据验证。本指南覆盖 Core Web Vitals 优化、资源优化、渲染优化和网络优化的完整策略。
 
 ---
 
 ## Core Web Vitals
+
+2026-12-19 核对 [INP 指南](https://web.dev/articles/inp) 与 [web-vitals v5 迁移说明](https://github.com/GoogleChrome/web-vitals/blob/main/docs/upgrading-to-v5.md)。当前核心指标为 LCP、INP、CLS。按移动和桌面分别统计真实访问的第 75 百分位，良好参考为 ≤ 2.5 秒、≤ 200 毫秒、≤ 0.1。保留项目更严格预算。实验室单次运行可定位耗时，缺少线上数据时报告未验证。历史 FID 不能换算为 INP，v5 已移除旧采集接口。
 
 ### LCP (Largest Contentful Paint)
 
@@ -55,7 +57,7 @@ function Hero() {
 
 目标：< 200ms
 
-INP 衡量整个页面生命周期中最慢交互的响应延迟。
+INP 关注页面整个生命周期中接近最慢的交互，从输入延迟、处理时间、下一帧呈现延迟分别定位。
 
 ```typescript
 // 拆分长任务，让出主线程

@@ -252,7 +252,7 @@ LATCH 组织原则:
 
 ---
 
-### 六、可访问性（WCAG 2.1）
+### 六、可访问性（WCAG 2.2）
 
 ```
 A级（必须满足）:
@@ -387,7 +387,7 @@ ARIA 使用原则:
 - **导航设计**：Steve Krug《Don't Make Me Think》
 - **表单设计**：Luke Wroblewski《Web Form Design》、Nielsen Norman Group表单指南
 - **状态设计**：Scott Hurff《Designing Products People Love》五状态模型
-- **可访问性**：W3C WCAG 2.1指南、WAI-ARIA Authoring Practices
+- **可访问性**：W3C WCAG 2.2指南、WAI-ARIA Authoring Practices
 - **启发式评估**：Jakob Nielsen十大可用性原则
 
 可访问名称依据：[W3C APG：Providing Accessible Names and Descriptions](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)，核对日期 2026-09-11。

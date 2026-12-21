@@ -31,7 +31,7 @@ React,Compound Components,Build components that share state implicitly,Modals Dr
   )
 }",Flexible API;Less prop drilling;Intuitive usage,Harder to understand;Requires context
 React,Render Props,Share code between components using render prop,Data fetching with reusable logic,"<Fetch url=""/api/user"">
-  {(data) => <UserProfile data={data} />}"
+  {(data) => <UserProfile data={data} />}
 </Fetch>",Highly flexible;Explicit;Type-safe,Prop drilling nesting hell
 React,Custom Hooks,Extract component logic into reusable hooks,Form validation data fetching,"function useForm(initial) {
   const [values, setValues] = useState(initial)
@@ -56,7 +56,7 @@ export async function load({ fetch, params }) {
   const res = await fetch(`/api/items/${params.id}`)
   return { item: await res.json() }
 }",Runs on server;Type-safe;Automatic,Only runs on server;No client state
-SvelteKit,Form Actions,Server-side form handling,Contact forms login,,"// +page.server.js
+SvelteKit,Form Actions,Server-side form handling,Contact forms login,"// +page.server.js
 export const actions = {
   default: async ({ request }) => {
     const data = await request.formData()

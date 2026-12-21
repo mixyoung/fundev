@@ -175,7 +175,7 @@ docker volume prune -f
 
 ```dockerfile
 # ============ 阶段 1: 构建 ============
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /build
 
@@ -188,7 +188,7 @@ COPY . .
 RUN npm run build
 
 # ============ 阶段 2: 运行 ============
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 # 安全：创建非 root 用户
 RUN addgroup -g 1001 appgroup && \
@@ -687,7 +687,7 @@ docker volume create \
 
 ```dockerfile
 # Node.js 应用
-FROM node:20-alpine
+FROM node:24-alpine
 
 # 创建专用用户和组
 RUN addgroup -g 1001 -S appgroup && \
@@ -1216,13 +1216,13 @@ COPY .env /app/.env
 
 ```dockerfile
 # 反模式：默认 root 运行（不写 USER 指令）
-FROM node:20
+FROM node:24
 COPY . /app
 CMD ["node", "server.js"]
 # 容器内进程以 root 运行，逃逸后直接获得宿主 root 权限
 
 # 正确做法：显式非 root 用户
-FROM node:20
+FROM node:24
 RUN addgroup --system app && adduser --system --ingroup app app
 USER app
 COPY --chown=app:app . /app

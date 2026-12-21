@@ -1,7 +1,7 @@
 ---
 title: 容器反模式库
 version: 1.0.0
-last_updated: 2025-03-20
+last_updated: 2026-12-19
 tags: [container, docker, antipatterns, best-practices]
 status: production
 ---
@@ -40,7 +40,7 @@ FROM node:latest
 
 ```dockerfile
 # [DONE] 正确做法
-FROM node:20.11-alpine3.19@sha256:abc123...
+FROM node:24-alpine@sha256:abc123...
 ```
 
 ### 1.2 镜像过大 [P1]
@@ -632,12 +632,12 @@ RUN npm install  # 包含 devDependencies
 ```dockerfile
 # [DONE] 正确做法
 # 多阶段构建
-FROM node:20 AS builder
+FROM node:24 AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
 COPY . .

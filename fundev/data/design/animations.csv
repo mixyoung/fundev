@@ -1,0 +1,4 @@
+name,type,description,keywords,css_code,duration,easing,best_for,accessibility
+Context Fade,transition,同一位置切换信息并保留焦点,"淡入,过渡,fade,transition",transition: opacity 160ms ease-out,160ms,ease-out,局部内容更新,减弱动态时直接切换并通知结果
+Panel Reveal,spatial,沿来源方向显示详情并支持中途反向,"抽屉,展开,动画,panel,slide",transition: transform 200ms ease-out,200ms,ease-out,主从切换,减少动态时取消位移并管理焦点
+Selection Feedback,feedback,选择后同步标记范围与数量,"选中,反馈,动效,feedback,selection",transition: background-color 120ms ease-out,120ms,ease-out,列表批量选择,保留勾选与文字且不只依赖颜色

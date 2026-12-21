@@ -6,7 +6,7 @@ category: 02-playbooks
 difficulty: intermediate
 tags: [docker, containerization, devops, production]
 quality_score: 91
-last_updated: 2026-03-29
+last_updated: 2026-12-19
 version: 2.0
 related_knowledge:
   - kubernetes-patterns
@@ -48,7 +48,8 @@ prerequisites:
 
 ```dockerfile
 # 构建阶段
-FROM node:20-alpine AS builder
+# Node 24 为示例。生产构建按目标平台固定已验证的补丁版本与镜像摘要。
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -63,7 +64,7 @@ COPY . .
 RUN npm run build
 
 # 生产阶段
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # 安全: 使用非 root 用户
 RUN addgroup -g 1001 -S nodejs && \
@@ -92,7 +93,7 @@ CMD ["node", "server.js"]
 
 **关键点**:
 - ✅ 多阶段构建减小镜像体积
-- ✅ 使用特定版本标签 (node:20-alpine)
+- ✅ 根据 [Node.js 支持周期](https://nodejs.org/en/about/previous-releases) 选受支持的 LTS（2026-12-19 核对，20 已结束支持），主版本标签仍会浮动
 - ✅ 非 root 用户运行
 - ✅ 健康检查配置
 

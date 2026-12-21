@@ -255,7 +255,7 @@ class DesignIntelligenceEngine:
             },
             "animation": {
                 "file": "animations.csv",
-                "search_cols": ["name", "type", "keywords", "effect"],
+                "search_cols": ["name", "type", "keywords", "description"],
                 "output_cols": [
                     "name",
                     "type",
@@ -351,7 +351,7 @@ class DesignIntelligenceEngine:
             domain = self._detect_domain(query)
 
         # 检查缓存
-        cache_key = f"{domain}:{query}"
+        cache_key = f"{domain}:{max_results}:{query}"
         if use_cache and cache_key in self._cache:
             return self._cache[cache_key]
 
@@ -428,8 +428,19 @@ class DesignIntelligenceEngine:
         # 搜索字体
         typography_result = self.search(style_query, domain="typography")
 
-        # 生成美学方向
-        aesthetic = self.aesthetic_engine.generate_direction()
+        # Offer a reasoned candidate. Explicit exploration remains available via AestheticEngine.
+        from . import brief
+        from .ui_intelligence import UIIntelligenceAdvisor
+
+        description = " ".join([product_type, *keywords])
+        profile = UIIntelligenceAdvisor().recommend(
+            description=description,
+            frontend=platform,
+            product_type=product_type.lower(),
+            industry=industry.lower(),
+            style=brief.style(description),
+        )
+        direction = profile["design_direction_manifest"]
 
         # 综合推荐
         return {
@@ -448,9 +459,9 @@ class DesignIntelligenceEngine:
                 else {}
             ),
             "aesthetic_direction": {
-                "name": aesthetic.name,
-                "description": aesthetic.description,
-                "differentiation": aesthetic.differentiation,
+                "name": direction["selected_direction"],
+                "description": direction["philosophy"],
+                "differentiation": direction["visual_tension"],
             },
             "ux_guidelines": self.search(f"{product_type} best practices", domain="ux").get(
                 "results", []
@@ -551,7 +562,16 @@ class DesignIntelligenceEngine:
             ],
             "component": ["component", "button", "modal", "navbar", "card", "form", "组件", "按钮"],
             "layout": ["layout", "grid", "flex", "structure", "布局", "网格"],
-            "animation": ["animation", "transition", "motion", "effect", "动画", "过渡", "特效"],
+            "animation": [
+                "animation",
+                "transition",
+                "motion",
+                "effect",
+                "动画",
+                "动效",
+                "过渡",
+                "特效",
+            ],
             "chart": ["chart", "graph", "visualization", "trend", "data", "图表", "可视化", "数据"],
             "ux": [
                 "ux",
@@ -604,11 +624,18 @@ class DesignIntelligenceEngine:
     ) -> list[dict[str, Any]]:
         """在 CSV 文件中搜索"""
         try:
-            with open(filepath, encoding="utf-8") as f:
-                reader = csv.DictReader(f)
-                data = list(reader)
-        except Exception:
-            return []
+            with open(filepath, encoding="utf-8-sig", newline="") as f:
+                reader = csv.DictReader(f, strict=True)
+                missing = set(output_cols + search_cols).difference(reader.fieldnames or [])
+                if missing:
+                    raise ValueError(f"{filepath.name}: missing columns {sorted(missing)}")
+                data = []
+                for record in reader:
+                    if None in record or None in record.values():
+                        raise ValueError(f"{filepath.name}:{reader.line_num}: invalid column count")
+                    data.append(record)
+        except (OSError, csv.Error) as error:
+            raise ValueError(f"Cannot read design data {filepath.name}: {error}") from error
 
         if not data:
             return []

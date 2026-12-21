@@ -2,7 +2,15 @@
 
 ## 概述
 
-Next.js 是基于 React 的全栈框架，由 Vercel 开发维护。提供文件系统路由、服务端渲染 (SSR)、静态站点生成 (SSG)、增量静态再生成 (ISR)、API Routes、中间件等能力。Next.js 14+ 引入 App Router 和 React Server Components (RSC)，从根本上改变了数据获取和组件渲染模型。
+Next.js 是基于 React 的全栈框架，由 Vercel 开发维护。提供文件系统路由、服务端渲染 (SSR)、静态站点生成 (SSG)、增量静态再生成 (ISR)、API Routes、中间件等能力。本文采用 App Router 和 React Server Components (RSC)，从根本上改变了数据获取和组件渲染模型。
+
+### 版本适用范围
+
+2026-12-19 核对 [支持周期](https://nextjs.org/support-policy) 和 [16 升级说明](https://nextjs.org/docs/app/guides/upgrading/version-16)。先查目标包、锁文件、路由体系和部署运行时。
+
+- 14 的同步参数、middleware.ts 示例仅用于维护旧项目。15 起请求 API 迁向异步，16 使用 await 读取 params、searchParams、cookies() 和 headers()。
+- 16 优先使用 proxy.ts 与 proxy 导出，核实 Node.js 运行时。需要 Edge 的旧 Middleware 不机械改名。资源和操作权限在服务端逐项验证。
+- 16 使用 ESLint CLI 并独立运行检查。不能由构建成功推断已检查代码。缓存策略明确到数据用途，用户私有数据不共享缓存。
 
 ### 核心特性
 
@@ -10,7 +18,7 @@ Next.js 是基于 React 的全栈框架，由 Vercel 开发维护。提供文件
 - **React Server Components**: 默认服务端组件，减少客户端 JS 体积
 - **多种渲染策略**: SSR / SSG / ISR / CSR 按页面粒度灵活选择
 - **内置优化**: Image / Font / Script / Metadata 自动优化
-- **Middleware**: 在 Edge Runtime 运行的请求拦截层
+- **请求拦截**: 按版本与运行时选择 Middleware 或 Proxy
 - **Route Handlers**: 替代 API Routes 的服务端端点
 - **Streaming & Suspense**: 流式渲染与渐进式页面加载
 
@@ -132,7 +140,7 @@ export default async function DashboardPage() {
 ### 服务端数据获取
 
 ```tsx
-// 直接在组件中 fetch（自动去重和缓存）
+// 直接在组件中 fetch（按数据用途明确缓存）
 async function UserProfile({ userId }: { userId: string }) {
   const user = await fetch(`https://api.example.com/users/${userId}`, {
     next: { revalidate: 3600 }, // ISR: 每小时重新验证
@@ -164,15 +172,15 @@ export async function generateStaticParams() {
   return posts.map(post => ({ slug: post.slug }));
 }
 
-export default async function BlogPost({ params }: { params: { slug: string } }) {
-  const post = await getPost(params.slug);
+export default async function BlogPost({ params }: { params: Promise<{ slug: string }> }) {
+  const post = await getPost((await params).slug);
   return <article>{post.content}</article>;
 }
 ```
 
 ---
 
-## 中间件 (Middleware)
+## 旧版中间件示例（14 / 15）
 
 ```typescript
 // middleware.ts（项目根目录）
@@ -351,7 +359,7 @@ vercel deploy
 ### Docker 自托管
 
 ```dockerfile
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 
 FROM base AS deps
 WORKDIR /app

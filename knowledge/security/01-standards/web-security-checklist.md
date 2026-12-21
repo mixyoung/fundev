@@ -6,12 +6,21 @@ category: 03-checklists
 difficulty: intermediate
 tags: [security, web, checklist]
 quality_score: 90
-last_updated: 2026-03-29
+last_updated: 2026-12-19
 ---
 
 # Web 应用安全检查清单
 
-## OWASP Top 10 (2021)
+## 2025 版风险复核
+
+依据 [OWASP Top 10 2025](https://top10.owasp.org/2025/0x00_2025-Introduction/)，核对日期 2026-12-19。风险目录用于归类，验收需有适用控制和证据。
+
+- [ ] A03 软件供应链。核对依赖来源、维护状态、锁文件、构建身份、产物来源与回退路径。
+- [ ] A09 安全日志与告警。用合成事件验证告警到达和处置责任，日志不记录敏感内容。
+- [ ] A10 异常处理。覆盖超时、资源不足、部分提交和恢复，验证无错误放行、无重复副作用并保留审计。
+- [ ] 按[版本映射](owasp-top10-complete.md)复用原控制。保留访问控制与服务端请求的目的地限制验证。
+
+## 2021 版存量检查项（保留历史编号）
 
 ### 1. 访问控制失效
 - [ ] 实施基于角色的访问控制 (RBAC)

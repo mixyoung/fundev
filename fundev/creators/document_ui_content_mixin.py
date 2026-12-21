@@ -233,7 +233,11 @@ class DocumentUIContentMixin:
                     continue
                 lines.append(f"- **{item.get('name', 'N/A')}**: {item.get('philosophy', 'N/A')}")
         proof_rules = profile.get("proof_composition_rules", {})
-        if isinstance(proof_rules, dict) and proof_rules:
+        if (
+            isinstance(proof_rules, dict)
+            and proof_rules
+            and profile.get("surface_intent") == "persuade"
+        ):
             lines.extend(["", "**证明构图纪律**:"])
             lines.append(
                 f"- Hero 证明栈: {' / '.join(proof_rules.get('hero_proof_stack', [])[:4]) or 'N/A'}"
@@ -267,6 +271,14 @@ class DocumentUIContentMixin:
             "**设计 token 优先级**:",
         ]
         lines.extend(f"- {item}" for item in profile.get("design_system_priorities", [])[:6])
+        lines.extend(
+            [
+                "",
+                "**设计依据和适用边界**",
+                profile.get("design_direction_manifest", {}).get("why_this_direction", ""),
+            ]
+        )
+        lines.extend(f"- {item}" for item in profile.get("design_guidance", []))
         lines.extend(["", "**状态矩阵要求**:"])
         lines.extend(f"- {item}" for item in profile.get("state_requirements", [])[:8])
 
@@ -326,7 +338,7 @@ class DocumentUIContentMixin:
             if isinstance(_proof_composition_rules_value, dict)
             else {}
         )
-        if proof_composition_rules:
+        if proof_composition_rules and profile.get("surface_intent") == "persuade":
             lines.extend(["", "**证明构图规则**:"])
             lines.append(
                 f"- **Hero 证明栈**: {' / '.join(proof_composition_rules.get('hero_proof_stack', [])[:4]) or 'N/A'}"
@@ -378,7 +390,7 @@ class DocumentUIContentMixin:
                 "**视觉方案输出要求**:",
                 "- 每个关键页面至少提供 2 个视觉方向候选（主方案 + 备选方案），并记录为什么不用另一种方向。",
                 "- 开始编码前先冻结图标库、token 策略和页面骨架，不允许边写边猜。",
-                "- 主方案必须明确引用 2-3 个设计参考锚点，说明吸收哪些信号、舍弃哪些套路。",
+                "- 引用参考时写明来源、适用条件和舍弃的部分，不为满足数量虚构案例。",
                 "- 绝对不允许 emoji 表情作为图标，也不允许在开发过程中用 emoji 充当临时占位；从文档冻结到最终交付都必须使用正式图标库。",
             ]
         )
@@ -626,7 +638,7 @@ class DocumentUIContentMixin:
                     "",
                     "**Tailwind Theme 预览**:",
                     "```json",
-                    "\n".join(tailwind_preview.splitlines()[:22]),
+                    tailwind_preview,
                     "```",
                 ]
             )
@@ -768,7 +780,7 @@ class DocumentUIContentMixin:
         )
         critique_rubric = profile.get("critique_rubric", [])
         if critique_rubric:
-            lines.extend(["", "**五维设计批评阈值**:"])
+            lines.extend(["", "**五维设计批评参考（评分无法替代运行证据与用户判断）**:"])
             for item in critique_rubric[:5]:
                 if not isinstance(item, dict):
                     continue
@@ -857,59 +869,40 @@ class DocumentUIContentMixin:
         lines.extend(f"- {item}" for item in profile.get("banned_patterns", [])[:6])
         return "\n".join(lines)
 
-    def _get_design_recommendations(self) -> dict:
-        """获取智能设计推荐"""
+    def _get_design_recommendations(self, profile: dict | None = None) -> dict:
+        """Project the selected profile into the document; keep examples optional."""
+        profile = profile or self._get_ui_intelligence()
+        analysis = self._analyze_project_for_design()
+        fonts = profile["typography_preset"]
+        recommendations: dict = {
+            "styles": [{"name": profile["design_direction_manifest"]["selected_direction"]}],
+            "colors": profile["color_palette"],
+            "fonts": [
+                {
+                    **fonts,
+                    "name": f"{fonts['heading']} / {fonts['body']}",
+                    "heading_font": fonts["heading"],
+                    "body_font": fonts["body"],
+                    "best_for": profile["surface"],
+                }
+            ],
+        }
         try:
-            # 导入设计引擎
-            import sys
-            from pathlib import Path
+            from fundev.design import get_landing_generator, get_ux_guide
 
-            # 添加项目根目录到 Python 路径
-            project_root = Path(__file__).parent.parent.parent
-            if str(project_root) not in sys.path:
-                sys.path.insert(0, str(project_root))
-
-            from fundev.design import (
-                DesignIntelligenceEngine,
-                get_landing_generator,
-                get_ux_guide,
-            )
-
-            # 分析项目特征
-            analysis = self._analyze_project_for_design()
-
-            # 初始化引擎
-            design_engine = DesignIntelligenceEngine()
             landing_gen = get_landing_generator()
             ux_guide = get_ux_guide()
-
-            # 获取推荐
-            recommendations = {}
-
-            # 1. 风格推荐
-            style_query = f"{analysis['style']} {analysis['product_type']} {analysis['industry']}"
-            style_results = design_engine.search(style_query, domain="style", max_results=3)
-            recommendations["styles"] = style_results.get("results", [])[:3]
-
-            # 2. 配色推荐
-            color_query = (
-                f"{analysis['industry']} {analysis['product_type']}"
-                if analysis["industry"] != "general"
-                else analysis["product_type"]
-            )
-            color_results = design_engine.search(color_query, domain="color", max_results=1)
-            recommendations["colors"] = (color_results.get("results", []) or [None])[0]
-
-            # 3. 字体推荐
-            font_query = f"{analysis['style']} professional"
-            font_results = design_engine.search(font_query, domain="typography", max_results=2)
-            recommendations["fonts"] = font_results.get("results", [])[:2]
-
-            # 4. Landing 页面推荐（如果适用）
-            if analysis["product_type"] in ["landing", "saas", "ecommerce"]:
+            # Public pages may use a layout reference.
+            if profile["surface_intent"] == "persuade":
                 landing_pattern = landing_gen.recommend(
                     product_type=analysis["product_type"],
-                    goal="signup",
+                    goal=(
+                        "signup"
+                        if any(
+                            word in self.description.lower() for word in ("注册", "订阅", "signup")
+                        )
+                        else "showcase"
+                    ),
                     audience="B2C" if analysis["industry"] == "general" else "B2B",
                 )
                 recommendations["landing"] = (
@@ -951,4 +944,4 @@ class DocumentUIContentMixin:
         except Exception as e:
             # 如果设计引擎失败，返回空推荐
             logging.getLogger(__name__).warning(f"Design engine failed: {e}")
-            return {"styles": [], "colors": None, "fonts": [], "landing": None, "ux_tips": []}
+            return recommendations

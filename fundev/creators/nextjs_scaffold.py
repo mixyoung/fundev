@@ -8,6 +8,7 @@ Next.js App Router 脚手架生成器。
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,30 @@ from typing import Any
 class NextjsScaffoldGenerator:
     """Generate a Next.js 14+ App Router project scaffold."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, next_major: int = 14) -> None:
+        # Keep the original library entry compatible with existing 14.x callers.
+        if next_major not in {14, 15, 16}:
+            raise ValueError("Unsupported Next.js template version")
+        self.next_major = next_major
         self._files_written: list[Path] = []
+
+    @classmethod
+    def for_project(cls, root: Path) -> NextjsScaffoldGenerator:
+        """Use a declared major for maintenance and the current template for a new app."""
+        for file in (root / "package.json", root / "output/nextjs-scaffold/package.json"):
+            if not file.is_file():
+                continue
+            manifest = json.loads(file.read_text(encoding="utf-8"))
+            version = manifest.get("dependencies", {}).get("next") or manifest.get(
+                "devDependencies", {}
+            ).get("next")
+            if version is None:
+                continue
+            match = re.fullmatch(r"[~^]?(14|15|16)(?:\.(?:\d+|x)){0,2}", str(version).strip())
+            if not match:
+                raise ValueError(f"请核对项目使用的 Next.js 版本：{version}")
+            return cls(next_major=int(match[1]))
+        return cls(next_major=16)
 
     # ------------------------------------------------------------------
     # public API
@@ -40,6 +63,12 @@ class NextjsScaffoldGenerator:
             List of file paths that were created.
         """
         base = Path(project_dir).resolve() / "output" / "nextjs-scaffold"
+        modern = self.next_major == 16
+        incompatible = (
+            ("middleware.ts", ".eslintrc.json") if modern else ("proxy.ts", "eslint.config.mjs")
+        )
+        if any((base / name).exists() for name in incompatible):
+            raise ValueError("参考目录包含另一版本的路由或检查配置，保留已有文件。")
         base.mkdir(parents=True, exist_ok=True)
 
         profile = ui_profile or {}
@@ -54,7 +83,10 @@ class NextjsScaffoldGenerator:
         self._write(base / "app" / "error.tsx", self._error_boundary())
         self._write(base / "app" / "loading.tsx", self._loading_ui())
         self._write(base / "app" / "not-found.tsx", self._not_found_page())
-        self._write(base / "middleware.ts", self._middleware())
+        route = self._middleware()
+        if modern:
+            route = route.replace("function middleware(", "function proxy(")
+        self._write(base / ("proxy.ts" if modern else "middleware.ts"), route)
         self._write(base / "next.config.ts", self._next_config())
         self._write(
             base / "tailwind.config.ts",
@@ -62,7 +94,10 @@ class NextjsScaffoldGenerator:
         )
         self._write(base / "tsconfig.json", self._tsconfig())
         self._write(base / "package.json", self._package_json(project_name))
-        self._write(base / ".eslintrc.json", self._eslintrc())
+        if modern:
+            self._write(base / "eslint.config.mjs", self._flat_eslint())
+        else:
+            self._write(base / ".eslintrc.json", self._eslintrc())
         self._write(base / "lib" / "utils.ts", self._lib_utils())
 
         return list(self._files_written)
@@ -352,6 +387,7 @@ async function StatsGrid() {
   const stats = await getStats();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <p className="col-span-full">Sample data for layout review</p>
       <StatCard label="Total Users" value={stats.users} />
       <StatCard label="Revenue" value={`$${stats.revenue.toLocaleString()}`} />
       <StatCard label="Orders" value={stats.orders} />
@@ -452,7 +488,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
-  // Authentication check — replace with your auth logic.
+  // Routing hint only. Verify sessions and permissions at each protected operation.
   const token = request.cookies.get("auth-token");
 
   if (!token && request.nextUrl.pathname.startsWith("/dashboard")) {
@@ -547,7 +583,18 @@ export default nextConfig;
     # -- package.json ---------------------------------------------------
 
     @staticmethod
-    def _package_json(project_name: str) -> str:
+    def _flat_eslint() -> str:
+        return """import { defineConfig } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypes from "eslint-config-next/typescript";
+
+export default defineConfig([...nextVitals, ...nextTypes]);
+"""
+
+    def _package_json(self, project_name: str) -> str:
+        modern = self.next_major == 16
+        next_version = {14: "^14.2.0", 15: "^15.5.0", 16: "^16.0.0"}[self.next_major]
+        react_version = "^18.3.0" if self.next_major == 14 else "^19.2.0"
         pkg_name = project_name.lower().replace(" ", "-")
         return json.dumps(
             {
@@ -558,26 +605,26 @@ export default nextConfig;
                     "dev": "next dev",
                     "build": "next build",
                     "start": "next start",
-                    "lint": "next lint",
+                    "lint": "eslint ." if modern else "next lint",
                 },
                 "dependencies": {
-                    "next": "^14.2.0",
-                    "react": "^18.3.0",
-                    "react-dom": "^18.3.0",
-                    "lucide-react": "^0.400.0",
+                    "next": next_version,
+                    "react": react_version,
+                    "react-dom": react_version,
+                    "lucide-react": "^0.545.0" if self.next_major >= 15 else "^0.400.0",
                     "clsx": "^2.1.0",
                     "tailwind-merge": "^2.3.0",
                 },
                 "devDependencies": {
                     "typescript": "^5.4.0",
-                    "@types/node": "^20.12.0",
-                    "@types/react": "^18.3.0",
-                    "@types/react-dom": "^18.3.0",
+                    "@types/node": "^24.0.0" if modern else "^20.12.0",
+                    "@types/react": react_version,
+                    "@types/react-dom": react_version,
                     "tailwindcss": "^3.4.0",
                     "postcss": "^8.4.0",
                     "autoprefixer": "^10.4.0",
-                    "eslint": "^8.57.0",
-                    "eslint-config-next": "^14.2.0",
+                    "eslint": "^9.22.0" if modern else "^8.57.0",
+                    "eslint-config-next": next_version,
                 },
             },
             indent=2,

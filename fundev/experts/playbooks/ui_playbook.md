@@ -345,7 +345,7 @@ UI设计师负责构建一致、专业、可扩展的视觉系统。核心职责
 
 - **Token系统**：Design Tokens W3C Community Group 规范、Salesforce Lightning Design System
 - **组件规范**：Material Design 3、Ant Design、Radix UI
-- **色彩理论**：WCAG 2.1 色彩对比度标准（AA级4.5:1，AAA级7:1）
+- **色彩理论**：WCAG 2.2 色彩对比度标准（AA级4.5:1，AAA级7:1）
 - **排版**：Practical Typography（Butterick）、Inter字体设计文档
 - **响应式**：Ethan Marcotte《Responsive Web Design》、Container Queries规范
 - **反模板化**：Fundev UI Intelligence反模式库

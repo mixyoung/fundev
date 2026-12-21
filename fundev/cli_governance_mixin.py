@@ -536,8 +536,12 @@ class CliGovernanceMixin:
         project_dir = Path.cwd()
         project_name = getattr(args, "name", "") or project_dir.name
 
-        generator = NextjsScaffoldGenerator()
-        files = generator.generate(project_dir, project_name)
+        try:
+            generator = NextjsScaffoldGenerator.for_project(project_dir)
+            files = generator.generate(project_dir, project_name)
+        except (ValueError, OSError) as error:
+            self.console.print(f"[red]Next.js 参考模板生成失败：{error}[/red]")
+            return 1
 
         self.console.print(f"[green]Next.js 内部实施参考模板已生成 ({len(files)} files):[/green]")
         for f in files:

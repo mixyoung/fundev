@@ -130,72 +130,12 @@ class DocumentGenerator(DocumentGeneratorContentMixin):
 
     def _analyze_project_for_design(self) -> dict:
         """分析项目特征用于设计推荐"""
-        # 从描述中提取特征
-        description_lower = self.description.lower()
-
-        # 产品类型
-        product_type = "general"
-        if any(
-            word in description_lower
-            for word in ["dashboard", "仪表盘", "后台", "admin", "workbench", "workspace", "工作台"]
-        ):
-            product_type = "dashboard"
-        elif any(
-            word in description_lower
-            for word in [
-                "landing",
-                "落地页",
-                "营销页",
-                "官网",
-                "官方网站",
-                "official website",
-                "marketing",
-            ]
-        ):
-            product_type = "landing"
-        elif any(word in description_lower for word in ["saas", "软件服务", "platform", "平台"]):
-            product_type = "saas"
-        elif any(word in description_lower for word in ["电商", "商城", "shop", "store", "mall"]):
-            product_type = "ecommerce"
-        elif any(word in description_lower for word in ["blog", "博客", "内容", "cms"]):
-            product_type = "content"
-
-        # 行业
-        industry = "general"
-        if any(word in description_lower for word in ["医疗", "健康", "health", "medical", "care"]):
-            industry = "healthcare"
-        elif any(
-            word in description_lower for word in ["金融", "支付", "fintech", "金融科技", "banking"]
-        ):
-            industry = "fintech"
-        elif any(word in description_lower for word in ["教育", "培训", "education", "learning"]):
-            industry = "education"
-        elif any(word in description_lower for word in ["法律", "法务", "legal", "律师"]):
-            industry = "legal"
-        elif any(word in description_lower for word in ["政务", "government", "public"]):
-            industry = "government"
-        elif any(
-            word in description_lower for word in ["美容", "美业", "beauty", "spa", "wellness"]
-        ):
-            industry = "beauty"
-
-        # 风格倾向
-        style = "modern"
-        if any(word in description_lower for word in ["极简", "minimal", "简约"]):
-            style = "minimal"
-        elif any(
-            word in description_lower for word in ["专业", "商务", "business", "professional"]
-        ):
-            style = "professional"
-        elif any(word in description_lower for word in ["活泼", "fun", "playful", "活力"]):
-            style = "playful"
-        elif any(word in description_lower for word in ["奢华", "luxury", "高端", "premium"]):
-            style = "luxury"
+        from fundev.design import brief
 
         return {
-            "product_type": product_type,
-            "industry": industry,
-            "style": style,
+            "product_type": brief.product_type(self.description),
+            "industry": brief.industry(self.description),
+            "style": brief.style(self.description),
             "domain": self.domain,
             "platform": self.platform,
             "frontend": self.frontend,
@@ -911,14 +851,14 @@ DELETE /api/resources/:id      # 删除
 
 ```dockerfile
 # 多阶段构建
-FROM node:18-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:18-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY package*.json ./
@@ -1010,12 +950,11 @@ jobs:
     def generate_uiux(self) -> str:
         """生成智能 UI/UX 设计文档（基于设计引擎推荐）"""
         # 获取智能设计推荐
-        recommendations = self._get_design_recommendations()
         analysis = self._analyze_project_for_design()
         ui_intelligence = self._get_ui_intelligence(analysis)
         design_system_bundle = self._get_design_system_bundle(analysis, ui_intelligence)
 
-        # 构建文档
+        recommendations = self._get_design_recommendations(ui_intelligence)
         doc_parts = []
 
         # 文档头部
@@ -1063,7 +1002,7 @@ AI 基于项目特征，从设计数据库中为您推荐：
 
         if recommendations.get("fonts"):
             doc_parts.append(
-                f"""**推荐字体**: {', '.join([f.get('Font Pairing Name', 'Professional') for f in recommendations['fonts'][:2]])}
+                f"""**推荐字体**: {', '.join([f['name'] for f in recommendations['fonts'][:2]])}
 """
             )
 
@@ -1084,7 +1023,7 @@ AI 基于项目特征，从设计数据库中为您推荐：
 1. **视觉层级清晰**: 通过字号、字重、颜色和间距建立信息优先级，用户无需思考即可找到关键内容
 2. **交互反馈即时**: 每个操作（点击、悬停、提交）都有明确的视觉或动效反馈，消除操作不确定性
 3. **移动优先响应式**: 从 375px 开始设计，逐步增强到桌面端，确保核心流程在任何设备上完整可用
-4. **无障碍合规**: 符合 WCAG 2.1 AA，对比度 4.5:1+，可见焦点态，键盘可达，支持 reduced-motion
+4. **无障碍合规**: 以 WCAG 2.2 AA 为 Web 参考，普通文字对比度 ≥ 4.5:1，大字 ≥ 3:1，可见焦点态，键盘可达，支持 reduced-motion
 
 {self._generate_knowledge_constraints_section()}
 
@@ -1095,7 +1034,7 @@ AI 基于项目特征，从设计数据库中为您推荐：
 3. **禁止 emoji 充当功能图标**：功能图标统一使用专业 SVG 图标库（如 Lucide/Heroicons/Tabler）。
 4. **非对话产品默认避免 Claude / ChatGPT 同款界面骨架**：如果产品不是聊天工具，默认不应直接复用灰黑侧栏聊天布局、窄中栏会话壳层和同款中性色配色；如确有理由采用，必须在 UIUX 文档中解释适配原因。
 5. **必须先冻结图标系统**：在页面设计前明确图标库、使用边界和替换策略，功能按钮不得临时混入 emoji。
-6. **禁止默认系统字体直出**：必须在文档中明确品牌字体组合与字号层级，页面必须体现明确字重与层级节奏。
+6. **明确字体层级及平台回退**：必须在文档中明确品牌字体组合与字号层级，页面必须体现明确字重与层级节奏。
 7. **必须具备可访问交互**：可见 focus 态、可读对比度、键盘可达、并兼容 reduced-motion。
 8. **必须有设计 token**：颜色、间距、圆角、阴影和动效时长需以 token 形式统一管理。
 
@@ -1109,8 +1048,6 @@ AI 基于项目特征，从设计数据库中为您推荐：
 
 {self._render_ui_decision_manifest(ui_intelligence, design_system_bundle)}
 
-{self._render_screen_recipe_manifest(analysis, ui_intelligence)}
-
 {self._render_design_execution_protocol(analysis, ui_intelligence)}
 
 ---
@@ -1121,133 +1058,24 @@ AI 基于项目特征，从设计数据库中为您推荐：
 
 """)
 
-        # 智能配色推荐
-        if recommendations.get("colors"):
-            color = recommendations["colors"]
-            doc_parts.append(f"""#### 推荐配色方案: {color.get('name', 'Professional Palette')}
+        color = ui_intelligence["color_palette"]
+        fonts = ui_intelligence["typography_preset"]
+        doc_parts.append(f"""#### 配色方案 {color['name']}
 
-**推荐理由**: 基于 {analysis['industry']} {analysis['product_type']} 产品的最佳实践
+| 语义 | 前景 | 背景 |
+|---|---|---|
+| 主操作 | {color['on-primary']} | {color['primary']} |
+| 次操作 | {color['on-secondary']} | {color['secondary']} |
+| 正文 | {color['text']} | {color['background']} |
 
-| 颜色 | 用途 | Hex | 备注 |
-|:---|:---|:---|:---|
-| **Primary** | 主要操作、强调 | {color.get('primary', color.get('Primary (Hex)', '#2563EB'))} | 主色调 |
-| **Secondary** | 次要操作 | {color.get('secondary', color.get('Secondary (Hex)', '#64748B'))} | 辅助色 |
-| **CTA** | 行动号召 | {color.get('accent', color.get('CTA (Hex)', '#2563EB'))} | 转化按钮 |
-| **Background** | 页面背景 | {color.get('background', color.get('Background (Hex)', '#F9FAFB'))} | 背景色 |
-| **Text** | 正文文本 | {color.get('text', color.get('Text (Hex)', '#111827'))} | 文本色 |
-| **Border** | 边框线条 | {color.get('border', color.get('Border (Hex)', '#E5E7EB'))} | 分割线 |
+强调色 {color['accent']}，边框 {color['border']}。按实际状态验证对比度。主题变体为候选，启用前核对项目主题与真实页面。
 
-**Tailwind 配置**:
-```javascript
-// tailwind.config.js
-module.exports = {{
-  theme: {{
-    extend: {{
-      colors: {{
-        primary: '{color.get('primary', color.get('Primary (Hex)', '#2563EB'))}',
-        secondary: '{color.get('secondary', color.get('Secondary (Hex)', '#64748B'))}',
-        cta: '{color.get('accent', color.get('CTA (Hex)', '#2563EB'))}',
-      }}
-    }}
-  }}
-}}
-```
+### 2.2 字体规范
+
+标题 {fonts['heading']}，正文 {fonts['body']}，回退 {fonts.get('fallback', 'system-ui, sans-serif')}。
+复用项目已有字体资产和授权加载方式。以下字号为起点，按目标设备与内容验证。
 
 """)
-            primary_hex = color.get("primary", color.get("Primary (Hex)", "#2563EB"))
-            doc_parts.append(f"""
-#### 色阶系统
-
-| 梯度 | Primary | Neutral | 用途 |
-|:---|:---|:---|:---|
-| **50** | {self._lighten(primary_hex, 0.95)} | #F9FAFB | 最浅背景 |
-| **100** | {self._lighten(primary_hex, 0.9)} | #F3F4F6 | 悬停背景 |
-| **200** | {self._lighten(primary_hex, 0.8)} | #E5E7EB | 边框 |
-| **300** | {self._lighten(primary_hex, 0.7)} | #D1D5DB | 禁用文本 |
-| **400** | {self._lighten(primary_hex, 0.6)} | #9CA3AF | 占位文本 |
-| **500** | {primary_hex} | #6B7280 | 主色 |
-| **600** | {self._darken(primary_hex, 0.85)} | #4B5563 | 次要文本 |
-| **700** | {self._darken(primary_hex, 0.7)} | #374151 | 标题文本 |
-| **800** | {self._darken(primary_hex, 0.55)} | #1F2937 | 正文文本 |
-| **900** | {self._darken(primary_hex, 0.4)} | #111827 | 最深文本 |
-
-#### 语义色
-
-| 语义 | 颜色 | 背景 | 用途 |
-|:---|:---|:---|:---|
-| **Success** | #059669 | #ECFDF5 | 成功状态、完成提示 |
-| **Warning** | #D97706 | #FFFBEB | 警告提示、注意事项 |
-| **Error** | #DC2626 | #FEF2F2 | 错误状态、删除确认 |
-| **Info** | #2563EB | #EFF6FF | 信息提示、引导说明 |
-
----
-
-""")
-        else:
-            # 默认配色
-            doc_parts.append("""#### 主色调
-
-| 颜色 | 用途 | Hex | RGB |
-|:---|:---|:---|:---|
-| **Primary** | 主要操作、强调 | #2563EB | rgb(37, 99, 235) |
-| **Secondary** | 次要操作 | #64748B | rgb(100, 116, 139) |
-| **Success** | 成功状态 | #10B981 | rgb(16, 185, 129) |
-| **Warning** | 警告状态 | #F59E0B | rgb(245, 158, 11) |
-| **Error** | 错误状态 | #EF4444 | rgb(239, 68, 68) |
-
-""")
-            doc_parts.append(f"""
-#### 色阶系统
-
-| 梯度 | Primary | Neutral | 用途 |
-|:---|:---|:---|:---|
-| **50** | {self._lighten('#2563EB', 0.95)} | #F9FAFB | 最浅背景 |
-| **100** | {self._lighten('#2563EB', 0.9)} | #F3F4F6 | 悬停背景 |
-| **200** | {self._lighten('#2563EB', 0.8)} | #E5E7EB | 边框 |
-| **300** | {self._lighten('#2563EB', 0.7)} | #D1D5DB | 禁用文本 |
-| **400** | {self._lighten('#2563EB', 0.6)} | #9CA3AF | 占位文本 |
-| **500** | #2563EB | #6B7280 | 主色 |
-| **600** | {self._darken('#2563EB', 0.85)} | #4B5563 | 次要文本 |
-| **700** | {self._darken('#2563EB', 0.7)} | #374151 | 标题文本 |
-| **800** | {self._darken('#2563EB', 0.55)} | #1F2937 | 正文文本 |
-| **900** | {self._darken('#2563EB', 0.4)} | #111827 | 最深文本 |
-
-#### 语义色
-
-| 语义 | 颜色 | 背景 | 用途 |
-|:---|:---|:---|:---|
-| **Success** | #059669 | #ECFDF5 | 成功状态、完成提示 |
-| **Warning** | #D97706 | #FFFBEB | 警告提示、注意事项 |
-| **Error** | #DC2626 | #FEF2F2 | 错误状态、删除确认 |
-| **Info** | #2563EB | #EFF6FF | 信息提示、引导说明 |
-
----
-
-""")
-
-        # 智能字体推荐
-        doc_parts.append("""### 2.2 字体规范
-""")
-
-        if recommendations.get("fonts"):
-            doc_parts.append("""#### 推荐字体组合
-
-""")
-            for font in recommendations["fonts"][:2]:
-                doc_parts.append(
-                    f"""**{font.get('name', font.get('Font Pairing Name', 'Professional'))}**
-- **Heading**: {font.get('heading_font', font.get('Heading Font', 'Inter'))}
-- **Body**: {font.get('body_font', font.get('Body Font', 'Roboto'))}
-- **风格**: {font.get('mood', font.get('Mood/Style Keywords', 'Professional'))}
-- **适用**: {font.get('best_for', font.get('Best For', 'General purpose'))}
-
-**Google Fonts 导入**:
-```html
-{font.get('css_import', font.get('CSS Import', '<link href="https://fonts.googleapis.cn/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">'))}
-```
-
-"""
-                )
 
         # Always add full typography scale
         doc_parts.append("""#### 字号层级
@@ -1274,116 +1102,23 @@ module.exports = {{
 
 """)
 
-        if not recommendations.get("fonts"):
-            doc_parts.append("""#### 字体家族
+        doc_parts.append(f"""### 2.3 间距、圆角与阴影
 
-```css
-font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Segoe UI', sans-serif;
-```
+以冻结变量为准。相关控件的组内间距应小于组间间距，装饰不替代选中、错误或焦点状态。
 
-""")
+### 2.4 组件样式与动效
 
-        # 间距和圆角规范保持不变
-        doc_parts.append(f"""### 2.3 间距规范
+主操作使用 color-primary 与 color-on-primary，正文、容器复用 text、surface 和 border。
+按已确认的组件生态应用变量。检查输入中、提交中、失败重试和键盘回焦等适用行为。
+动效说明起点、终点、反向中断与减弱动态时的等效反馈。
 
-使用 8px 基础单位:
-- **xs**: 4px
-- **sm**: 8px
-- **md**: 16px
-- **lg**: 24px
-- **xl**: 32px
-- **2xl**: 48px
+### 2.5 视觉方向与品牌感
 
-### 2.4 圆角规范
+{ui_intelligence['design_direction_manifest']['philosophy']}
 
-| 元素 | 圆角 |
-|:---|:---|
-| **按钮** | 8px |
-| **卡片** | 12px |
-| **输入框** | 8px |
-| **弹窗** | 16px |
-| **标签/徽章** | 6px |
-| **头像** | 9999px（全圆） |
+### 2.6 方案取舍
 
-### 2.5 组件样式规范（宿主必须遵守）
-
-#### 按钮系统
-
-| 变体 | 背景 | 文字 | 圆角 | 高度 | 阴影 | Hover |
-|:---|:---|:---|:---|:---|:---|:---|
-| **Primary** | primary-500 | white | 8px | 40px | sm | primary-600 + shadow-md |
-| **Secondary** | white | neutral-700 | 8px | 40px | ring-1 neutral-200 | neutral-50 bg |
-| **Ghost** | transparent | neutral-600 | 8px | 40px | none | neutral-100 bg |
-| **Destructive** | error-500 | white | 8px | 40px | sm | error-600 |
-| **CTA (大)** | primary-500 | white | 12px | 48px | md | primary-600 + scale-[1.02] |
-
-#### 卡片系统
-
-```css
-/* 标准卡片 */
-.card {{
-  background: white;
-  border: 1px solid var(--neutral-200);
-  border-radius: 12px;
-  padding: 24px;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-}}
-.card:hover {{
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
-}}
-
-/* 高亮卡片（推荐/当前选中） */
-.card-featured {{
-  border: 2px solid var(--primary-500);
-  box-shadow: 0 0 0 4px var(--primary-50);
-}}
-```
-
-#### 表单输入
-
-```css
-.input {{
-  height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--neutral-300);
-  border-radius: 8px;
-  font-size: 14px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}}
-.input:focus {{
-  border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px var(--primary-100);
-  outline: none;
-}}
-.input-error {{
-  border-color: var(--error-500);
-  box-shadow: 0 0 0 3px var(--error-50);
-}}
-```
-
-#### 阴影层级
-
-| 层级 | CSS | 用途 |
-|:---|:---|:---|
-| **shadow-xs** | `0 1px 2px rgba(0,0,0,0.05)` | 输入框、小元素 |
-| **shadow-sm** | `0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)` | 按钮、标签 |
-| **shadow-md** | `0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06)` | 卡片、下拉菜单 |
-| **shadow-lg** | `0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05)` | 弹窗、浮层 |
-| **shadow-xl** | `0 20px 25px rgba(0,0,0,0.1), 0 10px 10px rgba(0,0,0,0.04)` | 模态框 |
-
-#### 动效规范
-
-| 类型 | 时长 | 缓动 | 用途 |
-|:---|:---|:---|:---|
-| **micro** | 100ms | ease-out | 颜色、透明度变化 |
-| **short** | 200ms | ease-in-out | hover、focus 状态 |
-| **medium** | 300ms | ease-in-out | 展开、收起、切换 |
-| **long** | 500ms | cubic-bezier(0.4, 0, 0.2, 1) | 页面过渡、模态框 |
-
-### 2.6 视觉方向与品牌感
-
-{self._generate_visual_direction()}
+{ui_intelligence['design_direction_manifest']['why_this_direction']}
 
 ### 2.7 布局栅格与密度策略
 
@@ -1453,57 +1188,31 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Segoe UI', san
 
 """)
         else:
-            doc_parts.append("""
-```
-┌─────────────────────────────────────────────────┐
-│  Header (Logo, Nav, User)                       │
-├──────────┬──────────────────────────────────────┤
-│          │                                       │
-│ Sidebar  │         Main Content                 │
-│ (Nav)    │                                       │
-│          │                                       │
-│          │                                       │
-├──────────┴──────────────────────────────────────┤
-│  Footer                                          │
-└─────────────────────────────────────────────────┘
-```
+            doc_parts.append(
+                "\n".join(
+                    "- " + rule
+                    for rule in ui_intelligence["surface_intent_profile"]["layout_rules"]
+                )
+                + "\n"
+            )
 
----
-
-""")
-
-        # 添加其他部分（保持原有的内容结构）
-        doc_parts.append(f"""### 3.2 页面骨架优先级
+        doc_parts.append(f"""\n### 3.2 页面骨架优先级
 
 {self._render_page_blueprints(ui_intelligence)}
 
 ### 3.3 导航结构
 
-{self._generate_navigation_structure()}
-
----
+以已确认入口和返回路径为准。小屏与多窗切换保留任务位置，不额外增加无关导航。
 
 ## 4. 核心页面设计
 
-### 4.1 登录页面
-
-{self._generate_login_page_design()}
-
-### 4.2 列表页面
-
-{self._generate_list_page_design()}
-
-### 4.3 详情页面
-
-{self._generate_detail_page_design()}
-
-### 4.4 表单页面
-
-{self._generate_form_page_design()}
+{self._render_screen_recipe_manifest(analysis, ui_intelligence)}
 
 ---
 
 ## 5. 组件设计
+
+仅选取本轮实际出现的组件。以下模式供核对行为，不能扩展已确认的需求范围。
 
 ### 5.1 基础组件
 
@@ -1570,7 +1279,7 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Segoe UI', san
 - **响应式图片**: srcset + sizes
 - **响应式字体**: clamp() 函数
 
-### 7.3 商业化与信任设计
+### 7.3 商业化与信任设计（按当前任务适用）
 
 {self._generate_trust_and_conversion_rules(ui_intelligence)}
 
@@ -1601,14 +1310,14 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Segoe UI', san
 ### 9.2 表单交互
 
 - **聚焦**: 边框高亮
-- **输入**: 实时验证
+- **输入**: 按场景选择输入、失焦或提交时校验，提交兜底，保留输入
 - **提交**: Loading 状态
 
 ### 9.3 列表交互
 
-- **悬停**: 操作按钮显示
+- **操作入口**: 可由键盘或触控发现并访问
 - **点击**: 选中状态
-- **拖拽**: 视觉反馈
+- **拖拽**: 提供适用的非拖动替代和键盘路径
 
 ---
 
@@ -1616,8 +1325,8 @@ font-family: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Segoe UI', san
 
 ### A. 设计资产
 
-- Figma 设计稿链接
-- 图标库 (Heroicons / Lucide)
+- 如有设计稿，附来源与版本
+- 图标库 {ui_intelligence["component_stack"]["icons"]}
 - 图片资源 (Unsplash / Pexels)
 
 ### B. 插件资源

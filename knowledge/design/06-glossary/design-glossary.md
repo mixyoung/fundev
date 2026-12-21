@@ -11,7 +11,7 @@
 
 设计系统中最小粒度的视觉变量，以键值对形式定义颜色、字号、间距、阴影、圆角等。跨平台通用（Web / iOS / Android），是设计师与开发者之间的单一事实来源。
 
-- 格式标准：W3C Design Tokens Format
+- 格式标准：[DTCG 2025.10 社区组规范](https://www.designtokens.org/faq/)
 - 工具：Style Dictionary（Amazon）、Tokens Studio（Figma 插件）
 - 层级：Global Token → Alias Token → Component Token
 - 示例：`color-primary-600: #1A73E8`、`spacing-md: 16px`、`radius-lg: 12px`

@@ -25,7 +25,7 @@ FROM alpine:3.19
 FROM gcr.io/distroless/static-debian12
 
 # 官方镜像 + 特定版本
-FROM node:20.11-alpine3.19
+FROM node:24-alpine
 
 # 禁止使用 latest 标签
 # FROM node:latest  # 不安全

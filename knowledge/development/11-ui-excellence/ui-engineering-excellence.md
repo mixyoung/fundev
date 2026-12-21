@@ -244,6 +244,8 @@ Motion must never be purely decorative.
 - All core user flows must be completable via keyboard alone.
 - All interactive elements must be reachable via screen reader.
 
+See [Web checks and exceptions](../../frontend/01-standards/accessibility-complete.md) for focus obstruction, non-drag alternatives, target spacing and authentication. Automated results alone cannot establish conformance.
+
 ### 6.2 Mandatory Rules
 
 | Area | Requirement |
@@ -332,6 +334,8 @@ Motion must never be purely decorative.
 | Anti-Pattern | Tiny tap targets, hidden confirmation, no undo / back capability. |
 
 ### 8.4 AI Interaction Interface
+
+For tools and partially completed operations, apply the [interaction state examples](../../design/01-standards/workspace-and-ai-interaction.md) only where relevant.
 
 | Aspect | Specification |
 |--------|--------------|

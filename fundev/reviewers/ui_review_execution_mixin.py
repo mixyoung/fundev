@@ -95,6 +95,19 @@ class UIReviewExecutionMixin:
                 "platforms": list(scope.platforms) if scope else [],
                 "reason": scope.rationale if scope else "未声明有界范围，保留既有完整检查。",
             }
+        from ..design.decisions import decision_conflicts
+
+        conflicts = decision_conflicts(ui_contract)
+        if conflicts:
+            alignment_summary["ui_contract"]["passed"] = False
+            findings.append(
+                UIReviewFinding(
+                    level="high",
+                    title="设计决策在输出之间不一致",
+                    description="冲突的变量或字段：" + ", ".join(conflicts),
+                    recommendation="核对已确认的值与适用主题，再从同一来源同步合同和样式。",
+                )
+            )
         marketing_required = scope is None or scope.marketing
         raw_emoji_policy = ui_contract.get("emoji_policy")
         emoji_policy: dict[str, Any] = (

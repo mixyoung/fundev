@@ -759,7 +759,7 @@ class ImplementationProjectTemplatesMixin:
         frontend_dockerfile = frontend_dir / "Dockerfile.dev"
         frontend_dockerfile.write_text(
             (
-                "FROM node:20-alpine\n"
+                "FROM node:24-alpine\n"
                 "WORKDIR /app\n"
                 "COPY package*.json ./\n"
                 "RUN npm ci\n"
@@ -791,7 +791,7 @@ class ImplementationProjectTemplatesMixin:
         else:
             backend_dockerfile.write_text(
                 (
-                    "FROM node:20-alpine\n"
+                    "FROM node:24-alpine\n"
                     "WORKDIR /app\n"
                     "COPY package*.json ./\n"
                     "RUN npm ci\n"
