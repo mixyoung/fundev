@@ -70,6 +70,7 @@
 - fundev/experts/toolkit.py
 - fundev/integrations/dsh_plugin/package.json
 - fundev/integrations/dsh_plugin_bridge.py
+- fundev/orchestrator/experts.py
 - fundev/orchestrator/knowledge.py
 - fundev/reviewers/ui_review.py
 - fundev/reviewers/ui_review_execution_mixin.py
@@ -114,6 +115,8 @@
 - uv.lock
 
 ## 验证与未验证
+
+第二轮 Linux 全量测试发现内置 UI、UX 专家与后备定义存在差异。同步后备定义的设计取舍、无障碍版本和失败恢复指导，保留原一致性断言。
 
 PR #73 首次 CI 使用 mypy 2.5.0，在 DSH 修订范围计算处将文档后缀推断为固定长度元组。补充可变长度字符串元组标注，保留原有分支与文件范围，复核三组 Python 版本的类型检查。
 
