@@ -13,7 +13,7 @@
 
 ## 发布前检查
 
-完整维护预检使用 Python 3.11+。产品运行和兼容测试仍支持 Python 3.10，但已修复的审计工具缓存锁要求 3.11，因此不能在 3.10 环境保留旧漏洞版本来运行审计。应切换维护解释器完成相同检查，不使用跳过参数。
+完整维护预检使用 Python 3.11 及以上版本，以满足审计工具的依赖要求。软件最低安装版本仍为 Python 3.10，当前 CI 不提供 3.10 的通过证据。
 
 先确认版本号、版本说明、Git 状态和授权范围。所有检查均针对本次最终版本，不能直接复用其他提交的通过结果。
 
@@ -30,11 +30,11 @@
 | 制品 | wheel/sdist 构建、严格 Twine 检查、包资源完整性、隔离安装和适用的运行/升级检查 |
 | 绑定 | `scripts/check_release_artifacts.py` 校验元数据、包内容、当前输入、提交和附件摘要 |
 
-完整测试由 [GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 的 Ubuntu 24.04 标准托管机执行，覆盖 Python 3.10、3.11 和 3.12。公开仓库的标准托管机计算时间[免费](https://docs.github.com/en/billing/concepts/product-billing/github-actions)。换用大型托管机或调整仓库可见性前要重新核对费用。
+完整测试由 [GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 的 Ubuntu 24.04 标准托管机执行，覆盖 Python 3.11、3.12、3.13、3.14 和 3.15。公开仓库的标准托管机计算时间[免费](https://docs.github.com/en/billing/concepts/product-billing/github-actions)。换用大型托管机或调整仓库可见性前要重新核对费用。
 
-本地与云端 Windows 只运行专项。原有三个 Windows 必需检查继续验证目录隔离、宿主安装和原生兼容性，保留独立升级验证。完整单元检查和重复全量模式在 Windows 会拒绝启动。
+本地与云端 Windows 只运行专项。五个版本分别验证目录隔离、宿主安装和原生兼容性，保留独立升级验证。完整单元检查和重复全量模式在 Windows 会拒绝启动。
 
-Windows Git Bash 发布预检通过 GitHub CLI 只读核对干净工作区 HEAD 对应的推送或手动 CI 结果，要求工作流及三个 Ubuntu 全量测试步骤均已成功。可单独运行 `python scripts/check_cloud_tests.py`。结果缺失、跳过、超时、失败或无法查询时，预检报告失败，不回退到本机全量执行。PR 检查通过后仍须核对合并提交。
+Windows Git Bash 发布预检通过 GitHub CLI 只读核对干净工作区 HEAD 对应的推送或手动 CI 结果，要求工作流、五组 Ubuntu 全量测试和五组 Windows 兼容性检查均已成功。可单独运行 `python scripts/check_cloud_tests.py`。结果缺失、跳过、超时、失败或无法查询时，预检报告失败，不回退到本机全量执行。PR 检查通过后仍须核对合并提交。
 
 ### 浏览器测试依赖
 

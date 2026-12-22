@@ -19,7 +19,7 @@ All contributors, including AI-assisted ones, must follow the linked repository 
 
 ## 开发环境 | Development Setup
 
-产品运行与兼容测试继续支持 Python 3.10+。完整安全审计和发布维护使用 Python 3.11+：审计缓存锁的安全修复版本要求 3.11，不能为兼容旧维护解释器而保留有漏洞的版本。Python 3.10 的开发依赖不安装该审计工具，但仍执行既有运行与测试矩阵；这不是跳过正式发布审计。
+软件最低安装版本仍为 Python 3.10。持续集成覆盖 Python 3.11～3.15，3.10 不在本次测试范围内。完整安全审计和发布维护使用 Python 3.11 及以上版本，以满足审计工具的依赖要求。
 
 ```bash
 # 完整开发/安全维护环境使用 Python 3.11+
@@ -39,7 +39,7 @@ mypy fundev/              # 类型检查
 
 ## 测试 | Testing
 
-完整测试由 [GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 在公开仓库的标准 Ubuntu 托管机上执行，覆盖 Python 3.10、3.11 和 3.12。提交 PR 或推送到 main、develop 后可按提交查看结果。Windows 仅运行定向检查，保留原生路径、宿主接入、升级与浏览器兼容性验证。
+提交 PR 或推送到 main、develop 后，[GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 在标准 Ubuntu 托管机上执行完整测试。Windows 在同样的五个 Python 版本上仅运行专项检查，覆盖原生路径、宿主接入、升级与浏览器兼容性。
 
 ```bash
 python -m pytest tests/unit/test_safe_baseline_runner.py -q   # 单文件

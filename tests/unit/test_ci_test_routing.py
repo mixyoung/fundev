@@ -22,7 +22,13 @@ def test_full_suite_runs_on_standard_ubuntu_and_windows_keeps_compatibility_chec
     matrix = linux["strategy"]["matrix"]
     assert matrix["os"] == ["ubuntu-24.04"]
     assert linux["runs-on"] == "${{ matrix.os }}"
-    assert tuple(matrix["python-version"]) == cloud.VERSIONS == ("3.10", "3.11", "3.12")
+    expected = ("3.11", "3.12", "3.13", "3.14", "3.15")
+    assert tuple(matrix["python-version"]) == cloud.VERSIONS == expected
+    assert linux["name"] == "Quality (Python ${{ matrix.python-version }})"
+    core = jobs["core-verification"]["strategy"]["matrix"]
+    assert core["os"] == ["windows-latest"]
+    assert tuple(core["python-version"]) == expected
+    assert {"os": "ubuntu-latest", "python-version": "3.13"} in core["include"]
     step = next(s for s in linux["steps"] if s.get("name") == "Run full test suite on Ubuntu")
     assert step["run"] == "pytest tests/ -q --timeout=120"
     assert not step.get("continue-on-error") and "if" not in step
@@ -31,9 +37,12 @@ def test_full_suite_runs_on_standard_ubuntu_and_windows_keeps_compatibility_chec
     assert windows["runs-on"] == "windows-latest"
     assert windows["name"] == "Windows baseline evidence (Python ${{ matrix.python-version }})"
     assert windows["strategy"]["matrix"]["python-version"] == matrix["python-version"]
+    assert not windows.get("continue-on-error") and not linux.get("continue-on-error")
+    focused = next(s for s in windows["steps"] if s.get("name") == "Verify Windows compatibility")
+    assert not focused.get("continue-on-error") and "if" not in focused
     commands = [s["run"] for s in windows["steps"] if "run" in s]
     checks = [line for line in commands if "run_safe_baseline" in line]
-    assert len(checks) == 1
+    assert checks == [focused["run"]]
     assert checks[0].split()[3] == "windows-focused"
     assert "--fail-on-test-failure" in checks[0]
     assert not any("pytest" in line for line in commands)
@@ -85,13 +94,17 @@ def evidence(monkeypatch):
     }
     jobs = [
         {
-            "name": f"Quality (Python {version})",
+            "name": f"{title} (Python {version})",
             "head_sha": COMMIT,
             "conclusion": "success",
-            "labels": ["ubuntu-24.04"],
+            "labels": [runner],
             "html_url": "https://example.org/job",
-            "steps": [{"name": "Run full test suite on Ubuntu", "conclusion": "success"}],
+            "steps": [{"name": step_name, "conclusion": "success"}],
         }
+        for title, runner, step_name in (
+            ("Quality", "ubuntu-24.04", "Run full test suite on Ubuntu"),
+            ("Windows baseline evidence", "windows-latest", "Verify Windows compatibility"),
+        )
         for version in cloud.VERSIONS
     ]
     replies = {
@@ -103,11 +116,13 @@ def evidence(monkeypatch):
     return run, jobs
 
 
-def test_windows_preflight_requires_all_three_cloud_results(evidence):
+@pytest.mark.parametrize("index", range(2 * len(cloud.VERSIONS)))
+def test_windows_preflight_requires_each_platform_version_pair(evidence, index):
     cloud.check_cloud_tests()
-    evidence[1].pop()
-    with pytest.raises(ValueError, match="3.12"):
+    missing = evidence[1].pop(index)
+    with pytest.raises(ValueError) as exc:
         cloud.check_cloud_tests()
+    assert missing["name"] in str(exc.value)
 
 
 @pytest.mark.parametrize("case", ["sha", "event", "workflow", "job", "step", "runner", "dirty"])
