@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from collections.abc import Callable
@@ -298,53 +297,6 @@ async def test_failed_acceptance_does_not_leave_a_success_checkpoint(
             assert phase.value not in json.loads(session_path.read_text())["completed_phases"]
 
     assert calls == [phase.value, phase.value]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("accept", [False, True])
-async def test_wrapped_handler_must_finish_before_acceptance_or_checkpoint(
-    tmp_path: Path,
-    isolated_engine: Callable[[], WorkflowEngine],
-    monkeypatch: pytest.MonkeyPatch,
-    accept: bool,
-) -> None:
-    _prepare_work_item(tmp_path)
-    engine = isolated_engine()
-    started = asyncio.Event()
-    release = asyncio.Event()
-    calls: list[str] = []
-    notifications: list[bool] = []
-    session = tmp_path / ".fundev/checkpoints/sessions/latest.json"
-
-    async def review():
-        started.set()
-        await release.wait()
-        return {"passed": accept, "blocking_reasons": [] if accept else ["blocked"]}
-
-    def wrapper(context):
-        calls.append("review")
-        return review()
-
-    def finished(phase, result, context):
-        notifications.append(result.success)
-
-    monkeypatch.setattr(engine, "_notify_phase_finished", finished)
-    engine.register_phase_handler(Phase.REDTEAM, wrapper)
-    task = asyncio.create_task(engine.run(phases=[Phase.REDTEAM]))
-    try:
-        await asyncio.wait_for(started.wait(), timeout=5)
-        assert not task.done()
-        assert notifications == []
-        assert not session.exists()
-        assert engine._load_checkpoint(Phase.REDTEAM) is None
-    finally:
-        release.set()
-        results = await task
-    assert calls == ["review"]
-    assert notifications == [accept]
-    assert results[Phase.REDTEAM].success is accept
-    assert (engine._load_checkpoint(Phase.REDTEAM) is not None) is accept
-    assert session.exists() is accept
 
 
 @pytest.mark.asyncio

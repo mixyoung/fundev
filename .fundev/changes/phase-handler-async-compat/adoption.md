@@ -19,9 +19,10 @@
 - fundev/orchestrator/engine.py
 - pyproject.toml
 - tests/unit/test_phase_handler_dispatch.py
-- tests/unit/test_workflow_reliability_regressions.py
 
 ## 验证与未验证
+
+首次 3.16.0a3 探测中，pytest-asyncio 1.5.0 在测试初始化时调用已移除的 get_event_loop_policy。将本批 19 项专项统一为标准库 asyncio.run 驱动，保留原有断言。正式矩阵仍使用项目完整开发依赖。此项探测不代表第三方测试插件已兼容 3.16。
 
 修改前六类处理器对照中两类失败。Windows Python 3.13 隔离运行调度、工作流、可靠性及集成边界 165 项通过。Python 3.14 最小依赖环境的 19 项专项通过。正式全量由 Ubuntu 验证，3.16 独立工作流仅验证调度和验收顺序，不推定整套产品与所有依赖兼容。
 
