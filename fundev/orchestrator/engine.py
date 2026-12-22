@@ -7,6 +7,7 @@
 """
 
 import asyncio
+import inspect
 import json
 import math
 import traceback
@@ -163,6 +164,9 @@ class WorkflowContext:
     quality_reports: dict = field(default_factory=dict)
 
 
+PhaseHandler = Callable[[WorkflowContext], Any]
+
+
 class WorkflowEngine:
     """工作流编排引擎"""
 
@@ -175,7 +179,7 @@ class WorkflowEngine:
         )
 
         # 阶段注册表
-        self._phase_handlers: dict[Phase, Callable] = {}
+        self._phase_handlers: dict[Phase, PhaseHandler] = {}
         self._checkpoint_dir = self.project_dir / ".fundev" / "checkpoints"
 
         # 注册默认阶段处理器
@@ -474,7 +478,12 @@ class WorkflowEngine:
         self._phase_handlers[Phase.DELIVERY] = self._phase_delivery
         self._phase_handlers[Phase.DEPLOYMENT] = self._phase_deployment
 
-    def register_phase_handler(self, phase: Phase, handler: Callable) -> None:
+    def register_phase_handler(self, phase: Phase, handler: PhaseHandler) -> None:
+        """注册接收一个 WorkflowContext 的处理器。
+
+        每次调度只调用一次。可返回业务值、PhaseResult 或产生该结果的可等待对象。
+        同步处理器在线程池中执行，需要运行中事件循环的逻辑应放在协程内。
+        """
         self._phase_handlers[phase] = handler
 
     def _notify_phase_finished(
@@ -1347,12 +1356,20 @@ class WorkflowEngine:
                 phase=phase_name, message=f"Phase execution failed: {str(e)}", details=error_details
             ) from e
 
-    async def _execute_handler_async(self, handler: Callable, context: WorkflowContext) -> Any:
-        if asyncio.iscoroutinefunction(handler):
-            return await handler(context)
+    async def _execute_handler_async(self, handler: PhaseHandler, context: WorkflowContext) -> Any:
+        """在阶段原有的超时范围内调用处理器并等待实际结果。"""
+        if inspect.iscoroutinefunction(handler) or inspect.iscoroutinefunction(
+            type(handler).__call__
+        ):
+            result = await handler(context)
         else:
             loop = asyncio.get_running_loop()
-            return await loop.run_in_executor(None, handler, context)
+            result = await loop.run_in_executor(None, handler, context)
+
+        # 同步包装器可能返回协程。只等待本次调用的结果，不能重新调用处理器。
+        if inspect.isawaitable(result):
+            return await result
+        return result
 
     _execute_handler = _execute_handler_async
 
