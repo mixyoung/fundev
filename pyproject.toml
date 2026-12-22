@@ -187,5 +187,6 @@ disable_error_code = ["attr-defined"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = [
+    'error:.*asyncio\.iscoroutinefunction.*:DeprecationWarning:^fundev(\.|$)',
     "ignore:The 'app' shortcut is now deprecated\\.:DeprecationWarning:httpx\\._client",
 ]
