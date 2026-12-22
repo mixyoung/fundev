@@ -139,7 +139,14 @@ require_python_module() {
 run_check "ruff" "$(project_run "ruff check fundev tests --output-format concise")"
 run_check "type-gates" "$(project_run "$PYTHON_BIN scripts/check_type_gates.py --project-dir \"$ROOT_DIR\"")"
 run_advisory_check "mypy-full" "$(project_run "mypy fundev")"
-run_check "pytest" "$(project_run "pytest -q")"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*|Windows_NT)
+        run_check "github-actions-tests" "$PYTHON_BIN scripts/check_cloud_tests.py"
+        ;;
+    *)
+        run_check "pytest" "$(project_run "pytest -q")"
+        ;;
+esac
 run_check "knowledge-audit" "$(project_run "$PYTHON_BIN scripts/audit_development_kb.py")"
 run_check "knowledge-gates" "$(project_run "$PYTHON_BIN scripts/check_knowledge_gates.py --project-dir \"$ROOT_DIR\"")"
 

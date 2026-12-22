@@ -121,7 +121,7 @@ jobs:
       - name: Format check
         run: black fundev/ --check --quiet
 
-      - name: Run tests
+      - name: Run full test suite on Ubuntu
         run: pytest tests/ -q --timeout=120
 
       - name: Run release delivery smoke with real browser evidence
@@ -162,6 +162,7 @@ jobs:
         run: python -m bandit -ll -r fundev
 
   windows-baseline:
+    # These three names are required by main's branch protection.
     name: Windows baseline evidence (Python ${{ matrix.python-version }})
     runs-on: windows-latest
     env:
@@ -187,24 +188,11 @@ jobs:
       - name: Install browser for real delivery smoke tests
         run: python -m playwright install chromium
 
-      - name: Verify isolated user directory
+      # The runner includes isolation-smoke and user-surfaces before the selected files.
+      - name: Verify Windows compatibility
         run: >-
-          python -m tests.support.run_safe_baseline isolation-smoke
-          --output-dir artifacts/windows-${{ matrix.python-version }}/isolation-smoke
-          --timeout-seconds 300
-          --fail-on-test-failure
-
-      - name: Verify user-level write surfaces
-        run: >-
-          python -m tests.support.run_safe_baseline user-surfaces
-          --output-dir artifacts/windows-${{ matrix.python-version }}/user-surfaces
-          --timeout-seconds 600
-          --fail-on-test-failure
-
-      - name: Capture safe Windows unit baseline
-        run: >-
-          python -m tests.support.run_safe_baseline unit
-          --output-dir artifacts/windows-${{ matrix.python-version }}/unit
+          python -m tests.support.run_safe_baseline windows-focused
+          --output-dir artifacts/windows-${{ matrix.python-version }}/windows-focused
           --timeout-seconds 1200
           --fail-on-test-failure
 
@@ -212,19 +200,8 @@ jobs:
         if: ${{ always() }}
         shell: pwsh
         run: |
-          $root = "artifacts/windows-${{ matrix.python-version }}"
-          Get-ChildItem -LiteralPath $root -Filter summary.md -Recurse -ErrorAction SilentlyContinue |
-            Sort-Object FullName |
-            ForEach-Object {
-              Get-Content -LiteralPath $_.FullName | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-            }
-          $unitResult = Join-Path $root "unit/result.json"
-          if (Test-Path -LiteralPath $unitResult) {
-            $result = Get-Content -LiteralPath $unitResult -Raw | ConvertFrom-Json
-            if ($result.test_result -ne "pass") {
-              Write-Warning "Windows unit tests are not all green; see uploaded baseline evidence."
-            }
-          }
+          $summary = "artifacts/windows-${{ matrix.python-version }}/windows-focused/summary.md"
+          Get-Content -LiteralPath $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Upload Windows baseline evidence
         if: ${{ always() }}
