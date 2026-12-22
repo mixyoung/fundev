@@ -23,6 +23,20 @@ from tests.support.user_surface_snapshot import (
 )
 
 
+def pytest_collection_finish(session: pytest.Session) -> None:
+    """Catch broad Windows invocations before any test runs, including bare pytest."""
+    if os.name != "nt" or session.config.option.collectonly:
+        return
+    unit = Path(__file__).resolve().parent / "unit"
+    selected = {item.path for item in session.items}
+    unit_files = set(unit.rglob("test_*.py"))
+    if unit_files and unit_files <= selected:
+        raise pytest.UsageError(
+            "完整单元测试由 GitHub Actions 的 Ubuntu 任务执行。"
+            "Windows 请指定测试文件、用例或使用 windows-focused。"
+        )
+
+
 @pytest.fixture(scope="session", autouse=True)
 def protect_real_user_surfaces(request: pytest.FixtureRequest):
     """整次测试会话前后比较真实用户级接入面。"""
@@ -43,7 +57,7 @@ def protect_real_user_surfaces(request: pytest.FixtureRequest):
 def isolated_user_directories(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> UserDirectoryContext:
+) -> Generator[UserDirectoryContext, None, None]:
     """让每个测试默认运行在独立用户目录，避免接触真实宿主文件。"""
 
     home = tmp_path / "isolated-user-home"

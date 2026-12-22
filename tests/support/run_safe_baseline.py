@@ -47,11 +47,20 @@ MODE_SELECTORS: dict[str, tuple[str, ...]] = {
         "tests/unit/test_integration_manager.py",
     ),
     "windows-focused": (
+        # The earlier stages already exercise user directories and host installation.
+        "tests/unit/test_safe_baseline_runner.py",
+        "tests/unit/test_ci_test_routing.py",
+        "tests/unit/test_dsh_integration.py",
+        "tests/unit/test_dsh_plugin_snapshot.py",
         "tests/unit/test_hook_manager.py",
-        "tests/unit/test_knowledge.py",
-        "tests/unit/test_knowledge_gates.py",
-        "tests/unit/test_skill_manager.py",
-        "tests/unit/test_integration_manager.py",
+        "tests/unit/test_native_host_guard.py",
+        "tests/unit/test_session_brief_paths.py",
+        "tests/unit/test_source_inventory.py",
+        "tests/unit/test_s04_final_boundaries.py",
+        "tests/unit/test_update_recovery.py",
+        "tests/unit/test_release_minimal_regressions.py",
+        "tests/unit/test_release_script_routing.py",
+        "tests/unit/test_delivery_browser_smoke.py",
     ),
     "unit": ("tests/unit",),
     "core-verification": ("tests/extensions", "tests/unit/test_fork_update.py"),
@@ -61,7 +70,7 @@ MODE_SELECTORS: dict[str, tuple[str, ...]] = {
 MODE_LABELS = {
     "isolation-smoke": "隔离自检",
     "user-surfaces": "用户目录检查",
-    "windows-focused": "Windows 定向检查",
+    "windows-focused": "Windows 兼容性专项",
     "unit": "完整单元检查",
     "core-verification": "完成前验证与更新核心检查",
     "repeatability": "重复性检查",
@@ -269,12 +278,12 @@ def _summary_markdown(
     repeatable_label = "不适用" if repeatable is None else ("是" if repeatable else "否")
     return "\n".join(
         [
-            "# Windows 测试基础检查",
+            "# 测试基线报告",
             "",
             f"- 检查范围：{MODE_LABELS[mode]}（`{mode}`）",
             f"- 隔离安全：{'是' if safety_result == 'safe' else '否'}",
             f"- 证据完整：{'是' if evidence_result == 'complete' else '否'}",
-            f"- 测试全部通过：{'是' if test_result == 'pass' else '否'}",
+            f"- 本次范围通过：{'是' if test_result == 'pass' else '否'}",
             f"- 重复结果一致：{repeatable_label}",
             f"- 真实用户目录变化：{sum(len(items) for items in surface_diff.values())}",
             "",
@@ -302,6 +311,12 @@ def run_baseline(
     timeout_seconds: int,
     fail_on_test_failure: bool,
 ) -> int:
+    if sys.platform == "win32" and mode in {"unit", "repeatability"}:
+        print(
+            "Windows 请使用 windows-focused。完整测试由 GitHub Actions 的 Ubuntu 任务执行。",
+            file=sys.stderr,
+        )
+        return 2
     output_dir = _validate_output_dir(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     real_directories = UserDirectoryContext.current()

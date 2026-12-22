@@ -21,7 +21,7 @@
 | --- | --- |
 | 版本与说明 | 当前有效版本源一致；更新 CHANGELOG 和对应版本说明；未发布时明确写“待发布” |
 | 源码与测试规范 | 生产代码和测试目录 Ruff，严格格式检查，发布类型门；完整 Mypy 结果单列 |
-| 自动化测试 | 当前提交的完整 pytest、Windows 基线、核心协议和隔离升级验证 |
+| 自动化测试 | 当前提交的 Ubuntu 完整 pytest、Windows 兼容性专项、核心协议和隔离升级验证 |
 | 知识 | 知识库审计、知识门禁 |
 | 交付链路 | `scripts/check_delivery_ready.py --smoke`，真实浏览器验证临时夹具后经过原预览门 |
 | 宿主兼容 | 当前适用范围的兼容性结果；评分至少 80、至少一个 ready 宿主，沿用已配置的范围规则 |
@@ -30,7 +30,11 @@
 | 制品 | wheel/sdist 构建、严格 Twine 检查、包资源完整性、隔离安装和适用的运行/升级检查 |
 | 绑定 | `scripts/check_release_artifacts.py` 校验元数据、包内容、当前输入、提交和附件摘要 |
 
-Windows 可使用安全的原生命令逐项执行同一清单；完整 pytest 可引用当前提交的干净 Linux CI，Windows 单元矩阵单列。不能把旧提交、本机超时或环境跳过记成通过。正式签发就绪结论前必须收齐全部适用结果。
+完整测试由 [GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 的 Ubuntu 24.04 标准托管机执行，覆盖 Python 3.10、3.11 和 3.12。公开仓库的标准托管机计算时间[免费](https://docs.github.com/en/billing/concepts/product-billing/github-actions)。换用大型托管机或调整仓库可见性前要重新核对费用。
+
+本地与云端 Windows 只运行专项。原有三个 Windows 必需检查继续验证目录隔离、宿主安装和原生兼容性，保留独立升级验证。完整单元检查和重复全量模式在 Windows 会拒绝启动。
+
+Windows Git Bash 发布预检通过 GitHub CLI 只读核对干净工作区 HEAD 对应的推送或手动 CI 结果，要求工作流及三个 Ubuntu 全量测试步骤均已成功。可单独运行 `python scripts/check_cloud_tests.py`。结果缺失、跳过、超时、失败或无法查询时，预检报告失败，不回退到本机全量执行。PR 检查通过后仍须核对合并提交。
 
 ### 浏览器测试依赖
 

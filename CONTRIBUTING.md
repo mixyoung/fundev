@@ -39,10 +39,12 @@ mypy fundev/              # 类型检查
 
 ## 测试 | Testing
 
+完整测试由 [GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 在公开仓库的标准 Ubuntu 托管机上执行，覆盖 Python 3.10、3.11 和 3.12。提交 PR 或推送到 main、develop 后可按提交查看结果。Windows 仅运行定向检查，保留原生路径、宿主接入、升级与浏览器兼容性验证。
+
 ```bash
-pytest                              # 全部测试
-pytest tests/unit/test_xxx.py -v    # 单文件
-pytest --cov=fundev              # 覆盖率
+python -m pytest tests/unit/test_safe_baseline_runner.py -q   # 单文件
+python -m tests.support.run_safe_baseline windows-focused --fail-on-test-failure
+python -m pytest tests/ -q --timeout=120                     # Linux 全量
 ```
 
 请为新代码添加对应的单元测试。
