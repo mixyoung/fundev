@@ -10,7 +10,11 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mixyoung/fundev"
-VERSIONS = ("3.10", "3.11", "3.12")
+VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
+CHECKS = (
+    ("Quality", "ubuntu-24.04", "Run full test suite on Ubuntu"),
+    ("Windows baseline evidence", "windows-latest", "Verify Windows compatibility"),
+)
 
 
 def _read(*args: str) -> str:
@@ -50,21 +54,22 @@ def check_cloud_tests() -> None:
         raise ValueError(f"该提交的 CI 尚未通过（{run['status']} / {run['conclusion']}）。")
 
     jobs = _api(f"actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
-    for version in VERSIONS:
-        name = f"Quality (Python {version})"
-        job = next((j for j in jobs if j["name"] == name), None)
-        if (
-            job is None
-            or job["head_sha"] != commit
-            or job["conclusion"] != "success"
-            or job["labels"] != ["ubuntu-24.04"]
-            or not any(
-                step["name"] == "Run full test suite on Ubuntu" and step["conclusion"] == "success"
-                for step in job["steps"]
-            )
-        ):
-            raise ValueError(f"{name} 缺少同一提交的 Ubuntu 完整测试通过记录。")
-        print(f"{name}  {job['html_url']}")
+    for title, runner, step_name in CHECKS:
+        for version in VERSIONS:
+            name = f"{title} (Python {version})"
+            job = next((j for j in jobs if j["name"] == name), None)
+            if (
+                job is None
+                or job["head_sha"] != commit
+                or job["conclusion"] != "success"
+                or job["labels"] != [runner]
+                or not any(
+                    step["name"] == step_name and step["conclusion"] == "success"
+                    for step in job["steps"]
+                )
+            ):
+                raise ValueError(f"{name} 缺少同一提交的测试通过记录（{step_name}）。")
+            print(f"{name}  {job['html_url']}")
     if _read("git", "rev-parse", "HEAD") != commit or _read("git", "status", "--porcelain"):
         raise ValueError("核对期间工作区发生变化。")
 
