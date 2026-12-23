@@ -50,6 +50,7 @@ MODE_SELECTORS: dict[str, tuple[str, ...]] = {
         # The earlier stages already exercise user directories and host installation.
         "tests/unit/test_safe_baseline_runner.py",
         "tests/unit/test_ci_test_routing.py",
+        "tests/unit/test_install_recovery.py",
         "tests/unit/test_dsh_integration.py",
         "tests/unit/test_dsh_plugin_snapshot.py",
         "tests/unit/test_hook_manager.py",

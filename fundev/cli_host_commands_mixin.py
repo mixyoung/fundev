@@ -421,60 +421,69 @@ class CliHostCommandsMixin:
             elif profile.post_onboard_steps:
                 self.console.print(f"  [dim]- {profile.post_onboard_steps[0]}[/dim]")
 
-            contract_failures = self._collect_onboard_contract_failures(
-                integration_manager=integration_manager,
-                target=target,
-                skill_name=args.skill_name,
-                skip_skill=bool(args.skip_skill),
-                include_user_surfaces=include_user_surfaces,
-            )
-            if contract_failures and not args.force:
-                refreshed = self._refresh_onboard_contract_surfaces(
+            def inspect_contract() -> list[str]:
+                return self._collect_onboard_contract_failures(
                     integration_manager=integration_manager,
-                    skill_manager=skill_manager,
                     target=target,
                     skill_name=args.skill_name,
                     skip_skill=bool(args.skip_skill),
+                    skip_integrate=bool(args.skip_integrate),
+                    skip_slash=bool(args.skip_slash),
                     include_user_surfaces=include_user_surfaces,
                 )
-                if refreshed:
-                    self.console.print(
-                        f"  [yellow]![/yellow] 检测到旧版接入文件，已自动刷新: {', '.join(refreshed)}"
-                    )
-                    contract_failures = self._collect_onboard_contract_failures(
+
+            contract_failures = inspect_contract()
+            # A protected file or failed write must not trigger a second, forced install.
+            if contract_failures and not (args.force or target_errors or args.skip_integrate):
+                try:
+                    refreshed = self._refresh_onboard_contract_surfaces(
                         integration_manager=integration_manager,
+                        skill_manager=skill_manager,
                         target=target,
                         skill_name=args.skill_name,
                         skip_skill=bool(args.skip_skill),
+                        skip_slash=bool(args.skip_slash),
                         include_user_surfaces=include_user_surfaces,
                     )
-            auto_repair_actions = self._auto_repair_onboard_target(
-                project_dir=project_dir,
-                target=target,
-                skill_name=args.skill_name,
-                check_integrate=not args.skip_integrate,
-                check_skill=not args.skip_skill,
-                check_slash=not args.skip_slash,
-                include_user_surfaces=include_user_surfaces,
-            )
-            if auto_repair_actions:
-                action_text = ", ".join(f"{k}={v}" for k, v in auto_repair_actions.items())
-                self.console.print(
-                    f"  [yellow]![/yellow] 检测到安装残留，已自动修复: {action_text}"
-                )
-                contract_failures = self._collect_onboard_contract_failures(
-                    integration_manager=integration_manager,
+                except (OSError, ValueError) as exc:
+                    target_errors.append(f"refresh: {exc}")
+                    self.console.print(f"  自动刷新失败: {exc}", markup=False)
+                else:
+                    contract_failures = inspect_contract()
+                    if refreshed and not contract_failures:
+                        self.console.print(
+                            f"  [yellow]![/yellow] 检测到旧版接入文件，已自动刷新: {', '.join(refreshed)}"
+                        )
+            auto_repair_actions: dict[str, str] = {}
+            if not target_errors:
+                auto_repair_actions = self._auto_repair_onboard_target(
+                    project_dir=project_dir,
                     target=target,
                     skill_name=args.skill_name,
-                    skip_skill=bool(args.skip_skill),
+                    check_integrate=not args.skip_integrate,
+                    check_skill=not args.skip_skill,
+                    check_slash=not args.skip_slash,
                     include_user_surfaces=include_user_surfaces,
                 )
+            if auto_repair_actions:
+                contract_failures = inspect_contract()
+                action_text = ", ".join(f"{k}={v}" for k, v in auto_repair_actions.items())
+                if contract_failures or any(
+                    v.startswith("failed") for v in auto_repair_actions.values()
+                ):
+                    target_errors.append(f"repair: {action_text}")
+                    self.console.print(f"  自动修复失败: {action_text}", markup=False)
+                else:
+                    self.console.print(
+                        f"  [yellow]![/yellow] 检测到安装残留，已自动修复: {action_text}"
+                    )
             if contract_failures:
-                has_error = True
                 target_errors.extend(contract_failures)
                 self.console.print("  [red]✗[/red] 宿主契约校验失败:")
                 for failure in contract_failures[:6]:
-                    self.console.print(f"  [dim]- {failure}[/dim]")
+                    self.console.print(f"  - {failure}", markup=False)
+            if target_errors:
+                has_error = True
             else:
                 self.console.print("  [green]✓[/green] 宿主契约校验通过")
                 if not manifest_paths or (
@@ -490,7 +499,6 @@ class CliHostCommandsMixin:
                             "copilot-cli",
                         }
                     )
-                    and not target_errors
                 ):
                     managed_surfaces = integration_manager.collect_managed_surface_paths(
                         target=target,
@@ -519,8 +527,6 @@ class CliHostCommandsMixin:
                 ):
                     has_runtime_surface = True
                 try:
-                    if target in SkillManager.OWNED_SKILL_HOSTS and target_errors:
-                        raise ValueError("接入失败，保留安装归属清单，未重写安装记录")
                     record_install_manifest(
                         project_dir,
                         host=target,
@@ -533,9 +539,9 @@ class CliHostCommandsMixin:
                         paths=manifest_paths,
                     )
                 except Exception as exc:
-                    if target in SkillManager.OWNED_SKILL_HOSTS:
-                        has_error = True
-                        target_errors.append(f"manifest: {exc}")
+                    has_error = True
+                    target_errors.append(f"manifest: {exc}")
+                    self.console.print(f"  保存安装清单失败: {exc}", markup=False)
             target_results.append(
                 {
                     "target": target,
@@ -582,7 +588,7 @@ class CliHostCommandsMixin:
                 Panel(
                     "[bold red]Onboard 完成（部分失败）[/bold red]\n\n"
                     "  先不要继续开发，也先不要回宿主里试错。\n"
-                    "  先在终端运行 [cyan]fundev doctor --host <host> --repair --force[/cyan]\n"
+                    "  请先核对上述错误，涉及用户原文时请先恢复，再运行 [cyan]fundev doctor --host <host> --detail[/cyan]\n"
                     "  需要看完整落点时再加 [cyan]--detail[/cyan]",
                     border_style="red",
                     expand=True,
@@ -631,6 +637,8 @@ class CliHostCommandsMixin:
         skill_name: str,
         skip_skill: bool,
         include_user_surfaces: bool,
+        skip_integrate: bool = False,
+        skip_slash: bool = False,
     ) -> list[str]:
         contract_surfaces = integration_manager.collect_managed_surface_paths(
             target=target,
@@ -643,22 +651,24 @@ class CliHostCommandsMixin:
         )
         contract_failures: list[str] = []
         for surface_key, surface_path in contract_surfaces.items():
-            if surface_key.startswith("skill:") and skip_skill:
+            if not surface_classification.get(surface_key, {}).get("required"):
                 continue
-            if not surface_path.exists():
+            if surface_key.startswith("skill:"):
+                if skip_skill:
+                    continue
+            elif surface_key.startswith(("project-slash:", "global-slash:")):
+                if skip_slash:
+                    continue
+            elif skip_integrate:
                 continue
             try:
                 content = surface_path.read_text(encoding="utf-8")
-            except Exception:
-                surface_meta = surface_classification.get(surface_key, {})
-                if bool(surface_meta.get("required", False)):
-                    contract_failures.append(str(surface_path))
+            except (OSError, UnicodeError):
+                contract_failures.append(str(surface_path))
                 continue
-            missing_markers = integration_manager.audit_surface_contract(
+            if integration_manager.audit_surface_contract(
                 target, surface_key, surface_path, content
-            )
-            surface_meta = surface_classification.get(surface_key, {})
-            if missing_markers and bool(surface_meta.get("required", False)):
+            ):
                 contract_failures.append(str(surface_path))
         return contract_failures
 
@@ -671,6 +681,7 @@ class CliHostCommandsMixin:
         skill_name: str,
         skip_skill: bool,
         include_user_surfaces: bool,
+        skip_slash: bool = False,
     ) -> list[str]:
         from .integrations import IntegrationManager
 
@@ -683,7 +694,7 @@ class CliHostCommandsMixin:
                 refreshed.append("user-agents")
             refreshed.append("user-surfaces")
 
-        if integration_manager.supports_command_files(target):
+        if not skip_slash and integration_manager.supports_command_files(target):
             integration_manager.setup_slash_command(target=target, force=True)
             refreshed.append("slash")
             if include_user_surfaces:

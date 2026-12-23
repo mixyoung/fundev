@@ -422,7 +422,21 @@ def upsert_block(
         ]
     )
     if span is None and record.get("sha256"):
-        raise ValueError(f"已登记托管块的边界缺失，保留原文件：{path}")
+        if existed:
+            raise ValueError(f"已登记托管块的边界缺失，保留原文件：{path}")
+        # A missing file is distinct from a surviving file with damaged boundaries.
+        # Older manifests may lack host metadata. Require explicit creation evidence.
+        if (
+            record.get("original_exists") is not False
+            or record.get("prefix_hex") != ""
+            or record.get("has_other_content", False) is not False
+            or record.get("legacy_whole_before_sha256")
+            or record.get("pending_sha256")
+            or not re.fullmatch(r"[0-9a-f]{64}", str(record["sha256"]))
+        ):
+            raise ValueError(
+                f"规则文件缺失，可能包含用户内容，请先从 Git 或备份恢复原文件及托管块：{path}"
+            )
     whole = None
     if (
         span is None
@@ -448,10 +462,17 @@ def upsert_block(
         if whole:
             existed = True
     if updated == original:
-        if adopted or record.get("pending_sha256") or record.get("pending_delete"):
+        if (
+            adopted
+            or record.get("pending_sha256")
+            or record.get("pending_delete")
+            or (updated != managed and not record.get("has_other_content"))
+        ):
             _assert_current(path, original)
             final = {**record, "sha256": digest(managed), "pending_sha256": ""}
             final.pop("pending_delete", None)
+            if updated != managed:
+                final["has_other_content"] = True
             save_record(project, key, final)
         return False
     pending = {
@@ -460,6 +481,8 @@ def upsert_block(
         "prefix_hex": prefix.hex(),
         "original_exists": existed,
     }
+    if updated != managed or record.get("has_other_content"):
+        pending["has_other_content"] = True
     if whole:
         pending["legacy_whole_before_sha256"] = digest(original)
     save_record(project, key, pending)

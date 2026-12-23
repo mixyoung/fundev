@@ -1012,16 +1012,27 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
     ) -> list[str]:
         normalized = content or ""
         missing: list[str] = []
-        if target == "deepseek-harness" and surface_key == "project:AGENTS.local.md":
+        dsh_rule = target == "deepseek-harness" and surface_key == "project:AGENTS.local.md"
+        claude_rule = target == "claude-code" and surface_key in {
+            "project:CLAUDE.md",
+            "project:.claude/CLAUDE.md",
+        }
+        if dsh_rule or claude_rule:
             from .managed_content import block_span
 
             raw = normalized.encode("utf-8")
             try:
-                span = block_span(raw, cls.DSH_AGENTS_BEGIN, cls.DSH_AGENTS_END)
+                span = (
+                    block_span(raw, cls.DSH_AGENTS_BEGIN, cls.DSH_AGENTS_END)
+                    if dsh_rule
+                    else block_span(raw, cls.CLAUDE_RULES_BEGIN, cls.CLAUDE_RULES_END)
+                )
             except ValueError:
                 span = None
             if span is None:
-                missing.append("dsh_project_rule_block")
+                missing.append(
+                    "dsh_project_rule_block" if dsh_rule else "claude_project_rule_block"
+                )
                 normalized = ""
             else:
                 start, stop = span

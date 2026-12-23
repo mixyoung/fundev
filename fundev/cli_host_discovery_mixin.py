@@ -1856,7 +1856,11 @@ class CliHostDiscoveryMixin:
                 if host_actions:
                     actions[target] = host_actions
                 continue
-            contract_needs_repair = "contract" in missing
+            # Missing files need ordinary setup. Only existing stale surfaces need a refresh.
+            invalid = host.get("checks", {}).get("contract", {}).get("invalid_surfaces", {})
+            contract_needs_repair = "contract" in missing and (
+                not invalid or any(entry.get("exists") for entry in invalid.values())
+            )
             user_surfaces_need_repair = include_user_surfaces and "user_surfaces" in missing
             effective_skill_name = SkillManager.default_skill_name(target)
             repair_integration = check_integrate and "integrate" in missing
