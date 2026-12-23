@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from ..evidence_contract import EvidenceStatus
@@ -13,10 +14,17 @@ from .ui_review_models import UIReviewReport
 
 
 def write_ui_review_artifacts(
-    project_dir: Path, prefix: str, report: UIReviewReport
+    project_dir: Path,
+    prefix: str,
+    report: UIReviewReport,
+    *,
+    writer: Callable[[Path, str], None] | None = None,
 ) -> dict[str, Path]:
     evidence = UIReviewEvidence(
-        project_dir, prefix, required=report.status is not EvidenceStatus.NOT_APPLICABLE
+        project_dir,
+        prefix,
+        required=report.status is not EvidenceStatus.NOT_APPLICABLE,
+        writer=writer,
     )
     source = next((item for item in report.results if item.kind == SOURCE), None)
     if source is not None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -605,6 +606,7 @@ def save_workflow_state(
     *,
     expected_revision: int | None = None,
     allow_unconditional: bool = False,
+    before_publish: Callable[[], None] | None = None,
 ) -> Path:
     """保存工作流状态。
 
@@ -629,6 +631,7 @@ def save_workflow_state(
         normalized,
         expected_revision=effective_expected,
         allow_unconditional=allow_unconditional,
+        before_publish=before_publish,
     )
     try:
         from .hooks.manager import HookManager

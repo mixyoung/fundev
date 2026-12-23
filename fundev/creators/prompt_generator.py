@@ -55,6 +55,7 @@ class AIPromptGenerator:
         """初始化提示词生成器"""
         self.project_dir = Path(project_dir).resolve()
         self.name = name
+        self.document_overrides: dict[str, str] = {}
         self._prompt_workflow: dict | None = None
 
         # 加载专家工具箱（用于注入多维度审查指令）
@@ -1196,6 +1197,8 @@ import {{ Save, Search, Settings }} from 'lucide-react';
 
     def _read_document(self, doc_type: str) -> str | None:
         """读取生成的文档"""
+        if doc_type in self.document_overrides:
+            return self.document_overrides[doc_type]
         active_id = resolve_active_change_id(self.project_dir)
         prefix = sanitize_artifact_name(active_id) if active_id else self.name
         doc_path = self.project_dir / "output" / f"{prefix}-{doc_type}.md"

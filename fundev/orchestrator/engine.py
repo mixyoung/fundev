@@ -29,11 +29,12 @@ except ImportError:
     RICH_AVAILABLE = False
 
 from ..artifact_utils import resolve_work_item_identity, sanitize_artifact_name
+from ..atomic_io import atomic_write_text
 from ..config.manager import ConfigManager, get_config_manager
 from ..exceptions import PhaseExecutionError, QualityGateError
 from ..review_state import load_workflow_state, save_workflow_state
 from ..shadow_ledger_store import build_shadow_ledger_summary
-from ..state_store import StateStoreError
+from ..state_store import StateConflictError, StateStore, StateStoreError
 from ..terminal import create_console
 from ..utils import get_logger
 from ..workflow_guard import (
@@ -50,7 +51,14 @@ from ..workflow_stage_truth import (
     canonical_stage_for_engine_phase,
     resolve_engine_phase_names,
 )
-from .phase_runtime import WorkflowStoppedError, blocking, cancellation_signal, execute_phase
+from .phase_runtime import (
+    WorkflowStoppedError,
+    blocking,
+    cancellation_signal,
+    check_cancelled,
+    execute_phase,
+)
+from .publication import PhasePublication
 
 try:
     from .knowledge_pusher import KnowledgePusher
@@ -188,6 +196,8 @@ class WorkflowEngine:
 
         # 阶段注册表
         self._phase_handlers: dict[Phase, PhaseHandler] = {}
+        self._pending: PhasePublication | None = None
+        self._expected_revision: int | None = None
         self._checkpoint_dir = self.project_dir / ".fundev" / "checkpoints"
 
         # 注册默认阶段处理器
@@ -369,6 +379,7 @@ class WorkflowEngine:
         results: dict[Phase, PhaseResult],
         *,
         cancelled: bool = False,
+        publication: PhasePublication | None = None,
     ) -> None:
         """Record engine progress in the authoritative workflow state."""
         try:
@@ -423,6 +434,13 @@ class WorkflowEngine:
                 "last_updated": datetime.now(timezone.utc).isoformat(),
             }
             workflow_state = load_workflow_state(self.project_dir) or {}
+            if publication:
+                engine_progress["publication_id"] = publication.key
+            elif self._pending is not None and current_result is None:
+                engine_progress["pending_publication_id"] = self._pending.key
+            revision = int(workflow_state.get("revision", 0))
+            if self._expected_revision is not None and self._expected_revision != revision:
+                raise StateConflictError("工作项或工作流已更新，拒绝提交过期阶段结果")
             workflow_state.update(
                 {
                     "current_stage": canonical_current_phase,
@@ -437,7 +455,18 @@ class WorkflowEngine:
                     },
                 }
             )
-            save_workflow_state(self.project_dir, workflow_state)
+            try:
+                save_workflow_state(
+                    self.project_dir,
+                    workflow_state,
+                    expected_revision=revision,
+                    before_publish=publication.publish if publication else None,
+                )
+                if self._expected_revision is not None:
+                    self._expected_revision = revision + 1
+            finally:
+                if publication:
+                    PhasePublication.recover(self.project_dir, expected_key=publication.key)
             current_stage_status = (
                 "failed"
                 if failed
@@ -473,10 +502,10 @@ class WorkflowEngine:
                         "total_phases": len(phases),
                     },
                 )
-        except StateStoreError:
+        except (StateStoreError, WorkflowStoppedError):
             raise
         except Exception as exc:
-            self.logger.warning("工作流状态记录失败: %s", exc)
+            raise StateStoreError(f"工作流状态记录失败: {exc}") from exc
 
     def _register_default_handlers(self) -> None:
         """注册默认阶段处理器"""
@@ -624,8 +653,17 @@ class WorkflowEngine:
             or checkpoint.get("project") != self.config_manager.config.name
         ):
             return False
+        acceptance = checkpoint.get("acceptance", {})
+        if not isinstance(acceptance, dict):
+            return False
+        scope = acceptance.get("scope")
+        if (
+            isinstance(scope, dict)
+            and scope.get("work_item_id")
+            != resolve_work_item_identity(self.project_dir).work_item_id
+        ):
+            return False
         if phase in {Phase.REDTEAM, Phase.QA, Phase.DELIVERY, Phase.DEPLOYMENT}:
-            acceptance = checkpoint.get("acceptance", {})
             if (
                 not isinstance(acceptance, dict)
                 or acceptance.get("version") != 1
@@ -649,6 +687,14 @@ class WorkflowEngine:
             except (PhaseExecutionError, QualityGateError, TypeError, ValueError):
                 return False
         return True
+
+    def _assert_owner(self) -> None:
+        state = StateStore(self.project_dir).load_workflow()
+        if (
+            self._expected_revision is not None
+            and state.get("revision", 0) != self._expected_revision
+        ):
+            raise StateConflictError("当前执行已过期，保留其他工作项状态")
 
     def _discard_failed_checkpoint(self, phase: Phase) -> None:
         (self._checkpoint_dir / f"{phase.value}.json").unlink(missing_ok=True)
@@ -685,8 +731,13 @@ class WorkflowEngine:
             },
         }
         path = self._checkpoint_dir / f"{phase.value}.json"
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(checkpoint, f, indent=2, ensure_ascii=False)
+        self._stage_text(path, json.dumps(checkpoint, indent=2, ensure_ascii=False))
+
+    def _stage_text(self, path: Path, content: str) -> None:
+        if self._pending is None:
+            atomic_write_text(path, content)
+        else:
+            self._pending.stage(path, content)
 
     def _load_checkpoint(self, phase: Phase) -> dict | None:
         """加载阶段检查点"""
@@ -789,6 +840,24 @@ class WorkflowEngine:
         resume: bool = False,
         phase_timeout: int = 600,
     ) -> dict[Phase, PhaseResult]:
+        store = StateStore(self.project_dir)
+        with store.execution_lock():
+            PhasePublication.recover(self.project_dir)
+            self._expected_revision = int(store.load_workflow().get("revision", 0))
+            try:
+                return await self._run_owned(phases, context, stop_requested, resume, phase_timeout)
+            finally:
+                self._pending = None
+                self._expected_revision = None
+
+    async def _run_owned(
+        self,
+        phases: list[Phase] | None = None,
+        context: WorkflowContext | None = None,
+        stop_requested: Callable[[], bool] | None = None,
+        resume: bool = False,
+        phase_timeout: int = 600,
+    ) -> dict[Phase, PhaseResult]:
         self._pipeline_started_at = datetime.now(timezone.utc).isoformat()
         if context is None:
             context = WorkflowContext(project_dir=self.project_dir, config=self.config_manager)
@@ -810,6 +879,7 @@ class WorkflowEngine:
 
         results = {}
         stopped = False
+        dispatched = False
         if not resume:
             self._clear_checkpoints()
 
@@ -862,6 +932,17 @@ class WorkflowEngine:
             phase_idx = phases.index(phase) + 1
             self._print_phase_start(phase, phase_idx, len(phases))
 
+            dispatched = True
+            batch = PhasePublication(self.project_dir)
+            self._pending = batch
+
+            def check_stop() -> None:
+                if stop_requested and stop_requested():
+                    raise WorkflowStoppedError("阶段提交前收到取消请求")
+
+            batch.check = check_stop
+            item = resolve_work_item_identity(self.project_dir).work_item_id
+
             # Emit pipeline state for host awareness
             self._record_engine_progress(phase.value, phases, results)
 
@@ -906,32 +987,34 @@ class WorkflowEngine:
                 # 最终验收先于检查点、完成进度、成功 Hook、摘要和记忆。
                 self._validate_phase_result(phase, result)
 
-                # Checkpoint: save after successful phase
-                if result.success:
-                    try:
-                        from ..session_checkpoint import save_checkpoint
+                if resolve_work_item_identity(self.project_dir).work_item_id != item:
+                    raise StateConflictError("阶段执行期间工作项已变化")
+                self._require_phase_confirmations([phase], context)
+                check_stop()
+                from ..session_checkpoint import CHECKPOINT_DIR, checkpoint_text
 
-                        save_checkpoint(
+                self._save_checkpoint(phase, result, context)
+                batch.stage(
+                    self.project_dir / CHECKPOINT_DIR / "latest.json",
+                    checkpoint_text(
+                        phase.value,
+                        {
+                            "completed_phases": [p.value for p, r in results.items() if r.success],
+                            "user_input": context.user_input,
+                            "metadata": context.metadata,
+                        },
+                    ),
+                )
+                self._record_engine_progress(phase.value, phases, results, publication=batch)
+                self._pending = None
+                if phase == Phase.DRAFTING:
+                    try:
+                        record_docs_generated(
                             self.project_dir,
-                            phase.value,
-                            {
-                                "completed_phases": [
-                                    completed.value
-                                    for completed, accepted in results.items()
-                                    if accepted.success
-                                ],
-                                "user_input": (
-                                    dict(context.user_input)
-                                    if hasattr(context, "user_input")
-                                    else {}
-                                ),
-                                "metadata": (
-                                    dict(context.metadata) if hasattr(context, "metadata") else {}
-                                ),
-                            },
+                            run_id=str(context.metadata.get("workflow_run_id", "")),
                         )
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        self.logger.warning(f"文档已提交，记录生成事件失败: {exc}")
 
                 # Compact: save phase summary
                 if self.compact_engine and result.success:
@@ -971,18 +1054,12 @@ class WorkflowEngine:
 
                 self._notify_phase_finished(phase, result, context)
 
-                # 保存检查点
-                if result.success:
-                    self._save_checkpoint(phase, result, context)
-
-                # Update pipeline state after phase completion
-                self._record_engine_progress(phase.value, phases, results)
-
                 self._print_phase_complete(phase, result)
 
             except (WorkflowStoppedError, asyncio.CancelledError) as cancelled:
                 stopped = True
                 results[phase] = PhaseResult(phase, False, 0.0, errors=["阶段已取消"])
+                self._assert_owner()
                 self._discard_failed_checkpoint(phase)
                 self._record_engine_progress(phase.value, phases, results, cancelled=True)
                 if isinstance(cancelled, asyncio.CancelledError):
@@ -1006,9 +1083,12 @@ class WorkflowEngine:
                 results[phase].success = False
                 if str(e) not in results[phase].errors:
                     results[phase].errors.append(str(e))
+                self._assert_owner()
                 self._discard_failed_checkpoint(phase)
+                # Keep diagnostic evidence on a rejected review, never a success checkpoint.
+                diagnostic = batch if phase in (Phase.QA, Phase.REDTEAM) else None
+                self._record_engine_progress(phase.value, phases, results, publication=diagnostic)
                 self._notify_phase_finished(phase, results[phase], context)
-                self._record_engine_progress(phase.value, phases, results)
                 self._save_cost_tracker()  # 异常中断也保存成本
                 break
 
@@ -1047,9 +1127,10 @@ class WorkflowEngine:
                     results[phase].success = False
                     if str(e) not in results[phase].errors:
                         results[phase].errors.append(str(e))
+                self._assert_owner()
                 self._discard_failed_checkpoint(phase)
-                self._notify_phase_finished(phase, results[phase], context)
                 self._record_engine_progress(phase.value, phases, results)
+                self._notify_phase_finished(phase, results[phase], context)
                 break
 
         # Finalize overseer report
@@ -1082,6 +1163,11 @@ class WorkflowEngine:
         self._print_workflow_complete(results)
         self._save_report(results)
 
+        # Replaying accepted checkpoints must not resend a completion notification.
+        if resume and not dispatched:
+            self._save_cost_tracker()
+            return results
+
         # Webhook notification on pipeline completion
         try:
             from ..webhooks import send_webhook
@@ -1103,6 +1189,7 @@ class WorkflowEngine:
                     ),
                     "phases_completed": phases_completed,
                     "phases_failed": phases_failed,
+                    "run_id": self._pipeline_started_at,
                     "total_phases": len(results),
                     "success_count": len(phases_completed),
                     "project": self.config_manager.config.name or str(self.project_dir.name),
@@ -1329,6 +1416,7 @@ class WorkflowEngine:
         async def invoke() -> Any:
             if self.hook_manager or self.knowledge_pusher:
                 await blocking(self._prepare_phase, phase, context)
+            check_cancelled()
             handler = self._phase_handlers.get(phase)
             if handler is None:
                 raise PhaseExecutionError(
@@ -1639,6 +1727,10 @@ class WorkflowEngine:
                         push_data["files"]
                     )
 
+        artifact_prefix = self._document_artifact_prefix(context)
+        if self._pending:
+            for kind in ("prd", "architecture", "uiux", "ai-prompt"):
+                self._pending.observe(self.project_dir / "output" / f"{artifact_prefix}-{kind}.md")
         dispatcher = ExpertDispatcher(self.project_dir)
         result = await dispatcher.dispatch_document_generation_async(
             name=name,
@@ -1655,11 +1747,10 @@ class WorkflowEngine:
         output_dir = self.project_dir / "output"
         output_dir.mkdir(exist_ok=True)
 
-        artifact_prefix = self._document_artifact_prefix(context)
         saved_docs = []
         for expert_output in result.outputs:
             doc_path = output_dir / f"{artifact_prefix}-{expert_output.document_type}.md"
-            doc_path.write_text(expert_output.content, encoding="utf-8")
+            self._stage_text(doc_path, expert_output.content)
             saved_docs.append(str(doc_path))
             context.documents[expert_output.document_type] = expert_output.content
 
@@ -1668,21 +1759,14 @@ class WorkflowEngine:
             from ..creators.prompt_generator import AIPromptGenerator
 
             prompt_gen = AIPromptGenerator(self.project_dir, artifact_prefix)
+            prompt_gen.document_overrides = dict(context.documents)
             prompt_content = await blocking(prompt_gen.generate)
             prompt_path = output_dir / f"{artifact_prefix}-ai-prompt.md"
-            prompt_path.write_text(prompt_content, encoding="utf-8")
+            self._stage_text(prompt_path, prompt_content)
             saved_docs.append(str(prompt_path))
             self.logger.info(f"AI 提示词已生成: {prompt_path}")
         except Exception as e:
             self.logger.warning(f"AI 提示词生成失败（非阻塞）: {e}")
-
-        try:
-            record_docs_generated(
-                self.project_dir,
-                run_id=str(context.metadata.get("workflow_run_id", "")).strip(),
-            )
-        except Exception as e:
-            self.logger.warning(f"记录 docs stage ledger 失败（非阻塞）: {e}")
 
         return {
             "status": "documents_generated",
@@ -1718,7 +1802,7 @@ class WorkflowEngine:
         output_dir = self.project_dir / "output"
         output_dir.mkdir(exist_ok=True)
         redteam_path = output_dir / f"{name}-redteam.md"
-        redteam_path.write_text(expert_output.content, encoding="utf-8")
+        self._stage_text(redteam_path, expert_output.content)
 
         # 保存报告到上下文（供 QA 阶段使用）
         context.quality_reports["redteam"] = expert_output.metadata
@@ -1795,14 +1879,21 @@ class WorkflowEngine:
         output_dir = self.project_dir / "output"
         output_dir.mkdir(exist_ok=True)
         qg_path = output_dir / f"{name}-quality-gate.md"
-        qg_path.write_text(expert_output.content, encoding="utf-8")
+        self._stage_text(qg_path, expert_output.content)
         # Keep the full checked result until publication; a dict summary loses frozen inputs.
         from ..reviewers.ui_review_output import write_ui_review_artifacts
 
         ui_report = expert_output.ui_review_report
         ui_review_payload = None
         if ui_report is not None:
-            write_ui_review_artifacts(self.project_dir, name, ui_report)
+            if self._pending is None:
+                write_ui_review_artifacts(self.project_dir, name, ui_report)
+            else:
+
+                def publish_review(writer: Callable[[Path, str], None]) -> None:
+                    write_ui_review_artifacts(self.project_dir, name, ui_report, writer=writer)
+
+                self._pending.emit_evidence = publish_review
             ui_review_payload = ui_report.to_dict()
 
         passed = expert_output.metadata.get("passed", False)
@@ -1870,7 +1961,7 @@ class WorkflowEngine:
                 dispatcher.dispatch_code_review, name=name, tech_stack=tech_stack
             )
             cr_path = output_dir / f"{name}-code-review.md"
-            cr_path.write_text(cr_output.content, encoding="utf-8")
+            self._stage_text(cr_path, cr_output.content)
             saved.append(str(cr_path))
         except Exception as e:
             msg = f"代码审查指南生成失败: {e}"
@@ -1881,7 +1972,7 @@ class WorkflowEngine:
         try:
             ai_output = await blocking(dispatcher.dispatch_ai_prompt, name=name)
             ai_path = output_dir / f"{name}-ai-prompt.md"
-            ai_path.write_text(ai_output.content, encoding="utf-8")
+            self._stage_text(ai_path, ai_output.content)
             saved.append(str(ai_path))
         except Exception as e:
             msg = f"AI 提示词生成失败: {e}"
@@ -1936,7 +2027,7 @@ class WorkflowEngine:
                 cicd_platform=cicd_platform,
             )
             cicd_path = output_dir / f"{name}-cicd.md"
-            cicd_path.write_text(cicd_output.content, encoding="utf-8")
+            self._stage_text(cicd_path, cicd_output.content)
             saved.append(str(cicd_path))
             generated = cicd_output.metadata.get("generated_file_contents", {})
             saved.extend(self._write_generated_files(generated))
@@ -1954,7 +2045,7 @@ class WorkflowEngine:
                 orm=orm,
             )
             migration_path = output_dir / f"{name}-migration.md"
-            migration_path.write_text(migration_output.content, encoding="utf-8")
+            self._stage_text(migration_path, migration_output.content)
             saved.append(str(migration_path))
             generated = migration_output.metadata.get("generated_file_contents", {})
             saved.extend(self._write_generated_files(generated))
@@ -1966,7 +2057,9 @@ class WorkflowEngine:
         # 交付包
         try:
             packager = DeliveryPackager(project_dir=self.project_dir, name=name)
-            delivery_outputs = packager.package(cicd_platform=cicd_platform)
+            delivery_outputs = await blocking(
+                packager.package, cicd_platform=cicd_platform, publication=self._pending
+            )
             saved.append(str(delivery_outputs["manifest_file"]))
             saved.append(str(delivery_outputs["report_file"]))
             saved.append(str(delivery_outputs["archive_file"]))
@@ -2284,8 +2377,7 @@ class WorkflowEngine:
             },
         }
 
-        with open(report_path, "w", encoding="utf-8") as f:
-            json.dump(report_data, f, indent=2, ensure_ascii=False)
+        atomic_write_text(report_path, json.dumps(report_data, indent=2, ensure_ascii=False))
 
     def _seed_context_user_input(self, context: WorkflowContext) -> None:
         cfg = self.config_manager.config
@@ -2310,7 +2402,6 @@ class WorkflowEngine:
             if not isinstance(relative_path, str) or not isinstance(content, str):
                 continue
             full_path = self.project_dir / relative_path
-            full_path.parent.mkdir(parents=True, exist_ok=True)
-            full_path.write_text(content, encoding="utf-8")
+            self._stage_text(full_path, content)
             saved_paths.append(str(full_path))
         return saved_paths

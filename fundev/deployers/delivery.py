@@ -6,11 +6,13 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from fundev.artifact_utils import ui_contract_filename
@@ -18,6 +20,9 @@ from fundev.artifact_utils import ui_contract_filename
 from .. import __version__
 from ..config import ConfigManager
 from ..project_version import inspect_release
+
+if TYPE_CHECKING:
+    from ..orchestrator.publication import PhasePublication
 
 
 @dataclass(frozen=True)
@@ -61,17 +66,20 @@ class DeliveryPackager:
         self.database_migration_required = bool(self.applicability["database_migration_required"])
         self.deployment_assets_required = bool(self.applicability["deployment_assets_required"])
 
-    def package(self, cicd_platform: str = "all") -> dict[str, object]:
+    def package(
+        self, cicd_platform: str = "all", *, publication: PhasePublication | None = None
+    ) -> dict[str, object]:
         """生成交付清单、报告和压缩包"""
         output_dir = self.project_dir / "output" / "delivery"
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        candidates = publication.contents if publication else {}
         specs = self._artifact_specs(cicd_platform=cicd_platform)
         included_files: list[str] = []
         missing_required: list[dict[str, str]] = []
 
         for spec in specs:
-            if spec.path.exists():
+            if spec.path in candidates or spec.path.exists():
                 included_files.append(self._relative(spec.path))
             elif spec.required:
                 missing_required.append(
@@ -92,7 +100,7 @@ class DeliveryPackager:
                 {"path": "product-version", "reason": "指定的交付版本与包清单不一致"}
             )
 
-        migration_files = self._collect_migration_files()
+        migration_files = self._collect_migration_files(candidates)
         if self.database_migration_required:
             if migration_files:
                 included_files.extend(self._relative(path) for path in migration_files)
@@ -175,20 +183,22 @@ class DeliveryPackager:
         }
 
         manifest_file = output_dir / f"{self.name}-delivery-manifest.json"
-        manifest_file.write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-
         report_file = output_dir / f"{self.name}-delivery-report.md"
-        report_file.write_text(self._to_markdown(manifest), encoding="utf-8")
-
         archive_file = output_dir / f"{self.name}-delivery-v{package_version}.zip"
-        self._build_archive(
-            archive_path=archive_file,
-            included_files=included_files,
-            extra_files=[manifest_file, report_file],
-        )
+        manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2)
+        report_text = self._to_markdown(manifest)
+        if publication is None:
+            manifest_file.write_text(manifest_text, encoding="utf8")
+            report_file.write_text(report_text, encoding="utf8")
+            self._build_archive(archive_file, included_files, [manifest_file, report_file])
+        else:
+            publication.stage(manifest_file, manifest_text)
+            publication.stage(report_file, report_text)
+            with io.BytesIO() as buffer:
+                self._build_archive(
+                    buffer, included_files, [manifest_file, report_file], candidates
+                )
+                publication.stage(archive_file, buffer.getvalue())
 
         return {
             "status": status,
@@ -334,7 +344,7 @@ class DeliveryPackager:
             for relative in files
         ]
 
-    def _collect_migration_files(self) -> list[Path]:
+    def _collect_migration_files(self, candidates: dict[Path, bytes] | None = None) -> list[Path]:
         patterns = [
             "prisma/migrations/**/*.sql",
             "alembic/versions/*.py",
@@ -346,23 +356,31 @@ class DeliveryPackager:
         files: list[Path] = []
         for pattern in patterns:
             files.extend(self.project_dir.glob(pattern))
-        return sorted(path for path in files if path.is_file())
+        pending = {
+            path
+            for path in candidates or {}
+            if any(
+                path.relative_to(self.project_dir).match(pattern.replace("**/", ""))
+                or path.relative_to(self.project_dir).match(pattern)
+                for pattern in patterns
+            )
+        }
+        return sorted(pending.union(path for path in files if path.is_file()))
 
     def _build_archive(
         self,
-        archive_path: Path,
+        archive_path: Path | io.BytesIO,
         included_files: list[str],
         extra_files: list[Path],
+        candidates: dict[Path, bytes] | None = None,
     ) -> None:
         with ZipFile(archive_path, mode="w", compression=ZIP_DEFLATED) as archive:
-            for relative in included_files:
+            for relative in included_files + [self._relative(p) for p in extra_files]:
                 file_path = self.project_dir / relative
-                if file_path.exists():
+                if candidates and file_path in candidates:
+                    archive.writestr(relative, candidates[file_path])
+                elif file_path.exists():
                     archive.write(file_path, arcname=relative)
-            for file_path in extra_files:
-                if file_path.exists():
-                    arcname = self._relative(file_path)
-                    archive.write(file_path, arcname=arcname)
 
     def _to_markdown(self, manifest: dict[str, object]) -> str:
         status = str(manifest.get("status", "incomplete"))
