@@ -12,12 +12,11 @@ import json
 import logging
 import os
 import re
-import tempfile
 import zipfile
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
-from types import ModuleType
 from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
@@ -32,6 +31,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from fundev import __description__, __version__
+from fundev.atomic_io import atomic_write_text
 from fundev.baseline_governance import inspect_baseline_governance
 from fundev.catalogs import (
     BACKEND_TEMPLATE_CATALOG,
@@ -85,6 +85,8 @@ from fundev.reviewers.ui_review_evidence import (
     ui_status_ok,
 )
 from fundev.runtime_evidence import normalize_competition_evidence
+from fundev.state_store import StateStore
+from fundev.user_directories import ensure_plain_path
 from fundev.web.rate_limit import RateLimitMiddleware
 from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import (
@@ -114,13 +116,6 @@ from .api_host_support import (
     _validate_project_dir,
     run_host_doctor,
 )
-
-try:
-    import fcntl as _fcntl
-except ImportError:
-    fcntl: ModuleType | None = None
-else:
-    fcntl = _fcntl
 
 _api_logger = logging.getLogger("fundev.web.api")
 
@@ -416,73 +411,69 @@ def _run_state_file(project_dir: Path, run_id: str) -> Path:
     return _run_state_dir(project_dir) / f"{run_id}.json"
 
 
-def _persist_run_state(project_dir: Path, run_id: str, run: dict[str, Any]) -> None:
-    state_dir = _run_state_dir(project_dir)
-    state_dir.mkdir(parents=True, exist_ok=True)
-    target_file = _run_state_file(project_dir, run_id)
-    lock_file = state_dir / ".runs.lock"
-    lock_handle = lock_file.open("a+", encoding="utf-8")
-    try:
-        if fcntl is not None:
-            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=state_dir,
-            prefix=f".{run_id}.",
-            suffix=".tmp",
-            delete=False,
-        ) as temp_file:
-            temp_file.write(json.dumps(run, ensure_ascii=False, indent=2))
-            temp_path = Path(temp_file.name)
-        os.replace(temp_path, target_file)
-    finally:
-        if fcntl is not None:
-            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
-        lock_handle.close()
-
-
 def _load_persisted_run_state(project_dir: Path, run_id: str) -> dict[str, Any] | None:
-    file_path = _run_state_file(project_dir, run_id)
-    if not file_path.exists():
-        return None
+    path = _run_state_file(project_dir, _validate_run_id(run_id))
+    ensure_plain_path(path)
     try:
-        data = json.loads(file_path.read_text(encoding="utf-8"))
-    except Exception as e:
-        _api_logger.debug(f"Failed to load persisted run state for {run_id}: {e}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
         return None
-    return data if isinstance(data, dict) else None
+    except (OSError, ValueError) as exc:
+        _api_logger.warning("无法读取运行记录 %s: %s", run_id, exc)
+        return None
+    if not isinstance(data, dict) or data.get("run_id") != run_id:
+        return None
+    if (
+        data.get("project_dir")
+        and Path(str(data["project_dir"])).resolve() != project_dir.resolve()
+    ):
+        return None
+    return data
 
 
-def _store_run_state(run_id: str, persist_dir: Path | None = None, **fields: Any) -> None:
-    with _RUN_STORE_LOCK:
-        run = _RUN_STORE.setdefault(run_id, {})
-        run.update(fields)
-        run["run_id"] = run_id
-        run["updated_at"] = _utc_now()
-        run["status_normalized"] = _normalize_run_status(run.get("status"))
+def _store_run_state(run_id: str, persist_dir: Path | None = None, **fields: Any) -> dict[str, Any]:
+    """Serialize transitions across processes, including queued cancel racing startup."""
+    lock = StateStore(persist_dir).run_record_lock() if persist_dir is not None else nullcontext()
+    with lock, _RUN_STORE_LOCK:
         if persist_dir is not None:
-            _persist_run_state(persist_dir, run_id, run)
+            current = _load_persisted_run_state(persist_dir, run_id)
+            if current is None and _run_state_file(persist_dir, run_id).exists():
+                raise ValueError("运行记录损坏或项目不匹配")
+        else:
+            current = _RUN_STORE.get(run_id)
+        run = dict(current or {})
+        if run.get("status") in {"cancelled", "completed", "failed"}:
+            return run
+        if fields.get("status") == "cancelling" and run.get("status") == "queued":
+            fields.update(
+                status="cancelled", message="工作流已取消（未开始执行）", finished_at=_utc_now()
+            )
+        elif run.get("cancel_requested"):
+            fields["cancel_requested"] = True
+            if fields.get("status") == "running":
+                return run
+        run.update(fields)
+        run.update(
+            run_id=run_id,
+            updated_at=_utc_now(),
+            status_normalized=_normalize_run_status(run.get("status")),
+        )
+        if persist_dir is not None:
+            atomic_write_text(
+                _run_state_file(persist_dir, run_id), json.dumps(run, ensure_ascii=False, indent=2)
+            )
+        _RUN_STORE[run_id] = dict(run)
         _evict_run_store()
+        return run
 
 
 def _get_run_state(run_id: str, project_dir: Path | None = None) -> dict[str, Any] | None:
+    if project_dir is not None:
+        # Atomic replacement gives readers a whole snapshot, even in another worker.
+        return _load_persisted_run_state(project_dir, run_id)
     with _RUN_STORE_LOCK:
         run = _RUN_STORE.get(run_id)
-        if run is not None:
-            return dict(run)
-
-    if project_dir is None:
-        return None
-
-    persisted = _load_persisted_run_state(project_dir, run_id)
-    if persisted is None:
-        return None
-
-    with _RUN_STORE_LOCK:
-        _RUN_STORE[run_id] = dict(persisted)
-
-    return persisted
+        return None if run is None else dict(run)
 
 
 def _list_persisted_runs(project_dir: Path, limit: int = 20) -> list[dict[str, Any]]:
@@ -513,10 +504,9 @@ def _with_pipeline_summary(run: dict[str, Any], project_dir: Path) -> dict[str, 
     return enriched
 
 
-def _is_cancel_requested(run_id: str) -> bool:
-    with _RUN_STORE_LOCK:
-        run = _RUN_STORE.get(run_id)
-        return bool(run and run.get("cancel_requested"))
+def _is_cancel_requested(run_id: str, project_dir: Path | None = None) -> bool:
+    run = _get_run_state(run_id, project_dir)
+    return run is None or bool(run.get("cancel_requested")) or run.get("status") == "cancelled"
 
 
 def _normalize_run_status(status: Any) -> str:
@@ -1056,7 +1046,7 @@ async def run_workflow(
         # 生成运行 ID
         import uuid
 
-        run_id = str(uuid.uuid4())[:8]
+        run_id = uuid.uuid4().hex
 
         _store_run_state(
             run_id,
@@ -1076,23 +1066,15 @@ async def run_workflow(
 
         # 后台运行工作流
         async def _run_workflow_background() -> None:
-            if _is_cancel_requested(run_id):
-                _store_run_state(
-                    run_id,
-                    persist_dir=project_dir_path,
-                    status="cancelled",
-                    message="工作流已取消（启动前）",
-                    finished_at=_utc_now(),
-                )
-                return
-
-            _store_run_state(
+            claimed = _store_run_state(
                 run_id,
                 persist_dir=project_dir_path,
                 status="running",
                 message="工作流运行中",
                 progress=5,
             )
+            if claimed.get("status") != "running":
+                return
             try:
                 engine = WorkflowEngine(project_dir_path)
                 context = WorkflowContext(
@@ -1142,7 +1124,7 @@ async def run_workflow(
                 results = await engine.run(
                     phases=phases,
                     context=context,
-                    stop_requested=lambda: _is_cancel_requested(run_id),
+                    stop_requested=lambda: _is_cancel_requested(run_id, project_dir_path),
                 )
 
                 planned = max(len(requested_phase_names or []), 1)
@@ -1168,7 +1150,9 @@ async def run_workflow(
                     else True
                 )
                 progress = min(100, int(len(completed) / planned * 100))
-                if _is_cancel_requested(run_id):
+                if _is_cancel_requested(run_id, project_dir_path) and not (
+                    all_success and progress == 100
+                ):
                     status = "cancelled"
                     message = "工作流已取消"
                 else:
@@ -1185,8 +1169,18 @@ async def run_workflow(
                     results=serialized_results,
                     finished_at=_utc_now(),
                 )
+            except asyncio.CancelledError:
+                _store_run_state(
+                    run_id,
+                    persist_dir=project_dir_path,
+                    status="cancelled",
+                    cancel_requested=True,
+                    message="后台工作流已停止",
+                    finished_at=_utc_now(),
+                )
+                raise
             except WorkflowGateError as exc:
-                cancel_requested = _is_cancel_requested(run_id)
+                cancel_requested = _is_cancel_requested(run_id, project_dir_path)
                 _store_run_state(
                     run_id,
                     persist_dir=project_dir_path,
@@ -1200,7 +1194,7 @@ async def run_workflow(
                     finished_at=_utc_now(),
                 )
             except Exception as e:
-                cancel_requested = _is_cancel_requested(run_id)
+                cancel_requested = _is_cancel_requested(run_id, project_dir_path)
                 status = "cancelled" if cancel_requested else "failed"
                 message = "工作流已取消" if cancel_requested else "工作流执行异常"
                 _store_run_state(
@@ -1591,32 +1585,18 @@ async def cancel_workflow(run_id: str, project_dir: str = ".") -> dict:
             "message": "运行已结束，无需取消",
         }
 
-    if status == "queued":
-        _store_run_state(
-            run_id,
-            persist_dir=project_dir_path,
-            status="cancelled",
-            cancel_requested=True,
-            message="工作流已取消（未开始执行）",
-            finished_at=_utc_now(),
-        )
-        return {
-            "run_id": run_id,
-            "status": "cancelled",
-            "message": "工作流已取消",
-        }
-
-    _store_run_state(
+    updated = await asyncio.to_thread(
+        _store_run_state,
         run_id,
         persist_dir=project_dir_path,
         status="cancelling",
         cancel_requested=True,
-        message="已收到取消请求，将在当前阶段完成后停止",
+        message="已收到取消请求，正在停止执行并等待资源释放",
     )
     return {
         "run_id": run_id,
-        "status": "cancelling",
-        "message": "取消请求已受理",
+        "status": updated["status"],
+        "message": updated["message"],
     }
 
 

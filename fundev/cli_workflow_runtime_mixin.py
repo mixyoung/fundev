@@ -706,7 +706,7 @@ class CliWorkflowRuntimeMixin:
                     "[dim]请回到宿主里明确回复：“质量整改已完成，继续当前流程”[/dim]"
                 )
                 return 1
-        elif status not in {"failed", "running"}:
+        elif status not in {"failed", "running", "cancelled"}:
             self.console.print("[yellow]最近一次 pipeline 状态不支持恢复[/yellow]")
             return 1
 

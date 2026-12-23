@@ -12,7 +12,6 @@ import json
 import os
 import subprocess as _subprocess
 import sys
-import tempfile
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -20,6 +19,7 @@ from typing import Any, Literal, cast
 
 from . import __description__, __version__
 from .artifact_utils import resolve_active_change_id
+from .atomic_io import atomic_write_text
 from .catalogs import (
     CICD_PLATFORM_IDS,
     DOMAIN_IDS,
@@ -64,6 +64,7 @@ from .review_state import (
     ui_revision_file,
 )
 from .reviewers.ui_review_evidence import RUNTIME, UIReviewEvidence, ui_result_details, ui_status_ok
+from .state_store import StateStore
 from .terminal import (
     create_console,
 )
@@ -75,14 +76,6 @@ from .workflow_guard import (
     require_docs_confirmation,
     require_preview_confirmation,
 )
-
-fcntl: Any = None
-try:
-    import fcntl as _fcntl
-
-    fcntl = _fcntl
-except ImportError:
-    pass
 
 RICH_AVAILABLE = importlib.util.find_spec("rich") is not None
 host_path_candidates = _host_path_candidates
@@ -1249,26 +1242,10 @@ class FundevCLI(
         payload_with_normalized["status_normalized"] = self._normalize_run_status(
             payload_with_normalized.get("status")
         )
-        lock_file = state_file.parent / ".runs.lock"
-        lock_handle = lock_file.open("a+", encoding="utf-8")
-        try:
-            if fcntl is not None:
-                fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=state_file.parent,
-                prefix=".last-pipeline.",
-                suffix=".tmp",
-                delete=False,
-            ) as temp_file:
-                temp_file.write(json.dumps(payload_with_normalized, ensure_ascii=False, indent=2))
-                temp_path = Path(temp_file.name)
-            os.replace(temp_path, state_file)
-        finally:
-            if fcntl is not None:
-                fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
-            lock_handle.close()
+        with StateStore(project_dir).run_record_lock():
+            atomic_write_text(
+                state_file, json.dumps(payload_with_normalized, ensure_ascii=False, indent=2)
+            )
         try:
             if self._project_has_fundev_context(project_dir):
                 self._write_session_brief(

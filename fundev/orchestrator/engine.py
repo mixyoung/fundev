@@ -534,6 +534,7 @@ class WorkflowEngine:
                     HookEvent.POST_PHASE,
                     context={
                         "phase": phase.value,
+                        "run_id": getattr(self, "_pipeline_started_at", ""),
                         "success": str(result.success),
                         "quality_score": str(result.quality_score),
                     },
@@ -1008,6 +1009,7 @@ class WorkflowEngine:
                 self._record_engine_progress(phase.value, phases, results, publication=batch)
                 self._pending = None
                 if phase == Phase.DRAFTING:
+                    context.documents.update(batch.documents)
                     try:
                         record_docs_generated(
                             self.project_dir,
@@ -1052,11 +1054,18 @@ class WorkflowEngine:
                     except Exception as e:
                         self.logger.warning(f"记忆提取失败: {e}")
 
-                self._notify_phase_finished(phase, result, context)
+                try:
+                    await blocking(self._notify_phase_finished, phase, result, context)
+                except Exception as exc:
+                    self.logger.warning("已提交阶段的完成通知失败: %s", exc)
 
                 self._print_phase_complete(phase, result)
 
             except (WorkflowStoppedError, asyncio.CancelledError) as cancelled:
+                if self._pending is None:
+                    # Cancellation during post-commit notification cannot undo acceptance.
+                    self._save_cost_tracker()
+                    raise
                 stopped = True
                 results[phase] = PhaseResult(phase, False, 0.0, errors=["阶段已取消"])
                 self._assert_owner()
@@ -1088,7 +1097,7 @@ class WorkflowEngine:
                 # Keep diagnostic evidence on a rejected review, never a success checkpoint.
                 diagnostic = batch if phase in (Phase.QA, Phase.REDTEAM) else None
                 self._record_engine_progress(phase.value, phases, results, publication=diagnostic)
-                self._notify_phase_finished(phase, results[phase], context)
+                await blocking(self._notify_phase_finished, phase, results[phase], context)
                 self._save_cost_tracker()  # 异常中断也保存成本
                 break
 
@@ -1130,7 +1139,7 @@ class WorkflowEngine:
                 self._assert_owner()
                 self._discard_failed_checkpoint(phase)
                 self._record_engine_progress(phase.value, phases, results)
-                self._notify_phase_finished(phase, results[phase], context)
+                await blocking(self._notify_phase_finished, phase, results[phase], context)
                 break
 
         # Finalize overseer report
@@ -1360,6 +1369,7 @@ class WorkflowEngine:
             except Exception as e:
                 self.logger.warning(f"PrePhase hook 执行失败: {e}")
 
+        check_cancelled()
         # 知识推送：每个阶段开始时推送与该阶段相关的知识约束
         # 优先使用三层渐进式加载（push_layered），回退到传统 push
         if self.knowledge_pusher:
@@ -1387,6 +1397,7 @@ class WorkflowEngine:
                     )
 
                 # 同时保留传统 push 结果以确保向后兼容
+                check_cancelled()
                 knowledge_push = self.knowledge_pusher.push(
                     phase.value, project_description=description
                 )
@@ -1747,19 +1758,20 @@ class WorkflowEngine:
         output_dir = self.project_dir / "output"
         output_dir.mkdir(exist_ok=True)
 
+        documents = self._pending.documents if self._pending else context.documents
         saved_docs = []
         for expert_output in result.outputs:
             doc_path = output_dir / f"{artifact_prefix}-{expert_output.document_type}.md"
             self._stage_text(doc_path, expert_output.content)
             saved_docs.append(str(doc_path))
-            context.documents[expert_output.document_type] = expert_output.content
+            documents[expert_output.document_type] = expert_output.content
 
         # 断点修复3: 调用 AIPromptGenerator 生成 ai-prompt.md（包含知识推送约束）
         try:
             from ..creators.prompt_generator import AIPromptGenerator
 
             prompt_gen = AIPromptGenerator(self.project_dir, artifact_prefix)
-            prompt_gen.document_overrides = dict(context.documents)
+            prompt_gen.document_overrides = {**context.documents, **documents}
             prompt_content = await blocking(prompt_gen.generate)
             prompt_path = output_dir / f"{artifact_prefix}-ai-prompt.md"
             self._stage_text(prompt_path, prompt_content)

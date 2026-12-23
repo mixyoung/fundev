@@ -324,12 +324,16 @@ class HookManager:
             if isinstance(val, str):
                 env[f"FUNDEV_{key.upper()}"] = val
 
+        from ..orchestrator.phase_runtime import cancellation_signal, check_cancelled
+
+        check_cancelled()
         execution = StructuredExecutor(project_dir=self.project_dir).run(
             CommandSpec(
                 executable=Path(executable_path),
                 args=defn.args,
                 cwd=self.project_dir,
                 timeout_seconds=defn.timeout,
+                cancel_event=cancellation_signal(),
                 env=env,
                 output_limit_bytes=64 * 1024,
             )

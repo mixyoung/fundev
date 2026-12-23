@@ -42,6 +42,7 @@ class PhasePublication:
         self.key = uuid.uuid4().hex
         self.journal = self.root / ".fundev/checkpoints/pending-publication.json"
         self.contents: dict[Path, bytes] = {}
+        self.documents: dict[str, str] = {}
         self.originals: dict[Path, str | None] = {}
         self.emit_evidence: Callable[[Callable[[Path, str], None]], None] | None = None
         self.check: Callable[[], None] = lambda: None
@@ -64,6 +65,25 @@ class PhasePublication:
     def stage(self, path: Path, data: str | bytes) -> None:
         self.observe(path)
         self.contents[path.absolute()] = data.encode("utf8") if isinstance(data, str) else data
+
+    def commit_cli_documents(self, revision: int) -> None:
+        """Use a separate receipt without advancing engine phases or confirming documents."""
+        store = StateStore(self.root)
+        state = store.load_workflow()
+        pending = store.commit_workflow(
+            {**state, "cli_publication": {"pending_publication_id": self.key}},
+            expected_revision=revision,
+            event="cli_documents_pending",
+        )
+        try:
+            store.commit_workflow(
+                {**pending.payload, "cli_publication": {"publication_id": self.key}},
+                expected_revision=pending.revision,
+                event="cli_documents_saved",
+                before_publish=self.publish,
+            )
+        finally:
+            self.recover(self.root, expected_key=self.key)
 
     def publish(self) -> None:
         """Called under the existing workflow revision lock, before committing progress."""
@@ -140,6 +160,9 @@ class PhasePublication:
                 # The authoritative file is the only commit point. Never infer a commit from history.
                 state = json.loads(store.workflow_path.read_bytes())
                 progress = state.get("engine_progress", {})
+                cli = state.get("cli_publication", {})
+                if key in (cli.get("publication_id"), cli.get("pending_publication_id")):
+                    progress = cli
                 committed = progress.get("publication_id") == key
                 if (
                     not committed
