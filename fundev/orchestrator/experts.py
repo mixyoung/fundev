@@ -12,12 +12,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import logging
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 if TYPE_CHECKING:
     from ..reviewers.ui_review_models import UIReviewReport
@@ -628,6 +626,14 @@ class ExpertTeamResult:
         return None
 
 
+DocumentKind = Literal["prd", "architecture", "uiux"]
+_DOCUMENTS: tuple[tuple[DocumentKind, ExpertRole, tuple[str, ...]], ...] = (
+    ("prd", ExpertRole.PM, ("产品愿景", "功能需求", "验收标准")),
+    ("architecture", ExpertRole.ARCHITECT, ("技术栈", "数据库", "API", "安全")),
+    ("uiux", ExpertRole.UI, ("设计系统", "色彩", "组件")),
+)
+
+
 class ExpertDispatcher:
     """
     专家调度器
@@ -643,6 +649,34 @@ class ExpertDispatcher:
     # 公共接口
     # ------------------------------------------------------------------
 
+    def _render_document(
+        self, spec: tuple[DocumentKind, ExpertRole, tuple[str, ...]], **inputs: Any
+    ) -> ExpertOutput:
+        kind, role, sections = spec
+        content, score = self._generate_document_with_expert(
+            document_type=kind,
+            profile=EXPERT_PROFILES.get(role),
+            required_sections=list(sections),
+            **inputs,
+        )
+        keys = {
+            "prd": ("name", "platform"),
+            "architecture": ("frontend", "backend"),
+            "uiux": ("platform",),
+        }
+        metadata = {k: inputs[k] for k in keys[kind]}
+        return ExpertOutput(role, kind, content, score, {**metadata, "expert_active": True})
+
+    @staticmethod
+    def _team_result(outputs: list[ExpertOutput], *, parallel: bool) -> ExpertTeamResult:
+        score = sum(output.quality_score for output in outputs) / len(outputs)
+        mode = "（并行模式）" if parallel else ""
+        return ExpertTeamResult(
+            outputs=outputs,
+            total_score=score,
+            summary=f"专家团队协作完成{mode}：{len(outputs)} 位专家参与，生成 {len(outputs)} 份文档，平均质量分 {score:.0f}/100",
+        )
+
     def dispatch_document_generation(
         self,
         name: str,
@@ -654,21 +688,7 @@ class ExpertDispatcher:
         language_preferences: list[str] | None = None,
         **kwargs,
     ) -> ExpertTeamResult:
-        """
-        调度多专家协作生成完整项目文档集
-
-        调用顺序：PM → ARCHITECT → UI/UX → SECURITY → DBA → QA → DEVOPS
-        """
-        result = ExpertTeamResult()
-
-        pm_profile = EXPERT_PROFILES.get(ExpertRole.PM)
-        arch_profile = EXPERT_PROFILES.get(ExpertRole.ARCHITECT)
-        ui_profile = EXPERT_PROFILES.get(ExpertRole.UI)
-
-        # 1. PM 专家：生成 PRD（带专家视角）
-        prd_content, prd_score = self._generate_document_with_expert(
-            document_type="prd",
-            profile=pm_profile,
+        inputs = dict(
             name=name,
             description=description,
             platform=platform,
@@ -676,78 +696,11 @@ class ExpertDispatcher:
             backend=backend,
             domain=domain,
             language_preferences=language_preferences,
-            required_sections=["产品愿景", "功能需求", "验收标准"],
             **kwargs,
         )
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.PM,
-                document_type="prd",
-                content=prd_content,
-                quality_score=prd_score,
-                metadata={"name": name, "platform": platform, "expert_active": True},
-            )
+        return self._team_result(
+            [self._render_document(spec, **inputs) for spec in _DOCUMENTS], parallel=False
         )
-
-        # 2. ARCHITECT 专家：生成架构文档（带专家视角）
-        arch_content, arch_score = self._generate_document_with_expert(
-            document_type="architecture",
-            profile=arch_profile,
-            name=name,
-            description=description,
-            platform=platform,
-            frontend=frontend,
-            backend=backend,
-            domain=domain,
-            language_preferences=language_preferences,
-            required_sections=["技术栈", "数据库", "API", "安全"],
-            **kwargs,
-        )
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.ARCHITECT,
-                document_type="architecture",
-                content=arch_content,
-                quality_score=arch_score,
-                metadata={"frontend": frontend, "backend": backend, "expert_active": True},
-            )
-        )
-
-        # 3. UI/UX 专家：生成 UI/UX 文档（带专家视角）
-        uiux_content, uiux_score = self._generate_document_with_expert(
-            document_type="uiux",
-            profile=ui_profile,
-            name=name,
-            description=description,
-            platform=platform,
-            frontend=frontend,
-            backend=backend,
-            domain=domain,
-            language_preferences=language_preferences,
-            required_sections=["设计系统", "色彩", "组件"],
-            **kwargs,
-        )
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.UI,
-                document_type="uiux",
-                content=uiux_content,
-                quality_score=uiux_score,
-                metadata={"platform": platform, "expert_active": True},
-            )
-        )
-
-        # 4. 计算团队总分（含专家自检结果）
-        scores = [o.quality_score for o in result.outputs]
-        result.total_score = sum(scores) / len(scores) if scores else 0.0
-        active_experts = [o for o in result.outputs if o.metadata.get("expert_active")]
-        result.summary = (
-            f"专家团队协作完成：{len(active_experts)} 位专家参与，"
-            f"生成 {len(result.outputs)} 份文档，"
-            f"平均质量分 {result.total_score:.0f}/100"
-        )
-
-        return result
 
     async def dispatch_document_generation_async(
         self,
@@ -760,137 +713,38 @@ class ExpertDispatcher:
         language_preferences: list[str] | None = None,
         **kwargs,
     ) -> ExpertTeamResult:
-        """
-        异步并行版本：调度多专家协作生成完整项目文档集
-
-        PM / ARCHITECT / UI-UX 三份文档并行生成，最后汇总评分。
-        若并行执行失败，自动退回到顺序执行。
-        """
-        logger = logging.getLogger(__name__)
-        pm_profile = EXPERT_PROFILES.get(ExpertRole.PM)
-        arch_profile = EXPERT_PROFILES.get(ExpertRole.ARCHITECT)
-        ui_profile = EXPERT_PROFILES.get(ExpertRole.UI)
-
-        try:
-            loop = asyncio.get_running_loop()
-            executor = ThreadPoolExecutor(max_workers=3)
-
-            prd_future = loop.run_in_executor(
-                executor,
-                lambda: self._generate_document_with_expert(
-                    document_type="prd",
-                    profile=pm_profile,
-                    name=name,
-                    description=description,
-                    platform=platform,
-                    frontend=frontend,
-                    backend=backend,
-                    domain=domain,
-                    language_preferences=language_preferences,
-                    required_sections=["产品愿景", "功能需求", "验收标准"],
-                    **kwargs,
-                ),
-            )
-            arch_future = loop.run_in_executor(
-                executor,
-                lambda: self._generate_document_with_expert(
-                    document_type="architecture",
-                    profile=arch_profile,
-                    name=name,
-                    description=description,
-                    platform=platform,
-                    frontend=frontend,
-                    backend=backend,
-                    domain=domain,
-                    language_preferences=language_preferences,
-                    required_sections=["技术栈", "数据库", "API", "安全"],
-                    **kwargs,
-                ),
-            )
-            uiux_future = loop.run_in_executor(
-                executor,
-                lambda: self._generate_document_with_expert(
-                    document_type="uiux",
-                    profile=ui_profile,
-                    name=name,
-                    description=description,
-                    platform=platform,
-                    frontend=frontend,
-                    backend=backend,
-                    domain=domain,
-                    language_preferences=language_preferences,
-                    required_sections=["设计系统", "色彩", "组件"],
-                    **kwargs,
-                ),
-            )
-
-            (prd_content, prd_score), (arch_content, arch_score), (uiux_content, uiux_score) = (
-                await asyncio.gather(
-                    prd_future,
-                    arch_future,
-                    uiux_future,
-                )
-            )
-            executor.shutdown(wait=False)
-            logger.info("并行文档生成完成 (3 docs)")
-        except Exception as exc:
-            logger.warning("并行文档生成失败，退回顺序执行: %s", exc)
-            return self.dispatch_document_generation(
-                name=name,
-                description=description,
-                platform=platform,
-                frontend=frontend,
-                backend=backend,
-                domain=domain,
-                language_preferences=language_preferences,
-                **kwargs,
-            )
-
-        result = ExpertTeamResult()
-
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.PM,
-                document_type="prd",
-                content=prd_content,
-                quality_score=prd_score,
-                metadata={"name": name, "platform": platform, "expert_active": True},
-            )
+        """按固定顺序收集三份候选文档。只有无写入的生成步骤允许短暂故障重试。"""
+        inputs = dict(
+            name=name,
+            description=description,
+            platform=platform,
+            frontend=frontend,
+            backend=backend,
+            domain=domain,
+            language_preferences=language_preferences,
+            **kwargs,
         )
-
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.ARCHITECT,
-                document_type="architecture",
-                content=arch_content,
-                quality_score=arch_score,
-                metadata={"frontend": frontend, "backend": backend, "expert_active": True},
-            )
+        # The loop owns the executor. Workers return content, never publish files.
+        results = await asyncio.gather(
+            *(asyncio.to_thread(self._render_document, spec, **inputs) for spec in _DOCUMENTS),
+            return_exceptions=True,
         )
-
-        result.outputs.append(
-            ExpertOutput(
-                role=ExpertRole.UI,
-                document_type="uiux",
-                content=uiux_content,
-                quality_score=uiux_score,
-                metadata={"platform": platform, "expert_active": True},
-            )
-        )
-
-        scores = [o.quality_score for o in result.outputs]
-        result.total_score = sum(scores) / len(scores) if scores else 0.0
-        result.summary = (
-            f"专家团队协作完成（并行模式）：{len(result.outputs)} 位专家在线生成 {len(result.outputs)} 份文档，"
-            f"平均质量分 {result.total_score:.0f}/100"
-        )
-
-        return result
+        for item in results:
+            if isinstance(item, BaseException) and not isinstance(
+                item, (TimeoutError, ConnectionError)
+            ):
+                raise item
+        outputs = []
+        for spec, item in zip(_DOCUMENTS, results):
+            if isinstance(item, BaseException):
+                item = await asyncio.to_thread(self._render_document, spec, **inputs)
+            outputs.append(item)
+        return self._team_result(outputs, parallel=True)
 
     def _generate_document_with_expert(
         self,
         *,
-        document_type: Literal["prd", "architecture", "uiux"],
+        document_type: DocumentKind,
         profile: ExpertProfile | None,
         name: str,
         description: str,
