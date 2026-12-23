@@ -48,6 +48,8 @@
 - fundev/integrations/dsh_plugin/package.json
 - fundev/orchestrator/engine.py
 - fundev/orchestrator/experts.py
+- fundev/orchestrator/governance.py
+- fundev/orchestrator/knowledge_pusher.py
 - fundev/orchestrator/phase_runtime.py
 - fundev/orchestrator/plan_executor.py
 - fundev/orchestrator/publication.py
@@ -74,7 +76,7 @@
 
 ## 验证与未验证
 
-本地仅执行专项。首次云端 Windows 交付冒烟暴露 8.3 短路径误判，补充原生别名和目录穿越回归。故障注入覆盖中断、冲突、重复通知与写入失败。Web 与 CLI 覆盖排队及执行中取消、子进程收尾、恢复和确认。锁定测试依赖后，70 项工作流相关测试在弃用警告视为错误时通过。全量与平台结果以对应提交的 GitHub Actions 为准。预览解释器仅覆盖调度和提交恢复。外部服务无法保证撤销，未验证任意第三方处理器能主动退出。
+本地仅执行专项。显式指定测试事件循环作用域。按警告追查 SQLite 连接，历史权重查询改为在排序线程内打开并关闭，验证实际排序。首次云端 Windows 交付冒烟暴露 8.3 短路径误判，补充原生别名和目录穿越回归。故障注入覆盖中断、冲突、重复通知与写入失败。Web 与 CLI 覆盖排队及执行中取消、子进程收尾、恢复和确认。锁定测试依赖后，70 项工作流相关测试在弃用警告视为错误时通过。全量与平台结果以对应提交的 GitHub Actions 为准。预览解释器仅覆盖调度和提交恢复。外部服务无法保证撤销，未验证任意第三方处理器能主动退出。
 
 ## 决定与回退
 

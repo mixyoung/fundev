@@ -189,3 +189,34 @@ def test_competing_engine_is_rejected_before_dispatch(tmp_path, runtime):
 def test_normalization_cannot_authorize_other_targets(tmp_path, name):
     with pytest.raises(StateConflictError):
         PhasePublication(tmp_path).stage(tmp_path / name, "unsafe")
+
+
+def test_history_weight_uses_worker_connection_and_closes_it(tmp_path, monkeypatch):
+    from fundev.knowledge_evolution import KnowledgeStatsDB
+    from fundev.orchestrator.knowledge_pusher import KnowledgeFileInfo, KnowledgePusher
+
+    db = KnowledgeStatsDB(tmp_path / ".fundev/knowledge-stats.db")
+    try:
+        for i in range(3):
+            db.record_usage("boost.md", "docs", str(i))
+        conn = db._get_conn()
+        assert conn is not None
+        conn.execute("UPDATE knowledge_stats SET effectiveness_score=1.0")
+        conn.commit()
+    finally:
+        db.close()
+    pusher = KnowledgePusher(knowledge_dir=tmp_path / "knowledge")
+    candidates = [
+        KnowledgeFileInfo(n, n, "demo", "01-standards", "Doc") for n in ("plain.md", "boost.md")
+    ]
+    closed = []
+    close = KnowledgeStatsDB.close
+
+    def track(instance):
+        close(instance)
+        closed.append(instance)
+
+    monkeypatch.setattr(KnowledgeStatsDB, "close", track)
+    ranked = asyncio.run(asyncio.to_thread(pusher._rank_by_relevance, candidates, "", ""))
+    assert ranked[0].path == "boost.md"
+    assert len(closed) == 1 and closed[0]._conn is None
