@@ -260,7 +260,6 @@ class PipelineGovernance:
         try:
             from ..knowledge_evolution import KnowledgeEvolutionAnalyzer
 
-            analyzer = KnowledgeEvolutionAnalyzer(self.project_dir)
             knowledge_push_data: dict = {}
             if kr:
                 # 将知识引用报告转为推送数据格式
@@ -279,11 +278,15 @@ class PipelineGovernance:
             if metrics:
                 quality_result["score"] = metrics.quality_gate_score
                 quality_result["passed"] = report.passed
-            analyzer.analyze_pipeline_run(
-                run_id=metrics.run_id,
-                knowledge_push_data=knowledge_push_data,
-                quality_result=quality_result,
-            )
+            analyzer = KnowledgeEvolutionAnalyzer(self.project_dir)
+            try:
+                analyzer.analyze_pipeline_run(
+                    run_id=metrics.run_id,
+                    knowledge_push_data=knowledge_push_data,
+                    quality_result=quality_result,
+                )
+            finally:
+                analyzer.db.close()
             _logger.info("知识演化分析已完成 (run=%s)", metrics.run_id)
         except Exception as exc:
             _logger.debug("知识演化分析跳过: %s", exc)

@@ -10,6 +10,11 @@ from pathlib import Path
 def atomic_write_text(path: Path, content: str, *, encoding: str = "utf-8") -> Path:
     """Replace *path* atomically with a fully written sibling temporary file."""
 
+    return atomic_write_bytes(path, content.encode(encoding))
+
+
+def atomic_write_bytes(path: Path, content: bytes) -> Path:
+    """Replace a file with its exact bytes, including binary delivery artifacts."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(
@@ -19,7 +24,7 @@ def atomic_write_text(path: Path, content: str, *, encoding: str = "utf-8") -> P
     )
     temporary = Path(temporary_name)
     try:
-        with os.fdopen(descriptor, "w", encoding=encoding, newline="") as handle:
+        with os.fdopen(descriptor, "wb") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
@@ -33,4 +38,4 @@ def atomic_write_text(path: Path, content: str, *, encoding: str = "utf-8") -> P
     return target
 
 
-__all__ = ["atomic_write_text"]
+__all__ = ["atomic_write_bytes", "atomic_write_text"]

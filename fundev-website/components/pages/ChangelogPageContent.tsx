@@ -8,6 +8,15 @@ const CHANGELOG = {
   zh: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-23',
+      type: 'minor' as const,
+      changes: [
+        '并行生成遇到暂时性错误时只重试失败的文档。已验收的阶段在恢复时不会重复执行。',
+        '命令行与 Web 共用项目运行锁。取消后等待任务收尾，遇到外部编辑时保留文件供核对。',
+      ],
+    },
+    {
+      version: '4.4.0',
       date: '2026-12-21',
       type: 'minor' as const,
       changes: [
@@ -104,6 +113,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-23',
+      type: 'minor' as const,
+      changes: [
+        'Retry only the documents that failed transiently. Resume skips phases with valid acceptance records.',
+        'The CLI and web app share a project lock. Cancellation drains active work, and recovery preserves later edits.',
+      ],
+    },
+    {
+      version: '4.4.0',
       date: '2026-12-21',
       type: 'minor' as const,
       changes: [

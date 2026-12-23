@@ -596,20 +596,6 @@ class KnowledgePusher:
         self._push_cache: dict[str, KnowledgePush] = {}
         self._layered_push_cache: dict[tuple[str, int], LayeredKnowledgePush] = {}
 
-        # 知识演化分析器（按历史有效性调整推送优先级）
-        self._evolution_analyzer = None
-        try:
-            from ..knowledge_evolution import KnowledgeEvolutionAnalyzer
-
-            # 从 knowledge_dir 向上推断 project_dir
-            project_dir = self.knowledge_dir.parent
-            db_path = project_dir / ".fundev" / "knowledge-stats.db"
-            if db_path.exists() or (project_dir / ".fundev").is_dir():
-                self._evolution_analyzer = KnowledgeEvolutionAnalyzer(project_dir)
-                self.logger.debug("知识演化分析器已加载")
-        except Exception as exc:
-            self.logger.debug("知识演化分析器加载失败（不影响推送）: %s", exc)
-
         # 文件索引
         self._file_index: list[KnowledgeFileInfo] = []
         if self.knowledge_dir.is_dir():
@@ -1490,6 +1476,23 @@ class KnowledgePusher:
     # 排序
     # ------------------------------------------------------------------
 
+    def _history_weights(self, candidates: list[KnowledgeFileInfo]) -> dict[str, float]:
+        """Read and close SQLite in the worker that ranks these candidates."""
+        from contextlib import closing
+
+        project = self.knowledge_dir.parent
+        if not candidates or not (project / ".fundev" / "knowledge-stats.db").is_file():
+            return {}
+        try:
+            from ..knowledge_evolution import KnowledgeEvolutionAnalyzer
+
+            analyzer = KnowledgeEvolutionAnalyzer(project)
+            with closing(analyzer.db):
+                return {info.path: analyzer.get_weight_for_file(info.path) for info in candidates}
+        except Exception as exc:
+            self.logger.debug("读取历史权重失败，使用默认值: %s", exc)
+            return {}
+
     def _rank_by_relevance(
         self,
         candidates: list[KnowledgeFileInfo],
@@ -1508,6 +1511,7 @@ class KnowledgePusher:
         desc_keywords = self._tokenize(description) if description else set()
 
         scored: list[tuple[float, KnowledgeFileInfo]] = []
+        weights = self._history_weights(candidates)
 
         for info in candidates:
             score = 0.0
@@ -1553,13 +1557,7 @@ class KnowledgePusher:
                 score += 0.2  # 大文件仍有价值但提取成本高
 
             # 按历史有效性调整推送优先级（知识演化加权）
-            if self._evolution_analyzer is not None:
-                try:
-                    weight = self._evolution_analyzer.get_weight_for_file(info.path)
-                    score *= weight
-                except Exception:
-                    pass
-
+            score *= weights.get(info.path, 1.0)
             scored.append((score, info))
 
         scored.sort(key=lambda x: x[0], reverse=True)

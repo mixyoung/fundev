@@ -36,6 +36,10 @@ class TestCICDGenerator:
         cd = files[".github/workflows/cd.yml"]
 
         assert "if: ${{ hashFiles('frontend/package.json') != '' }}" in ci
+        assert "node-version: '24'" in ci
+        assert "github/codeql-action/upload-sarif@v4" in ci
+        assert "actions/checkout@v7" in ci and "actions/checkout@v7" in cd
+        assert "@master" not in ci
         assert "npm --prefix frontend ci" in ci
         assert "npm --prefix backend run lint --if-present" in ci
         assert "${{ secrets.DOCKER_USERNAME }}" in ci

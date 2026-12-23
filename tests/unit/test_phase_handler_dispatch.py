@@ -231,3 +231,56 @@ def test_wrapped_handler_must_finish_before_acceptance_or_checkpoint(
     assert results[Phase.REDTEAM].success is accept
     assert (engine._load_checkpoint(Phase.REDTEAM) is not None) is accept
     assert session.exists() is accept
+
+
+@pytest.mark.parametrize("threaded", [False, True])
+def test_stop_during_phase_never_accepts_a_late_result(tmp_path, monkeypatch, threaded):
+    from fundev.review_state import load_workflow_state
+
+    engine = _make_engine(tmp_path, monkeypatch)
+    started = threading.Event()
+    stopped = threading.Event()
+
+    def worker(context):
+        started.set()
+        assert context.cancel_event.wait(timeout=5)
+        stopped.set()
+        return "late"
+
+    async def cooperative(context):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            stopped.set()
+            return "late"
+
+    engine.register_phase_handler(Phase.DISCOVERY, worker if threaded else cooperative)
+    results = asyncio.run(
+        engine.run(phases=[Phase.DISCOVERY, Phase.INTELLIGENCE], stop_requested=started.is_set)
+    )
+    assert stopped.is_set()
+    assert not results[Phase.DISCOVERY].success
+    assert Phase.INTELLIGENCE not in results
+    assert engine._load_checkpoint(Phase.DISCOVERY) is None
+    assert load_workflow_state(tmp_path)["pipeline_run_state"]["status"] == "cancelled"
+
+
+def test_timeout_includes_knowledge_preparation(tmp_path, monkeypatch, workflow_context):
+    from types import SimpleNamespace
+
+    from fundev.orchestrator.phase_runtime import cancellation_signal
+
+    engine = _make_engine(tmp_path, monkeypatch)
+    calls = []
+
+    def slow(**kwargs):
+        calls.append("knowledge")
+        assert cancellation_signal().wait(3)
+        raise RuntimeError("stopped")
+
+    engine.knowledge_pusher = SimpleNamespace(push_layered=lambda *a, **kwargs: slow())
+    engine.register_phase_handler(Phase.DISCOVERY, lambda ctx: calls.append("handler"))
+    with pytest.raises(PhaseExecutionError, match="超时"):
+        asyncio.run(engine._run_phase(Phase.DISCOVERY, workflow_context, phase_timeout=1))
+    assert calls == ["knowledge"]

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
 import time
 import uuid
@@ -21,7 +22,10 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from ..extensions.executor import StructuredExecutor
+from ..extensions.models import CommandSpec, ExtensionStatus
 from ..utils.shell import resolve_bash
+from .phase_runtime import WorkflowStoppedError, cancellation_signal, check_cancelled
 
 LOGGER = logging.getLogger(__name__)
 SUPPORTED_EXECUTORS = {"claude-code", "codex", "auto"}
@@ -290,6 +294,47 @@ class PlanExecutor:
                 ready_steps.append(step)
         return ready_steps
 
+    def _run_command(
+        self, argv: list[str], cwd: Path, timeout: int
+    ) -> subprocess.CompletedProcess[str]:
+        """Phase-owned commands use the same process-tree cleanup as command hooks."""
+        signal = cancellation_signal()
+        if signal is None:
+            return subprocess.run(
+                argv, cwd=str(cwd), capture_output=True, text=True, timeout=timeout
+            )
+        check_cancelled()
+        resolved = shutil.which(argv[0])
+        if not resolved:
+            raise FileNotFoundError(argv[0])
+        executable = Path(resolved).resolve()
+        # Only the two existing program entry points are selected by the caller.
+        executor = StructuredExecutor(
+            project_dir=self.project_dir, allowed_executables={executable}
+        )
+        result = executor.run(
+            CommandSpec(
+                executable=executable,
+                args=tuple(argv[1:]),
+                cwd=cwd,
+                timeout_seconds=timeout,
+                cancel_event=signal,
+            )
+        )
+        if result.cancelled or signal.is_set():
+            raise WorkflowStoppedError("计划命令已取消")
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(
+                argv, timeout, output=result.stdout, stderr=result.stderr
+            )
+        if (
+            result.status == ExtensionStatus.BLOCKED
+            or result.exit_code is None
+            or not result.process_tree_clean
+        ):
+            raise OSError(result.error or "命令未正常终止")
+        return subprocess.CompletedProcess(argv, result.exit_code, result.stdout, result.stderr)
+
     def run_verify_gates(
         self,
         step: PlanStep,
@@ -302,12 +347,8 @@ class PlanExecutor:
         for gate in step.verify_gates:
             started = time.monotonic()
             try:
-                completed = subprocess.run(
-                    [resolve_bash(), "-lc", gate.command],
-                    cwd=str(cwd),
-                    capture_output=True,
-                    text=True,
-                    timeout=gate.timeout_seconds,
+                completed = self._run_command(
+                    [resolve_bash(), "-lc", gate.command], cwd, gate.timeout_seconds
                 )
                 passed = completed.returncode == 0
                 result = {
@@ -363,12 +404,8 @@ class PlanExecutor:
         )
 
         try:
-            completed = subprocess.run(
-                ["codex", "--quiet", "--prompt", prompt],
-                cwd=str(self.project_dir),
-                capture_output=True,
-                text=True,
-                timeout=300,
+            completed = self._run_command(
+                ["codex", "--quiet", "--prompt", prompt], self.project_dir, 300
             )
         except FileNotFoundError:
             return {

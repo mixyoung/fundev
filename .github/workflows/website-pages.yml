@@ -34,7 +34,7 @@ jobs:
     outputs:
       checksums: ${{ steps.verify.outputs.checksums }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Match the project version to the latest stable release
@@ -47,9 +47,9 @@ jobs:
           echo "Source $tag, latest $latest, requested ${EXPECTED:-$latest}"
           [[ "$tag" == "$latest" && "$tag" == "${EXPECTED:-$latest}" ]]
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: fundev-website/package-lock.json
       - name: Install dependencies
@@ -78,7 +78,7 @@ jobs:
             sha256sum "${pages[@]}"
             echo 'END'
           } >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: fundev-website/out
 
@@ -97,7 +97,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Verify published home, docs and changelog in both languages
         timeout-minutes: 12
         env:

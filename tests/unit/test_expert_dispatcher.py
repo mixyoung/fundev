@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import threading
+from collections import Counter
 from pathlib import Path
+
+import pytest
 
 from fundev.orchestrator.experts import ExpertDispatcher
 
@@ -62,3 +66,35 @@ def test_async_document_generation_keeps_expert_context_and_quality_checks(
     assert {role for _, role in contexts} == {"产品经理", "架构师", "UI 设计师"}
     assert set(quality_checks) == {"PM", "ARCHITECT", "UI"}
     assert all(item.quality_score == 85 for item in result.outputs)
+
+
+@pytest.mark.parametrize("transient", [True, False])
+def test_retry_only_the_failed_document_after_peers_finish(tmp_path, monkeypatch, transient):
+    dispatcher = ExpertDispatcher(tmp_path)
+    calls: Counter[str] = Counter()
+    lock = threading.Lock()
+    done = threading.Event()
+
+    def generate(*, document_type, **kwargs):
+        with lock:
+            calls[document_type] += 1
+            attempt = calls[document_type]
+        if document_type == "uiux" and attempt == 1:
+            if transient:
+                raise TimeoutError("temporary")
+            raise ValueError("invalid inputs")
+        if document_type == "architecture":
+            done.set()
+        if attempt > 1:
+            assert done.is_set()
+        return document_type, 90
+
+    monkeypatch.setattr(dispatcher, "_generate_document_with_expert", generate)
+    call = dispatcher.dispatch_document_generation_async("demo", "sample")
+    if transient:
+        result = asyncio.run(call)
+        assert [o.document_type for o in result.outputs] == ["prd", "architecture", "uiux"]
+    else:
+        with pytest.raises(ValueError, match="invalid inputs"):
+            asyncio.run(call)
+    assert calls == {"prd": 1, "architecture": 1, "uiux": 2 if transient else 1}

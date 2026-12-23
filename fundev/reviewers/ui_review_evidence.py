@@ -11,7 +11,7 @@ import hashlib
 import json
 import uuid
 import zlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -348,7 +348,15 @@ def _image_structure(data: bytes, suffix: str) -> tuple[str, int, int]:
 class UIReviewEvidence:
     """One view of the current UI inputs. Readers never modify files or start tools."""
 
-    def __init__(self, project_dir: Path, prefix: str, *, required: bool = True):
+    def __init__(
+        self,
+        project_dir: Path,
+        prefix: str,
+        *,
+        required: bool = True,
+        writer: Callable[[Path, str], None] | None = None,
+    ):
+        self._writer = writer
         self.project = Path(project_dir).resolve()
         self.output = self.project / "output"
         self.required = required
@@ -964,7 +972,10 @@ class UIReviewEvidence:
         ):
             raise ValueError("拒绝向项目外写入 UI 证据")
         if not path.is_file() or path.read_bytes() != text.encode("utf-8"):
-            atomic_write_text(path, text)
+            if self._writer is None:
+                atomic_write_text(path, text)
+            else:
+                self._writer(path, text)
 
     def _save(self, result: UIResult) -> None:
         payload = self._write_payload(result)

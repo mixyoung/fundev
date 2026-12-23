@@ -10,7 +10,7 @@ import importlib
 import json
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -159,6 +159,25 @@ class StateStore:
         with _ProjectStateLock(self.lock_path, timeout_seconds=self.lock_timeout_seconds):
             yield self
 
+    @contextmanager
+    def execution_lock(self) -> Iterator[None]:
+        """Only one CLI or Web pipeline may publish in this project at a time."""
+        from .user_directories import ensure_plain_path
+
+        path = self.state_dir / "runs" / "execution.lock"
+        ensure_plain_path(path)
+        with _ProjectStateLock(path, timeout_seconds=0):
+            yield
+
+    @contextmanager
+    def run_record_lock(self) -> Iterator[None]:
+        from .user_directories import ensure_plain_path
+
+        path = self.state_dir / "runs" / ".runs.lock"
+        ensure_plain_path(path)
+        with _ProjectStateLock(path, timeout_seconds=self.lock_timeout_seconds):
+            yield
+
     def _has_workflow_history(self) -> bool:
         """History presence does not imply that a valid recovery candidate exists."""
         return self.latest_path.exists() or any(self.history_dir.glob("workflow-state-*.json"))
@@ -297,6 +316,7 @@ class StateStore:
         expected_revision: int | None = None,
         event: str = "workflow_state_saved",
         allow_unconditional: bool = False,
+        before_publish: Callable[[], None] | None = None,
     ) -> CommitResult:
         self._validate_workflow_variant(payload, self.workflow_path)
         self.state_dir.mkdir(parents=True, exist_ok=True)
@@ -344,13 +364,19 @@ class StateStore:
             normalized["updated_at"] = updated_at
             serialized = json.dumps(normalized, ensure_ascii=False, indent=2) + "\n"
 
+            # Only staged local writes here. Never invoke hooks or external commands under CAS.
+            if before_publish is not None:
+                before_publish()
+                # Never expose an uncommitted batch as a recovery candidate.
+                atomic_write_text(self.workflow_path, serialized)
             self.history_dir.mkdir(parents=True, exist_ok=True)
             snapshot_path = self.history_dir / (
                 f"workflow-state-r{revision:08d}-{_stamp(updated_at)}.json"
             )
             atomic_write_text(snapshot_path, serialized)
             atomic_write_text(self.latest_path, serialized)
-            atomic_write_text(self.workflow_path, serialized)
+            if before_publish is None:
+                atomic_write_text(self.workflow_path, serialized)
             self._append_event(event=event, payload=normalized, source_path=self.workflow_path)
             try:
                 self._refresh_session_brief(normalized)

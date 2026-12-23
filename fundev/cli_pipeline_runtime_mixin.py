@@ -28,6 +28,7 @@ from .catalogs import (
 from .config import ConfigManager
 from .evidence_identity import attach_evidence_identity
 from .scope_advisory import resolve_pipeline_scope_declaration
+from .state_store import StateStore, StateStoreError
 
 RICH_AVAILABLE = importlib.util.find_spec("rich") is not None
 host_path_candidates = _host_path_candidates
@@ -49,6 +50,20 @@ SPECIAL_INSTALL_HOST_TOOLS = list(SPECIAL_INSTALL_HOST_TOOL_IDS)
 
 class CliPipelineRuntimeMixin:
     def _cmd_pipeline(self, args) -> int:
+        from .orchestrator.publication import PhasePublication
+
+        project = Path.cwd()
+        try:
+            with StateStore(project).execution_lock():
+                PhasePublication.recover(project)
+                return self._run_owned_pipeline(args)
+        except StateStoreError as exc:
+            self.console.print(f"[red]流水线无法取得项目写入权或恢复上次提交: {exc}[/red]")
+            return 1
+        except KeyboardInterrupt:
+            return 130
+
+    def _run_owned_pipeline(self, args) -> int:
         """运行完整流水线 - 从想法到部署"""
         self._print_governance_boundary_notice(
             "流水线负责生成研究、文档、门禁与交付产物；实际编码能力仍由宿主 AI 提供。"
@@ -585,36 +600,40 @@ class CliPipelineRuntimeMixin:
                     ),
                 )
 
-                # 生成文档内容
+                from .orchestrator.publication import PhasePublication
+
+                revision = int(StateStore(project_dir).load_workflow().get("revision", 0))
+                documents = PhasePublication(project_dir)
+                contract_file = output_dir / ui_contract_filename(project_name)
+                for path in (
+                    prd_file,
+                    arch_file,
+                    uiux_file,
+                    contract_file,
+                    plan_file,
+                    frontend_blueprint_file,
+                ):
+                    documents.observe(path)
                 prd_content = doc_generator.generate_prd()
                 arch_content = doc_generator.generate_architecture()
                 uiux_content = doc_generator.generate_uiux()
-
-                # 写入文件
-                prd_file = output_dir / f"{project_name}-prd.md"
-                arch_file = output_dir / f"{project_name}-architecture.md"
-                uiux_file = output_dir / f"{project_name}-uiux.md"
-
-                prd_file.write_text(prd_content, encoding="utf-8")
-                arch_file.write_text(arch_content, encoding="utf-8")
-                uiux_file.write_text(uiux_content, encoding="utf-8")
-                (output_dir / ui_contract_filename(project_name)).write_text(
+                documents.stage(prd_file, prd_content)
+                documents.stage(arch_file, arch_content)
+                documents.stage(uiux_file, uiux_content)
+                documents.stage(
+                    contract_file,
                     json.dumps(doc_generator.generate_ui_contract(), ensure_ascii=False, indent=2),
-                    encoding="utf-8",
                 )
-
-                plan_file = output_dir / f"{project_name}-execution-plan.md"
-                frontend_blueprint_file = output_dir / f"{project_name}-frontend-blueprint.md"
-                plan_file.write_text(
+                documents.stage(
+                    plan_file,
                     doc_generator.generate_execution_plan(
-                        scenario=scenario,
-                        request_mode=request_mode,
+                        scenario=scenario, request_mode=request_mode
                     ),
-                    encoding="utf-8",
                 )
-                frontend_blueprint_file.write_text(
-                    doc_generator.generate_frontend_blueprint(), encoding="utf-8"
+                documents.stage(
+                    frontend_blueprint_file, doc_generator.generate_frontend_blueprint()
                 )
+                documents.commit_cli_documents(revision)
 
                 self.console.print(f"  [green]✓[/green] PRD: {prd_file}")
                 self.console.print(f"  [green]✓[/green] 架构: {arch_file}")
@@ -1812,6 +1831,13 @@ class CliPipelineRuntimeMixin:
                 self.console.print(f"  - Markdown: {resume_audit_files['markdown']}")
                 self.console.print("")
 
+        except KeyboardInterrupt:
+            _persist_run_state(
+                "cancelled",
+                {"failed_stage": current_stage or "unknown", "failure_reason": "用户中断"},
+            )
+            _flush_resume_audit(status="cancelled", failure_reason="用户中断")
+            return 130
         except Exception as e:
             _record_stage(False, details={"error": str(e)})
             metric_files = _finalize_metrics(success=False, reason=str(e))
