@@ -5,7 +5,7 @@ import contextlib
 import io
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -1359,7 +1359,7 @@ class CliHostCommandsMixin:
         payload = {
             "status": "preview" if dry_run else ("ok" if error_count == 0 else "partial"),
             "dry_run": dry_run,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "targets": cleaned_targets,
             "removed_path_count": removed_path_count,
             "removed_skill_count": removed_skill_count,

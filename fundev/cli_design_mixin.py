@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .config import ConfigManager, get_config_manager
@@ -196,7 +196,7 @@ class CliDesignMixin:
                 "source": selected.source,
                 "signals": list(selected.signals),
                 "cautions": list(selected.cautions),
-                "applied_at": datetime.now(timezone.utc).isoformat(),
+                "applied_at": datetime.now(UTC).isoformat(),
             }
             record_path.write_text(
                 json.dumps(record_payload, ensure_ascii=False, indent=2),

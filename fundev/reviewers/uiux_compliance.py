@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -115,7 +115,7 @@ class UIUXComplianceReport:
     """Full UIUX compliance report."""
 
     project_name: str = ""
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     declared_icon_library: str = ""
     declared_typography: list[str] = field(default_factory=list)
     declared_tokens: list[str] = field(default_factory=list)
@@ -326,7 +326,7 @@ def _load_existing_report(
         return UIUXComplianceReport(
             project_name=str(payload.get("project_name", "")).strip(),
             generated_at=str(payload.get("generated_at", "")).strip()
-            or datetime.now(timezone.utc).isoformat(),
+            or datetime.now(UTC).isoformat(),
             declared_icon_library=str(payload.get("declared_icon_library", "")).strip(),
             declared_typography=list(payload.get("declared_typography", []) or []),
             declared_tokens=list(payload.get("declared_tokens", []) or []),

@@ -14,7 +14,7 @@ import os
 import re
 import zipfile
 from contextlib import nullcontext
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal, cast
@@ -400,7 +400,7 @@ SUPPORTED_LANGUAGE_PREFERENCES: list[dict[str, str]] = LANGUAGE_PREFERENCE_CATAL
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _run_state_dir(project_dir: Path) -> Path:
@@ -2589,7 +2589,7 @@ async def save_ui_feedback_annotation(
 ) -> dict[str, Any]:
     """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .fundev/ui-feedback/"""
     import base64
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     project_dir_path = _validate_project_dir(project_dir)
     feedback_dir = _ui_feedback_dir(project_dir_path)
@@ -2601,7 +2601,7 @@ async def save_ui_feedback_annotation(
     if not request.note.strip() and not request.shapes and not request.image_data_url.strip():
         raise HTTPException(status_code=400, detail="请至少提供标注说明、矢量图形或截图图像")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     annotation_id = f"ui-fb-{now.strftime('%Y%m%d%H%M%S-%f')}"
     image_rel_path = ""
     raw_url = str(request.image_data_url or "").strip()

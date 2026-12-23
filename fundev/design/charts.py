@@ -9,11 +9,12 @@
 import csv
 import logging
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
+from fundev._enums import QualifiedStrEnum
 
-class ChartCategory(str, Enum):
+
+class ChartCategory(QualifiedStrEnum):
     """图表类别"""
 
     TIME_SERIES = "Time Series"
@@ -32,7 +33,7 @@ class ChartCategory(str, Enum):
     TEXT = "Text"
 
 
-class DataType(str, Enum):
+class DataType(QualifiedStrEnum):
     """数据类型"""
 
     CONTINUOUS = "Continuous"

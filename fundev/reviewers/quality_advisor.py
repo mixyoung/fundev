@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import UTC
 from pathlib import Path
 
 from ..compliance_governance import collect_compliance_governance_signal
@@ -174,7 +175,7 @@ class QualityAdvisor:
         Args:
             quality_result: 可选的 QualityGateResult 实例，用于获取当前质量分数。
         """
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         advices: list[QualityAdvice] = []
         advices.extend(self._check_host_runtime_continuity_gaps())
@@ -199,7 +200,7 @@ class QualityAdvisor:
 
         return QualityAdvisorReport(
             project_name=self.project_dir.name,
-            timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
             quality_score=score,
             advices=advices,
         )

@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +50,7 @@ class RepairCapsule:
             if str(item).strip()
         ]
         if not self.created_at:
-            self.created_at = datetime.now(timezone.utc).isoformat()
+            self.created_at = datetime.now(UTC).isoformat()
         if not self.fingerprint:
             raw = f"{self.check_name}|{self.failed_summary}|{self.fix_pattern}|{'|'.join(sorted(self.changed_files))}"
             self.fingerprint = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
@@ -172,7 +172,7 @@ class RepairTransitionTracker:
                 "summary": redact_sensitive_text(summary),
                 "changed_files": [str(f).replace("\\", "/") for f in (changed_files or [])],
                 "fix_pattern": redact_sensitive_text(fix_pattern),
-                "at": datetime.now(timezone.utc).isoformat(),
+                "at": datetime.now(UTC).isoformat(),
             }
         )
         runs = runs[-50:]

@@ -11,7 +11,7 @@ import hashlib
 import logging
 import re
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .store import MemoryEntry, MemoryStore
@@ -424,7 +424,7 @@ class MemoryExtractor:
                 if existing:
                     entry.filename = existing.filename
                     entry.created_at = existing.created_at
-                    entry.updated_at = datetime.now(timezone.utc).isoformat()
+                    entry.updated_at = datetime.now(UTC).isoformat()
                     _logger.debug("Updating existing memory '%s' (%s)", entry.name, entry.type)
 
                 self.store.save(entry)

@@ -9,11 +9,12 @@
 import csv
 import logging
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
+from fundev._enums import QualifiedStrEnum
 
-class TechStack(str, Enum):
+
+class TechStack(QualifiedStrEnum):
     """技术栈枚举"""
 
     NEXTJS = "Next.js"
@@ -30,7 +31,7 @@ class TechStack(str, Enum):
     FLUTTER = "Flutter"
 
 
-class PracticeCategory(str, Enum):
+class PracticeCategory(QualifiedStrEnum):
     """实践类别"""
 
     ARCHITECTURE = "architecture"

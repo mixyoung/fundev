@@ -11,7 +11,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +75,7 @@ class DriftReport:
     """Full architecture drift report."""
 
     project_name: str = ""
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     declared_modules: list[str] = field(default_factory=list)
     actual_modules: list[str] = field(default_factory=list)
     declared_tech_stack: list[str] = field(default_factory=list)
@@ -519,7 +519,7 @@ def _load_existing_report(
         return DriftReport(
             project_name=str(payload.get("project_name", "")).strip(),
             generated_at=str(payload.get("generated_at", "")).strip()
-            or datetime.now(timezone.utc).isoformat(),
+            or datetime.now(UTC).isoformat(),
             declared_modules=list(payload.get("declared_modules", []) or []),
             actual_modules=list(payload.get("actual_modules", []) or []),
             declared_tech_stack=list(payload.get("declared_tech_stack", []) or []),

@@ -21,7 +21,7 @@ import re
 import stat
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -70,7 +70,7 @@ class MemoryEntry:
     kind: str = "general"  # general | repair_capsule
 
     def __post_init__(self) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         if not self.created_at:
             self.created_at = now
         if not self.updated_at:
@@ -212,7 +212,7 @@ class MemoryStore:
         path = self._safe_path(entry.filename, proposal=True)
         self.proposals_dir.mkdir(parents=True, exist_ok=True)
         entry.status = "proposed"
-        entry.updated_at = datetime.now(timezone.utc).isoformat()
+        entry.updated_at = datetime.now(UTC).isoformat()
         original_stem = path.stem
         while True:
             try:
@@ -276,7 +276,7 @@ class MemoryStore:
         if entry.status != "proposed":
             raise ValueError("只能批准待审核提案")
         entry.status = "approved"
-        entry.updated_at = datetime.now(timezone.utc).isoformat()
+        entry.updated_at = datetime.now(UTC).isoformat()
         with target.open("x", encoding="utf-8") as stream:
             stream.write(entry.to_frontmatter_md())
         self.update_index()
@@ -289,7 +289,7 @@ class MemoryStore:
         if entry is None:
             return None
         entry.status = "rejected"
-        entry.updated_at = datetime.now(timezone.utc).isoformat()
+        entry.updated_at = datetime.now(UTC).isoformat()
         if reason.strip():
             entry.content = f"{entry.content.rstrip()}\n\n> Rejection Reason: {reason.strip()}"
         path = self._safe_path(filename, proposal=True)

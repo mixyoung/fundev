@@ -4,7 +4,7 @@ import importlib.util
 import json
 import subprocess as _subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -279,7 +279,7 @@ class CliPipelineRuntimeMixin:
                 "status": status,
                 "status_normalized": self._normalize_run_status(status),
                 "project_name": project_name,
-                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(UTC).isoformat(),
                 "pipeline_args": pipeline_args_snapshot,
                 "context": run_context,
             }
@@ -303,7 +303,7 @@ class CliPipelineRuntimeMixin:
             if not resume_audit_payload:
                 return
             resume_audit_payload["status"] = status
-            resume_audit_payload["finished_at"] = datetime.now(timezone.utc).isoformat()
+            resume_audit_payload["finished_at"] = datetime.now(UTC).isoformat()
             if failure_reason:
                 resume_audit_payload["failure_reason"] = failure_reason
             resume_audit_files = self._write_resume_audit(
@@ -429,7 +429,7 @@ class CliPipelineRuntimeMixin:
                 resume_audit_payload = {
                     "project_name": project_name,
                     "status": "running",
-                    "started_at": datetime.now(timezone.utc).isoformat(),
+                    "started_at": datetime.now(UTC).isoformat(),
                     "finished_at": "",
                     "run_state_status": (
                         str((run_state or {}).get("status", ""))

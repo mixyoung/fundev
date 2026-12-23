@@ -6,7 +6,7 @@ import os
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -68,7 +68,7 @@ class CliHostDiscoveryMixin:
     def _cleanup_report_paths(project_dir: Path) -> dict[str, Path]:
         report_dir = project_dir / "output" / "maintenance"
         report_dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         base = report_dir / f"host-cleanup-{stamp}"
         return {
             "json": base.with_suffix(".json"),
@@ -79,7 +79,7 @@ class CliHostDiscoveryMixin:
     def _onboard_smoke_report_paths(project_dir: Path) -> dict[str, Path]:
         report_dir = project_dir / "output" / "maintenance"
         report_dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         base = report_dir / f"host-onboard-smoke-{stamp}"
         return {
             "json": base.with_suffix(".json"),
@@ -155,7 +155,7 @@ class CliHostDiscoveryMixin:
             else ("project+user-skills" if include_user_skills else "project-only")
         )
         report_paths = self._onboard_smoke_report_paths(project_dir)
-        generated_at = datetime.now(timezone.utc).isoformat()
+        generated_at = datetime.now(UTC).isoformat()
         targets_payload: list[dict[str, Any]] = []
         markdown_lines = [
             "# 宿主接入冒烟验证指南",

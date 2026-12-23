@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +80,7 @@ class MemoryConsolidator:
         if last_consolidated:
             try:
                 last_dt = datetime.fromisoformat(last_consolidated)
-                hours_since = (datetime.now(timezone.utc) - last_dt).total_seconds() / 3600
+                hours_since = (datetime.now(UTC) - last_dt).total_seconds() / 3600
                 if hours_since < self.config.min_hours:
                     return False
             except (ValueError, TypeError):
@@ -163,7 +163,7 @@ class MemoryConsolidator:
 
             # 更新整合状态
             state = self._load_state()
-            state["last_consolidated_at"] = datetime.now(timezone.utc).isoformat()
+            state["last_consolidated_at"] = datetime.now(UTC).isoformat()
             state["sessions_since_consolidation"] = 0
             state["last_result"] = {
                 "files_created": result.files_created,

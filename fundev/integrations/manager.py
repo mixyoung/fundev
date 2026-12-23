@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib import error as urllib_error
@@ -150,7 +150,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
         current = self.load_install_manifest()
         current.update(payload)
         current["version"] = int(current.get("version", 1) or 1)
-        current["updated_at"] = datetime.now(timezone.utc).isoformat()
+        current["updated_at"] = datetime.now(UTC).isoformat()
         file_path = self.install_manifest_path()
         file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_text(

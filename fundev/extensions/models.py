@@ -4,26 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from enum import Enum
 from pathlib import Path
 from threading import Event
 from typing import Any, Literal
 
+from fundev._enums import QualifiedStrEnum
 
-class ExtensionStatus(str, Enum):
+
+class ExtensionStatus(QualifiedStrEnum):
     PASS = "PASS"
     FAIL = "FAIL"
     BLOCKED = "BLOCKED"
     NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
-class Capability(str, Enum):
+class Capability(QualifiedStrEnum):
     READ_FILES = "read_files"
     RUN_COMMANDS = "run_commands"
     WRITE_EVIDENCE = "write_evidence"
 
 
-class ExtensionEventType(str, Enum):
+class ExtensionEventType(QualifiedStrEnum):
     REQUESTED = "ExtensionRequested"
     STARTED = "ExtensionStarted"
     COMPLETED = "ExtensionCompleted"

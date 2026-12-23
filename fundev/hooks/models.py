@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
 from typing import Any
+
+from fundev._enums import QualifiedStrEnum
 
 from ..utils.redaction import redact_secrets
 
 
-class HookType(str, Enum):
+class HookType(QualifiedStrEnum):
     """Hook 执行类型"""
 
     COMMAND = "command"  # Shell 命令
@@ -46,7 +47,7 @@ class HookResult:
     blocked: bool = False  # 是否阻止了 pipeline 继续
     phase: str = ""
     source: str = ""
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def __post_init__(self) -> None:
         # Protect callbacks and historical records read back for diagnostics.
@@ -73,7 +74,7 @@ class HookResult:
             blocked=bool(data.get("blocked", False)),
             phase=str(data.get("phase", "")),
             source=str(data.get("source", "")),
-            timestamp=str(data.get("timestamp", "")) or datetime.now(timezone.utc).isoformat(),
+            timestamp=str(data.get("timestamp", "")) or datetime.now(UTC).isoformat(),
         )
 
 

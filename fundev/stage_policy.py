@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .agent_contract import AgentAssignment, AgentLevel
 from .change_ledger import (
@@ -62,8 +62,8 @@ def _parse_timestamp(value: str) -> datetime | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
 
 
 def evidence_is_reusable(
@@ -87,7 +87,7 @@ def evidence_is_reusable(
     if captured_at is None:
         return False
     expires_at = _parse_timestamp(evidence.expires_at)
-    reference_time = now or datetime.now(timezone.utc)
+    reference_time = now or datetime.now(UTC)
     return expires_at is not None and expires_at >= reference_time
 
 

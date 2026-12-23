@@ -12,7 +12,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -400,7 +400,7 @@ def pin_primary_objective(
         constraints=[str(item).strip() for item in (constraints or []) if str(item).strip()],
         work_item_id=str(work_item_id or "").strip(),
         change_id=str(change_id or "").strip(),
-        pinned_at=datetime.now(timezone.utc).isoformat(),
+        pinned_at=datetime.now(UTC).isoformat(),
         immutable=True,
     )
     target = primary_task_path(project_dir)

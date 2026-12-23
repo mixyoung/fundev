@@ -18,7 +18,7 @@ import json
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ class KnowledgeReference:
     excerpt: str = ""
     """引用的关键内容摘要"""
 
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     """引用时间戳"""
 
     def to_dict(self) -> dict[str, Any]:
@@ -544,7 +544,7 @@ class KnowledgeTracker:
         return KnowledgeTrackingReport(
             project_name=project_name,
             pipeline_run_id=run_id,
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             total_knowledge_files=total_files,
             referenced_files=referenced_count,
             hit_rate=hit_rate,
@@ -576,7 +576,7 @@ class KnowledgeTracker:
         metrics_dir = output_path / "metrics-history"
         metrics_dir.mkdir(parents=True, exist_ok=True)
 
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         base_name = f"{report.project_name}-knowledge-tracking"
 
         # Markdown

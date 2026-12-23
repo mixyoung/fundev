@@ -8,11 +8,12 @@
 
 import random
 from dataclasses import dataclass
-from enum import Enum
 from typing import cast
 
+from fundev._enums import QualifiedStrEnum
 
-class AestheticDirectionType(str, Enum):
+
+class AestheticDirectionType(QualifiedStrEnum):
     """美学方向类型"""
 
     # 极简方向

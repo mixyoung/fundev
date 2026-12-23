@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -353,7 +353,7 @@ class KnowledgeStatsDB:
         conn = self._get_conn()
         if conn is None:
             return
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         try:
             # 更新或插入 knowledge_stats
             conn.execute(
@@ -390,7 +390,7 @@ class KnowledgeStatsDB:
         conn = self._get_conn()
         if conn is None:
             return
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         try:
             # 记录约束结果
             conn.execute(
@@ -432,7 +432,7 @@ class KnowledgeStatsDB:
         conn = self._get_conn()
         if conn is None:
             return
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         try:
             conn.execute(
                 """
@@ -470,7 +470,7 @@ class KnowledgeStatsDB:
             max_refs = max((r["total_references"] for r in rows), default=1)
             max_refs = max(max_refs, 1)
 
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(UTC).isoformat()
             for row in rows:
                 ref_score = min(row["total_references"] / max_refs, 1.0)
                 total_constraints = row["constraints_followed"] + row["constraints_violated"]
@@ -498,7 +498,7 @@ class KnowledgeStatsDB:
         conn = self._get_conn()
         if conn is None:
             return
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         try:
             conn.execute(
                 """
@@ -842,7 +842,7 @@ class KnowledgeEvolutionAnalyzer:
 
     def generate_evolution_report(self) -> EvolutionReport:
         """生成知识演化报告"""
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         # 统计知识库总文件数
         total_files = self._count_knowledge_files()

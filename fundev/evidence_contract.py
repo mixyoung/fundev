@@ -6,15 +6,16 @@ Requirement traceability: EVIDENCE-001 defines the unified evidence envelope.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
 from typing import Any
+
+from fundev._enums import QualifiedStrEnum
 
 
 class EvidenceValidationError(ValueError):
     """Raised when evidence is too incomplete to support its claimed status."""
 
 
-class EvidenceStatus(str, Enum):
+class EvidenceStatus(QualifiedStrEnum):
     PASS = "PASS"
     FAIL = "FAIL"
     BLOCKED = "BLOCKED"

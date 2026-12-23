@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -101,7 +101,7 @@ class ProofPackArtifact:
 class ProofPackReport:
     project_name: str
     target_version: str = ""
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     artifacts: list[ProofPackArtifact] = field(default_factory=list)
     evidence_identity: dict[str, Any] = field(default_factory=dict)
     workflow_context: dict[str, Any] = field(default_factory=dict)

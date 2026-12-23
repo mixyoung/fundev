@@ -14,7 +14,7 @@ import time
 import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from threading import Event
@@ -125,7 +125,7 @@ def _record_governance_gap(project_dir: Path, component: str, reason: str) -> No
         gap_path = project_dir / ".fundev" / "governance-gaps.jsonl"
         gap_path.parent.mkdir(parents=True, exist_ok=True)
         record = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "component": component,
             "reason": reason,
         }
@@ -431,7 +431,7 @@ class WorkflowEngine:
                 "canonical_phases_remaining": canonical_remaining,
                 "active_experts": stage_experts,
                 "started_at": getattr(self, "_pipeline_started_at", ""),
-                "last_updated": datetime.now(timezone.utc).isoformat(),
+                "last_updated": datetime.now(UTC).isoformat(),
             }
             workflow_state = load_workflow_state(self.project_dir) or {}
             if publication:
@@ -718,7 +718,7 @@ class WorkflowEngine:
             "duration": result.duration,
             "quality_score": result.quality_score,
             "errors": [str(e) for e in result.errors],
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "project": self.config_manager.config.name,
             "acceptance": {
                 "version": 1,
@@ -859,7 +859,7 @@ class WorkflowEngine:
         resume: bool = False,
         phase_timeout: int = 600,
     ) -> dict[Phase, PhaseResult]:
-        self._pipeline_started_at = datetime.now(timezone.utc).isoformat()
+        self._pipeline_started_at = datetime.now(UTC).isoformat()
         if context is None:
             context = WorkflowContext(project_dir=self.project_dir, config=self.config_manager)
         self._seed_context_user_input(context)
@@ -2376,7 +2376,7 @@ class WorkflowEngine:
         )
 
         report_data = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "project": self.config_manager.config.name,
             "results": {
                 phase.value: {

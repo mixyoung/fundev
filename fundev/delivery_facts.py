@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from fundev._enums import QualifiedStrEnum
 
-class DeliveryFactStatus(str, Enum):
+
+class DeliveryFactStatus(QualifiedStrEnum):
     UNKNOWN = "unknown"
     VERIFIED = "verified"
     PENDING = "pending"

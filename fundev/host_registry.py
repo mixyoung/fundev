@@ -8,12 +8,13 @@ on the larger integration manager.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+
+from fundev._enums import QualifiedStrEnum
 
 from .native_skill_hosts import NATIVE_SKILL_HOSTS
 
 
-class HostInstallMode(str, Enum):
+class HostInstallMode(QualifiedStrEnum):
     """How a host is installed and maintained."""
 
     PROJECT = "project"

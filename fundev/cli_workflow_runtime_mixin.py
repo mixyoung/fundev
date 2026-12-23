@@ -6,7 +6,7 @@ import json
 import subprocess as _subprocess
 import sys
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -785,7 +785,7 @@ class CliWorkflowRuntimeMixin:
                             "phase": str(first_snapshot.get("workflow_mode", "")).strip()
                             or "continue",
                             "timestamp": str(first_snapshot.get("updated_at", "")).strip()
-                            or datetime.now(timezone.utc).isoformat(),
+                            or datetime.now(UTC).isoformat(),
                             "status": str(first_snapshot.get("status", "")).strip()
                             or "initialized_waiting",
                             "current_step_label": str(
@@ -1056,10 +1056,10 @@ class CliWorkflowRuntimeMixin:
                 "status": "confirmed",
                 "comment": comment or f"{phase_key} 阶段确认通过",
                 "actor": actor,
-                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(UTC).isoformat(),
             }
             run_state["phase_confirmations"] = phase_confirmations
-            run_state["updated_at"] = datetime.now(timezone.utc).isoformat()
+            run_state["updated_at"] = datetime.now(UTC).isoformat()
             self._write_pipeline_run_state(project_dir, run_state)
 
         if normalized in {"docs", "document", "documents"}:
@@ -1287,7 +1287,7 @@ class CliWorkflowRuntimeMixin:
         run_state["failed_stage"] = str(stage_number)
         run_state["resume_from_stage"] = str(stage_number)
         run_state["next_stage"] = str(stage_number)
-        run_state["updated_at"] = datetime.now(timezone.utc).isoformat()
+        run_state["updated_at"] = datetime.now(UTC).isoformat()
         self._write_pipeline_run_state(project_dir, run_state)
         self.console.print(f"[cyan]将从第 {stage_number} 阶段继续执行...[/cyan]")
         return self._cmd_run_resume(argparse.Namespace(resume=True))

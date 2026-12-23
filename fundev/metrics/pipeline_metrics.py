@@ -14,7 +14,7 @@ import logging
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _logger = logging.getLogger("fundev.metrics.pipeline_metrics")
@@ -124,11 +124,11 @@ class PipelineMetricsCollector:
 
     def start_run(self, project_name: str) -> str:
         """开始一次 pipeline 执行度量，返回 run_id"""
-        run_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:8]
+        run_id = datetime.now(UTC).strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:8]
         self.current_run = PipelineRunMetrics(
             run_id=run_id,
             project_name=project_name,
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
         )
         self._run_start_time = time.monotonic()
         self._phase_start_times = {}
@@ -498,7 +498,7 @@ class PipelineMetricsAnalyzer:
         lines: list[str] = []
         lines.append(f"# Pipeline Efficiency Report{title_suffix}")
         lines.append("")
-        lines.append(f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
+        lines.append(f"Generated: {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}")
         lines.append(f"Data points: {len(history)}")
         lines.append("")
 

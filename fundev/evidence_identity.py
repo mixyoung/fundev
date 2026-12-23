@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -115,7 +115,7 @@ def attach_evidence_identity(
         observed_at = (
             str(normalized.get("observed_at", "")).strip()
             or str(normalized.get("generated_at", "")).strip()
-            or datetime.now(timezone.utc).isoformat()
+            or datetime.now(UTC).isoformat()
         )
         effective_run_id = str(identity.get("run_id", "")).strip() or (
             f"{artifact_name}-{str(identity.get('candidate_digest', ''))[-12:]}"

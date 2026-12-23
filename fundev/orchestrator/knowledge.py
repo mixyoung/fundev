@@ -14,7 +14,7 @@ import re
 import sqlite3
 import urllib.parse
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -237,7 +237,7 @@ class KnowledgeAugmenter:
         )
 
         result = {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "original_requirement": requirement,
             "domain": domain,
             "keywords": keywords,
@@ -481,7 +481,7 @@ class KnowledgeAugmenter:
         cache_dir.mkdir(parents=True, exist_ok=True)
         cache_file = cache_dir / f"{project_name}-knowledge-bundle.json"
         cached_bundle = dict(bundle)
-        cached_bundle.setdefault("generated_at", datetime.now(timezone.utc).isoformat())
+        cached_bundle.setdefault("generated_at", datetime.now(UTC).isoformat())
         if requirement is not None:
             cached_bundle["cache_signature"] = self._bundle_signature(
                 requirement=requirement,
@@ -527,7 +527,7 @@ class KnowledgeAugmenter:
         if generated_at is None:
             return None
         expired_at = generated_at + timedelta(seconds=self.cache_ttl_seconds)
-        if expired_at <= datetime.now(timezone.utc):
+        if expired_at <= datetime.now(UTC):
             return None
         return payload
 
@@ -1493,5 +1493,5 @@ class KnowledgeAugmenter:
         except ValueError:
             return None
         if parsed.tzinfo is None:
-            return parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
+            return parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)

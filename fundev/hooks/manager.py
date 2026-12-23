@@ -17,11 +17,12 @@ import fnmatch
 import json
 import shutil
 import time
-from enum import Enum
 from pathlib import Path
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
+
+from fundev._enums import QualifiedStrEnum
 
 from ..extensions.executor import StructuredExecutor
 from ..extensions.models import CommandSpec, ExtensionStatus
@@ -32,7 +33,7 @@ from .models import HookConfig, HookDefinition, HookResult, HookType
 logger = get_logger("hooks")
 
 
-class HookEvent(str, Enum):
+class HookEvent(QualifiedStrEnum):
     """Pipeline hook 事件类型。"""
 
     PRE_PHASE = "PrePhase"  # 阶段执行前
