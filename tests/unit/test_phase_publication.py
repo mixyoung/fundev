@@ -175,3 +175,17 @@ def test_competing_engine_is_rejected_before_dispatch(tmp_path, runtime):
     with StateStore(tmp_path).execution_lock(), pytest.raises(StateLockTimeoutError):
         asyncio.run(engine.run([Phase.DISCOVERY]))
     completed.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "output/../output/report.md",
+        "../output/report.md",
+        ".git/config",
+        ".fundev/workflow-state.json",
+    ],
+)
+def test_normalization_cannot_authorize_other_targets(tmp_path, name):
+    with pytest.raises(StateConflictError):
+        PhasePublication(tmp_path).stage(tmp_path / name, "unsafe")

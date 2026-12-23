@@ -48,23 +48,27 @@ class PhasePublication:
         self.check: Callable[[], None] = lambda: None
 
     def _target(self, path: Path) -> Path:
-        target = path.absolute()
-        ensure_plain_path(target)
-        if not target.is_relative_to(self.root) or target != target.resolve():
+        # Check links and traversal before normalizing Windows 8.3 aliases.
+        if ".." in path.parts:
+            raise StateConflictError(f"产物路径越界：{path}")
+        ensure_plain_path(path)
+        target = path.resolve()
+        if not target.is_relative_to(self.root):
             raise StateConflictError(f"产物路径越界：{path}")
         rel = target.relative_to(self.root)
-        if ".." in rel.parts or not _GENERATED.fullmatch(rel.as_posix()) or target == self.journal:
+        if not _GENERATED.fullmatch(rel.as_posix()) or target == self.journal:
             raise StateConflictError(f"无效的产物路径：{path}")
         return target
 
-    def observe(self, path: Path) -> None:
+    def observe(self, path: Path) -> Path:
         target = self._target(path)
         if target not in self.originals:
             self.originals[target] = _digest(_read(target))
+        return target
 
     def stage(self, path: Path, data: str | bytes) -> None:
-        self.observe(path)
-        self.contents[path.absolute()] = data.encode("utf8") if isinstance(data, str) else data
+        target = self.observe(path)
+        self.contents[target] = data.encode("utf8") if isinstance(data, str) else data
 
     def commit_cli_documents(self, revision: int) -> None:
         """Use a separate receipt without advancing engine phases or confirming documents."""

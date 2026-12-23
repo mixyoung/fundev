@@ -550,3 +550,20 @@ def test_directory_link_is_not_followed(tmp_path):
         pytest.skip(f"本机无法创建目录符号链接：{type(exc).__name__}")
     with pytest.raises(SourceScanError, match="链接|连接点"):
         _ = SourceInventory(tmp_path).files
+
+
+def test_publication_resolves_native_alias_before_tracking_edits(native_path_pair):
+    from fundev.orchestrator.publication import PhasePublication
+    from fundev.state_store import StateConflictError
+
+    root, short = native_path_pair
+    batch = PhasePublication(short)
+    path = root / "output/demo-prd.md"
+    batch.observe(short / "output/demo-prd.md")
+    batch.stage(path, "candidate")
+    assert list(batch.contents) == [path]
+    path.parent.mkdir()
+    path.write_bytes(b"new edit")
+    with pytest.raises(StateConflictError):
+        batch.publish()
+    assert path.read_bytes() == b"new edit"
