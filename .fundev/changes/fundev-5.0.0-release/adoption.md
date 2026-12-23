@@ -148,6 +148,7 @@
 - scripts/check_cloud_tests.py
 - scripts/check_normalization.py
 - scripts/check_release_artifacts.py
+- tests/integration/test_web_api.py
 - tests/support/run_safe_baseline.py
 - tests/support/run_verification_replays.py
 - tests/tools/shadow_comparison.py
@@ -167,7 +168,7 @@
 
 ## 验证与未验证
 
-修复前 11 项定向回归中 10 项失败。补充保护后加写的用户内容和损坏标记用例。Windows 仅运行安装、诊断、版本及相关专项，静态检查覆盖整个 Python 包。全量结果和 3.16 专项以对应提交的 GitHub 检查为准。真实用户项目未改动，未将预览解释器视作完整兼容证明。
+修复前 11 项定向回归中 10 项失败。云端首轮发现 Web 诊断测试仍要求缺少必需规则时通过，修订为检查两个具体路径并保留可选命令的排除断言。补充保护后加写的用户内容和损坏标记用例。Windows 仅运行安装、诊断、版本及相关专项，静态检查覆盖整个 Python 包。全量结果和 3.16 专项以对应提交的 GitHub 检查为准。真实用户项目未改动，未将预览解释器视作完整兼容证明。
 
 ## 决定与回退
 

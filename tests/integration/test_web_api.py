@@ -2800,9 +2800,15 @@ class TestWebAPI:
         assert {"integrate", "skill"}.issubset(set(host["missing"]))
         assert "slash" not in host["missing"]
         assert "plugin_enhancement" in host["optional_missing"]
-        assert host["checks"]["contract"]["ok"] is True
-        assert host["checks"]["contract"]["surfaces"]
-        assert host["checks"]["contract"]["invalid_surfaces"] == {}
+        contract = host["checks"]["contract"]
+        assert contract["ok"] is False
+        assert "contract" in host["missing"]
+        for name in ("project:CLAUDE.md", "project:.claude/CLAUDE.md"):
+            entry = contract["invalid_surfaces"][name]
+            assert entry == contract["surfaces"][name]
+            assert entry["required"] and not entry["exists"]
+            assert entry["missing_markers"] == ["missing_file"]
+        assert "project:.claude/commands/fundev.md" not in contract["invalid_surfaces"]
         assert host["checks"]["slash"]["scope"] == "not-required"
         assert host["checks"]["slash"]["ok"] is True
         assert host["usage_profile"]["usage_mode"] == "native-slash-and-skill"
