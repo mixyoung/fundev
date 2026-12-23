@@ -17,6 +17,8 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from .phase_runtime import blocking, check_cancelled
+
 if TYPE_CHECKING:
     from ..reviewers.ui_review_models import UIReviewReport
 
@@ -726,7 +728,7 @@ class ExpertDispatcher:
         )
         # The loop owns the executor. Workers return content, never publish files.
         results = await asyncio.gather(
-            *(asyncio.to_thread(self._render_document, spec, **inputs) for spec in _DOCUMENTS),
+            *(blocking(self._render_document, spec, **inputs) for spec in _DOCUMENTS),
             return_exceptions=True,
         )
         for item in results:
@@ -737,7 +739,8 @@ class ExpertDispatcher:
         outputs = []
         for spec, item in zip(_DOCUMENTS, results):
             if isinstance(item, BaseException):
-                item = await asyncio.to_thread(self._render_document, spec, **inputs)
+                check_cancelled()
+                item = await blocking(self._render_document, spec, **inputs)
             outputs.append(item)
         return self._team_result(outputs, parallel=True)
 

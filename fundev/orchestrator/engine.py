@@ -10,12 +10,14 @@ import asyncio
 import inspect
 import json
 import math
+import time
 import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 try:
@@ -48,6 +50,7 @@ from ..workflow_stage_truth import (
     canonical_stage_for_engine_phase,
     resolve_engine_phase_names,
 )
+from .phase_runtime import WorkflowStoppedError, blocking, cancellation_signal, execute_phase
 
 try:
     from .knowledge_pusher import KnowledgePusher
@@ -162,6 +165,11 @@ class WorkflowContext:
     research_data: dict = field(default_factory=dict)
     documents: dict = field(default_factory=dict)
     quality_reports: dict = field(default_factory=dict)
+
+    @property
+    def cancel_event(self) -> Event | None:
+        """Cooperative stop signal for the active call, never serialized in a checkpoint."""
+        return cancellation_signal()
 
 
 PhaseHandler = Callable[[WorkflowContext], Any]
@@ -359,6 +367,8 @@ class WorkflowEngine:
         current_phase: str,
         phases: list[Phase],
         results: dict[Phase, PhaseResult],
+        *,
+        cancelled: bool = False,
     ) -> None:
         """Record engine progress in the authoritative workflow state."""
         try:
@@ -418,7 +428,7 @@ class WorkflowEngine:
                     "current_stage": canonical_current_phase,
                     "engine_progress": engine_progress,
                     "pipeline_run_state": {
-                        "status": "failed" if failed else "running",
+                        "status": "cancelled" if cancelled else "failed" if failed else "running",
                         "current_stage": canonical_current_phase,
                         "current_stage_title": canonical_current_phase,
                         "scope_coverage_status": "",
@@ -799,6 +809,7 @@ class WorkflowEngine:
                 _record_governance_gap(self.project_dir, "pipeline_governance_start", str(e))
 
         results = {}
+        stopped = False
         if not resume:
             self._clear_checkpoints()
 
@@ -813,6 +824,7 @@ class WorkflowEngine:
 
         for phase in phases:
             if stop_requested and stop_requested():
+                stopped = True
                 self.logger.warning(
                     f"工作流收到停止请求，在阶段 {phase.value} 开始前终止",
                     extra={"phase": phase.value},
@@ -873,27 +885,6 @@ class WorkflowEngine:
                 break
 
             try:
-                # Hook: PrePhase
-                if self.hook_manager:
-                    try:
-                        hook_results = self.hook_manager.execute(
-                            HookEvent.PRE_PHASE,
-                            context={
-                                "phase": phase.value,
-                                "name": context.user_input.get("name", ""),
-                            },
-                            phase=phase.value,
-                        )
-                        if self.hook_manager.has_blocking_result(hook_results):
-                            raise PhaseExecutionError(
-                                phase=phase.value,
-                                message=f"PrePhase hook blocked execution for {phase.value}",
-                            )
-                    except PhaseExecutionError:
-                        raise
-                    except Exception as e:
-                        self.logger.warning(f"PrePhase hook 执行失败: {e}")
-
                 # Inject compact context from previous phases
                 if self.compact_engine and results:
                     try:
@@ -906,7 +897,11 @@ class WorkflowEngine:
                     except Exception as e:
                         self.logger.warning(f"上下文压缩注入失败: {e}")
 
-                result = await self._run_phase(phase, context, phase_timeout=phase_timeout)
+                result = await self._run_phase(
+                    phase, context, phase_timeout=phase_timeout, stop_requested=stop_requested
+                )
+                if stop_requested and stop_requested():
+                    raise WorkflowStoppedError(phase.value)
                 results[phase] = result
                 # 最终验收先于检查点、完成进度、成功 Hook、摘要和记忆。
                 self._validate_phase_result(phase, result)
@@ -984,6 +979,16 @@ class WorkflowEngine:
                 self._record_engine_progress(phase.value, phases, results)
 
                 self._print_phase_complete(phase, result)
+
+            except (WorkflowStoppedError, asyncio.CancelledError) as cancelled:
+                stopped = True
+                results[phase] = PhaseResult(phase, False, 0.0, errors=["阶段已取消"])
+                self._discard_failed_checkpoint(phase)
+                self._record_engine_progress(phase.value, phases, results, cancelled=True)
+                if isinstance(cancelled, asyncio.CancelledError):
+                    self._save_cost_tracker()
+                    raise
+                break
 
             except QualityGateError as e:
                 self.logger.error(
@@ -1083,13 +1088,18 @@ class WorkflowEngine:
 
             phases_completed = [p.value for p, r in results.items() if r.success]
             phases_failed = [p.value for p, r in results.items() if not r.success]
-            send_webhook(
+            await blocking(
+                send_webhook,
                 "pipeline_complete",
                 {
                     "status": (
-                        "completed"
-                        if not phases_failed and len(results) == len(phases)
-                        else "failed"
+                        "cancelled"
+                        if stopped
+                        else (
+                            "completed"
+                            if not phases_failed and len(results) == len(phases)
+                            else "failed"
+                        )
                     ),
                     "phases_completed": phases_completed,
                     "phases_failed": phases_failed,
@@ -1240,13 +1250,28 @@ class WorkflowEngine:
             },
         )
 
-    async def _run_phase(
-        self, phase: Phase, context: WorkflowContext, phase_timeout: int = 600
-    ) -> PhaseResult:
-        start_time = datetime.now()
+    def _prepare_phase(self, phase: Phase, context: WorkflowContext) -> None:
         phase_name = phase.value.upper()
-
-        self.logger.info(f"开始执行阶段: {phase_name}", extra={"phase": phase_name})
+        # Hook: PrePhase
+        if self.hook_manager:
+            try:
+                hook_results = self.hook_manager.execute(
+                    HookEvent.PRE_PHASE,
+                    context={
+                        "phase": phase.value,
+                        "name": context.user_input.get("name", ""),
+                    },
+                    phase=phase.value,
+                )
+                if self.hook_manager.has_blocking_result(hook_results):
+                    raise PhaseExecutionError(
+                        phase=phase.value,
+                        message=f"PrePhase hook blocked execution for {phase.value}",
+                    )
+            except PhaseExecutionError:
+                raise
+            except Exception as e:
+                self.logger.warning(f"PrePhase hook 执行失败: {e}")
 
         # 知识推送：每个阶段开始时推送与该阶段相关的知识约束
         # 优先使用三层渐进式加载（push_layered），回退到传统 push
@@ -1289,7 +1314,21 @@ class WorkflowEngine:
             except Exception as e:
                 self.logger.warning(f"知识推送失败 [{phase_name}]: {e}")
 
-        try:
+    async def _run_phase(
+        self,
+        phase: Phase,
+        context: WorkflowContext,
+        phase_timeout: int = 600,
+        *,
+        stop_requested: Callable[[], bool] | None = None,
+    ) -> PhaseResult:
+        start_time = time.monotonic()
+        phase_name = phase.value.upper()
+        self.logger.info(f"开始执行阶段: {phase_name}", extra={"phase": phase_name})
+
+        async def invoke() -> Any:
+            if self.hook_manager or self.knowledge_pusher:
+                await blocking(self._prepare_phase, phase, context)
             handler = self._phase_handlers.get(phase)
             if handler is None:
                 raise PhaseExecutionError(
@@ -1298,19 +1337,11 @@ class WorkflowEngine:
                     details={"available_phases": list(self._phase_handlers.keys())},
                 )
 
-            try:
-                output = await asyncio.wait_for(
-                    self._execute_handler_async(handler, context),
-                    timeout=phase_timeout,
-                )
-            except asyncio.TimeoutError:
-                duration = (datetime.now() - start_time).total_seconds()
-                raise PhaseExecutionError(
-                    phase=phase_name,
-                    message=f"阶段 {phase_name} 超时（限制 {phase_timeout} 秒）",
-                    details={"timeout": phase_timeout, "duration": duration},
-                )
-            duration = (datetime.now() - start_time).total_seconds()
+            return await self._execute_handler_async(handler, context)
+
+        try:
+            output = await execute_phase(phase_name, invoke, phase_timeout, stop_requested)
+            duration = time.monotonic() - start_time
 
             # 兼容自定义处理器直接返回 PhaseResult 的场景
             if isinstance(output, PhaseResult):
@@ -1338,12 +1369,12 @@ class WorkflowEngine:
                 quality_score=quality_score,
             )
 
-        except PhaseExecutionError:
+        except (PhaseExecutionError, WorkflowStoppedError):
             raise
         except QualityGateError:
             raise
         except Exception as e:
-            duration = (datetime.now() - start_time).total_seconds()
+            duration = time.monotonic() - start_time
             error_details = {
                 "error_type": type(e).__name__,
                 "error_message": str(e),
@@ -1363,8 +1394,7 @@ class WorkflowEngine:
         ):
             result = await handler(context)
         else:
-            loop = asyncio.get_running_loop()
-            result = await loop.run_in_executor(None, handler, context)
+            result = await blocking(handler, context)
 
         # 同步包装器可能返回协程。只等待本次调用的结果，不能重新调用处理器。
         if inspect.isawaitable(result):
@@ -1404,6 +1434,9 @@ class WorkflowEngine:
     # ==================== 阶段处理器（真实实现）====================
 
     async def _phase_discovery(self, context: WorkflowContext) -> Any:
+        return await blocking(self._discover, context)
+
+    def _discover(self, context: WorkflowContext) -> Any:
         """
         第 0 阶段：需求增强
         - 解析用户输入的自然语言需求
@@ -1635,7 +1668,7 @@ class WorkflowEngine:
             from ..creators.prompt_generator import AIPromptGenerator
 
             prompt_gen = AIPromptGenerator(self.project_dir, artifact_prefix)
-            prompt_content = prompt_gen.generate()
+            prompt_content = await blocking(prompt_gen.generate)
             prompt_path = output_dir / f"{artifact_prefix}-ai-prompt.md"
             prompt_path.write_text(prompt_content, encoding="utf-8")
             saved_docs.append(str(prompt_path))
@@ -1677,7 +1710,9 @@ class WorkflowEngine:
         }
 
         dispatcher = ExpertDispatcher(self.project_dir)
-        expert_output = dispatcher.dispatch_redteam_review(name=name, tech_stack=tech_stack)
+        expert_output = await blocking(
+            dispatcher.dispatch_redteam_review, name=name, tech_stack=tech_stack
+        )
 
         # 保存红队报告
         output_dir = self.project_dir / "output"
@@ -1741,12 +1776,13 @@ class WorkflowEngine:
                     name=name,
                     tech_stack=tech_stack,
                 )
-                redteam_report = reviewer.review()
+                redteam_report = await blocking(reviewer.review)
             except Exception as e:
                 self.logger.warning(f"红队报告加载失败，跳过: {e}")
 
         dispatcher = ExpertDispatcher(self.project_dir)
-        expert_output = dispatcher.dispatch_quality_gate(
+        expert_output = await blocking(
+            dispatcher.dispatch_quality_gate,
             name=name,
             tech_stack=tech_stack,
             redteam_report=redteam_report,
@@ -1830,7 +1866,9 @@ class WorkflowEngine:
 
         # 代码审查指南
         try:
-            cr_output = dispatcher.dispatch_code_review(name=name, tech_stack=tech_stack)
+            cr_output = await blocking(
+                dispatcher.dispatch_code_review, name=name, tech_stack=tech_stack
+            )
             cr_path = output_dir / f"{name}-code-review.md"
             cr_path.write_text(cr_output.content, encoding="utf-8")
             saved.append(str(cr_path))
@@ -1841,7 +1879,7 @@ class WorkflowEngine:
 
         # AI 提示词
         try:
-            ai_output = dispatcher.dispatch_ai_prompt(name=name)
+            ai_output = await blocking(dispatcher.dispatch_ai_prompt, name=name)
             ai_path = output_dir / f"{name}-ai-prompt.md"
             ai_path.write_text(ai_output.content, encoding="utf-8")
             saved.append(str(ai_path))
@@ -1891,7 +1929,8 @@ class WorkflowEngine:
 
         # CI/CD 配置
         try:
-            cicd_output = dispatcher.dispatch_cicd(
+            cicd_output = await blocking(
+                dispatcher.dispatch_cicd,
                 name=name,
                 tech_stack=tech_stack,
                 cicd_platform=cicd_platform,
@@ -1908,7 +1947,8 @@ class WorkflowEngine:
 
         # 数据库迁移
         try:
-            migration_output = dispatcher.dispatch_migration(
+            migration_output = await blocking(
+                dispatcher.dispatch_migration,
                 name=name,
                 tech_stack=tech_stack,
                 orm=orm,
