@@ -9,6 +9,15 @@ const CHANGELOG = {
     {
       version: RELEASE_VERSION,
       date: '2026-12-23',
+      type: 'major' as const,
+      changes: [
+        '最低运行版本提高到 Python 3.12。原有 Python 3.10 或 3.11 工具环境需要更换解释器。',
+        '重新安装可补回由 Fundev 创建的缺失规则文件。涉及用户内容时保留现场，修复失败或必需文件缺失会明确报错。',
+      ],
+    },
+    {
+      version: '4.5.0',
+      date: '2026-12-23',
       type: 'minor' as const,
       changes: [
         '并行生成遇到暂时性错误时只重试失败的文档。已验收的阶段在恢复时不会重复执行。',
@@ -113,6 +122,15 @@ const CHANGELOG = {
   en: [
     {
       version: RELEASE_VERSION,
+      date: '2026-12-23',
+      type: 'major' as const,
+      changes: [
+        'Fundev now requires Python 3.12 or later. Reinstall older CLI environments with a supported interpreter.',
+        'Reinstalling restores missing rules created by Fundev. The installer protects user content and reports missing required files and failed repairs.',
+      ],
+    },
+    {
+      version: '4.5.0',
       date: '2026-12-23',
       type: 'minor' as const,
       changes: [

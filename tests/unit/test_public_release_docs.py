@@ -119,6 +119,10 @@ def test_current_public_surfaces_follow_release_and_host_catalog() -> None:
         assert not PENDING_RELEASE.search(text), filename
         recipes = [match.group().strip() for match in INSTALL_RECIPE.finditer(text)]
         allowed = {DEFAULT_INSTALL} if filename in ENTRY_DOCS else {PYPI_INSTALL}
+        if filename in {SOURCE_INSTALL_DOC, f"docs/releases/{__version__}.md"}:
+            migrate_python = reinstall_from_pypi.replace("--force ", "--force --python 3.12 ", 1)
+            allowed.add(migrate_python)
+            assert recipes.count(migrate_python) == 1, filename
         if filename == SOURCE_INSTALL_DOC:
             allowed.update((DEFAULT_INSTALL, reinstall_from_pypi, source_install, OFFLINE_INSTALL))
             assert recipes.count(OFFLINE_INSTALL) == 1, filename

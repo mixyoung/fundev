@@ -120,7 +120,7 @@ const zhContent: Content = {
   installBody:
     `用 uv 为当前用户安装一次 Fundev ${RELEASE_VERSION} 命令行工具（CLI）。换项目时只需重复第二步。`,
   installBullets: [
-    `准备好 Python 3.10 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
+    `准备好 Python 3.12 或更高版本、uv 和你常用的 AI 编程工具，例如 ${PREFERRED_HOST.name}、Claude Code 或 Codex。`,
     '在项目根目录运行 fundev，选择编程工具。接入完成后重新打开项目，在新会话中提出需求。',
     '默认只接入当前项目。也可仅安装用户级技能，或同时接入项目及用户级技能。',
   ],
@@ -317,7 +317,7 @@ const enContent: Content = {
   installBody:
     `Use uv to install the Fundev ${RELEASE_VERSION} CLI once for your account. Repeat only step 2 for each new project.`,
   installBullets: [
-    `You’ll need Python 3.10 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
+    `You’ll need Python 3.12 or later, uv and a coding tool such as ${PREFERRED_HOST.name}, Claude Code or Codex.`,
     'Run fundev at the project root and select your coding tool. Reopen the project and start a new session.',
     'The wizard defaults to this project. Install only user skills or combine them with project setup if needed.',
   ],

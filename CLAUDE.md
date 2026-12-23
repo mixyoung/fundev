@@ -15,7 +15,7 @@ Fundev is a Python CLI tool (v3.0.0) that orchestrates AI-driven development pip
 ## Build & Development Commands
 
 ```bash
-# Install in development mode (requires Python 3.10+)
+# Install in development mode (requires Python 3.12+)
 pip install -e ".[dev]"
 
 # Run the CLI
@@ -46,7 +46,7 @@ pytest --cov=fundev
 ## Code Style
 
 - Line length: 100 (configured in both ruff and black)
-- Target Python: 3.10+
+- Target Python: 3.12+
 - Ruff rules: E, F, I, N, W, UP (E501 ignored)
 - All imports must be sorted (ruff `I` rule)
 

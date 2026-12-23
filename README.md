@@ -54,7 +54,7 @@
 用能执行终端命令的 AI 编程工具打开项目，把下面这句话发到**对话框**里。默认会为检测到的所有工具安装用户级技能，并配置当前项目。
 
 ```text
-请直接帮我安装 Fundev（https://github.com/mixyoung/fundev），只做安装和配置。  1. 检查 Python 3.10+ 和 uv，缺少时从官方渠道安装。用 uv 从 PyPI 为当前用户安装或更新 fundev，运行 fundev --version 确认版本。  2. 在当前项目根目录检测本机的 AI 编程工具，默认接入所有检测到的工具。 安装项目规则、命令和用户级技能 fundev、fundev-jam。  fundev detect --json --no-save  fundev install --auto --with-user-skills --yes  3. 对支持钩子的工具，用检测到的宿主 ID 替换 <ID>。先查状态，缺少钩子时再安装并复查。  fundev enforce status --host <ID> --json  fundev enforce install --host <ID>  4. 若检测到 DeepSeek Harness，确认桌面端已启动过且已完全退出，再安装并启用配套插件。  fundev install --host dsh --enable-dsh-plugin --yes  5. 运行 fundev doctor，逐一核对技能、钩子和插件。告诉我哪些已就绪，哪些还需我授权或重启，具体在哪里操作，最后给我一句可直接试用的指令。 保留已有配置和脚本，不要强制覆盖或代我授权。没检测到工具时先问我。 批量安装中断时，对其余工具逐个执行 fundev install --host <ID> --with-user-skills --yes。
+请直接帮我安装 Fundev（https://github.com/mixyoung/fundev），只做安装和配置。  1. 检查 Python 3.12+ 和 uv，缺少时从官方渠道安装。用 uv 从 PyPI 为当前用户安装或更新 fundev，运行 fundev --version 确认版本。  2. 在当前项目根目录检测本机的 AI 编程工具，默认接入所有检测到的工具。 安装项目规则、命令和用户级技能 fundev、fundev-jam。  fundev detect --json --no-save  fundev install --auto --with-user-skills --yes  3. 对支持钩子的工具，用检测到的宿主 ID 替换 <ID>。先查状态，缺少钩子时再安装并复查。  fundev enforce status --host <ID> --json  fundev enforce install --host <ID>  4. 若检测到 DeepSeek Harness，确认桌面端已启动过且已完全退出，再安装并启用配套插件。  fundev install --host dsh --enable-dsh-plugin --yes  5. 运行 fundev doctor，逐一核对技能、钩子和插件。告诉我哪些已就绪，哪些还需我授权或重启，具体在哪里操作，最后给我一句可直接试用的指令。 保留已有配置和脚本，不要强制覆盖或代我授权。没检测到工具时先问我。 批量安装中断时，对其余工具逐个执行 fundev install --host <ID> --with-user-skills --yes。
 ```
 
 按提示完成授权或重启后，就可以[开始使用](#start)。如果只想配置当前项目，请用下方的手动安装方式。
@@ -71,7 +71,7 @@
 
 ### 安装与使用
 
-安装前请准备好 Python 3.10 或更高版本和 [uv](https://docs.astral.sh/uv/)。**每个用户只需安装一次命令行工具。**
+安装前请准备好 Python 3.12 或更高版本和 [uv](https://docs.astral.sh/uv/)。**每个用户只需安装一次命令行工具。**
 
 ```bash
 uv tool install fundev

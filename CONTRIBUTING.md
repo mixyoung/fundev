@@ -19,10 +19,10 @@ All contributors, including AI-assisted ones, must follow the linked repository 
 
 ## 开发环境 | Development Setup
 
-软件最低安装版本仍为 Python 3.10。持续集成覆盖 Python 3.11～3.15，3.10 不在本次测试范围内。完整安全审计和发布维护使用 Python 3.11 及以上版本，以满足审计工具的依赖要求。
+运行、开发和发布维护均需要 Python 3.12 或更高版本。持续集成覆盖 Python 3.12～3.15。
 
 ```bash
-# 完整开发/安全维护环境使用 Python 3.11+
+# 完整开发/安全维护环境使用 Python 3.12+
 pip install -e ".[dev]"
 ```
 
@@ -39,7 +39,7 @@ mypy fundev/              # 类型检查
 
 ## 测试 | Testing
 
-提交 PR 或推送到 main、develop 后，[GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 在标准 Ubuntu 托管机上执行完整测试。Windows 在同样的五个 Python 版本上仅运行专项检查，覆盖原生路径、宿主接入、升级与浏览器兼容性。
+提交 PR 或推送到 main、develop 后，[GitHub Actions CI](https://github.com/mixyoung/fundev/actions/workflows/ci.yml) 在标准 Ubuntu 托管机上执行完整测试。Windows 在同样的四个 Python 版本上仅运行专项检查，覆盖原生路径、宿主接入、升级与浏览器兼容性。
 
 ```bash
 python -m pytest tests/unit/test_safe_baseline_runner.py -q   # 单文件

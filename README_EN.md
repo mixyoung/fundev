@@ -54,7 +54,7 @@
 Open your project in a coding tool with terminal access and paste this line into **chat**. It sets up the project and installs user skills for every tool Fundev detects.
 
 ```text
-Install and configure Fundev (https://github.com/mixyoung/fundev) for me. Run the commands yourself and stop after setup and verification.  1. Check for Python 3.10+ and uv. Install missing prerequisites from official sources. Use uv to install or update fundev from PyPI for my account. Run fundev --version to verify the installation.  2. At the root of the current project, set up every AI coding tool you detect. Include project rules, commands, and both user skills, fundev and fundev-jam.  fundev detect --json --no-save  fundev install --auto --with-user-skills --yes  3. For tools that support hooks, replace <ID> with the detected host ID. Check first. Install missing hooks, then check again.  fundev enforce status --host <ID> --json  fundev enforce install --host <ID>  4. If you detect DeepSeek Harness, confirm that the desktop app has been opened at least once and is now fully closed. Then enable its plugin.  fundev install --host dsh --enable-dsh-plugin --yes  5. Run fundev doctor and verify each tool’s skills, hooks, and plugins. Tell me what’s ready, where to approve changes or restart an app, and give me one prompt to try. Preserve existing settings and scripts. Don’t force overwrites or grant permissions on my behalf. If no tools are detected, ask which one I use. If bulk setup stops, run the following command for each remaining tool.  fundev install --host <ID> --with-user-skills --yes
+Install and configure Fundev (https://github.com/mixyoung/fundev) for me. Run the commands yourself and stop after setup and verification.  1. Check for Python 3.12+ and uv. Install missing prerequisites from official sources. Use uv to install or update fundev from PyPI for my account. Run fundev --version to verify the installation.  2. At the root of the current project, set up every AI coding tool you detect. Include project rules, commands, and both user skills, fundev and fundev-jam.  fundev detect --json --no-save  fundev install --auto --with-user-skills --yes  3. For tools that support hooks, replace <ID> with the detected host ID. Check first. Install missing hooks, then check again.  fundev enforce status --host <ID> --json  fundev enforce install --host <ID>  4. If you detect DeepSeek Harness, confirm that the desktop app has been opened at least once and is now fully closed. Then enable its plugin.  fundev install --host dsh --enable-dsh-plugin --yes  5. Run fundev doctor and verify each tool’s skills, hooks, and plugins. Tell me what’s ready, where to approve changes or restart an app, and give me one prompt to try. Preserve existing settings and scripts. Don’t force overwrites or grant permissions on my behalf. If no tools are detected, ask which one I use. If bulk setup stops, run the following command for each remaining tool.  fundev install --host <ID> --with-user-skills --yes
 ```
 
 Follow any approval or restart prompts, then [start a task](#start). For project-only setup, use the manual instructions below.
@@ -71,7 +71,7 @@ A single host can use both user and project settings. For example, ZCode loads s
 
 ### Install and run Fundev
 
-Fundev requires Python 3.10 or later and [uv](https://docs.astral.sh/uv/). Install the CLI once per user account.
+Fundev requires Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Install the CLI once per user account.
 
 ```bash
 uv tool install fundev
