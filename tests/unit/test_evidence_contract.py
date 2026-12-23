@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -14,7 +14,7 @@ from fundev.evidence_identity import attach_evidence_identity
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def test_pass_evidence_requires_current_code_identity() -> None:
@@ -76,3 +76,14 @@ def test_attached_passing_report_gets_candidate_bound_envelope(tmp_path) -> None
     assert envelope["status"] == "PASS"
     assert envelope["candidate_digest"] == identity["candidate_digest"]
     assert envelope["work_item_id"] == tmp_path.name
+
+
+def test_python_312_enum_display_and_wire_format_are_stable():
+    import json
+
+    from fundev.extensions.models import ExtensionStatus
+
+    assert str(ExtensionStatus.PASS) == "ExtensionStatus.PASS"
+    assert f"{ExtensionStatus.PASS}" == "ExtensionStatus.PASS"
+    assert json.dumps(ExtensionStatus.PASS) == '"PASS"'
+    assert ExtensionStatus("PASS") is ExtensionStatus.PASS

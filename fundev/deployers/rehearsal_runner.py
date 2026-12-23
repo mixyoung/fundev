@@ -14,7 +14,7 @@ import re
 import socket
 import ssl
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +43,7 @@ class RehearsalResult:
     project_name: str
     checks: list[RehearsalCheck] = field(default_factory=list)
     threshold: int = 80
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     evidence_identity: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -490,8 +490,8 @@ class LaunchRehearsalRunner:
                         raise ValueError("SSL 证书有效期必须是文本")
                     # 格式: 'Dec 31 23:59:59 2025 GMT'
                     not_after = datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z")
-                    not_after = not_after.replace(tzinfo=timezone.utc)
-                    now = datetime.now(timezone.utc)
+                    not_after = not_after.replace(tzinfo=UTC)
+                    now = datetime.now(UTC)
                     days_remaining = (not_after - now).days
 
                     if days_remaining < 0:

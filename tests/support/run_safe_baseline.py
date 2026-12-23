@@ -17,7 +17,7 @@ import sysconfig
 import tempfile
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from defusedxml import ElementTree
@@ -50,6 +50,7 @@ MODE_SELECTORS: dict[str, tuple[str, ...]] = {
         # The earlier stages already exercise user directories and host installation.
         "tests/unit/test_safe_baseline_runner.py",
         "tests/unit/test_ci_test_routing.py",
+        "tests/unit/test_install_recovery.py",
         "tests/unit/test_dsh_integration.py",
         "tests/unit/test_dsh_plugin_snapshot.py",
         "tests/unit/test_hook_manager.py",
@@ -108,7 +109,7 @@ class PytestRun:
 
 
 def _utc_id() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _isolated_pytest_pythonpath() -> str:
@@ -326,7 +327,7 @@ def run_baseline(
     _write_snapshot(output_dir / "user-surfaces-before.json", before)
 
     environment_record = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "commit": _git_value("rev-parse", "HEAD"),
         "branch": _git_value("branch", "--show-current"),
         "worktree_status": _git_value("status", "--short"),

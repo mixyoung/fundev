@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +41,7 @@ class CompactSummary:
     """结构化压缩摘要 — 9 段信息"""
 
     phase: str
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     primary_request: str = ""
     key_concepts: list[str] = field(default_factory=list)
     files_and_code: list[dict[str, Any]] = field(default_factory=list)  # [{path, summary, changes}]

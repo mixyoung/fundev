@@ -221,6 +221,13 @@ def collect_host_diagnostics(
             }
             if surface_groups["official_project"] and surface_meta.get("group") == "official_user":
                 audit_entry["required"] = False
+            if (
+                not exists
+                and check_integrate
+                and surface_key.startswith("project:")
+                and audit_entry["required"]
+            ):
+                audit_entry["missing_markers"] = ["missing_file"]
             if exists:
                 try:
                     content = surface_path.read_text(encoding="utf-8")
@@ -239,7 +246,7 @@ def collect_host_diagnostics(
         invalid_required_surfaces = {
             key: value
             for key, value in surface_audit.items()
-            if value.get("exists") and value.get("required") and value.get("missing_markers")
+            if value.get("required") and value.get("missing_markers")
         }
         invalid_optional_surfaces = {
             key: value

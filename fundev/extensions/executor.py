@@ -10,7 +10,7 @@ import subprocess  # nosec B404
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..user_directories import ensure_plain_path
@@ -40,7 +40,7 @@ _WINDOWS_JOB_WRAPPER = (
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _digest(text: str) -> str:

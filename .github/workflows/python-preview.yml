@@ -43,6 +43,6 @@ jobs:
           python -m pip install pytest pyyaml rich requests defusedxml packaging
       - name: Check dispatch and checkpoint ordering on the preview interpreter
         run: >-
-          python -m pytest -q
+          python -m pytest -q -c /dev/null --rootdir=. -W error::DeprecationWarning
           tests/unit/test_phase_handler_dispatch.py
           tests/unit/test_phase_publication.py

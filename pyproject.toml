@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundev"
-version = "4.5.0"
+version = "5.0.0"
 description = "AI Coding Harness with a nine-stage engineering workflow, human approvals and quality gates"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "MIT"
 authors = [
     {name = "Excellent", email = "11964948@qq.com"}
@@ -21,9 +21,10 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development",
     "Topic :: Software Development :: Build Tools",
 ]
@@ -38,7 +39,6 @@ dependencies = [
     "openai>=1.0.0,<2.0.0",
     "fastapi>=0.110.0,<1.0.0",
     "uvicorn>=0.27.0",
-    "tomli>=2.0.0; python_version<'3.11'",
     # Security floors for existing transitive runtime dependencies (2026-12-01 audit).
     "anyio>=4.14.2",
     "certifi>=2026.10.18",
@@ -54,14 +54,13 @@ dev = [
     # Security floors for pip-audit's existing transitive dependencies.
     "pip>=26.2",
     "msgpack>=1.2.3",
-    # The patched audit cache lock requires Python 3.11; runtime/tests still support 3.10.
-    "pip-audit>=2.7.0; python_version >= '3.11'",
-    "filelock>=4.3.0; python_version >= '3.11'",
+    "pip-audit>=2.7.0",
+    "filelock>=4.3.0",
     "types-requests>=2.31.0",
     "bandit>=1.7.9",
     "build>=1.2.0",
     "twine>=5.0.0",
-    "httpx2>=2.18.1,<3; python_version >= '3.11'",
+    "httpx2>=2.18.1,<3",
     "pytest>=7.0.0",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=4.0.0",
@@ -79,14 +78,13 @@ dev = [
     # Keep the editable-install extra and uv development group aligned.
     "pip>=26.2",
     "msgpack>=1.2.3",
-    # The patched audit cache lock requires Python 3.11; runtime/tests still support 3.10.
-    "pip-audit>=2.7.0; python_version >= '3.11'",
-    "filelock>=4.3.0; python_version >= '3.11'",
+    "pip-audit>=2.7.0",
+    "filelock>=4.3.0",
     "types-requests>=2.31.0",
     "bandit>=1.7.9",
     "build>=1.2.0",
     "twine>=5.0.0",
-    "httpx2>=2.18.1,<3; python_version >= '3.11'",
+    "httpx2>=2.18.1,<3",
     "pytest>=7.0.0",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=4.0.0",
@@ -137,11 +135,11 @@ exclude = ["fundev.web.frontend", "fundev.web.frontend.*"]
 
 [tool.black]
 line-length = 100
-target-version = ["py310", "py311", "py312"]
+target-version = ["py312"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"
 
 [tool.uv]
 default-groups = ["dev"]
@@ -151,7 +149,7 @@ select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
@@ -188,8 +186,7 @@ disable_error_code = ["attr-defined"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# -o also works with the 3.16 preview, where pytest-asyncio is intentionally absent.
-addopts = ["-o", "asyncio_default_fixture_loop_scope=function"]
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     'error:.*asyncio\.iscoroutinefunction.*:DeprecationWarning:^fundev(\.|$)',
 ]

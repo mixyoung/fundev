@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -127,7 +127,7 @@ def test_evaluator_detects_false_skip_false_block_and_bad_reuse() -> None:
     )
     ledger.get_stage("backend").resolution = StageResolution.NOT_APPLICABLE
     ledger.get_stage("frontend").resolution = StageResolution.EXECUTE
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ledger.get_stage("research").resolution = StageResolution.REUSE
     ledger.get_stage("research").evidence = [
         EvidenceReference(
@@ -149,7 +149,7 @@ def test_evaluator_detects_false_skip_false_block_and_bad_reuse() -> None:
 
 def test_valid_but_undeclared_reuse_is_rejected_before_planning() -> None:
     scenario = representative_shadow_scenarios()[0]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     evidence = EvidenceReference(
         locator="output/backend-proof.json",
         owner="backend-reviewer",
@@ -173,7 +173,7 @@ def test_planner_rejects_out_of_scope_or_expired_reuse(
     expires_delta: int,
 ) -> None:
     scenario = representative_shadow_scenarios()[2]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     evidence = EvidenceReference(
         locator="output/research.md",
         owner="researcher",

@@ -10,7 +10,7 @@ In this tutorial, you’ll take those questions from the initial request through
 
 ## Set up the project
 
-You’ll need Python 3.10 or later, [uv](https://docs.astral.sh/uv/), and a [supported coding tool](../HOST_MATRIX.md). Run the following commands in a terminal. If you already have Fundev, skip the first line.
+You’ll need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), and a [supported coding tool](../HOST_MATRIX.md). Run the following commands in a terminal. If you already have Fundev, skip the first line.
 
 ```bash
 uv tool install fundev

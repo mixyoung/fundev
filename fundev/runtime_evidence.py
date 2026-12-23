@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
 from typing import Any
 
+from fundev._enums import QualifiedStrEnum
 
-class IntegrationStatus(str, Enum):
+
+class IntegrationStatus(QualifiedStrEnum):
     """Status for host integration / installation state."""
 
     MISSING = "missing"
@@ -16,7 +17,7 @@ class IntegrationStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeStatus(str, Enum):
+class RuntimeStatus(QualifiedStrEnum):
     """Status for host runtime validation state."""
 
     PENDING = "pending"

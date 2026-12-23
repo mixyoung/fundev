@@ -12,7 +12,7 @@ import json
 import logging
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
@@ -130,9 +130,7 @@ class ParkingLotItem:
     status: str = "pending"  # pending | resolved | superseded
     affected_components: list[str] = field(default_factory=list)
     blocks_delivery: bool = False
-    created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    )
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"))
     resolved_at: str = ""
     resolution_notes: str = ""
     resolved_target: str = ""
@@ -222,7 +220,7 @@ class ParkingLotRegister:
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "version": "1.0",
-            "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            "updated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"),
             "items": [item.to_dict() for item in self.items],
         }
         with open(path, "w", encoding="utf-8") as f:
@@ -303,7 +301,7 @@ class ParkingLotRegister:
         if errors:
             raise ValueError("; ".join(errors))
         item.status = normalized_status
-        item.resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        item.resolved_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
         item.resolution_notes = resolution_notes.strip()
         item.resolved_target = resolved_target.strip()
         if project_dir is not None:

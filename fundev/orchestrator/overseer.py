@@ -9,16 +9,17 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from fundev._enums import QualifiedStrEnum
+
 
 def _now_iso() -> str:
     """返回 UTC ISO 8601 时间戳。"""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _escape_markdown_cell(value: str) -> str:
@@ -26,14 +27,14 @@ def _escape_markdown_cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", "<br/>")
 
 
-class DeviationSeverity(str, Enum):
+class DeviationSeverity(QualifiedStrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
 
-class CheckpointVerdict(str, Enum):
+class CheckpointVerdict(QualifiedStrEnum):
     PASS = "PASS"
     WARN = "WARN"
     HOLD = "HOLD"

@@ -22,7 +22,7 @@ def test_full_suite_runs_on_standard_ubuntu_and_windows_keeps_compatibility_chec
     matrix = linux["strategy"]["matrix"]
     assert matrix["os"] == ["ubuntu-24.04"]
     assert linux["runs-on"] == "${{ matrix.os }}"
-    expected = ("3.11", "3.12", "3.13", "3.14", "3.15")
+    expected = ("3.12", "3.13", "3.14", "3.15")
     assert tuple(matrix["python-version"]) == cloud.VERSIONS == expected
     assert linux["name"] == "Quality (Python ${{ matrix.python-version }})"
     core = jobs["core-verification"]["strategy"]["matrix"]

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -77,10 +78,6 @@ def detect_installation(preferred: str) -> Installation:
         ).stdout.strip()
         if Path(sys.prefix).resolve() != (Path(root) / "fundev").resolve():
             raise ValueError("uv tool 目录与当前解释器不一致")
-        if sys.version_info >= (3, 11):
-            import tomllib
-        else:
-            import tomli as tomllib
         config = tomllib.loads(receipt.read_text(encoding="utf-8"))
         tool = config.get("tool")
         requirements = tool.get("requirements") if isinstance(tool, dict) else None

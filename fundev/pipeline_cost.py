@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # Rough per-token pricing (USD per 1M tokens) by model family.
@@ -68,11 +68,11 @@ class PipelineCostTracker:
 
     def start_pipeline(self) -> None:
         """标记 pipeline 执行开始。"""
-        self._pipeline_started_at = datetime.now(timezone.utc).isoformat()
+        self._pipeline_started_at = datetime.now(UTC).isoformat()
 
     def start_phase(self, phase: str) -> None:
         """记录某阶段开始。"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         self._active_starts[phase] = now
         if phase not in self._phases:
             self._phases[phase] = PhaseCost(phase=phase, started_at=now.isoformat())
@@ -88,7 +88,7 @@ class PipelineCostTracker:
         commands_executed: int = 0,
     ) -> None:
         """记录某阶段结束，附带可选指标。"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         start = self._active_starts.pop(phase, None)
         duration = (now - start).total_seconds() if start else 0.0
 

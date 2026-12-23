@@ -1,6 +1,6 @@
 # 工作流异步执行与恢复
 
-4.5.0 落实方案 C。保留同步命令入口、既有阶段顺序、文档与预览确认、宿主授权和质量阈值。Python 最低安装版本仍为 3.10。调度使用 `inspect`、`asyncio.to_thread`、`asyncio.wait` 和标准库事件，避开旧协程判断与事件循环策略接口。
+4.5.0 落实方案 C。保留同步命令入口、既有阶段顺序、文档与预览确认、宿主授权和质量阈值。从 5.0.0 起最低安装版本为 Python 3.12。调度使用 `inspect`、`asyncio.to_thread`、`asyncio.wait` 和标准库事件，避开旧协程判断与事件循环策略接口。
 
 ## 四批改造
 
@@ -18,4 +18,4 @@
 
 ## 验证范围
 
-[调度测试](../../tests/unit/test_phase_handler_dispatch.py)、[故障注入](../../tests/unit/test_phase_publication.py) 和 [跨入口测试](../../tests/unit/test_workflow_runtime_boundaries.py) 分别覆盖调用、取消和恢复。GitHub 标准 Ubuntu 跑 Python 3.11 至 3.15 全量测试，Windows 只做兼容性专项。Python 3.16 预览使用标准库启动事件循环，仅验证调度与提交路径，不代表所有第三方依赖已兼容。
+[调度测试](../../tests/unit/test_phase_handler_dispatch.py)、[故障注入](../../tests/unit/test_phase_publication.py) 和 [跨入口测试](../../tests/unit/test_workflow_runtime_boundaries.py) 分别覆盖调用、取消和恢复。GitHub 标准 Ubuntu 跑 Python 3.12 至 3.15 全量测试，Windows 只做兼容性专项。Python 3.16 预览使用标准库启动事件循环，仅验证调度与提交路径，不代表所有第三方依赖已兼容。

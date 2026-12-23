@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tomllib
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -17,10 +18,6 @@ from .user_directories import ensure_plain_path
 
 def _launcher(uv: str, python: Path) -> Path:
     """Bind the file to both the active uv bin directory and the tool receipt."""
-    if sys.version_info >= (3, 11):
-        import tomllib
-    else:
-        import tomli as tomllib
 
     directory = subprocess.run(
         [uv, "tool", "dir", "--bin"], check=True, capture_output=True, text=True, timeout=15

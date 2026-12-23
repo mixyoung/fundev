@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -209,7 +209,7 @@ def update_host_runtime_validation_state(
     current = hosts.get(host, {})
     if not isinstance(current, dict):
         current = {}
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
     existing_competition_evidence = normalize_competition_evidence(
         current.get("competition_evidence", {})
     )
@@ -546,7 +546,7 @@ def build_host_runtime_validation_payload(
 
     return {
         "project_dir": str(project_dir),
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "workflow_context": workflow_context,
         "baseline_governance": baseline_governance,
         "framework_playbook": framework_playbook,

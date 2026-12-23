@@ -14,7 +14,7 @@ import re
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -716,7 +716,7 @@ class ValidationRuleEngine:
             )
             return ValidationReport(
                 phase=phase,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 results=results,
                 passed=False,
                 score=self._calculate_score(results),
@@ -771,7 +771,7 @@ class ValidationRuleEngine:
 
         return ValidationReport(
             phase=phase,
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             results=results,
             passed=passed,
             score=score,

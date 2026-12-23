@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -136,7 +136,7 @@ def _write_host_report_files(
     output_dir = project_dir / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
     payload_json = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     history_dir = output_dir / history_dir_name
     history_dir.mkdir(parents=True, exist_ok=True)
 
@@ -188,7 +188,7 @@ def render_host_compatibility_markdown(
 
     lines = _report_header_lines(
         "# Host Compatibility Report",
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=datetime.now(UTC).isoformat(),
         project_dir=str(payload.get("project_dir", "")),
         bullets=[
             f"- Detected Hosts: {_host_list_text(detected_hosts, host_label_fn=host_label_fn)}",
@@ -392,7 +392,7 @@ def render_host_surface_audit_markdown(
 
     lines = _report_header_lines(
         "# Host Surface Audit Report",
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=datetime.now(UTC).isoformat(),
         project_dir=str(payload.get("project_dir", "")),
         bullets=[
             f"- Detected Hosts: {_host_list_text(detected_hosts)}",
@@ -860,7 +860,7 @@ def render_host_hardening_markdown(
         hardening_results = {}
     lines = _report_header_lines(
         "# Host System Hardening Report",
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=datetime.now(UTC).isoformat(),
         project_dir=str(payload.get("project_dir", "")),
         bullets=[
             f"- Selected Targets: {_host_list_text(selected_targets)}",
@@ -1013,7 +1013,7 @@ def render_host_parity_onepage_markdown(
         parity_index = {}
     lines = _report_header_lines(
         "# Host Parity Onepage",
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=datetime.now(UTC).isoformat(),
         project_dir=str(payload.get("project_dir", "")),
         bullets=[
             f"- Host Parity Index: {parity_index.get('score', 0)}/100 "

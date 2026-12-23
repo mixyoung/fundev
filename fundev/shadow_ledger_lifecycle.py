@@ -7,7 +7,7 @@ import os
 import re
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -250,7 +250,7 @@ def ensure_shadow_change_ledger(
                 work_mode=work_mode,
                 governance_depth=governance_depth,
                 scope_complete=scope_complete,
-                generated_at=datetime.now(timezone.utc).isoformat(),
+                generated_at=datetime.now(UTC).isoformat(),
             )
         serialized = json.dumps(ledger.to_dict(), ensure_ascii=False, indent=2) + "\n"
     except (ChangeLedgerError, KeyError, TypeError, ValueError) as exc:

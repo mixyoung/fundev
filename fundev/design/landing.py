@@ -9,12 +9,13 @@
 import csv
 import logging
 from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from fundev._enums import QualifiedStrEnum
 
-class LandingCategory(str, Enum):
+
+class LandingCategory(QualifiedStrEnum):
     """Landing 页面类别"""
 
     CLASSIC = "classic"

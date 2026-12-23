@@ -149,7 +149,7 @@ templates/                       # Project implementation/reference templates
 ## Build, Test, and Development Commands
 
 ```bash
-# Install in development mode (requires Python 3.10+)
+# Install in development mode (requires Python 3.12+)
 pip install -e ".[dev]"
 
 # Run the CLI
@@ -186,7 +186,7 @@ bash scripts/preflight.sh
 ## Coding Style & Naming Conventions
 
 - **Line length**: 100 characters (enforced by ruff and black)
-- **Target Python**: 3.10+
+- **Target Python**: 3.12+
 - **Ruff rules**: E, F, I, N, W, UP (E501 ignored — black handles line length)
 - **Imports**: Must be sorted (ruff `I` rule)
 - **Naming**: `snake_case` for functions/variables, `PascalCase` for classes

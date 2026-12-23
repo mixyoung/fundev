@@ -9,11 +9,12 @@
 import csv
 import logging
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
+from fundev._enums import QualifiedStrEnum
 
-class UXDomain(str, Enum):
+
+class UXDomain(QualifiedStrEnum):
     """UX 领域"""
 
     ANIMATION = "Animation"

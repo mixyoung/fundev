@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..artifact_utils import (
@@ -48,7 +48,7 @@ class ProductAuditFinding:
 @dataclass
 class ProductAuditReport:
     project_name: str
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     strengths: list[str] = field(default_factory=list)
     findings: list[ProductAuditFinding] = field(default_factory=list)
 

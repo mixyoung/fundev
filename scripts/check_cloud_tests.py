@@ -10,7 +10,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mixyoung/fundev"
-VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
+VERSIONS = ("3.12", "3.13", "3.14", "3.15")
 CHECKS = (
     ("Quality", "ubuntu-24.04", "Run full test suite on Ubuntu"),
     ("Windows baseline evidence", "windows-latest", "Verify Windows compatibility"),

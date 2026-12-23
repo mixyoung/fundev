@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
 from typing import Any
+
+from fundev._enums import QualifiedStrEnum
 
 from .stage_scope import KNOWN_CHANGE_SURFACES
 from .work_mode import normalize_governance_depth, normalize_work_mode
@@ -17,7 +18,7 @@ class ChangeLedgerError(ValueError):
     """Raised when a ledger cannot satisfy the canonical Harness contract."""
 
 
-class ChangeIntent(str, Enum):
+class ChangeIntent(QualifiedStrEnum):
     CHAT = "chat"
     EXPLAIN = "explain"
     QUICK_EDIT = "quick_edit"
@@ -25,7 +26,7 @@ class ChangeIntent(str, Enum):
     BUILD = "build"
 
 
-class StageResolution(str, Enum):
+class StageResolution(QualifiedStrEnum):
     EXECUTE = "EXECUTE"
     REUSE = "REUSE"
     NOT_APPLICABLE = "NOT_APPLICABLE"
@@ -33,7 +34,7 @@ class StageResolution(str, Enum):
     WAIVE = "WAIVE"
 
 
-class StageStatus(str, Enum):
+class StageStatus(QualifiedStrEnum):
     PENDING = "PENDING"
     IN_PROGRESS = "IN_PROGRESS"
     SATISFIED = "SATISFIED"
@@ -41,7 +42,7 @@ class StageStatus(str, Enum):
     INVALIDATED = "INVALIDATED"
 
 
-class ArtifactDepth(str, Enum):
+class ArtifactDepth(QualifiedStrEnum):
     NONE = "none"
     PROBE = "probe"
     IN_CHAT = "in_chat"

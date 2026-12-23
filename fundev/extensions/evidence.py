@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -396,9 +396,7 @@ class EvidenceStore:
             status=EvidenceStatus(result.status.value),
             started_at=result.started_at,
             finished_at=result.finished_at,
-            observed_at=(
-                result.finished_at or result.started_at or datetime.now(timezone.utc).isoformat()
-            ),
+            observed_at=(result.finished_at or result.started_at or datetime.now(UTC).isoformat()),
             operation=operation,
             artifacts=tuple(EvidenceArtifact(path=item) for item in result.writes),
             invalidation_triggers=("candidate_changed", "work_item_changed"),
@@ -497,4 +495,4 @@ class EvidenceStore:
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()

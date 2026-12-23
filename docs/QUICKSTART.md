@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> [Fundev 4.5.0](releases/4.5.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/4.5.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+> [Fundev 5.0.0](releases/5.0.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/5.0.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 1. Fundev 能帮你做什么
 
@@ -10,7 +10,7 @@ Fundev 是一款开源的帮助你驾驭 AI 开发的专业工具。
 
 ## 2. 环境要求
 
-- Python `3.10+`
+- Python `3.12+`
 - `uv`
 
 ```bash

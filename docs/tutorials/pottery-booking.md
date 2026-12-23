@@ -10,7 +10,7 @@
 
 ## 准备项目
 
-准备好 Python 3.10 或更高版本、[uv](https://docs.astral.sh/uv/) 和一款[支持的 AI 编程工具](../HOST_MATRIX.md)。下列命令在终端中运行。已经安装过 Fundev 的用户可以跳过第一条。
+准备好 Python 3.12 或更高版本、[uv](https://docs.astral.sh/uv/) 和一款[支持的 AI 编程工具](../HOST_MATRIX.md)。下列命令在终端中运行。已经安装过 Fundev 的用户可以跳过第一条。
 
 ```bash
 uv tool install fundev

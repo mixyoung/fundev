@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,7 +38,7 @@ class StageContract:
 @dataclass
 class PipelineContractReport:
     project_name: str
-    started_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    started_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     finished_at: str = ""
     success: bool = True
     failure_reason: str = ""
@@ -70,7 +70,7 @@ class PipelineContractReport:
     def finalize(self, success: bool, failure_reason: str = "") -> None:
         self.success = success
         self.failure_reason = failure_reason
-        self.finished_at = datetime.now(timezone.utc).isoformat()
+        self.finished_at = datetime.now(UTC).isoformat()
 
     def to_dict(self) -> dict[str, Any]:
         return {

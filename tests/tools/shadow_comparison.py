@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ def build_representative_validation_report(
 ) -> dict[str, Any]:
     scenarios = representative_shadow_scenarios()
     evaluations: list[tuple[ShadowValidationScenario, ShadowScenarioEvaluation]] = []
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for scenario in scenarios:
         reusable_evidence = {
             stage: [
@@ -91,9 +91,7 @@ def build_representative_validation_report(
             len(item.evidence_reuse_errors) for _, item in evaluations
         ),
         "reuse_count": sum(len(item.reused_stages) for _, item in evaluations),
-        "scope_explanation_count": sum(
-            item.scope_explanation_count for _, item in evaluations
-        ),
+        "scope_explanation_count": sum(item.scope_explanation_count for _, item in evaluations),
         "scenarios": scenario_payloads,
     }
 

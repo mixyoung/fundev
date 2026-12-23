@@ -8,11 +8,10 @@ import time
 from collections.abc import Callable, Coroutine
 from contextvars import ContextVar
 from threading import Event
-from typing import Any, TypeVar
+from typing import Any
 
 from ..exceptions import PhaseExecutionError
 
-T = TypeVar("T")
 _signal: ContextVar[Event | None] = ContextVar("phase_cancel", default=None)
 
 
@@ -30,7 +29,7 @@ def check_cancelled() -> None:
         raise WorkflowStoppedError("当前阶段已收到停止请求")
 
 
-async def blocking(fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
+async def blocking[T](fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
     """Use the loop's bounded pool. Do not abandon an in-flight writer on cancellation."""
 
     def call() -> T:
@@ -51,7 +50,7 @@ async def blocking(fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
         raise
 
 
-async def execute_phase(
+async def execute_phase[T](
     phase: str,
     invoke: Callable[[], Coroutine[Any, Any, T]],
     timeout: float,

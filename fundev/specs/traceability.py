@@ -13,7 +13,7 @@ import io
 import re
 import tokenize
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..reviewers.js_lexical import mask_js_noncode
@@ -406,7 +406,7 @@ class RequirementTracer:
         return TraceabilityMatrix(
             change_id=change_id,
             requirements=requirements,
-            generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
         )
 
     def generate_acceptance_checklist(self, change_id: str) -> str:
@@ -418,9 +418,7 @@ class RequirementTracer:
         lines: list[str] = []
         lines.append(f"# 验收检查清单: {change_id}")
         lines.append("")
-        lines.append(
-            f"> 自动生成于: " f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"
-        )
+        lines.append(f"> 自动生成于: " f"{datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
         lines.append(f"> 总需求数: {len(requirements)}")
         lines.append("")
 
@@ -456,9 +454,7 @@ class RequirementTracer:
         lines: list[str] = []
         lines.append("# Fundev 治理总报告")
         lines.append("")
-        lines.append(
-            f"> 生成时间: " f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}"
-        )
+        lines.append(f"> 生成时间: " f"{datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
         lines.append("")
 
         change_dirs = sorted(

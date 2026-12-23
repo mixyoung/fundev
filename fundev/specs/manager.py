@@ -12,7 +12,7 @@ import os
 import re
 import shutil
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
@@ -68,7 +68,7 @@ class SpecManager:
         """保存规范"""
         spec_path = self.get_spec_path(spec.name)
         spec_path.parent.mkdir(parents=True, exist_ok=True)
-        spec.updated_at = datetime.now(timezone.utc)
+        spec.updated_at = datetime.now(UTC)
         spec_path.write_text(spec.to_markdown(), encoding="utf-8")
 
     def list_specs(self) -> list[str]:
@@ -245,7 +245,7 @@ class ChangeManager:
         """Serialize through the existing Core path; progress keeps other bytes intact."""
         change_path = self.get_change_path(change.id)
         change_path.mkdir(parents=True, exist_ok=True)
-        change.updated_at = datetime.now(timezone.utc)
+        change.updated_at = datetime.now(UTC)
 
         # 保存提案
         if change.proposal and not task_progress_only:
@@ -371,7 +371,7 @@ class ChangeManager:
                 targets[path] = spec.to_markdown().encode("utf-8")
             meta_path = source / "change.yaml"
             before[meta_path] = original.get("change.yaml")
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(UTC).isoformat()
             original_meta = before[meta_path]
             metadata = (yaml.safe_load(original_meta) or {}) if original_meta else {}
             if not isinstance(metadata, dict):
@@ -587,8 +587,8 @@ class ChangeManager:
 
     def _normalize_datetime(self, value: datetime) -> datetime:
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
     def _parse_tasks(self, content: str) -> list[Task]:
         """解析任务"""

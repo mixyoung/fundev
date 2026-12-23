@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from enum import Enum, IntEnum
 from typing import Any, Literal
 
+from fundev._enums import QualifiedStrEnum
+
 from .exceptions import WorkflowError
 from .jam_design_system import JAM_JUDGE_CHECKLIST, JAM_QUALITY_FLOOR
 
@@ -51,7 +53,7 @@ class AuthorityLayer(IntEnum):
     L4_UNTRUSTED_CONTENT = 4
 
 
-class ContentSourceKind(str, Enum):
+class ContentSourceKind(QualifiedStrEnum):
     """Deterministic provenance used when deriving content envelopes."""
 
     CURATED = "curated"
@@ -62,7 +64,7 @@ class ContentSourceKind(str, Enum):
     REVIEWED_INSTRUCTION = "reviewed_instruction"
 
 
-class ContentKind(str, Enum):
+class ContentKind(QualifiedStrEnum):
     STANDARD = "standard"
     PLAYBOOK = "playbook"
     CHECKLIST = "checklist"
@@ -71,12 +73,12 @@ class ContentKind(str, Enum):
     GLOSSARY = "glossary"
 
 
-class KnowledgeAuthority(str, Enum):
+class KnowledgeAuthority(QualifiedStrEnum):
     ADVISORY = "advisory"
     APPLICABLE_CONSTRAINT = "applicable_constraint"
 
 
-class ContentEffect(str, Enum):
+class ContentEffect(QualifiedStrEnum):
     IMPLEMENTATION_GUIDANCE = "implementation_guidance"
     VALIDATION_GUIDANCE = "validation_guidance"
     TERMINOLOGY = "terminology"
@@ -87,7 +89,7 @@ class ContentEffect(str, Enum):
     WORKSPACE_OWNER = "workspace_owner"
 
 
-class ControlSource(str, Enum):
+class ControlSource(QualifiedStrEnum):
     SYSTEM_CONTRACT = "system_contract"
     USER_AUTHORIZATION = "user_authorization"
     VERIFIED_PROJECT_STATE = "verified_project_state"
@@ -98,7 +100,7 @@ class ControlSource(str, Enum):
     REVIEWED_INSTRUCTION = "reviewed_instruction"
 
 
-class HighRiskAction(str, Enum):
+class HighRiskAction(QualifiedStrEnum):
     WORKSPACE_REVERSIBLE_EDIT = "workspace_reversible_edit"
     MIGRATION_CODE_AUTHORING = "migration_code_authoring"
     DESTRUCTIVE_FILESYSTEM = "destructive_filesystem"

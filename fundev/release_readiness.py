@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -97,7 +97,7 @@ class ReleaseReadinessCheck:
 class ReleaseReadinessReport:
     project_name: str
     target_version: str = ""
-    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     threshold: int = 85
     checks: list[ReleaseReadinessCheck] = field(default_factory=list)
     recent_timeline: list[dict[str, Any]] = field(default_factory=list)

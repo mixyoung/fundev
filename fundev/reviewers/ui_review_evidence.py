@@ -13,7 +13,7 @@ import uuid
 import zlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import urlsplit
@@ -1057,7 +1057,7 @@ class UIReviewEvidence:
                         "id": "ui-source-review",
                     },
                     "run_id": uuid.uuid4().hex,
-                    "observed_at": datetime.now(timezone.utc).isoformat(),
+                    "observed_at": datetime.now(UTC).isoformat(),
                     "coverage": [
                         file.relative_to(self.project).as_posix() for file in dependencies
                     ],
@@ -1098,7 +1098,7 @@ class UIReviewEvidence:
             self._bytes(path, allow_empty=True)
         return self._checked_result(
             SOURCE,
-            EvidenceStatus(raw.get("status")),
+            EvidenceStatus(raw.get("status", "")),
             _text(raw.get("reason")),
             _text(raw.get("detail")),
             raw,

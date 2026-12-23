@@ -4,14 +4,10 @@ import hashlib
 import io
 import json
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 import pytest
 import yaml
@@ -41,7 +37,7 @@ def _release(version="9.0.0"):
     }
 
 
-def _wheel(*, version="9.0.0", requires=">=3.10"):
+def _wheel(*, version="9.0.0", requires=">=3.12"):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr(
@@ -78,7 +74,7 @@ def test_release_channel_rejects_ambiguous_or_foreign_releases(monkeypatch, muta
 def test_wheel_verified_before_any_install(tmp_path, monkeypatch, problem):
     content = _wheel(
         version="8.0.0" if problem == "version" else "9.0.0",
-        requires=">=99" if problem == "python" else ">=3.10",
+        requires=">=99" if problem == "python" else ">=3.12",
     )
     digest = "0" * 64 if problem == "hash" else hashlib.sha256(content).hexdigest()
     checksum = f"{digest}  fundev-9.0.0-py3-none-any.whl\n"

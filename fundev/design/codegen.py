@@ -9,13 +9,14 @@
 import csv
 import logging
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
+
+from fundev._enums import QualifiedStrEnum
 
 from .generator import DesignSystem
 
 
-class Framework(str, Enum):
+class Framework(QualifiedStrEnum):
     """支持的框架"""
 
     NEXTJS = "nextjs"
@@ -26,7 +27,7 @@ class Framework(str, Enum):
     TAILWIND = "tailwind"
 
 
-class ComponentCategory(str, Enum):
+class ComponentCategory(QualifiedStrEnum):
     """组件类别"""
 
     BUTTON = "button"

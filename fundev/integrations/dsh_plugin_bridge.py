@@ -8,7 +8,7 @@ import os
 import re
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -520,7 +520,7 @@ def _save_bound_task_progress(manager: ChangeManager, change: Change) -> bool:
             "previous_files": binding["files"],
             "task_statuses": statuses,
             "status": status,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
         }
         intent["files"] = {
             name: hashlib.sha256(_progress_bytes(name, data, intent)).hexdigest()

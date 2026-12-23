@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -110,9 +110,9 @@ def test_reused_evidence_must_be_fresh_and_in_scope() -> None:
     stale = EvidenceReference(
         locator="output/old-quality.json",
         owner="qa",
-        captured_at=(datetime.now(timezone.utc) - timedelta(days=30)).isoformat(),
+        captured_at=(datetime.now(UTC) - timedelta(days=30)).isoformat(),
         candidate_scope=ledger.change_id,
-        expires_at=(datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),
+        expires_at=(datetime.now(UTC) - timedelta(days=1)).isoformat(),
     )
 
     with pytest.raises(StagePolicyError, match="stale"):
@@ -129,7 +129,7 @@ def test_reused_evidence_must_be_fresh_and_in_scope() -> None:
 
 def test_reused_evidence_requires_expiry_and_is_invalidated_after_expiry() -> None:
     ledger = _ledger()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     evidence = EvidenceReference(
         locator="output/quality.json",
         owner="qa",
@@ -386,7 +386,7 @@ def test_architectural_change_cannot_skip_docs_or_confirmation() -> None:
 
 def test_reused_evidence_from_another_change_is_rejected() -> None:
     ledger = _ledger()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     evidence = EvidenceReference(
         locator="output/quality.json",
         owner="qa",

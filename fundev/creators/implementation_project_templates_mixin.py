@@ -132,7 +132,7 @@ class ImplementationProjectTemplatesMixin:
                 "[project]\n"
                 f'name = "{self.package_name}-backend"\n'
                 'version = "0.1.0"\n'
-                'requires-python = ">=3.11"\n'
+                'requires-python = ">=3.12"\n'
                 "dependencies = [\n"
                 '    "fastapi>=0.110.0",\n'
                 '    "uvicorn[standard]>=0.27.0",\n'

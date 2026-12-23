@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -776,7 +776,7 @@ class TestUtilityFunctions:
         assert _extract_json_object("[1, 2, 3]") is None
 
     def test_json_default_datetime(self) -> None:
-        dt = datetime(2026, 4, 11, 12, 0, 0, tzinfo=timezone.utc)
+        dt = datetime(2026, 4, 11, 12, 0, 0, tzinfo=UTC)
         result = _json_default(dt)
         assert "2026-04-11" in result
 
@@ -796,7 +796,7 @@ class TestUtilityFunctions:
         assert _serialize_datetime(None) is None
 
     def test_serialize_datetime_value(self) -> None:
-        dt = datetime(2026, 4, 11, tzinfo=timezone.utc)
+        dt = datetime(2026, 4, 11, tzinfo=UTC)
         result = _serialize_datetime(dt)
         assert "2026-04-11" in result
 
@@ -809,6 +809,6 @@ class TestUtilityFunctions:
         assert result.year == 2026
 
     def test_deserialize_datetime_already_datetime(self) -> None:
-        dt = datetime(2026, 4, 11, tzinfo=timezone.utc)
+        dt = datetime(2026, 4, 11, tzinfo=UTC)
         result = _deserialize_datetime(dt)
         assert result is dt

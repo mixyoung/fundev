@@ -22,6 +22,7 @@ from fundev.specs.models import (
     Task,
     TaskStatus,
 )
+from datetime import UTC
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -574,7 +575,7 @@ class TestChangeManagerCompleteness:
         assert result.tzinfo is not None
 
     def test_normalize_datetime_aware(self, change_manager):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        result = change_manager._normalize_datetime(datetime(2026, 1, 1, tzinfo=timezone.utc))
+        result = change_manager._normalize_datetime(datetime(2026, 1, 1, tzinfo=UTC))
         assert result.tzinfo is not None

@@ -1,7 +1,7 @@
 """Session checkpoint — save/restore pipeline state for crash recovery."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +21,7 @@ def checkpoint_text(phase: str, context: dict[str, Any]) -> str:
 
     checkpoint = {
         "phase": phase,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "completed_phases": context.get("completed_phases", []),
         "user_input": {
             k: v

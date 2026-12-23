@@ -4,16 +4,8 @@ Fundev 项目类型检测器
 
 import json
 import re
+import tomllib
 from pathlib import Path
-
-# 尝试导入 TOML 解析库
-try:
-    import tomllib  # Python 3.11+
-except ImportError:
-    try:
-        import tomli as tomllib  # Python < 3.11
-    except ImportError:
-        tomllib = None
 
 from .models import (
     ArchitecturePattern,
@@ -162,7 +154,7 @@ def _detect_python_project_type(project_path: Path) -> ProjectCategory:
         except OSError:
             pass
 
-    if pyproject_toml.exists() and tomllib is not None:
+    if pyproject_toml.exists():
         try:
             with open(pyproject_toml, "rb") as f:
                 data = tomllib.load(f)

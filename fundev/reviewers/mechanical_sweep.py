@@ -18,16 +18,12 @@ import re
 import subprocess  # nosec B404
 import sys
 import tokenize
+import tomllib
 from collections import defaultdict, deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 from ..analyzer.dependency_graph import DependencyGraphBuilder
 from .js_lexical import mask_js_noncode

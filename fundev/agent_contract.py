@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 from fnmatch import fnmatchcase
 from typing import Any
+
+from fundev._enums import QualifiedStrEnum
 
 
 class AgentContractError(ValueError):
     """Raised when an assignment violates the Harness authority hierarchy."""
 
 
-class AgentLevel(str, Enum):
+class AgentLevel(QualifiedStrEnum):
     ROOT = "root"
     COORDINATOR = "coordinator"
     WRITER = "writer"
