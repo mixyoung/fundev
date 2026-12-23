@@ -8,7 +8,7 @@
 
 import type { SiteLocale } from './site-locale';
 
-export const RELEASE_TAG = 'v4.4.0';
+export const RELEASE_TAG = 'v4.5.0';
 export const CONTACT_EMAIL = 'mixyoung@gmail.com';
 export const RELEASE_VERSION = RELEASE_TAG.slice(1);
 export const INSTALL_COMMAND = `uv tool install fundev`;
