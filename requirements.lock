@@ -1,6 +1,5 @@
 # Fundev direct dependency pins and release security constraints
-# Synchronized with pyproject.toml and uv.lock for 2.7.0 preparation, 2026-12-01.
-# Runtime remains Python >=3.10. Full security/release tooling uses Python >=3.11.
+# Runtime, development and release tooling require Python >=3.12.
 # This legacy container input pins direct dependencies and selected development
 # tools, not the entire transitive graph. uv.lock is the full project lock.
 
@@ -14,7 +13,6 @@ defusedxml==0.7.1
 openai==1.109.1
 fastapi==0.136.0
 uvicorn==0.44.0
-tomli==2.4.1; python_version < "3.11"
 anyio==4.14.2
 certifi==2026.10.18
 click==8.3.3

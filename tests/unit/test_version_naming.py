@@ -2,17 +2,12 @@
 
 import json
 import re
-import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
 import pytest
 import yaml
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 from fundev import __version__
 from fundev.creators.document_generator import DocumentGenerator

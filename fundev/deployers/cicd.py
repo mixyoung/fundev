@@ -93,7 +93,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Install frontend dependencies
         if: ${{{{ hashFiles('frontend/package.json') != '' }}}}
@@ -312,7 +312,7 @@ variables:
 # ========== 质量检查 ==========
 quality:
   stage: quality
-  image: python:3.11-alpine
+  image: python:3.12-alpine
   before_script:
     - apk add --no-cache nodejs npm git
   script:
@@ -350,7 +350,7 @@ quality:
 # ========== 单元测试 ==========
 test:
   stage: test
-  image: python:3.11-alpine
+  image: python:3.12-alpine
   before_script:
     - apk add --no-cache nodejs npm
   services:

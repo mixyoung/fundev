@@ -1,15 +1,10 @@
 """Published runtime/version surfaces must agree with the package metadata."""
 
-import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 import yaml
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 from fundev import __version__
 from fundev.branding import VERSION
@@ -74,30 +69,32 @@ def test_browser_library_is_development_only():
         assert any(item.startswith("playwright") for item in dependencies)
 
 
-def test_security_tool_floor_preserves_python310_runtime_support():
+def test_python_floor_and_dev_tools_match_supported_interpreters():
     from packaging.requirements import Requirement
     from packaging.specifiers import SpecifierSet
 
+    from fundev import MIN_PYTHON
+
     root = Path(__file__).resolve().parents[2]
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    assert "3.10" in SpecifierSet(metadata["project"]["requires-python"])
+    floor = metadata["project"]["requires-python"]
+    assert floor == ">=3.12" and MIN_PYTHON == (3, 12)
+    assert tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))["requires-python"] == floor
+    versions = SpecifierSet(floor)
+    assert all(v not in versions for v in ("3.10.19", "3.11.99"))
+    for v in ("3.12", "3.13", "3.14", "3.15"):
+        assert v in versions
+        assert f"Programming Language :: Python :: {v}" in metadata["project"]["classifiers"]
     runtime = {Requirement(item).name for item in metadata["project"]["dependencies"]}
-    assert not {"pip-audit", "filelock", "pillow"} & runtime
-    for dependencies in (
+    assert not {"pip-audit", "filelock", "pillow", "tomli"} & runtime
+    for deps in (
         metadata["project"]["optional-dependencies"]["dev"],
         metadata["dependency-groups"]["dev"],
     ):
-        for version, expected in (("3.10", set()), ("3.11", {"pip-audit", "filelock"})):
-            selected = {
-                requirement.name
-                for item in dependencies
-                if (requirement := Requirement(item)).name in {"pip-audit", "filelock"}
-                and (
-                    requirement.marker is None
-                    or requirement.marker.evaluate({"python_version": version})
-                )
-            }
-            assert selected == expected
+        unconditional = {
+            Requirement(item).name for item in deps if Requirement(item).marker is None
+        }
+        assert {"pip-audit", "filelock", "httpx2"} <= unconditional
 
 
 def test_legacy_dependency_pins_and_container_inputs_match_current_metadata():
@@ -160,7 +157,8 @@ def test_package_data_declarations_cover_static_runtime_assets():
     expected = {
         path.relative_to(root).as_posix()
         for path in (root / "fundev").rglob("*")
-        if path.is_file() and path.suffix in {".csv", ".yaml", ".yml", ".md", ".html"}
+        if path.is_file()
+        and path.suffix in {".csv", ".yaml", ".yml", ".md", ".html"}
         and not path.is_relative_to(frontend)
     }
     expected.update(

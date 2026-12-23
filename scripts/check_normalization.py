@@ -8,16 +8,11 @@ import importlib.util
 import os
 import re
 import subprocess
-import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RULES = ("terms", "version", "generated")

@@ -506,28 +506,11 @@ def test_s02_unrelated_words_cannot_hide_synthetic_secret(suffix):
 @pytest.mark.parametrize(
     "module", ["fundev.reviewers.mechanical_sweep", "fundev.orchestrator.standards_context"]
 )
-def test_u12_tomli_fallback_without_tomllib(monkeypatch, module):
-    import builtins
-    import runpy
-    import sys
+def test_u12_uses_standard_library_toml(module):
+    import importlib
+    import tomllib
 
-    import tomli
-
-    original = builtins.__import__
-    calls = []
-
-    def import_module(name, *args, **kwargs):
-        if name == "tomllib":
-            raise ModuleNotFoundError("synthetic Python 3.10")
-        if name == "tomli":
-            calls.append(name)
-        return original(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", import_module)
-    monkeypatch.delitem(sys.modules, module, raising=False)
-    namespace = runpy.run_module(module, alter_sys=True)
-    assert namespace["tomllib"] is tomli
-    assert calls
+    assert importlib.import_module(module).tomllib is tomllib
 
 
 def test_u13_fts_content_digest_deletion_and_unreadable(tmp_path, monkeypatch):
