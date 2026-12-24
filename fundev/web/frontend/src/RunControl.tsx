@@ -1,143 +1,246 @@
-import { type FormEvent, useState } from 'react';
-import { api, errorText } from './api';
-import { LoadState } from './Review';
+import { useRef, useState } from 'react';
+import { AlertDialog } from '@astryxdesign/core/AlertDialog';
+import { Button } from '@astryxdesign/core/Button';
+import { CheckboxList, CheckboxListItem } from '@astryxdesign/core/CheckboxList';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { api, errorText, writeError, uncertain } from './api';
+import { LoadState, Feedback, Modal, Pill, useGuardedDraft, type Notice } from './common';
 import { useApi } from './resources';
-import { type Run, activeRuns, statusLabel, timeLabel } from './workflow';
+import {
+  activeRuns,
+  type Run,
+  type Settings,
+  safeSettings,
+  validSettings,
+  describeChanges,
+} from './workflow';
+import { type Choice, Parameters } from './pages/Settings';
 
-type Choice = { id: string; name: string; description?: string };
-type Settings = {
-  quality_gate: number;
-  host_compatibility_min_score: number;
-  host_compatibility_min_ready_hosts: number;
-  language_preferences: string[];
-};
-const defaults: Settings = {
-  quality_gate: 80, host_compatibility_min_score: 80,
-  host_compatibility_min_ready_hosts: 1, language_preferences: [],
-};
-const thresholds = [
-  ['quality_gate', '质量门禁阈值', 100],
-  ['host_compatibility_min_score', '宿主兼容评分阈值', 100],
-  ['host_compatibility_min_ready_hosts', '最少 Ready Host 数', undefined],
-] as const;
-
-export function RunControl({ projectDir, run, onStarted, onChanged }: {
-  projectDir: string; run?: Run; onStarted: (runId: string) => void; onChanged: () => void;
+export function RunControl({
+  projectDir,
+  run,
+  blocked,
+  onStarted,
+  onChanged,
+}: {
+  projectDir: string;
+  run?: Run;
+  blocked?: string;
+  onStarted: (id: string) => void;
+  onChanged: () => void;
 }) {
-  const phases = useApi<{ phases: Choice[] }>('/api/phases');
-  const languages = useApi<{ languages: Choice[] }>('/api/catalogs');
-  const [selected, setSelected] = useState<string[]>();
-  const [settings, setSettings] = useState(defaults);
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
   const query = { project_dir: projectDir };
-  const runPhases = selected ?? phases.data?.phases.map((phase) => phase.id) ?? [];
-  const running = Boolean(run && activeRuns.has(run.status));
-
-  async function perform(work: () => Promise<string>) {
+  const phases = useApi<{ phases: Choice[] }>('/api/phases');
+  const catalog = useApi<{ languages: Choice[] }>('/api/catalogs');
+  const config = useApi<Settings>('/api/config', query);
+  const [draft, setDraft] = useState<Settings>();
+  const [chosen, setChosen] = useState<string[]>();
+  const [invalid, setInvalid] = useState(false);
+  const [cancelledId, setCancelledId] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const [verify, setVerify] = useState(false);
+  const [dialog, setDialog] = useState<'start' | 'cancel'>();
+  const [notice, setNotice] = useState<Notice>();
+  const lock = useRef(false);
+  const settings = draft || config.data;
+  const selected = chosen ?? phases.data?.phases.map((p) => p.id) ?? [];
+  const delta = config.data && settings ? describeChanges(config.data, settings) : [];
+  const active = !!run && activeRuns.has(run.status);
+  const disabled =
+    pending ||
+    verify ||
+    active ||
+    !!blocked ||
+    !settings ||
+    !validSettings(settings) ||
+    invalid ||
+    !selected.length ||
+    !!config.error ||
+    !!phases.error ||
+    !catalog.data ||
+    !!catalog.error;
+  useGuardedDraft(!!chosen || !!draft, pending);
+  async function submit(cancel: boolean) {
+    if (lock.current || verify || (cancel ? !run || !['queued', 'running'].includes(run.status) : disabled))
+      return;
+    lock.current = true;
+    setDialog(undefined);
     setPending(true);
     setNotice(undefined);
     try {
-      setNotice({ text: await work() });
-    } catch (error) {
-      setNotice({ text: errorText(error), error: true });
+      if (cancel && run) {
+        const result = await api<{ run_id: string; message: string; status: string }>(
+          '/api/workflow/cancel/' + encodeURIComponent(run.run_id),
+          { method: 'POST', query },
+        );
+        if (result.run_id !== run.run_id || !result.status) throw new Error('需核对取消结果。');
+        setCancelledId(run.run_id);
+        setNotice({ text: result.message });
+        onChanged();
+      } else if (settings) {
+        const result = await api<{ run_id?: string; status: string; message: string }>(
+          '/api/workflow/run',
+          {
+            method: 'POST',
+            query,
+            body: { ...safeSettings(settings), phases: selected },
+          },
+        );
+        if (result.status !== 'started' || !result.run_id) throw new Error('未取得新运行编号。');
+        setNotice({ text: result.message });
+        setChosen(undefined);
+        setDraft(undefined);
+        onStarted(result.run_id);
+      }
+    } catch (e) {
+      setNotice({ text: writeError(e), error: true });
+      setVerify(uncertain(e));
+      onChanged();
     } finally {
+      lock.current = false;
       setPending(false);
+      config.refresh();
     }
   }
-
-  function start(event: FormEvent) {
-    event.preventDefault();
-    if (!runPhases.length || running || pending) return;
-    void perform(async () => {
-      const response = await api<{ run_id: string; message: string }>('/api/workflow/run', {
-        method: 'POST', query, body: { ...settings, phases: runPhases },
-      });
-      onStarted(response.run_id);
-      return response.message;
-    });
-  }
-
-  return <section className="panel">
-    <div className="panel-header"><h2>执行工作流</h2><p>宿主负责模型与开发，Fundev 记录流程和门禁。</p></div>
-    <form className="panel-body stack" onSubmit={start}>
-      <LoadState {...phases} retry={phases.refresh} />
-      <LoadState {...languages} retry={languages.refresh} />
-      {notice && <p className={`notice ${notice.error ? 'error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-      {run && <p className="muted"><code>{run.run_id}</code> · {statusLabel[run.status] ?? run.status}
-        {typeof run.progress === 'number' && ` · ${run.progress}%`}</p>}
-      {phases.data && <fieldset className="stack">
-        <legend>运行阶段</legend>
-        <div className="phase-options">{phases.data.phases.map((phase) =>
-          <label key={phase.id} title={phase.description}>
-            <input type="checkbox" checked={runPhases.includes(phase.id)} onChange={(event) => setSelected(
-              event.target.checked ? [...runPhases, phase.id] : runPhases.filter((id) => id !== phase.id),
-            )} /> {phase.name}
-          </label>)}
+  return (
+    <div className="stack">
+      <section className="panel">
+        <header className="panel-header">
+          <h2>运行状态</h2>
+          {run && <Pill status={run.status} />}
+        </header>
+        <div className="panel-body stack">
+          {run ? (
+            <>
+              <div className="row between">
+                <code>{run.run_id}</code>
+                {['queued', 'running'].includes(run.status) && (
+                  <Button
+                    label="取消运行"
+                    variant="destructive"
+                    isDisabled={pending || verify || cancelledId === run.run_id}
+                    onClick={() => setDialog('cancel')}
+                  />
+                )}
+              </div>
+              {run.message && <p>{run.message}</p>}
+              {typeof run.progress === 'number' && (
+                <ProgressBar label="执行进度" max={100} value={run.progress} hasValueLabel />
+              )}
+              <div className="row">
+                {run.requested_phases?.map((id) => (
+                  <span key={id} className="tag">
+                    {phases.data?.phases.find((p) => p.id === id)?.name || id} ·{' '}
+                    {run.completed_phases?.includes(id) ? '已完成' : '尚未完成'}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p>暂无所选运行</p>
+          )}
+          <Feedback notice={notice} />
+          {blocked && <p>{blocked}</p>}
+          {verify && (
+            <Button
+              label="重新核对运行列表"
+              onClick={() => {
+                onChanged();
+                config.refresh();
+                setVerify(false);
+              }}
+            />
+          )}
         </div>
-        {run?.requested_phases?.length ? <ul className="compact-list">{run.requested_phases.map((id) => {
-          const complete = run.completed_phases?.includes(id);
-          const name = phases.data?.phases.find((phase) => phase.id === id)?.name ?? id;
-          return <li key={id}>{name} · {complete ? '已完成' : '尚未完成'}</li>;
-        })}</ul> : null}
-      </fieldset>}
-      <div className="fields">{thresholds.map(([key, label, maximum]) =>
-        <label className="field" key={key}>{label}<input type="number" min={0} max={maximum} required
-          value={Number.isNaN(settings[key]) ? '' : settings[key]}
-          onChange={(event) => setSettings({ ...settings, [key]: event.currentTarget.valueAsNumber })} />
-        </label>)}</div>
-      <label className="field">运行语言偏好（可多选，留空沿用项目配置）
-        <select multiple size={5} value={settings.language_preferences}
-          onChange={(event) => setSettings({ ...settings, language_preferences: Array.from(
-            event.currentTarget.selectedOptions, (option) => option.value,
-          ) })}>
-          {languages.data?.languages.map((choice) => <option value={choice.id} key={choice.id}>{choice.name}</option>)}
-        </select>
-      </label>
-      <p className="muted">运行时会同步项目的门禁阈值。</p>
-      <div className="actions">
-        <button type="button" className="button" disabled={pending} onClick={() => void perform(async () => {
-          const config = await api<Partial<Settings>>('/api/config', { query });
-          setSettings({
-            quality_gate: config.quality_gate ?? defaults.quality_gate,
-            host_compatibility_min_score: config.host_compatibility_min_score ?? defaults.host_compatibility_min_score,
-            host_compatibility_min_ready_hosts: config.host_compatibility_min_ready_hosts
-              ?? defaults.host_compatibility_min_ready_hosts,
-            language_preferences: config.language_preferences ?? [],
-          });
-          return '已读取项目配置';
-        })}>读取项目配置</button>
-        <button className="button button-primary" type="submit" disabled={pending || running || !runPhases.length}>
-          执行工作流
-        </button>
-        {run && ['queued', 'running'].includes(run.status) &&
-          <button className="button button-danger" type="button" disabled={pending} onClick={() => void perform(async () => {
-            const result = await api<{ message: string }>(`/api/workflow/cancel/${encodeURIComponent(run.run_id)}`,
-              { method: 'POST', query });
-            onChanged();
-            return result.message;
-          })}>取消运行</button>}
-      </div>
-    </form>
-  </section>;
-}
-
-export function RunHistory({ runs, active, onSelect }: {
-  runs?: Run[]; active?: string; onSelect: (runId: string) => void;
-}) {
-  if (!runs) return null;
-  if (!runs.length) return <p className="empty">此项目没有运行记录。</p>;
-  return <div className="table-scroll"><table>
-    <thead><tr><th scope="col">运行编号</th><th scope="col">运行状态</th><th scope="col">进度</th>
-      <th scope="col">执行阶段</th><th scope="col">更新时间</th></tr></thead>
-    <tbody>{runs.map((run) => <tr key={run.run_id}>
-      <td><button type="button" className="button button-small run-id"
-        aria-current={run.run_id === active ? 'true' : undefined}
-        onClick={() => onSelect(run.run_id)}>{run.run_id}</button></td>
-      <td>{statusLabel[run.status] ?? run.status}</td>
-      <td>{typeof run.progress === 'number' ? `${run.progress}%` : '—'}</td>
-      <td>{run.completed_phases?.length ?? 0}/{run.requested_phases?.length ?? '—'}</td>
-      <td>{timeLabel(run.updated_at) || '—'}</td>
-    </tr>)}</tbody>
-  </table></div>;
+      </section>
+      <section className="panel">
+        <header className="panel-header">
+          <h2>运行参数</h2>
+          <p>宿主负责模型与开发，Fundev 负责流程治理与证据。</p>
+        </header>
+        <div className="panel-body stack">
+          <LoadState {...phases} retry={phases.refresh} />
+          <LoadState {...config} retry={config.refresh} />
+          <LoadState {...catalog} retry={catalog.refresh} />
+          {phases.data && (
+            <CheckboxList label="运行阶段" value={selected} onChange={setChosen} isDisabled={pending}>
+              {phases.data.phases.map((p) => (
+                <CheckboxListItem key={p.id} label={p.name} value={p.id} description={p.description} />
+              ))}
+            </CheckboxList>
+          )}
+          {settings && catalog.data && (
+            <Parameters
+              value={settings}
+              onChange={setDraft}
+              busy={pending}
+              languages={catalog.data.languages}
+              onInvalid={setInvalid}
+            />
+          )}
+          <p className="muted">
+            启动会同步项目的语言偏好和门禁阈值。勾选的是执行参数，人工审批仍按实际流程进行。
+          </p>
+          {delta.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          <div className="actions">
+            <Button
+              label="读取项目配置"
+              isDisabled={pending}
+              onClick={async () => {
+                if (draft && !window.confirm('使用项目配置替换当前参数？')) return;
+                try {
+                  config.setData(await api<Settings>('/api/config', { query }));
+                  setDraft(undefined);
+                  setInvalid(false);
+                  setNotice({ text: '项目配置已重新读取。' });
+                } catch (e) {
+                  setNotice({ text: errorText(e), error: true });
+                }
+              }}
+            />
+            <Button
+              variant="primary"
+              label="启动运行"
+              isLoading={pending}
+              isDisabled={disabled}
+              onClick={() => setDialog('start')}
+            />
+          </div>
+        </div>
+      </section>
+      {dialog === 'start' && (
+        <Modal title="确认启动工作流" onClose={() => setDialog(undefined)}>
+          <p>项目 · {projectDir}</p>
+          <p>{selected.map((id) => phases.data?.phases.find((p) => p.id === id)?.name || id).join('、')}</p>
+          <strong>{delta.length ? '以下设置会写回当前项目' : '沿用项目语言和门禁配置'}</strong>
+          {delta.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {delta.length > 0 && <p>即使后续启动失败，配置也可能已写入。</p>}
+          <Button
+            label="确认启动"
+            variant="primary"
+            onClick={() => void submit(false)}
+            isDisabled={disabled}
+          />
+        </Modal>
+      )}
+      {dialog === 'cancel' && run && (
+        <AlertDialog
+          isOpen
+          title="取消运行？"
+          description={projectDir + ' · ' + run.run_id}
+          onOpenChange={(open) => {
+            if (!open) setDialog(undefined);
+          }}
+          actionLabel="确认取消运行"
+          cancelLabel="继续执行"
+          actionVariant="destructive"
+          onAction={() => void submit(true)}
+        />
+      )}
+    </div>
+  );
 }

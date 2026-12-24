@@ -1,0 +1,96 @@
+@import '@astryxdesign/theme-neutral/fonts.css';
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+
+:root,
+[data-astryx-theme='neutral'] {
+  --fd-canvas: light-dark(#f5f7fa, #0e141c);
+  --fd-surface: light-dark(#ffffff, #151e29);
+  --fd-raised: light-dark(#ffffff, #1c2836);
+  --fd-subtle: light-dark(#ebf0f6, #202d3d);
+  --fd-text: light-dark(#15263a, #f1f5fa);
+  --fd-secondary: light-dark(#40556d, #c1cddb);
+  --fd-muted: light-dark(#52667b, #9eb0c4);
+  --fd-divider: light-dark(#dce3eb, #334458);
+  --fd-control: light-dark(#748395, #72869f);
+  --fd-brand: light-dark(#1856c6, #8cb8ff);
+  --fd-hover: light-dark(#1045a7, #a7caff);
+  --fd-pressed: light-dark(#0e398b, #72a6ff);
+  --fd-on-brand: light-dark(#ffffff, #0d213d);
+  --fd-selected: light-dark(#e7efff, #1b3457);
+  --fd-focus: light-dark(#1153cc, #8dc0ff);
+  --fd-success: light-dark(#116346, #7ddcb8);
+  --fd-success-bg: light-dark(#e2f5ec, #113b30);
+  --fd-warning: light-dark(#804400, #ffd08a);
+  --fd-warning-bg: light-dark(#fff1d8, #442e12);
+  --fd-error: light-dark(#aa2434, #ff9da7);
+  --fd-error-bg: light-dark(#fdebed, #48202a);
+  --fd-info: light-dark(#15539d, #9dc8ff);
+  --fd-info-bg: light-dark(#e9f2ff, #172f50);
+  --fd-disabled: light-dark(#59687b, #91a2b8);
+  --fd-disabled-bg: light-dark(#ebeff4, #253242);
+  --color-background-body: var(--fd-canvas);
+  --color-background-surface: var(--fd-surface);
+  --color-background-card: var(--fd-surface);
+  --color-background-popover: var(--fd-raised);
+  --color-background-muted: var(--fd-subtle);
+  --color-text-primary: var(--fd-text);
+  --color-text-secondary: var(--fd-secondary);
+  --color-text-disabled: var(--fd-disabled);
+  --color-accent: var(--fd-brand);
+  --color-on-accent: var(--fd-on-brand);
+  --color-accent-muted: var(--fd-selected);
+  --color-text-accent: var(--fd-brand);
+  --color-border: var(--fd-divider);
+  --color-border-emphasized: var(--fd-control);
+  --color-border-control: var(--fd-control);
+  --color-text-error: var(--fd-error);
+  --color-error-muted: var(--fd-error-bg);
+  --color-on-error-muted: var(--fd-error);
+  --color-text-info: var(--fd-info);
+  --color-info-muted: var(--fd-info-bg);
+  --color-on-info-muted: var(--fd-info);
+  --color-text-warning: var(--fd-warning);
+  --color-warning-muted: var(--fd-warning-bg);
+  --color-on-warning-muted: var(--fd-warning);
+  --color-text-success: var(--fd-success);
+  --color-success-muted: var(--fd-success-bg);
+  --color-on-success-muted: var(--fd-success);
+  --font-family-body:
+    Figtree, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-family-heading: var(--font-family-body);
+  --font-family-code: 'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+  --radius-inner: 4px;
+  --radius-element: 6px;
+  --radius-container: 8px;
+  --radius-page: 12px;
+  --fd-shadow: 0 8px 24px light-dark(rgb(14 36 64 / 12%), rgb(0 0 0 / 32%));
+  --fd-fast: 120ms;
+  --fd-normal: 180ms;
+  --fd-drawer: 240ms;
+  --fd-sticky: 10;
+  --fd-gap: 16px;
+  --fd-gutter: clamp(16px, 1.8vw, 32px);
+  --annotation-color: #dc2626;
+  --annotation-cursor-dark: #15263a;
+  --paper: #fff;
+}
+:root {
+  color-scheme: light dark;
+  background: var(--fd-canvas);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-astryx-theme='neutral'] {
+    --fd-fast: 0ms;
+    --fd-normal: 0ms;
+    --fd-drawer: 0ms;
+  }
+}

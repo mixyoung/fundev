@@ -2,11 +2,13 @@
 Fundev Web API 集成测试
 """
 
+import io
 import json
 import os
 import re
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -2417,6 +2419,19 @@ class TestWebAPI:
         disposition = archive_resp.headers.get("content-disposition", "")
         assert f"workflow-{run_id}-artifacts.zip" in disposition
         assert len(archive_resp.content) > 0
+
+        ranged = client.get(
+            f"/api/workflow/artifacts/{run_id}/archive",
+            params={"project_dir": str(temp_project_dir)},
+            headers={"Range": "bytes=0-"},
+        )
+        assert ranged.status_code in (200, 206)
+        if ranged.status_code == 206:
+            size = len(ranged.content)
+            assert ranged.headers["content-range"] == f"bytes 0-{size - 1}/{size}"
+        with zipfile.ZipFile(io.BytesIO(ranged.content)) as package:
+            assert package.testzip() is None
+            assert package.read("output/demo-prd.md") == b"# demo"
 
     def test_workflow_artifacts_not_found(self, temp_project_dir: Path):
         client = _make_client()
