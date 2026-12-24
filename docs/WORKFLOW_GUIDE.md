@@ -1,5 +1,7 @@
 # Fundev 详细使用指南
 
+本机升级使用 `fundev update`。升级后重启 `fundev web`，在控制台核对项目、所选运行与服务版本，再继续原工作流。
+
 > 宿主详细试用方式、是否支持 `/fundev`、各宿主正确入口，请优先查看：
 > [HOST_USAGE_GUIDE.md](HOST_USAGE_GUIDE.md)
 

@@ -28,7 +28,7 @@
 
 - [快速开始](./QUICKSTART.md)
 - [安装方式](./INSTALL_OPTIONS.md)
-- [5.0.0 发布说明](./releases/5.0.0.md) · [PyPI](https://pypi.org/project/fundev/5.0.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.0.0)
+- [5.1.0 发布说明](./releases/5.1.0.md) · [PyPI](https://pypi.org/project/fundev/5.1.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.1.0)
 - [4.2.0 发布说明](./releases/4.2.0.md) · [PyPI](https://pypi.org/project/fundev/4.2.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.2.0)
 - [4.1.1 发布说明](./releases/4.1.1.md) · [PyPI](https://pypi.org/project/fundev/4.1.1/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.1.1)
 - [4.1.0 发布说明](./releases/4.1.0.md) · [PyPI](https://pypi.org/project/fundev/4.1.0/) · [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v4.1.0)

@@ -9,17 +9,20 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.33",
+    "@astryxdesign/theme-neutral": "0.7.33",
+    "@stylexjs/stylex": "0.19.2",
     "fflate": "^0.8.4",
-    "lucide-react": "^0.577.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "tsx": "^4.23.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.6"

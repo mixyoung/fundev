@@ -1,6 +1,6 @@
 # Fundev 快速开始
 
-> [Fundev 5.0.0](releases/5.0.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/5.0.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
+> [Fundev 5.1.0](releases/5.1.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/5.1.0/)。参阅[安装方式](INSTALL_OPTIONS.md)和 [DSH 插件指南](DSH_PLUGIN.md)。
 
 ## 1. Fundev 能帮你做什么
 
@@ -155,3 +155,7 @@ fundev uninstall --dry-run
 - 只有维护者准备正式发版时，才继续阅读：
   - 发布入口：[`docs/PUBLISHING.md`](./PUBLISHING.md)
   - 完整作战手册：[`docs/RELEASE_RUNBOOK.md`](./RELEASE_RUNBOOK.md)
+
+## 更新本机控制台
+
+在终端执行 `fundev update`，更新完成后重新启动 `fundev web`。在浏览器中检查服务版本，刷新后仍显示旧版时请确认终端中的可执行文件路径。
