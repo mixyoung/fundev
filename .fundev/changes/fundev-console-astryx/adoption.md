@@ -143,11 +143,14 @@
 - plugins/fundev-codex/skills/fundev/SKILL.md
 - pyproject.toml
 - tests/integration/test_web_api.py
+- tests/unit/test_parking_lot.py
 - uv.lock
 
 ## 验证与未验证
 
 Windows 上以 5.0.0 为起点实测。原版、新版修正前，Chrome 与 Edge 普通 ZIP 请求均收到 204。修正后 Chrome、Edge 和 Chromium 在隔离安装环境中均以完整 206 阅读和下载，并比对包内文档。单元测试另覆盖有完整内容的 200、空内容、截断、错误类型和权限拒绝。前端检查通过，前端测试 14 项通过，定向 Python 回归 235 项通过。版本同步后 77 项版本、公开文档与贡献检查通过。未把浏览器语义检查称为完整读屏认证。最终提交的云端检查、正式制品、发布和官网回读各自以真实结果为准。
+
+首次 Ubuntu 检查在四个解释器版本均复现原测试只扫描首页脚本的问题。改为从真实入口解析未决事项的按需导入，通过 FastAPI 读取对应文件，检查脚本类型、接口路径与原操作文案。保留首页导航和交付命令断言。
 
 ## 决定与回退
 

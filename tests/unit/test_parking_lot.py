@@ -886,9 +886,17 @@ def test_web_dashboard_exposes_parking_lot_ui_and_delivery_smoke_script_runs() -
     assert script is not None
     bundle = client.get("/" + script[1].removeprefix("./"))
     assert bundle.status_code == 200
-    assert "/api/parking-lot" in bundle.text
     assert "未决事项" in bundle.text
-    assert "核验核心文档并解除" in bundle.text
+
+    # Follow the production entry's actual lazy import, never a stale chunk on disk.
+    imports = re.findall(r"""import\(["']\./(Parking-[\w-]+\.js)["']\)""", bundle.text)
+    assert len(imports) == 1
+    parking = client.get("/assets/" + imports[0])
+    assert parking.status_code == 200
+    assert "javascript" in parking.headers["content-type"]
+    assert "/api/parking-lot" in parking.text
+    assert "未决事项" in parking.text
+    assert "核验核心文档并解除" in parking.text
 
     repo_root = Path(__file__).resolve().parents[2]
     proc = subprocess.run(
