@@ -273,7 +273,8 @@ class SkillManager:
                 raise ValueError(f"Unsupported Fundev builtin skill: {skill_name}")
             target_dir = base / skill_name
 
-            self._prepare_target_dir(target_dir, force=force)
+            if target_dir.exists() and not force:
+                raise FileExistsError(f"Target skill already exists: {target_dir}")
             self._write_builtin_skill(target_dir, skill_name, target)
             for extra_name in self.supplemental_builtin_skills(target):
                 if extra_name == skill_name:
@@ -281,7 +282,6 @@ class SkillManager:
                 extra_dir = base / extra_name
                 if extra_dir.exists() and not force:
                     continue  # 补充 Skill 已存在且不强制 → 静默跳过
-                self._prepare_target_dir(extra_dir, force=force)
                 self._write_builtin_skill(extra_dir, extra_name, target)
             return SkillInstallResult(
                 name=skill_name,
@@ -348,8 +348,9 @@ class SkillManager:
         return refreshed
 
     def uninstall(self, name: str, target: str) -> Path:
-        if target in self.OWNED_SKILL_HOSTS:
+        if target in self.OWNED_SKILL_HOSTS or name in self.managed_builtin_skill_names(target):
             from ..integrations.managed_content import (
+                ownership,
                 reconcile_owned_installation,
                 remove_owned_file,
             )
@@ -357,8 +358,14 @@ class SkillManager:
             if name not in self.managed_builtin_skill_names(target):
                 raise ValueError(f"Unsupported {target} builtin skill: {name}")
             directory = self._target_dir(target) / name
-            removed = remove_owned_file(self.project_dir, directory / "SKILL.md")
-            reconcile_owned_installation(self.project_dir, self.user_directories, target)
+
+            removed = False
+            metadata = directory / "agents/openai.yaml"
+            if target == "codex-cli" and str(metadata) in ownership(self.project_dir):
+                removed = remove_owned_file(self.project_dir, metadata)
+            removed = remove_owned_file(self.project_dir, directory / "SKILL.md") or removed
+            if target in self.OWNED_SKILL_HOSTS:
+                reconcile_owned_installation(self.project_dir, self.user_directories, target)
             if not removed:
                 raise FileNotFoundError(f"Skill not found: {name} ({target})")
             return directory
@@ -380,10 +387,10 @@ class SkillManager:
         return target_dir
 
     def managed_skill_cleanup_paths(self, target: str, name: str) -> list[Path]:
-        if target in self.OWNED_SKILL_HOSTS and name not in self.scoped_user_skill_cleanup_names(
-            target
-        ):
-            return []
+        if name in self.managed_builtin_skill_names(target):
+            if name not in self.scoped_user_skill_cleanup_names(target):
+                return []
+            return [self._target_dir(target) / name]
         paths: list[Path] = []
         for candidate in self.compatibility_skill_names(target, name):
             paths.append(self._target_dir(target) / candidate)
@@ -400,18 +407,26 @@ class SkillManager:
         return deduped
 
     def scoped_user_skill_cleanup_names(self, target: str) -> list[str]:
-        if target not in self.OWNED_SKILL_HOSTS:
-            return self.managed_builtin_skill_names(target)
         from ..integrations.install_manifest import load_install_manifest
         from ..integrations.managed_content import ownership
 
         records = ownership(self.project_dir)
-        entry = load_install_manifest(self.project_dir).get("targets", {}).get(target, {})
+        targets = load_install_manifest(self.project_dir)["targets"]
+        entry = targets.get(target, {})
+        shared = {
+            Path(p)
+            for other, data in targets.items()
+            if other != target and isinstance(data, dict)
+            for p in data.get("paths", [])
+            if isinstance(p, str)
+        }
         scopes = entry.get("scopes", {}) if isinstance(entry, dict) else {}
         paths = entry.get("paths", []) if isinstance(entry, dict) else []
         names: list[str] = []
         for name in self.managed_builtin_skill_names(target):
             path = self._target_dir(target) / name / "SKILL.md"
+            if path in shared or path.parent in shared:
+                continue
             record = records.get(str(path.absolute()))
             if str(path.absolute()) in records:
                 if not isinstance(record, dict) or not any(
@@ -424,7 +439,8 @@ class SkillManager:
                 names.append(name)
                 continue
             if (
-                isinstance(scopes, dict)
+                target in self.OWNED_SKILL_HOSTS
+                and isinstance(scopes, dict)
                 and scopes.get("global") is True
                 and isinstance(paths, list)
             ):
@@ -580,10 +596,11 @@ class SkillManager:
         raise FileNotFoundError(f"Skill '{name}' not found in repository")
 
     def _write_builtin_skill(self, target_dir: Path, skill_name: str, target: str) -> None:
-        target_dir.mkdir(parents=True, exist_ok=True)
+        from ..integrations.managed_content import write_generated_file
+
         template = SkillTemplate.for_builtin(skill_name, target)
         skill_content = template.render(target)
-        (target_dir / "SKILL.md").write_text(skill_content, encoding="utf-8")
+        write_generated_file(self.project_dir, target_dir / "SKILL.md", skill_content, force=True)
 
         if target == "codex-cli":
             display_name = "Fundev JAM" if skill_name == "fundev-jam" else "Fundev"
@@ -598,7 +615,6 @@ class SkillManager:
                 else "In Codex CLI use $fundev. In Codex app choose fundev from the slash skill list. Continue the Fundev pipeline for the current request."
             )
             metadata_dir = target_dir / "agents"
-            metadata_dir.mkdir(parents=True, exist_ok=True)
             openai_yaml = (
                 "interface:\n"
                 f'  display_name: "{display_name}"\n'
@@ -607,7 +623,6 @@ class SkillManager:
                 "policy:\n"
                 "  allow_implicit_invocation: true\n"
             )
-            (metadata_dir / "openai.yaml").write_text(
-                openai_yaml,
-                encoding="utf-8",
+            write_generated_file(
+                self.project_dir, metadata_dir / "openai.yaml", openai_yaml, force=True
             )

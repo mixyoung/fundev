@@ -31,6 +31,7 @@ from ..native_skill_hosts import NATIVE_SKILL_HOSTS
 from ..user_directories import UserDirectoryContext, ensure_plain_path
 from ..workflow_contract import readonly_request_guidance
 from .catalog_mixin import IntegrationCatalogMixin
+from .managed_content import write_generated_file
 from .manager_content_mixin import IntegrationManagerContentMixin
 from .models import HostAdapterProfile, IntegrationTarget
 
@@ -1091,6 +1092,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 )
                 if global_slash is not None and global_slash != project_slash:
                     surfaces[f"global-slash:{global_slash}"] = global_slash
+                    jam = self.resolve_jam_slash_command_path(
+                        target=target, scope="global", user_directories=self.user_directories
+                    )
+                    surfaces[f"global-slash:{jam}"] = jam
 
         # Project Skills are already included in the integration files above.
         if not include_user_surfaces:
@@ -1109,17 +1114,143 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
         return surfaces
 
-    def collect_uninstall_surface_paths(self, target: str) -> dict[str, Path]:
-        if target != "deepseek-harness":
-            return self.collect_managed_surface_paths(target)
-        from ..skills import SkillManager
+    def _surface_markers(self, target: str, path: Path) -> tuple[str, str] | None:
+        if path.name == "AGENTS.md" and (
+            path == self.project_dir / "AGENTS.md"
+            or path == self.resolve_global_protocol_path(target)
+        ):
+            return self._managed_agents_markers(target)
+        if target == "claude-code" and path.name == "CLAUDE.md":
+            return self.CLAUDE_RULES_BEGIN, self.CLAUDE_RULES_END
+        if target == "deepseek-harness" and path.name == "AGENTS.local.md":
+            return self.DSH_AGENTS_BEGIN, self.DSH_AGENTS_END
+        return None
 
-        surfaces = self.collect_managed_surface_paths(target, include_user_surfaces=False)
-        skills = SkillManager(self.project_dir, user_directories=self.user_directories)
-        for name in skills.scoped_user_skill_cleanup_names(target):
-            for path in self.expected_skill_paths(target, name):
-                surfaces[f"skill:{path}"] = path
-        return surfaces
+    def _ownership_key(self, target: str, path: Path) -> str:
+        markers = self._surface_markers(target, path)
+        return f"{path}|{markers[0]}" if markers else str(path)
+
+    def record_installation(
+        self,
+        target: str,
+        *,
+        include_user_surfaces: bool = False,
+        skill: bool = True,
+        slash: bool = True,
+        integrate: bool = True,
+    ) -> list[str]:
+        """Rebuild the inventory from declared paths, not just this run's writes."""
+        from ..enforcement.host_hooks import HostHooksConfigurator
+        from .install_manifest import record_install_manifest
+        from .managed_content import ownership
+
+        records = ownership(self.project_dir)
+        previous = self.load_install_manifest()["targets"].get(target, {})
+        known = set(previous.get("paths", []))
+        include_global = (
+            include_user_surfaces
+            or previous.get("scopes", {}).get("global", False)
+            or target == "deepseek-harness"
+        )
+        project: set[str] = set()
+        user: set[str] = set()
+        surfaces = self.collect_managed_surface_paths(target, include_user_surfaces=include_global)
+        for key, path in surfaces.items():
+            is_project = key.startswith(("project:", "project-slash:"))
+            if (
+                not is_project
+                and not include_user_surfaces
+                and target != "deepseek-harness"
+                and str(path) not in known
+            ):
+                continue
+            if str(path) not in known:
+                if not self.surface_enabled(target, path, skill=skill, slash=slash):
+                    continue
+                if not integrate and key.startswith("project:"):
+                    continue
+                if self._ownership_key(target, path) not in records:
+                    continue
+            if path.is_file():
+                (project if is_project else user).add(str(path))
+        runtime = False
+        if target in HostHooksConfigurator.NATIVE_HOSTS:
+            settings = HostHooksConfigurator(self.project_dir).settings_path(target)
+            hook_key = "hooks:" + settings.relative_to(self.project_dir).as_posix()
+            if target in records.get(hook_key, {}).get("hosts", []) and settings.is_file():
+                project.add(str(settings))
+                runtime = True
+        paths = sorted(project | user)
+        scopes = {"project": bool(project), "global": bool(user), "runtime": runtime}
+        if paths != previous.get("paths") or scopes != previous.get("scopes"):
+            record_install_manifest(
+                self.project_dir,
+                host=target,
+                family=self.host_family(target),
+                scopes=scopes,
+                paths=paths,
+            )
+        return paths
+
+    def record_repairs(
+        self,
+        report: dict[str, Any],
+        actions: dict[str, dict[str, str]],
+        *,
+        check_integrate: bool,
+        check_skill: bool,
+        check_slash: bool,
+        include_user_surfaces: bool = False,
+    ) -> None:
+        registered = self.load_install_manifest()["targets"]
+        for target, host in report["hosts"].items():
+            if target not in registered and target not in actions:
+                continue
+            results = actions.get(target, {})
+            if host["ready"] and not any(v.startswith("failed") for v in results.values()):
+                try:
+                    self.record_installation(
+                        target,
+                        include_user_surfaces=include_user_surfaces,
+                        integrate=check_integrate,
+                        skill=check_skill,
+                        slash=check_slash,
+                    )
+                except (OSError, ValueError) as exc:
+                    results["manifest"] = f"failed: {exc}"
+                    actions[target] = results
+            if any(v.startswith("failed") for v in results.values()):
+                host["ready"] = report["overall_ready"] = False
+
+    def collect_uninstall_surface_paths(self, target: str) -> dict[str, Path]:
+        """Only consider declared files with a receipt for this project and owner."""
+        from .managed_content import ownership
+
+        records = ownership(self.project_dir)
+        targets = self.load_install_manifest()["targets"]
+        entry = targets.get(target, {})
+        known = set(entry.get("paths", []))
+        shared = {
+            self._ownership_key(other, Path(path))
+            for other, data in targets.items()
+            if other != target and isinstance(data, dict)
+            for path in data.get("paths", [])
+            if isinstance(path, str)
+        }
+        candidates = self.collect_managed_surface_paths(
+            target, include_user_surfaces=bool(entry.get("scopes", {}).get("global"))
+        )
+        selected: dict[str, Path] = {}
+        for key, path in candidates.items():
+            owner = self._ownership_key(target, path)
+            if owner in shared:
+                continue
+            if not key.startswith(("project:", "project-slash:")) and str(path) not in known:
+                continue
+            # Legacy rule blocks must pass verified_legacy_surface on removal.
+            if owner in records or self._surface_markers(target, path) is not None:
+                selected[key] = path
+        return selected
 
     def _resolve_surface_declaration(self, *, target: str, surface: str) -> Path:
         normalized = str(surface).strip()
@@ -1368,65 +1499,31 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             from ..enforcement.host_hooks import HostHooksConfigurator
 
             HostHooksConfigurator(self.project_dir).remove_hooks(target)
-        surfaces = self.collect_managed_surface_paths(target=target)
-        shared = self._other_managed_paths(target)
-        removed: list[Path] = []
-        for _key, path in surfaces.items():
-            if path in shared and (
-                path.name == "SKILL.md" or path.name == "copilot-instructions.md"
-            ):
-                continue
-            if target in {
-                *NATIVE_SKILL_HOSTS,
-                "antigravity-cli",
-                "vscode-copilot",
-                "antigravity",
-            } and (path.name == "SKILL.md" or path.name == "copilot-instructions.md"):
-                from .managed_content import ownership, remove_owned_file
+        from .install_manifest import save_install_manifest
+        from .managed_content import remove_owned_file
 
-                if str(path.absolute()) in ownership(self.project_dir) and remove_owned_file(
-                    self.project_dir, path
-                ):
+        surfaces = self.collect_uninstall_surface_paths(target)
+        removed: list[Path] = []
+        issues = []
+        # User Skills are removed separately by SkillManager, including their metadata.
+        for path in dict.fromkeys(p for k, p in surfaces.items() if not k.startswith("skill:")):
+            try:
+                markers = self._surface_markers(target, path)
+                if markers:
+                    changed = self._remove_managed_block(
+                        file_path=path, begin=markers[0], end=markers[1]
+                    )
+                else:
+                    changed = remove_owned_file(self.project_dir, path)
+                if changed:
                     removed.append(path)
-                continue
-            if path.exists():
-                try:
-                    if path.name == "AGENTS.md":
-                        markers = self._managed_agents_markers(target)
-                        if markers is not None:
-                            if self._remove_managed_block(
-                                file_path=path, begin=markers[0], end=markers[1]
-                            ):
-                                removed.append(path)
-                            continue
-                    if target == "claude-code" and path.name == "CLAUDE.md":
-                        if self._remove_managed_block(
-                            file_path=path,
-                            begin=self.CLAUDE_RULES_BEGIN,
-                            end=self.CLAUDE_RULES_END,
-                        ):
-                            removed.append(path)
-                        continue
-                    path.unlink()
-                    removed.append(path)
-                    # 清理空父目录
-                    parent = path.parent
-                    if parent.exists() and not any(parent.iterdir()):
-                        parent.rmdir()
-                except OSError:
-                    pass
-        if target in {
-            *NATIVE_SKILL_HOSTS,
-            "antigravity",
-            "antigravity-cli",
-            "vscode-copilot",
-            "copilot-cli",
-            "codex",
-            "codex-cli",
-        }:
-            manifest = self.load_install_manifest()
-            if manifest["targets"].pop(target, None) is not None:
-                self.save_install_manifest(manifest)
+            except (OSError, ValueError) as exc:
+                issues.append(str(exc))
+        if issues:
+            raise PartialIntegrationRemovalError(issues, removed)
+        targets = self.load_install_manifest()["targets"]
+        if targets.pop(target, None) is not None:
+            save_install_manifest(self.project_dir, {"targets": targets})
         return removed
 
     def _adapter_mode(self, *, target: str, category: str, integration_files: list[str]) -> str:
@@ -2483,15 +2580,38 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
                 if path.read_text(encoding="utf-8") == expected:
                     return False
             return write_owned_file(self.project_dir, path, content.encode("utf-8"))
-        if path.exists() and not force:
+        return write_generated_file(self.project_dir, path, content, force=force, host=target)
+
+    def surface_enabled(
+        self, target: str, path: Path, *, skill: bool = True, slash: bool = True
+    ) -> bool:
+        if not skill and path.name == "SKILL.md":
             return False
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        if not slash and self.supports_command_files(target):
+            for scope in ("project", "global"):
+                command = self.resolve_slash_command_path(
+                    target=target,
+                    scope=scope,
+                    project_dir=self.project_dir,
+                    user_directories=self.user_directories,
+                )
+                if path in {
+                    command,
+                    command.with_name(command.name.replace("fundev", "fundev-jam")),
+                }:
+                    return False
         return True
 
-    def setup(self, target: str, force: bool = False) -> list[Path]:
+    def setup(
+        self, target: str, force: bool = False, *, skill: bool = True, slash: bool = True
+    ) -> list[Path]:
         if target not in self.TARGETS:
             raise ValueError(f"Unsupported target: {target}")
+        files = [
+            name
+            for name in self.TARGETS[target].files
+            if self.surface_enabled(target, self.project_dir / name, skill=skill, slash=slash)
+        ]
         if target in {"workbuddy", "zcode"}:
             from .._enforcement_bridge import auto_install_enforcement
             from ..enforcement.host_hooks import HostHooksConfigurator
@@ -2499,7 +2619,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
             HostHooksConfigurator(self.project_dir).validate_config(target)
             paths = []
-            for relative in self.TARGETS[target].files:
+            for relative in files:
                 path = self.project_dir / relative
                 plain_path(path)
                 content = self._build_embedded_skill_content(target=target, relative=relative)
@@ -2510,10 +2630,10 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             from .managed_content import plain_path, write_owned_file
 
             written_dsh: list[Path] = []
-            for relative in self.TARGETS[target].files:
+            for relative in files:
                 plain_path(self.project_dir / relative)
             plain_path(self.install_manifest_path())
-            for relative in self.TARGETS[target].files:
+            for relative in files:
                 path = self.project_dir / relative
                 content = self._append_flow_contract(
                     content=self._build_file_content(target, relative), relative=relative
@@ -2538,8 +2658,14 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             relatives = list(
                 dict.fromkeys(
                     [
-                        *self.TARGETS[target].files,
-                        *self.managed_competition_project_surfaces(target),
+                        *files,
+                        *(
+                            name
+                            for name in self.managed_competition_project_surfaces(target)
+                            if self.surface_enabled(
+                                target, self.project_dir / name, skill=skill, slash=slash
+                            )
+                        ),
                     ]
                 )
             )
@@ -2571,8 +2697,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             return written_windsurf
 
         written_files: list[Path] = []
-        integration = self.TARGETS[target]
-        for relative in integration.files:
+        for relative in files:
             file_path = self.project_dir / relative
             markers = self._managed_agents_markers(target)
             if relative == "AGENTS.md" and markers is not None:
@@ -2617,11 +2742,15 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
 
             written_files.extend(auto_install_enforcement(self.project_dir, target))
 
-        written_files.extend(self._setup_jam_mode_surfaces(target=target, force=force))
+        written_files.extend(
+            self._setup_jam_mode_surfaces(target=target, force=force, skill=skill, slash=slash)
+        )
 
         return written_files
 
-    def _setup_jam_mode_surfaces(self, *, target: str, force: bool) -> list[Path]:
+    def _setup_jam_mode_surfaces(
+        self, *, target: str, force: bool, skill: bool, slash: bool
+    ) -> list[Path]:
         written: list[Path] = []
         seen: set[str] = set()
 
@@ -2634,12 +2763,14 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             seen.add(key)
             written.append(path)
 
-        if self.supports_command_files(target):
+        if slash and self.supports_command_files(target):
             jam_slash = self.setup_jam_slash_command(target=target, force=force)
             _append(jam_slash)
 
         for relative in self.managed_competition_project_surfaces(target):
             file_path = self.project_dir / relative
+            if not self.surface_enabled(target, file_path, skill=skill, slash=slash):
+                continue
             if file_path.exists() and not force:
                 continue
             content = self._append_flow_contract(
@@ -2740,20 +2871,25 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             surface_path = self._resolve_surface_declaration(target=target, surface=surface)
             if surface_path.exists() and not force:
                 continue
-            surface_path.parent.mkdir(parents=True, exist_ok=True)
             content = self._append_flow_contract(
                 content=self._build_file_content(target=target, relative=surface),
                 relative=surface_path.as_posix(),
             )
-            surface_path.write_text(content, encoding="utf-8")
-            written.append(surface_path)
+            if write_generated_file(self.project_dir, surface_path, content, force=force):
+                written.append(surface_path)
         return written
 
-    def setup_global_protocol(self, target: str, force: bool = False) -> Path | None:
+    def setup_global_protocol(
+        self, target: str, force: bool = False, *, skill: bool = True, slash: bool = True
+    ) -> Path | None:
         protocol_file = self.resolve_global_protocol_path(target)
+        if protocol_file is None or not self.surface_enabled(
+            target, protocol_file, skill=skill, slash=slash
+        ):
+            return None
 
         markers = self._managed_agents_markers(target)
-        if protocol_file is not None and protocol_file.name == "AGENTS.md" and markers is not None:
+        if protocol_file.name == "AGENTS.md" and markers is not None:
             content = (
                 self._build_codex_agents_content()
                 if target in {"codex", "codex-cli"}
@@ -2771,7 +2907,7 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             )
             return protocol_file if updated or protocol_file.exists() else None
 
-        if target == "claude-code" and protocol_file is not None:
+        if target == "claude-code":
             block_content = self._append_flow_contract(
                 content=self._build_file_content(target=target, relative=protocol_file.name),
                 relative=protocol_file.as_posix(),
@@ -2784,99 +2920,34 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             )
             return protocol_file if updated or protocol_file.exists() else None
 
-        if target in {"codebuddy", "codebuddy-cli", "codebuddy-cn"} and protocol_file is not None:
-            if protocol_file.exists() and not force:
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(
-                self._append_flow_contract(
-                    content=self._build_content(target),
-                    relative=protocol_file.as_posix(),
-                ),
-                encoding="utf-8",
+        if target not in {
+            "codebuddy",
+            "codebuddy-cli",
+            "codebuddy-cn",
+            "kiro",
+            "kiro-cli",
+            "gemini-cli",
+            "qwen-code",
+            "antigravity",
+            "opencode",
+            "trae",
+            "trae-cn",
+        }:
+            return None
+        if target in {"kiro", "kiro-cli"}:
+            body = self._build_kiro_global_steering_content()
+        elif target == "antigravity":
+            body = self._build_antigravity_context_content()
+        else:
+            body = self._build_content(target)
+        content = self._append_flow_contract(content=body, relative=protocol_file.as_posix())
+        written = write_generated_file(self.project_dir, protocol_file, content, force=force)
+        compatibility = self.resolve_compatibility_protocol_path(target)
+        if compatibility is not None:
+            write_generated_file(
+                self.project_dir,
+                compatibility,
+                self._append_flow_contract(content=content, relative=compatibility.as_posix()),
+                force=force,
             )
-            return protocol_file
-
-        if target in {"kiro", "kiro-cli"} and protocol_file is not None:
-            if protocol_file.exists() and not force:
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(
-                self._append_flow_contract(
-                    content=self._build_kiro_global_steering_content(),
-                    relative=protocol_file.as_posix(),
-                ),
-                encoding="utf-8",
-            )
-            return protocol_file
-
-        if target in {"gemini-cli", "qwen-code"} and protocol_file is not None:
-            if protocol_file.exists() and not force:
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(
-                self._append_flow_contract(
-                    content=self._build_content(target),
-                    relative=protocol_file.as_posix(),
-                ),
-                encoding="utf-8",
-            )
-            return protocol_file
-
-        if target == "antigravity" and protocol_file is not None:
-            if protocol_file.exists() and not force:
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(
-                self._append_flow_contract(
-                    content=self._build_antigravity_context_content(),
-                    relative=protocol_file.as_posix(),
-                ),
-                encoding="utf-8",
-            )
-            return protocol_file
-
-        if target == "opencode" and protocol_file is not None:
-            if protocol_file.exists() and not force:
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(
-                self._append_flow_contract(
-                    content=self._build_content(target),
-                    relative=protocol_file.as_posix(),
-                ),
-                encoding="utf-8",
-            )
-            return protocol_file
-
-        if target in {"trae", "trae-cn"} and protocol_file is not None:
-            compatibility_file = self.resolve_compatibility_protocol_path(target)
-            content = self._append_flow_contract(
-                content=self._build_content(target),
-                relative=protocol_file.as_posix(),
-            )
-            if protocol_file.exists() and not force:
-                if compatibility_file is not None and not compatibility_file.exists():
-                    compatibility_file.parent.mkdir(parents=True, exist_ok=True)
-                    compatibility_file.write_text(
-                        self._append_flow_contract(
-                            content=content,
-                            relative=compatibility_file.as_posix(),
-                        ),
-                        encoding="utf-8",
-                    )
-                return None
-            protocol_file.parent.mkdir(parents=True, exist_ok=True)
-            protocol_file.write_text(content, encoding="utf-8")
-            if compatibility_file is not None:
-                compatibility_file.parent.mkdir(parents=True, exist_ok=True)
-                compatibility_file.write_text(
-                    self._append_flow_contract(
-                        content=content,
-                        relative=compatibility_file.as_posix(),
-                    ),
-                    encoding="utf-8",
-                )
-            return protocol_file
-
-        return None
+        return protocol_file if written else None

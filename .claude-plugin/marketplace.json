@@ -8,7 +8,7 @@
     {
       "name": "fundev-claude",
       "source": "./plugins/fundev-claude",
-      "version": "5.1.0"
+      "version": "5.1.1"
     }
   ]
 }

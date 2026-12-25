@@ -14,6 +14,7 @@ from .integrations.managed_content import (
     block_span,
     digest,
     legacy_whole_block_record,
+    matches_record,
     ownership,
     plain_path,
     save_record,
@@ -82,11 +83,18 @@ def _surfaces(project: Path, include_user: bool) -> dict[str, _Surface]:
         if path.name == "SKILL.md" and path.parent.name in {"fundev", "fundev-jam"}:
             content = SkillTemplate.for_builtin(path.parent.name, host).render(host)
         elif "slash:" in key:
-            builder = (
-                manager._build_toml_command_content
-                if path.suffix == ".toml"
-                else manager._build_slash_command_content
-            )
+            if path.stem == "fundev-jam":
+                builder = (
+                    manager._build_jam_toml_command_content
+                    if path.suffix == ".toml"
+                    else manager._build_jam_slash_command_content
+                )
+            else:
+                builder = (
+                    manager._build_toml_command_content
+                    if path.suffix == ".toml"
+                    else manager._build_slash_command_content
+                )
             content = manager._append_flow_contract(content=builder(host), relative=relative)
         else:
             content = manager._append_flow_contract(
@@ -132,6 +140,7 @@ def _save_surface_record(
     content_hash: str,
     *,
     begin: str | None = None,
+    prefix_hex: str | None = None,
 ) -> None:
     host, surface_key = surface.split("|", 1)
     key = f"{path.absolute()}|{begin}" if begin is not None else str(path.absolute())
@@ -146,6 +155,8 @@ def _save_surface_record(
     }
     record.pop("pending_delete", None)
     if begin is not None:
+        if prefix_hex is not None:
+            record["prefix_hex"] = prefix_hex
         record.setdefault("prefix_hex", "")
         record.setdefault("original_exists", True)
     if record != previous:
@@ -160,7 +171,7 @@ def _whole_record(project: Path, path: Path, actual: bytes, surface: str) -> dic
         raise ValueError("该文件由其他宿主管理，保留原文件")
     if record.get("pending_delete"):
         raise ValueError("删除尚未提交，请先重跑原装卸入口")
-    if record and digest(actual) not in {record.get("sha256"), record.get("pending_sha256")}:
+    if record and not matches_record(actual, record):
         raise ValueError(f"保留用户修改或归属不明的文件：{path}")
     return record
 
@@ -220,7 +231,7 @@ def snapshot_hosts(project: Path, *, include_user: bool) -> dict[str, Any]:
                         project, path, digest(raw), "whole", host="windsurf"
                     )
                     verified_legacy = True
-                if digest(raw) not in {record.get("sha256"), record.get("pending_sha256")}:
+                if not matches_record(raw, record):
                     raise ValueError("保留用户修改或归属不明的 DSH 内容")
                 verified_whole = True
             else:
@@ -288,6 +299,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
             replacement = f"\n{content.rstrip()}\n" if markers else content
 
             span = None
+            prefix_hex = None
             user_binding = entry.get("user_template_sha256")
             if surface.user:
                 if legacy_whole or user_binding != digest(_lf(owned).encode("utf-8")):
@@ -319,6 +331,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                         )
                 if record.get("pending_delete"):
                     raise ValueError("删除尚未提交，请先重跑原装卸入口")
+                prefix_hex = record.get("prefix_hex")
             else:
                 _whole_record(project, path, original, key)
                 if entry.get("historical_template") and not matches_project_template(
@@ -336,6 +349,7 @@ def refresh_hosts(project: Path, snapshot: dict[str, Any], *, include_user: bool
                         path,
                         digest(original[span[0] : span[1]]),
                         begin=markers[0],
+                        prefix_hex=prefix_hex,
                     )
                 elif not markers:
                     _save_surface_record(project, key, path, digest(original))

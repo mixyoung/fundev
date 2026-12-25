@@ -98,4 +98,4 @@ https://mixyoung.github.io/fundev/plugin-market/index.json
 - 工作项未绑定时，先核对当前会话和项目。文本确认不会写入批准，必须通过 Core 操作者入口完成确认。
 - 若副本内容被修改，先核对本地差异。安装器和卸载器会保留有差异的副本。
 
-卸载前在 DSH 移除插件登记并重启。执行 `fundev uninstall --host deepseek-harness --dry-run` 查看影响，再执行 `fundev uninstall --host deepseek-harness`，清理项目接入、当前受管副本和用户配置。已登记时会提示先从 DSH 移除。自管目录由其所有者维护。
+卸载前在 DSH 移除插件登记并重启。执行 `fundev uninstall --host deepseek-harness --dry-run` 查看影响，再执行 `fundev uninstall --host deepseek-harness`，清理项目接入。仅清理有本项目创建记录且未被改动的当前插件副本与用户配置，缺少创建记录的旧文件会保留。已登记时会提示先从 DSH 移除。自管目录由其所有者维护。

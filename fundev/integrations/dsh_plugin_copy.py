@@ -101,7 +101,28 @@ def prepare_plugin(project: Path, *, desktop: bool = False) -> tuple[Path, Path]
     if desktop:
         # Refuse a conflicting desktop installation before changing its shared interpreter.
         _desktop_enabled(_desktop_profile())
-    return install_copy(), write_config(python)
+    from .managed_content import digest, ownership, save_record
+
+    bundle, config = _paths()
+    key = f"dsh-plugin:{bundle}"
+    prior = ownership(root).get(key, {})
+    create_bundle = not bundle.exists()
+    create_config = not config.exists()
+    install_copy()
+    write_config(python)
+    # A project may reuse a plugin or settings created elsewhere without owning them.
+    if create_bundle or create_config:
+        save_record(
+            root,
+            key,
+            {
+                "created_bundle": create_bundle or prior.get("created_bundle", False),
+                "config_sha256": (
+                    digest(config.read_bytes()) if create_config else prior.get("config_sha256", "")
+                ),
+            },
+        )
+    return bundle, config
 
 
 def _desktop_enabled(profile: Path) -> bool:
@@ -261,8 +282,28 @@ def diagnose(project_dir: Path | None = None) -> dict[str, Any]:
     }
 
 
-def remove() -> list[Path]:
+def project_cleanup_paths(project: Path) -> list[Path]:
+    """The explicit DSH uninstall may clean only this project's opt-in installation."""
+    from .managed_content import digest, ownership
+
     target, config = _paths()
+    record = ownership(project).get(f"dsh-plugin:{target}", {})
+    paths = []
+    if record.get("created_bundle") is True and target.exists():
+        paths.append(target)
+    if record.get("config_sha256") and config.exists():
+        ensure_plain_path(config)
+        if digest(config.read_bytes()) != record["config_sha256"]:
+            raise ValueError(f"插件配置已被修改，保留 {config}")
+        paths.append(config)
+    return paths
+
+
+def remove(*, project: Path | None = None) -> list[Path]:
+    from .managed_content import delete_record
+
+    target, config = _paths()
+    selected = project_cleanup_paths(project) if project else [target, config]
     profiles, issues = _profiles()
     if profiles:
         raise ValueError("请先在 DSH 移除 fundev-dsh 并重启，配置档 " + ", ".join(profiles))
@@ -271,12 +312,14 @@ def remove() -> list[Path]:
     ensure_plain_path(target)
     ensure_plain_path(config)
     removed = []
-    if target.exists():
+    if target in selected and target.exists():
         if _contents(target) != _contents(source_dir()):
             raise ValueError(f"插件副本已被修改，保留 {target}")
         shutil.rmtree(target)
         removed.append(target)
-    if config.exists():
+    if config in selected and config.exists():
         config.unlink()
         removed.append(config)
+    if project:
+        delete_record(project, f"dsh-plugin:{target}")
     return removed

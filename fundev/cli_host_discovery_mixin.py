@@ -105,11 +105,7 @@ class CliHostDiscoveryMixin:
         skill_manager,
         target: str,
     ) -> dict[str, Any]:
-        managed_surfaces = (
-            integration_manager.collect_uninstall_surface_paths(target=target)
-            if target == "deepseek-harness"
-            else integration_manager.collect_managed_surface_paths(target=target)
-        )
+        managed_surfaces = integration_manager.collect_uninstall_surface_paths(target=target)
         planned_surface_paths = self._stringify_existing_paths(list(managed_surfaces.values()))
         missing_surface_paths = sorted(
             {str(path) for path in managed_surfaces.values() if not path.exists()}
@@ -1504,7 +1500,7 @@ class CliHostDiscoveryMixin:
 
     def _build_compliance_governance_summary(self, *, project_dir: Path) -> dict[str, Any]:
         return collect_compliance_governance_signal(
-            project_dir, output_dir=project_dir / "output", persist=False
+            project_dir, output_dir=project_dir / "output", persist=False, existing_only=True
         )
 
     def _build_official_compare_summary(
@@ -1846,7 +1842,9 @@ class CliHostDiscoveryMixin:
             if target == "deepseek-harness":
                 try:
                     if missing and (check_integrate or check_skill):
-                        integration_manager.setup(target, force=force)
+                        integration_manager.setup(
+                            target, force=force, skill=check_skill, slash=check_slash
+                        )
                         host_actions["project"] = "refreshed"
                     if include_user_surfaces and check_skill:
                         skill_manager.install("fundev", target, force=force)
@@ -1868,11 +1866,15 @@ class CliHostDiscoveryMixin:
 
             if contract_needs_repair:
                 try:
-                    integration_manager.setup(target=target, force=True)
+                    integration_manager.setup(
+                        target=target, force=True, skill=check_skill, slash=check_slash
+                    )
                     if include_user_surfaces:
-                        integration_manager.setup_global_protocol(target=target, force=True)
+                        integration_manager.setup_global_protocol(
+                            target=target, force=True, skill=check_skill, slash=check_slash
+                        )
                         integration_manager.setup_global_agent_surfaces(target=target, force=True)
-                    if integration_manager.supports_slash(target):
+                    if check_slash and integration_manager.supports_slash(target):
                         integration_manager.setup_slash_command(target=target, force=True)
                         if include_user_surfaces:
                             integration_manager.setup_global_slash_command(
@@ -1897,7 +1899,12 @@ class CliHostDiscoveryMixin:
             try:
                 if (repair_integration or repair_skill) and not contract_needs_repair:
                     # setup() writes the host's project Skills, including the JAM variant.
-                    integration_manager.setup(target=target, force=force and repair_integration)
+                    integration_manager.setup(
+                        target=target,
+                        force=force and repair_integration,
+                        skill=check_skill,
+                        slash=check_slash,
+                    )
                     if repair_integration:
                         host_actions["integrate"] = "fixed"
                     if repair_skill:
@@ -1909,7 +1916,9 @@ class CliHostDiscoveryMixin:
                 if user_surfaces_need_repair and not contract_needs_repair:
                     repaired_any = False
                     if integration_manager.resolve_global_protocol_path(target) is not None:
-                        integration_manager.setup_global_protocol(target=target, force=True)
+                        integration_manager.setup_global_protocol(
+                            target=target, force=True, skill=check_skill, slash=check_slash
+                        )
                         repaired_any = True
                     if integration_manager.managed_user_agent_surfaces(target):
                         integration_manager.setup_global_agent_surfaces(target=target, force=True)

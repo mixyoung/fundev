@@ -12,11 +12,7 @@ from typing import Any
 from rich.panel import Panel
 
 from . import __version__
-from .catalogs import (
-    PRIMARY_HOST_TOOL_IDS,
-)
 from .config import ConfigManager, get_config_manager
-from .integrations.install_manifest import record_install_manifest
 from .terminal import output_mode_label, output_mode_reason
 from .workflow_state import (
     load_framework_playbook_summary,
@@ -142,9 +138,6 @@ class CliHostCommandsMixin:
 
             profile = integration_manager.get_adapter_profile(target)
             manifest_paths: list[str] = []
-            has_project_surface = False
-            has_global_surface = False
-            has_runtime_surface = False
             target_errors: list[str] = []
 
             if getattr(args, "dry_run", False):
@@ -154,6 +147,10 @@ class CliHostCommandsMixin:
                 )
                 self.console.print("  [dim]将写入以下文件:[/dim]")
                 for key, path in surfaces.items():
+                    if not integration_manager.surface_enabled(
+                        target, path, skill=not args.skip_skill, slash=not args.skip_slash
+                    ):
+                        continue
                     exists = path.exists()
                     status = "[dim]已存在[/dim]" if exists else "[cyan]新建[/cyan]"
                     self.console.print(f"    {status} {path}")
@@ -166,7 +163,12 @@ class CliHostCommandsMixin:
 
             if not args.skip_integrate and has_integrate_files:
                 try:
-                    written_files = integration_manager.setup(target=target, force=args.force)
+                    written_files = integration_manager.setup(
+                        target=target,
+                        force=args.force,
+                        skill=not args.skip_skill,
+                        slash=not args.skip_slash,
+                    )
                     integrate_written_count = len(written_files)
                     if target == "zcode":
                         self.console.print(
@@ -181,9 +183,7 @@ class CliHostCommandsMixin:
                             "  Codex 项目 Hook 已配置。请在设置 → Hooks 或 CLI /hooks 中审核并信任后再使用。"
                         )
                     if written_files:
-                        has_project_surface = True
                         manifest_paths.extend(str(item) for item in written_files)
-                    if written_files:
                         if detail:
                             for item in written_files:
                                 self.console.print(
@@ -195,13 +195,15 @@ class CliHostCommandsMixin:
                                 f"  [green]✓[/green] 集成规则: {integrate_written_count} 项"
                             )
                     else:
-                        self.console.print("  [dim]- 集成规则已存在（可加 --force 覆盖）[/dim]")
+                        self.console.print("  [dim]- 集成规则已存在[/dim]")
                     if include_user_surfaces:
                         global_protocol = integration_manager.setup_global_protocol(
-                            target=target, force=args.force
+                            target=target,
+                            force=args.force,
+                            skill=not args.skip_skill,
+                            slash=not args.skip_slash,
                         )
                         if global_protocol is not None:
-                            has_global_surface = True
                             manifest_paths.append(str(global_protocol))
                             if detail:
                                 self.console.print(
@@ -215,7 +217,6 @@ class CliHostCommandsMixin:
                             force=args.force,
                         )
                         if global_agent_surfaces:
-                            has_global_surface = True
                             manifest_paths.extend(str(item) for item in global_agent_surfaces)
                             if detail:
                                 for item in global_agent_surfaces:
@@ -237,10 +238,12 @@ class CliHostCommandsMixin:
                 try:
                     if include_user_surfaces:
                         global_protocol = integration_manager.setup_global_protocol(
-                            target=target, force=args.force
+                            target=target,
+                            force=args.force,
+                            skill=not args.skip_skill,
+                            slash=not args.skip_slash,
                         )
                         if global_protocol is not None:
-                            has_global_surface = True
                             manifest_paths.append(str(global_protocol))
                             if detail:
                                 self.console.print(
@@ -254,7 +257,6 @@ class CliHostCommandsMixin:
                             force=args.force,
                         )
                         if global_agent_surfaces:
-                            has_global_surface = True
                             manifest_paths.extend(str(item) for item in global_agent_surfaces)
                             if detail:
                                 for item in global_agent_surfaces:
@@ -284,9 +286,7 @@ class CliHostCommandsMixin:
                         target_skill_name = SkillManager.default_skill_name(target)
                         installed = set(skill_manager.list_installed(target))
                         if target_skill_name in installed and not args.force:
-                            self.console.print(
-                                f"  [dim]- Skill 已存在: {target_skill_name}（可加 --force 重装）[/dim]"
-                            )
+                            self.console.print(f"  [dim]- Skill 已存在: {target_skill_name}[/dim]")
                         else:
                             install_result = skill_manager.install(
                                 source="fundev",
@@ -295,7 +295,6 @@ class CliHostCommandsMixin:
                                 force=args.force,
                             )
                             manifest_paths.append(str(install_result.path))
-                            has_global_surface = True
                             if detail:
                                 self.console.print(
                                     f"  [green]✓[/green] Skill: {install_result.path}",
@@ -320,11 +319,8 @@ class CliHostCommandsMixin:
                             force=args.force,
                         )
                         if slash_file is None:
-                            self.console.print(
-                                "  [dim]- /fundev 映射已存在（可加 --force 覆盖）[/dim]"
-                            )
+                            self.console.print("  [dim]- /fundev 映射已存在[/dim]")
                         else:
-                            has_project_surface = True
                             manifest_paths.append(str(slash_file))
                             if detail:
                                 self.console.print(
@@ -339,14 +335,11 @@ class CliHostCommandsMixin:
                                 force=args.force,
                             )
                             if global_slash_file is None:
-                                self.console.print(
-                                    "  [dim]- 全局 /fundev 映射已存在（可加 --force 覆盖）[/dim]"
-                                )
+                                self.console.print("  [dim]- 全局 /fundev 映射已存在[/dim]")
                             elif (
                                 slash_file is None
                                 or global_slash_file.resolve() != slash_file.resolve()
                             ):
-                                has_global_surface = True
                                 manifest_paths.append(str(global_slash_file))
                                 if detail:
                                     self.console.print(
@@ -362,11 +355,8 @@ class CliHostCommandsMixin:
                             force=args.force,
                         )
                         if jam_slash_file is None:
-                            self.console.print(
-                                "  [dim]- /fundev-jam 映射已存在（可加 --force 覆盖）[/dim]"
-                            )
+                            self.console.print("  [dim]- /fundev-jam 映射已存在[/dim]")
                         else:
-                            has_project_surface = True
                             manifest_paths.append(str(jam_slash_file))
                             if detail:
                                 self.console.print(
@@ -383,14 +373,11 @@ class CliHostCommandsMixin:
                                 )
                             )
                             if global_jam_slash_file is None:
-                                self.console.print(
-                                    "  [dim]- 全局 /fundev-jam 映射已存在（可加 --force 覆盖）[/dim]"
-                                )
+                                self.console.print("  [dim]- 全局 /fundev-jam 映射已存在[/dim]")
                             elif (
                                 jam_slash_file is None
                                 or global_jam_slash_file.resolve() != jam_slash_file.resolve()
                             ):
-                                has_global_surface = True
                                 manifest_paths.append(str(global_jam_slash_file))
                                 if detail:
                                     self.console.print(
@@ -486,57 +473,13 @@ class CliHostCommandsMixin:
                 has_error = True
             else:
                 self.console.print("  [green]✓[/green] 宿主契约校验通过")
-                if not manifest_paths or (
-                    target
-                    in (
-                        SkillManager.OWNED_SKILL_HOSTS
-                        | {
-                            "codex",
-                            "codex-cli",
-                            "antigravity",
-                            "antigravity-cli",
-                            "vscode-copilot",
-                            "copilot-cli",
-                        }
-                    )
-                ):
-                    managed_surfaces = integration_manager.collect_managed_surface_paths(
-                        target=target,
-                        skill_name=args.skill_name,
-                        include_user_surfaces=include_user_surfaces,
-                    )
-                    for surface_key, surface_path in managed_surfaces.items():
-                        if surface_path.exists():
-                            manifest_paths.append(str(surface_path))
-                            if surface_key.startswith(("project:", "project-slash:")):
-                                has_project_surface = True
-                            else:
-                                has_global_surface = True
-                if target in {"workbuddy", "zcode"}:
-                    from .enforcement.host_hooks import HostHooksConfigurator
-
-                    has_runtime_surface = (
-                        str(HostHooksConfigurator(project_dir).settings_path(target))
-                        in manifest_paths
-                    )
-                if target == "claude-code" and any(
-                    Path(path)
-                    .as_posix()
-                    .endswith((".claude/settings.local.json", ".claude/settings.json"))
-                    for path in manifest_paths
-                ):
-                    has_runtime_surface = True
                 try:
-                    record_install_manifest(
-                        project_dir,
-                        host=target,
-                        family=integration_manager.host_family(target),
-                        scopes={
-                            "project": has_project_surface,
-                            "global": has_global_surface,
-                            "runtime": has_runtime_surface,
-                        },
-                        paths=manifest_paths,
+                    manifest_paths = integration_manager.record_installation(
+                        target,
+                        include_user_surfaces=include_user_surfaces,
+                        skill=not args.skip_skill,
+                        slash=not args.skip_slash,
+                        integrate=not args.skip_integrate,
                     )
                 except Exception as exc:
                     has_error = True
@@ -651,6 +594,10 @@ class CliHostCommandsMixin:
         )
         contract_failures: list[str] = []
         for surface_key, surface_path in contract_surfaces.items():
+            if not integration_manager.surface_enabled(
+                target, surface_path, skill=not skip_skill, slash=not skip_slash
+            ):
+                continue
             if not surface_classification.get(surface_key, {}).get("required"):
                 continue
             if surface_key.startswith("skill:"):
@@ -686,10 +633,14 @@ class CliHostCommandsMixin:
         from .integrations import IntegrationManager
 
         refreshed: list[str] = []
-        integration_manager.setup(target=target, force=True)
+        integration_manager.setup(
+            target=target, force=True, skill=not skip_skill, slash=not skip_slash
+        )
         refreshed.append("integrate")
         if include_user_surfaces:
-            integration_manager.setup_global_protocol(target=target, force=True)
+            integration_manager.setup_global_protocol(
+                target=target, force=True, skill=not skip_skill, slash=not skip_slash
+            )
             if integration_manager.setup_global_agent_surfaces(target=target, force=True):
                 refreshed.append("user-agents")
             refreshed.append("user-surfaces")
@@ -824,6 +775,12 @@ class CliHostCommandsMixin:
                     status.update("正在复查修复结果...")
                 report = inspect_hosts()
                 report["repair_actions"] = actions
+                manager.record_repairs(
+                    report,
+                    actions,
+                    include_user_surfaces=self._include_user_surfaces(args),
+                    **checks,
+                )
 
             if status:
                 status.update("正在汇总诊断结果...")
@@ -1265,11 +1222,7 @@ class CliHostCommandsMixin:
                 skill_manager=skill_manager,
                 target=target,
             )
-            cleanup_skill_names = (
-                skill_manager.scoped_user_skill_cleanup_names(target)
-                if target in SkillManager.OWNED_SKILL_HOSTS
-                else skill_manager.managed_builtin_skill_names(target)
-            )
+            cleanup_skill_names = skill_manager.scoped_user_skill_cleanup_names(target)
             removed_paths: list[str] = []
             removed_skills: list[str] = []
             removed_skill_paths: list[str] = []
@@ -1278,17 +1231,15 @@ class CliHostCommandsMixin:
             errors: list[str] = []
 
             if target == "deepseek-harness" and getattr(args, "host", None) == target:
-                from .integrations.dsh_plugin_copy import diagnose, remove
+                from .integrations.dsh_plugin_copy import project_cleanup_paths, remove
 
-                plugin = diagnose()
-                paths = [plugin["path"], plugin["config_path"]]
-                existing = [path for path in paths if Path(path).exists()]
-                preview["planned_surface_paths"].extend(existing)
-                if existing and not dry_run:
-                    try:
-                        removed_paths.extend(str(path) for path in remove())
-                    except (ValueError, OSError) as exc:
-                        errors.append(str(exc))
+                try:
+                    paths = project_cleanup_paths(project_dir)
+                    preview["planned_surface_paths"].extend(str(path) for path in paths)
+                    if paths and not dry_run:
+                        removed_paths.extend(str(path) for path in remove(project=project_dir))
+                except (ValueError, OSError) as exc:
+                    errors.append(str(exc))
 
             if not dry_run and not errors:
                 try:
@@ -1302,14 +1253,6 @@ class CliHostCommandsMixin:
 
                 if skill_manager.skill_surface_available(target):
                     for skill_name in cleanup_skill_names:
-                        if any(
-                            path in integration_manager._other_managed_paths(target)
-                            for directory in skill_manager.managed_skill_cleanup_paths(
-                                target, skill_name
-                            )
-                            for path in (directory, directory / "SKILL.md")
-                        ):
-                            continue
                         existing_paths = self._stringify_existing_paths(
                             skill_manager.managed_skill_cleanup_paths(target, skill_name)
                         )
@@ -1780,11 +1723,14 @@ class CliHostCommandsMixin:
                 detected_targets=detected_targets,
                 detected_meta=detected_meta,
                 preferred_targets=targets if args.host else None,
+                persist_brief=False,
             ),
             "report": report,
             "compatibility": compatibility,
             "session_resume_cards": {
-                target: self._build_session_resume_card(project_dir=project_dir, target=target)
+                target: self._build_session_resume_card(
+                    project_dir=project_dir, target=target, persist_brief=False
+                )
                 for target in targets
             },
             "usage_profiles": {
@@ -1938,7 +1884,7 @@ class CliHostCommandsMixin:
                 targets=targets,
             )
             resume_card = self._build_session_resume_card(
-                project_dir=project_dir, target=guidance_target
+                project_dir=project_dir, target=guidance_target, persist_brief=False
             )
             if bool(resume_card.get("enabled", False)):
                 self.console.print("")
@@ -1966,25 +1912,6 @@ class CliHostCommandsMixin:
             else:
                 err = payload.get("host_profile_update_error", "")
                 self.console.print(f"[yellow]宿主画像更新失败: {err}[/yellow]")
-
-        # --auto: 检测完成后自动安装 skill + rules + hooks 到检测到的主要宿主
-        if getattr(args, "auto", False) and detected_targets:
-            auto_install_targets = [t for t in detected_targets if t in PRIMARY_HOST_TOOL_IDS]
-            if not auto_install_targets:
-                auto_install_targets = detected_targets[:3]
-            self.console.print("")
-            self.console.print("[cyan]自动安装到检测到的宿主...[/cyan]")
-            for target in auto_install_targets:
-                try:
-                    written = integration_manager.setup(target=target, force=True)
-                    if written:
-                        self.console.print(
-                            f"  [green]✓[/green] {self._host_label(target)}: "
-                            f"已写入 {len(written)} 个文件"
-                        )
-                except Exception as exc:
-                    self.console.print(f"  [yellow]⚠[/yellow] {self._host_label(target)}: {exc}")
-            self.console.print("[green]自动安装完成[/green]")
 
         return 0
 

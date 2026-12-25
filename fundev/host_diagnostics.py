@@ -200,6 +200,17 @@ def collect_host_diagnostics(
             target=target,
             skill_name=skill_name,
         )
+        if not check_skill or not check_slash:
+            surface_groups = {
+                key: [
+                    p
+                    for p in paths
+                    if integration_manager.surface_enabled(
+                        target, p, skill=check_skill, slash=check_slash
+                    )
+                ]
+                for key, paths in surface_groups.items()
+            }
         surface_classification = integration_manager.managed_surface_classification(
             target=target,
             skill_name=skill_name,
@@ -210,6 +221,10 @@ def collect_host_diagnostics(
             target=target,
             skill_name=skill_name,
         ).items():
+            if not integration_manager.surface_enabled(
+                target, surface_path, skill=check_skill, slash=check_slash
+            ):
+                continue
             surface_meta = surface_classification.get(surface_key, {})
             exists = surface_path.exists()
             audit_entry: dict[str, Any] = {
@@ -440,7 +455,7 @@ def collect_host_diagnostics(
                     "mode": "rules-only",
                 }
 
-        if target == "deepseek-harness":
+        if target == "deepseek-harness" and check_skill:
             from .skills.skill_template import SkillTemplate
 
             checks: dict[str, bool] = {}

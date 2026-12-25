@@ -364,7 +364,7 @@ class CliParserMixin:
             "--yes", action="store_true", help="非交互模式（未指定 --host 时默认等价 --all）"
         )
         onboard_parser.add_argument(
-            "--force", action="store_true", help="覆盖已存在文件并重装 Skill"
+            "--force", action="store_true", help="刷新已登记且未经用户修改的接入文件和技能"
         )
         onboard_parser.add_argument(
             "--dry-run", action="store_true", help="预览将要写入的文件，不实际执行"
@@ -414,7 +414,7 @@ class CliParserMixin:
             "--repair", action="store_true", help="自动修复缺失项（集成规则 / Skill / slash 映射）"
         )
         doctor_parser.add_argument(
-            "--force", action="store_true", help="修复时覆盖已有文件并重装 Skill"
+            "--force", action="store_true", help="修复时刷新已登记且未经用户修改的文件和技能"
         )
         doctor_parser.add_argument(
             "--detail", action="store_true", help="显示详细诊断、路径与逐项建议"
@@ -460,7 +460,9 @@ class CliParserMixin:
             help="同时写入用户级 Skill、规则和命令，默认仅接入当前项目",
         )
         setup_parser.add_argument("--skip-doctor", action="store_true", help="跳过接入诊断")
-        setup_parser.add_argument("--force", action="store_true", help="覆盖已存在文件并重装 Skill")
+        setup_parser.add_argument(
+            "--force", action="store_true", help="刷新已登记且未经用户修改的接入文件和技能"
+        )
         setup_parser.add_argument("--detail", action="store_true", help="显示详细接入与诊断信息")
         setup_parser.add_argument(
             "--yes", action="store_true", help="非交互模式（未指定 --host 时默认等价 --all）"
@@ -524,7 +526,7 @@ class CliParserMixin:
         )
         install_parser.add_argument("--skip-doctor", action="store_true", help="跳过安装后诊断")
         install_parser.add_argument(
-            "--force", action="store_true", help="覆盖已存在文件并重装 Skill"
+            "--force", action="store_true", help="刷新已登记且未经用户修改的接入文件和技能"
         )
         install_parser.add_argument(
             "--yes", action="store_true", help="非交互模式（未指定范围时只接入检测到的宿主）"

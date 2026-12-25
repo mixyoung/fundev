@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundev"
-version = "5.1.0"
+version = "5.1.1"
 description = "AI Coding Harness with a nine-stage engineering workflow, human approvals and quality gates"
 readme = "README.md"
 requires-python = ">=3.12"

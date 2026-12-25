@@ -951,7 +951,9 @@ def _repair_host_diagnostics(
         if target == "deepseek-harness":
             try:
                 if missing and (check_integrate or check_skill):
-                    integration_manager.setup(target, force=force)
+                    integration_manager.setup(
+                        target, force=force, skill=check_skill, slash=check_slash
+                    )
                     host_actions["project"] = "fixed"
             except (OSError, ValueError) as exc:
                 host_actions["dsh"] = f"failed: {exc}"
@@ -962,7 +964,12 @@ def _repair_host_diagnostics(
         repair_skill = check_skill and "skill" in missing
         try:
             if repair_integration or repair_skill:
-                integration_manager.setup(target=target, force=force and repair_integration)
+                integration_manager.setup(
+                    target=target,
+                    force=force and repair_integration,
+                    skill=check_skill,
+                    slash=check_slash,
+                )
                 if repair_integration:
                     host_actions["integrate"] = "fixed"
                 if repair_skill:
@@ -1048,6 +1055,13 @@ def run_host_doctor(
             project_dir=project_dir_path,
             targets=targets,
             skill_name=skill_name,
+            check_integrate=check_integrate,
+            check_skill=check_skill,
+            check_slash=check_slash,
+        )
+        integration_manager.record_repairs(
+            report,
+            repair_actions,
             check_integrate=check_integrate,
             check_skill=check_skill,
             check_slash=check_slash,

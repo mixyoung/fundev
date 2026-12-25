@@ -16,43 +16,54 @@ def collect_compliance_governance_signal(
     *,
     output_dir: Path | None = None,
     persist: bool = True,
+    existing_only: bool = False,
 ) -> dict[str, Any]:
     project_dir = Path(project_dir).resolve()
     output_dir = (output_dir or project_dir / "output").resolve()
 
-    spec_inspection = inspect_spec_compliance_artifact(project_dir, output_dir)
-    spec_report = run_spec_compliance(project_dir, output_dir, persist=persist)
-    architecture_inspection = inspect_architecture_drift_artifact(project_dir, output_dir)
-    architecture_report = run_architecture_drift(project_dir, output_dir, persist=persist)
-    uiux_inspection = inspect_uiux_compliance_artifact(project_dir, output_dir)
-    uiux_report = run_uiux_compliance(project_dir, output_dir, persist=persist)
+    def available(suffix: str) -> bool:
+        # Host diagnostics should not run three full reviews to explain absent reports.
+        # If a candidate exists, keep the reviewer's normal change/identity validation.
+        return not existing_only or any(output_dir.glob(f"*{suffix}.json"))
+
+    def missing(label: str) -> dict[str, Any]:
+        return {"label": label, "artifact_status": "missing", "score": None, "content_ready": False}
 
     signals = {
-        "spec": {
-            "label": "Spec Compliance",
-            "artifact_status": str(spec_inspection.get("status", "")).strip() or "missing",
-            "score": spec_report.score,
-            "content_ready": spec_report.total_requirements <= 0 or spec_report.score >= 80,
-        },
-        "architecture": {
-            "label": "Architecture Drift",
-            "artifact_status": str(architecture_inspection.get("status", "")).strip() or "missing",
-            "score": architecture_report.score,
-            "content_ready": (
+        "spec": missing("Spec Compliance"),
+        "architecture": missing("Architecture Drift"),
+        "uiux": missing("UIUX Compliance"),
+    }
+    if available("spec-compliance"):
+        spec_inspection = inspect_spec_compliance_artifact(project_dir, output_dir)
+        spec_report = run_spec_compliance(project_dir, output_dir, persist=persist)
+        signals["spec"].update(
+            artifact_status=str(spec_inspection.get("status", "")).strip() or "missing",
+            score=spec_report.score,
+            content_ready=spec_report.total_requirements <= 0 or spec_report.score >= 80,
+        )
+    if available("architecture-drift"):
+        architecture_inspection = inspect_architecture_drift_artifact(project_dir, output_dir)
+        architecture_report = run_architecture_drift(project_dir, output_dir, persist=persist)
+        signals["architecture"].update(
+            artifact_status=str(architecture_inspection.get("status", "")).strip() or "missing",
+            score=architecture_report.score,
+            content_ready=(
                 (
                     not architecture_report.declared_tech_stack
                     and architecture_report.total_drifts == 0
                 )
                 or architecture_report.score >= 80
             ),
-        },
-        "uiux": {
-            "label": "UIUX Compliance",
-            "artifact_status": str(uiux_inspection.get("status", "")).strip() or "missing",
-            "score": uiux_report.score,
-            "content_ready": uiux_report.files_scanned <= 0 or uiux_report.score >= 80,
-        },
-    }
+        )
+    if available("uiux-compliance"):
+        uiux_inspection = inspect_uiux_compliance_artifact(project_dir, output_dir)
+        uiux_report = run_uiux_compliance(project_dir, output_dir, persist=persist)
+        signals["uiux"].update(
+            artifact_status=str(uiux_inspection.get("status", "")).strip() or "missing",
+            score=uiux_report.score,
+            content_ready=uiux_report.files_scanned <= 0 or uiux_report.score >= 80,
+        )
 
     source_issues = [
         f"{key}={item['artifact_status']}"
