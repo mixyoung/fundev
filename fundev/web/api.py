@@ -1699,8 +1699,12 @@ def download_workflow_artifacts_archive(run_id: str, project_dir: str = ".") -> 
 
 
 @app.get("/api/workflow/ui-review/{run_id}")
-def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
+async def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
     """获取某次工作流的 UI 审查摘要。"""
+    return await asyncio.to_thread(_read_workflow_ui_review, run_id, project_dir)
+
+
+def _read_workflow_ui_review(run_id: str, project_dir: str) -> dict:
     run, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
     evidence = _run_ui_evidence(run_project_dir, run_id)
     capture = _current_ui_screenshot(evidence)
