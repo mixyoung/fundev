@@ -8,6 +8,7 @@ import pytest
 from fundev.cli import FundevCLI
 from fundev.integrations import IntegrationManager
 from fundev.integrations.install_manifest import load_install_manifest
+from fundev.integrations.managed_content import write_owned_file
 from fundev.migrate import migrate_project
 
 
@@ -79,7 +80,7 @@ def test_stale_project_repair_and_migration_leave_existing_user_files_alone(proj
     skill.write_bytes(b"personal copy")
     assert cli.run([*args, "--force"]) == 0
     command = project / ".opencode/commands/fundev.md"
-    command.write_bytes(b"stale")
+    write_owned_file(project, command, b"stale")
     assert cli.run(args) == 0
     assert "FUNDEV_FLOW_CONTRACT_V1" in command.read_text(encoding="utf-8")
     migrate_project(project)

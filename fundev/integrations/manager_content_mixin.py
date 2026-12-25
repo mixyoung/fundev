@@ -17,6 +17,7 @@ from ..skills.skill_template import SkillTemplate
 from ..ui_contract_governance import UI_REVIEW_EVIDENCE_GUIDANCE
 from ..user_directories import UserDirectoryContext
 from ..workflow_contract import knowledge_authority_guidance, readonly_request_guidance
+from .managed_content import write_generated_file
 
 
 class IntegrationManagerContentMixin:
@@ -163,7 +164,6 @@ class IntegrationManagerContentMixin:
             )
         if command_file.exists() and not force:
             return None
-        command_file.parent.mkdir(parents=True, exist_ok=True)
         builder = (
             self._build_toml_command_content
             if command_file.suffix == ".toml"
@@ -173,7 +173,9 @@ class IntegrationManagerContentMixin:
             content=builder(target),
             relative=command_file.name,
         )
-        command_file.write_text(command_content, encoding="utf-8")
+        write_generated_file(
+            self.project_dir, command_file, command_content, force=force, host=target
+        )
         return command_file
 
     def setup_jam_slash_command_for_scope(
@@ -205,7 +207,6 @@ class IntegrationManagerContentMixin:
             )
         if command_file.exists() and not force:
             return None
-        command_file.parent.mkdir(parents=True, exist_ok=True)
         builder = (
             self._build_jam_toml_command_content
             if command_file.suffix == ".toml"
@@ -215,7 +216,9 @@ class IntegrationManagerContentMixin:
             content=builder(target),
             relative=command_file.name,
         )
-        command_file.write_text(command_content, encoding="utf-8")
+        write_generated_file(
+            self.project_dir, command_file, command_content, force=force, host=target
+        )
         return command_file
 
     @classmethod

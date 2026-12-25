@@ -19,6 +19,7 @@ from fundev.cli import FundevCLI
 from fundev.evidence_identity import build_evidence_identity
 from fundev.hooks.manager import HookManager
 from fundev.integrations import IntegrationManager
+from fundev.integrations.managed_content import write_owned_file
 from fundev.review_state import (
     save_baseline_confirmation,
     save_docs_confirmation,
@@ -1964,7 +1965,8 @@ class TestCLISkillAndIntegrate:
             capsys.readouterr()
 
             stale_file = temp_project_dir / ".opencode" / "commands" / "fundev.md"
-            stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
+            # A prior install records the template it wrote. An unrecorded edit is user data.
+            write_owned_file(temp_project_dir, stale_file, b"# stale\n/fundev\n")
 
             result = cli.run(["onboard", "--host", "opencode", "--yes"])
             assert result == 0
@@ -3043,8 +3045,13 @@ class TestCLISkillAndIntegrate:
             os.environ["PATH"] = str(bin_dir)
 
             cli = FundevCLI()
+            payload = cli._build_next_step_payload(temp_project_dir)
+            cli._write_session_brief(project_dir=temp_project_dir, payload=payload)
+            events = temp_project_dir / ".fundev/workflow-events.jsonl"
+            before = events.read_bytes()
             result = cli.run(["detect", "--json", "--auto", "--no-save"])
             assert result == 0
+            assert events.read_bytes() == before
 
             payload = json.loads(capsys.readouterr().out)
             decision_card = payload["decision_card"]
@@ -4476,7 +4483,8 @@ class TestCLIPipeline:
             capsys.readouterr()
 
             stale_file = temp_project_dir / ".opencode" / "commands" / "fundev.md"
-            stale_file.write_text("# stale\n/fundev\n", encoding="utf-8")
+            # A prior install records the template it wrote. An unrecorded edit is user data.
+            write_owned_file(temp_project_dir, stale_file, b"# stale\n/fundev\n")
 
             result = cli.run(
                 ["start", "--host", "opencode", "--json", "--idea", "做一个商业级官网"]
@@ -4637,7 +4645,11 @@ class TestCLIPipeline:
         try:
             _prepare_workflow_context(temp_project_dir)
             cli = FundevCLI()
+            payload = cli._build_next_step_payload(temp_project_dir)
+            brief_path = cli._write_session_brief(project_dir=temp_project_dir, payload=payload)
+            before = brief_path.read_bytes()
             assert cli.run(["onboard", "--host", "codex", "--force", "--yes"]) == 0
+            assert brief_path.read_bytes() == before
             output = capsys.readouterr().out
             assert "接下来这样用" in output
             assert "重开后第一句直接复制 /fundev " in output

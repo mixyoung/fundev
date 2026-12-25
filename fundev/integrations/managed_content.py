@@ -49,6 +49,20 @@ def digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def matches_record(data: bytes, record: dict[str, Any]) -> bool:
+    """Accept only exact bytes or a uniform Git LF/CRLF conversion of recorded text."""
+    hashes = {record.get("sha256"), record.get("pending_sha256")}
+    if digest(data) in hashes:
+        return True
+    lf = data.replace(b"\r\n", b"\n")
+    if b"\r" in lf or b"\0" in data:
+        return False
+    crlf = lf.replace(b"\n", b"\r\n")
+    if data not in (lf, crlf):
+        return False
+    return digest(crlf if data == lf else lf) in hashes
+
+
 def ownership(project: Path) -> dict[str, Any]:
     path = install_manifest_path(project)
     plain_path(path)
@@ -131,9 +145,14 @@ def verified_block_record(
     fragment_hash = digest(original[span[0] : span[1]])
     if key in records:
         record = _record(project, key)
-        if fragment_hash not in {record.get("sha256"), record.get("pending_sha256")}:
+        fragment = original[span[0] : span[1]]
+        if not matches_record(fragment, record):
             raise ValueError(f"保留用户修改或归属不明的托管块：{path}")
-        return record, False
+        converted = fragment_hash not in {record.get("sha256"), record.get("pending_sha256")}
+        if converted and record.get("prefix_hex") in {"0a", "0d0a"}:
+            prefix = b"\r\n" if b"\r\n" in fragment else b"\n"
+            record = {**record, "prefix_hex": prefix.hex()}
+        return record, converted
     return (
         verified_legacy_surface(
             project, path, fragment_hash, "block", directories=directories, begin=begin
@@ -280,42 +299,56 @@ def reconcile_windsurf_project_removal(project: Path) -> None:
     save_install_manifest(project, {"targets": targets})
 
 
+def write_generated_file(
+    project: Path, path: Path, content: str, *, force: bool, host: str | None = None
+) -> bool:
+    """Never claim an existing file just because its name or text matches a template."""
+    plain_path(path)
+    if path.exists():
+        if not force:
+            return False
+        if str(path.absolute()) not in ownership(project) and path.read_text("utf-8") == content:
+            return False
+    return write_owned_file(project, path, content.encode("utf-8"), host=host)
+
+
 def write_owned_file(
     project: Path,
     path: Path,
     content: bytes,
     *,
     legacy_host: str | None = None,
+    host: str | None = None,
     expected_current: bytes | None = None,
 ) -> bool:
     plain_path(path)
     key = str(path.absolute())
-    previous = ownership(project).get(key, {})
+    previous = _record(project, key)
     actual = path.read_bytes() if path.exists() else None
     if expected_current is not None and actual != expected_current:
         raise ValueError(f"写入前文件发生变化，保留现场：{path}")
+    author = host or previous.get("host")
+    metadata = {"host": author} if author else {}
     adopted = False
     if actual is not None and not previous and legacy_host is not None:
         previous = verified_legacy_surface(project, path, digest(actual), "whole", host=legacy_host)
         adopted = True
-    if actual is not None and legacy_host is not None and b"\r\n" in actual:
+    if actual is not None and b"\r\n" in actual:
         content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    if actual is not None and digest(actual) not in {
-        previous.get("sha256"),
-        previous.get("pending_sha256"),
-    }:
+    if actual is not None and not matches_record(actual, previous):
         raise ValueError(f"保留用户修改或归属不明的文件：{path}")
     if actual == content:
-        if adopted or previous.get("pending_sha256"):
-            save_record(project, key, {"sha256": digest(content)})
+        if adopted or previous.get("pending_sha256") or digest(actual) != previous.get("sha256"):
+            save_record(project, key, {**metadata, "sha256": digest(content)})
         return False
     record = {
+        **metadata,
         "sha256": digest(actual) if actual is not None else "",
         "pending_sha256": digest(content),
     }
     save_record(project, key, record)
     atomic_write(path, content, expected=actual, check_current=True)
-    save_record(project, key, {"sha256": digest(content)})
+    save_record(project, key, {**metadata, "sha256": digest(content)})
     return True
 
 
@@ -336,7 +369,7 @@ def remove_owned_file(
         return False
     if not record and legacy_host is not None:
         record = verified_legacy_surface(project, path, digest(actual), "whole", host=legacy_host)
-    if digest(actual) not in {record.get("sha256"), record.get("pending_sha256")}:
+    if not matches_record(actual, record):
         raise ValueError(f"保留用户修改或归属不明的文件：{path}")
     save_record(project, key, _deletion_record(record, actual, None))
     _assert_current(path, actual)

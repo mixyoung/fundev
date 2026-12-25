@@ -8,7 +8,7 @@ import yaml
 
 from . import __version__
 from .integrations import IntegrationManager
-from .integrations.install_manifest import load_install_manifest, record_install_manifest
+from .integrations.install_manifest import load_install_manifest
 
 
 def _detect_onboarded_hosts(project_dir: Path) -> list[str]:
@@ -73,12 +73,7 @@ def migrate_project(project_dir: Path) -> list[str]:
     detected_hosts = _detect_onboarded_hosts(project_dir)
 
     if detected_hosts:
-        from .skills.manager import SkillManager
-
         mgr = IntegrationManager(project_dir=project_dir)
-        sm = SkillManager(project_dir=project_dir)
-        previous = load_install_manifest(project_dir)["targets"]
-
         for target in detected_hosts:
             try:
                 written = mgr.setup(target=target, force=True)
@@ -94,47 +89,7 @@ def migrate_project(project_dir: Path) -> list[str]:
                 if mgr.supports_command_files(target):
                     mgr.setup_slash_command(target=target, force=True)
                     mgr.setup_jam_slash_command(target=target, force=True)
-                project_paths = {
-                    str(path)
-                    for path in mgr.collect_managed_surface_paths(
-                        target, include_user_surfaces=False
-                    ).values()
-                    if path.exists()
-                }
-                project_paths.update(str(path) for path in written)
-                entry = previous.get(target, {})
-                user_paths: set[str] = set()
-                if isinstance(entry, dict) and entry.get("scopes", {}).get("global"):
-                    known = set(entry.get("paths", []))
-                    user_paths.update(
-                        str(path)
-                        for key, path in mgr.collect_managed_surface_paths(target).items()
-                        if not key.startswith(("project:", "project-slash:"))
-                        and str(path) in known
-                        and path.exists()
-                    )
-                if target == "deepseek-harness":
-                    for name in sm.scoped_user_skill_cleanup_names(target):
-                        user_paths.update(
-                            str(path)
-                            for path in mgr.expected_skill_paths(target, name)
-                            if path.is_file()
-                        )
-                manifest_paths = sorted(project_paths | user_paths)
-                record_install_manifest(
-                    project_dir,
-                    host=target,
-                    family=mgr.host_family(target),
-                    scopes={
-                        "project": bool(project_paths),
-                        "global": bool(user_paths),
-                        "runtime": target == "claude-code"
-                        and any(
-                            path.endswith(".claude/settings.local.json") for path in manifest_paths
-                        ),
-                    },
-                    paths=manifest_paths,
-                )
+                mgr.record_installation(target)
             except Exception as exc:
                 changes.append(f"{target} 迁移记录更新失败: {exc}")
 

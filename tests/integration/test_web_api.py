@@ -4058,6 +4058,9 @@ class TestWebAPI:
         os.chdir(temp_project_dir)
         try:
             _prepare_workflow_context(temp_project_dir)
+            payload = cli._build_next_step_payload(temp_project_dir)
+            brief_path = cli._write_session_brief(project_dir=temp_project_dir, payload=payload)
+            before = brief_path.read_bytes()
             assert cli.run(["onboard", "--host", "codex-cli", "--force", "--yes"]) == 0
         finally:
             os.chdir(original_cwd)
@@ -4068,6 +4071,7 @@ class TestWebAPI:
             params={"project_dir": str(temp_project_dir), "host": "codex-cli"},
         )
         assert resp.status_code == 200
+        assert brief_path.read_bytes() == before
         payload = resp.json()
         decision_card = payload["decision_card"]
         card = payload["session_resume_cards"]["codex-cli"]

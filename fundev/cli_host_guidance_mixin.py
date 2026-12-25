@@ -446,7 +446,9 @@ class CliHostGuidanceMixin:
                 integration_manager=integration_manager,
                 target=target,
             )
-            session_hint = self._build_workflow_session_hint(project_dir=project_dir, target=target)
+            session_hint = self._build_workflow_session_hint(
+                project_dir=project_dir, target=target, persist_brief=False
+            )
             continue_prompt = str(session_hint.get("continue_prompt", "") or "").strip()
             continue_mode = str(session_hint.get("session_mode", "") or "") == "continue_fundev"
             if continue_mode and continue_prompt:
@@ -475,7 +477,9 @@ class CliHostGuidanceMixin:
         return lines
 
     def _build_session_resume_card_lines(self, *, project_dir: Path, target: str) -> list[str]:
-        card = self._build_session_resume_card(project_dir=project_dir, target=target)
+        card = self._build_session_resume_card(
+            project_dir=project_dir, target=target, persist_brief=False
+        )
         lines = card.get("lines", []) if isinstance(card, dict) else []
         return [str(line) for line in lines] if isinstance(lines, list) else []
 
