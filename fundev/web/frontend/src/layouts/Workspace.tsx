@@ -21,6 +21,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { useApi } from '../resources';
+import { pairingError } from '../api';
 
 import type { Mode } from '../main';
 import { Boundary } from '../components/Boundary';
@@ -101,14 +102,21 @@ function Project({
   const [notice, setNotice] = useState('');
   const [copyError, setCopyError] = useState(false);
   const query = { project_dir: dir };
-  const health = useApi<{ status: string; version: string }>('/api/health', undefined, 30000);
+  const health = useApi<{ status: string; version: string; authorized?: boolean; auth_mode?: string }>(
+    '/api/health',
+    undefined,
+    30000,
+  );
   const config = useApi<{ name: string }>('/api/config', query, 0, revision);
-  const list = useApi<{ runs: Run[] }>('/api/workflow/runs', { ...query, limit }, 0, revision);
+  const list = useApi<{ runs: Run[] }>(
+    '/api/workflow/runs',
+    { ...query, limit, compact: true },
+    0,
+    revision,
+  );
   const runs = list.data?.runs;
-  const runId = selected ?? runs?.[0]?.run_id;
-  useEffect(() => {
-    if (!selected && runId) setSelected(runId);
-  }, [runId, selected]);
+  const runId =
+    selected ?? runs?.find((r) => ['running', 'queued', 'cancelling'].includes(r.status))?.run_id;
   const run = useApi<Run>(
     runId ? '/api/workflow/status/' + encodeURIComponent(runId) : undefined,
     query,
@@ -123,7 +131,23 @@ function Project({
   const project =
     config.data?.name || (dir === '.' ? '当前项目' : dir.split(/[\\/]/).filter(Boolean).at(-1)) || dir;
   const connected = health.data?.status === 'healthy' && !health.error;
-  const state = health.error ? '连接失败' : connected ? '已连接' : health.loading ? '连接中' : '未知';
+  const state = health.error
+    ? health.error.includes('超时')
+      ? '响应超时'
+      : '连接失败'
+    : connected
+      ? '已连接'
+      : health.loading
+        ? '连接中'
+        : '未知';
+  const readOnly = connected && health.data?.authorized === false;
+  const authHint =
+    pairingError ||
+    (health.data?.auth_mode === 'local'
+      ? '当前为只读。需要保存、审阅文件或启动新运行时，请打开终端中的一次性授权链接。'
+      : health.data?.auth_mode === 'key'
+        ? '当前为只读。请在设置中填写与启动服务时相同的 API 密钥。'
+        : '当前为只读。请在本机交互终端运行 fundev web，或在启动前设置 FUNDEV_API_KEY。');
   const close = useCallback(() => setDialog(undefined), []);
   const update = useCallback(() => refresh((n) => n + 1), []);
   const gate = (value: Gate) => setDialog({ gate: value });
@@ -213,7 +237,10 @@ function Project({
         label={'本机服务' + state}
         variant={connected ? 'success' : health.error ? 'error' : 'neutral'}
       />
-      <span>本机服务{state}</span>
+      <span>
+        本机服务{state}
+        {readOnly ? ' · 只读' : ''}
+      </span>
     </button>
   );
   const top = (
@@ -303,7 +330,22 @@ function Project({
               </div>
             </header>
             {health.error && (
-              <LoadState error="本机服务连接失败，请检查服务后重试。" retry={health.refresh} />
+              <LoadState
+                error={health.error}
+                retry={() => window.dispatchEvent(new Event('fundev-refresh'))}
+              />
+            )}
+            {readOnly && (
+              <div className="auth-hint row between">
+                <span>{authHint}</span>
+                <Button size="sm" label="授权说明" onClick={() => setDialog('key')} />
+              </div>
+            )}
+            {selected && page === 'overview' && (
+              <div className="row between">
+                <span>正在查看所选运行</span>
+                <Button label="返回当前项目" onClick={() => setSelected(undefined)} />
+              </div>
             )}
             {mismatched && <LoadState error="当前记录与所选运行不匹配，请重新选择。" retry={update} />}
             {notice && <Feedback notice={{ text: notice, error: copyError }} />}
@@ -342,7 +384,9 @@ function Project({
                   loading={list.loading}
                 />
               )}
-              {page === 'settings' && <Setup projectDir={dir} onProjectChanged={update} />}
+              {page === 'settings' && (
+                <Setup projectDir={dir} readOnly={readOnly} onProjectChanged={update} />
+              )}
               {page === 'hosts' && <Hosts projectDir={dir} />}
               {page === 'experts' && <Experts />}
               {page === 'parking' && <Parking projectDir={dir} />}
@@ -351,7 +395,8 @@ function Project({
                   blocked={
                     list.loading || run.loading
                       ? '正在核对运行状态'
-                      : list.error ||
+                      : (readOnly ? '获得本机授权后可以启动新运行。' : undefined) ||
+                        list.error ||
                         run.error ||
                         (mismatched ? '无法确认运行目标' : undefined) ||
                         (runningElsewhere ? '其他运行仍在进行 · ' + runningElsewhere.run_id : undefined)
@@ -418,6 +463,7 @@ function Project({
           <p>
             上次核对 · {health.checked ? timeLabel(new Date(health.checked).toISOString()) : '尚未核对'}
           </p>
+          {connected && <p>{readOnly ? authHint : '当前浏览器已授权，可提交需要权限的操作。'}</p>}
           <LoadState error={health.error} />
           <Button label="重新检查" onClick={health.refresh} />
         </Modal>
@@ -439,6 +485,7 @@ function Project({
         <GateReview
           key={dialog.gate}
           gate={dialog.gate}
+          readOnly={readOnly}
           projectDir={dir}
           project={project}
           runId={runId}
@@ -453,6 +500,14 @@ function Project({
             <code>{runId}</code>
           </div>
           <p>{dialog.stage.description}</p>
+          {dialog.stage.guidance && <p>{dialog.stage.guidance}</p>}
+          {dialog.stage.evidence && <p className="muted">{dialog.stage.evidence}</p>}
+          {dialog.stage.files?.map((file) => (
+            <code key={file}>{file}</code>
+          ))}
+          {['docs', 'docs_confirm'].includes(dialog.stage.canonical_id || dialog.stage.id) && (
+            <Button label="查看文档列表" onClick={() => go('documents')} />
+          )}
           {Object.entries({
             docs_confirm: 'docs',
             preview_confirm: 'preview',
@@ -466,7 +521,7 @@ function Project({
           )}
         </Modal>
       )}
-      {typeof dialog === 'object' && 'item' in dialog && runId && (
+      {typeof dialog === 'object' && 'item' in dialog && (
         <Modal title={dialog.item.name} wide onClose={close}>
           <Boundary>
             <Reader item={dialog.item} projectDir={dir} runId={runId} />

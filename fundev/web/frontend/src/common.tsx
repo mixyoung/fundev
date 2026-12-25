@@ -12,7 +12,7 @@ export function tone(status: string): BadgeVariant {
   if (['error', 'failed', 'blocked', 'revision_requested', 'incomplete'].includes(status)) return 'error';
   if (status.startsWith('waiting') || ['pending_review', 'cancelling', 'warning'].includes(status))
     return 'warning';
-  if (['running', 'started', 'queued'].includes(status)) return 'info';
+  if (['running', 'started', 'queued', 'current'].includes(status)) return 'info';
   return 'neutral';
 }
 

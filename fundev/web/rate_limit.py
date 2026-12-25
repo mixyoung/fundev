@@ -22,7 +22,8 @@ class RateLimitMiddleware:
         raw_window = os.getenv("FUNDEV_RATE_WINDOW", "60")
         self.max_requests: int = max(int(raw_limit), 0) if raw_limit.lstrip("-").isdigit() else 100
         self.window: int = max(int(raw_window), 1) if raw_window.lstrip("-").isdigit() else 60
-        # Map[client_ip, deque[timestamp]]
+        # Keep health probes separate from business requests. Static files
+        # (including 304s for cached chunks) do not consume an API allowance.
         self._hits: dict[str, collections.deque[float]] = collections.defaultdict(
             lambda: collections.deque()
         )
@@ -55,7 +56,19 @@ class RateLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
-        ip = self._client_ip(scope)
+        if not self.max_requests:
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if scope.get("method") in {"GET", "HEAD"} and (
+            path.startswith("/assets/")
+            or path
+            in {"/", "/index.html", "/color-mode.js", "/fundev-icon.svg", "/fundev-lockup.png"}
+        ):
+            await self.app(scope, receive, send)
+            return
+        bucket = "health" if path in {"/health", "/api/health", "/api/v1/health"} else "api"
+        ip = f"{bucket}:{self._client_ip(scope)}"
         now = time.monotonic()
         self._cleanup(ip, now)
 
@@ -65,7 +78,7 @@ class RateLimitMiddleware:
         while dq and dq[0] < cutoff:
             dq.popleft()
 
-        if self.max_requests > 0 and len(dq) >= self.max_requests:
+        if len(dq) >= self.max_requests:
             oldest = dq[0]
             retry_after = int(oldest + self.window - now) + 1
             retry_after = max(retry_after, 1)

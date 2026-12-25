@@ -885,6 +885,7 @@ class FundevCLI(
         import uvicorn
 
         from .web.api import find_available_port
+        from .web.local_session import local_session
 
         raw_host = getattr(args, "host", None)
         host = str(raw_host) if raw_host else (os.getenv("FUNDEV_API_HOST") or "127.0.0.1")
@@ -897,7 +898,20 @@ class FundevCLI(
             self.console.print(
                 f"[yellow]提示: 目标端口 {target_port} 已被占用，已自动递增切换到可用端口 {port}。[/yellow]"
             )
-        self.console.print(f"本地访问地址: [bold green]http://{host}:{port}[/bold green]")
+        address = f"http://{'[::1]' if host == '::1' else host}:{port}"
+        link = (
+            local_session.start(host, port) if getattr(self.console, "is_terminal", False) else ""
+        )
+        if link:
+            self.console.print("打开下方一次性链接授权当前标签页（5 分钟内有效，请勿分享）")
+            self.console.print(link, markup=False, highlight=False, soft_wrap=True)
+            self.console.print(f"只读访问地址: {address}")
+        else:
+            self.console.print(f"本地访问地址: [bold green]{address}[/bold green]")
+            if os.getenv("FUNDEV_API_KEY"):
+                self.console.print("授权操作请在控制台设置中填写启动时配置的 API 密钥。")
+            else:
+                self.console.print("当前只读。请在交互终端本机启动，或预先配置 FUNDEV_API_KEY。")
         self.console.print(
             "[dim]提示: 服务在当前终端前台运行，保持窗口开启即可持续查看；按 Ctrl+C 或关闭窗口将停止服务。[/dim]"
         )
@@ -911,6 +925,8 @@ class FundevCLI(
         except Exception as e:
             self.console.print(f"[red]启动 Web 服务失败: {e}[/red]")
             return 1
+        finally:
+            local_session.stop()
 
     def _cmd_parking(self, args: Any) -> int:
         """管理跨会话未决事项登记簿 (.fundev/parking-lot.json)"""

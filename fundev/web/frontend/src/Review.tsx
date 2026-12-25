@@ -24,6 +24,7 @@ export default function GateReview({
   projectDir,
   project,
   runId,
+  readOnly,
   onSaved,
   onClose,
 }: {
@@ -31,6 +32,7 @@ export default function GateReview({
   projectDir: string;
   project: string;
   runId?: string;
+  readOnly: boolean;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -47,7 +49,7 @@ export default function GateReview({
   const baseline = current?.baseline_governance;
   const unavailable =
     !!review.error || !current || (gate === 'baseline' && (!baseline?.audit_exists || !baseline.required));
-  const disabled = unavailable || busy || locked;
+  const disabled = readOnly || unavailable || busy || locked;
   async function save(status: string) {
     if (disabled || inflight.current || !current) return;
     inflight.current = true;
@@ -103,6 +105,7 @@ export default function GateReview({
   }
   return (
     <Modal title={title} onClose={onClose} busy={busy} dirty={draft !== undefined && !locked}>
+      {readOnly && <p className="muted">当前为只读，获得授权后才能提交决定。</p>}
       <dl className="meta">
         <dt>当前项目</dt>
         <dd>

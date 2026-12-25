@@ -567,3 +567,27 @@ def test_publication_resolves_native_alias_before_tracking_edits(native_path_pai
     with pytest.raises(StateConflictError):
         batch.publish()
     assert path.read_bytes() == b"new edit"
+
+
+def test_only_marked_cargo_output_is_pruned(tmp_path):
+    tag = (
+        "Signature: 8a477f597d28d172789f06886806bc55\n"
+        "# This file is a cache directory tag created by cargo.\n"
+    )
+    put(tmp_path, "Cargo.toml")
+    source = put(tmp_path, "src/target/lib.rs")
+    output = put(tmp_path, "target/debug/deps/generated.rs")
+    cache = put(tmp_path, "target/CACHEDIR.TAG", tag)
+    nested = put(tmp_path, "crates/sub/target/src/lib.rs")
+    put(tmp_path, "crates/sub/target/CACHEDIR.TAG", tag)
+    put(tmp_path, "crates/real/Cargo.toml")
+    real = put(tmp_path, "crates/real/target/src/lib.rs")
+    put(tmp_path, "crates/real/target/Cargo.toml")
+    put(tmp_path, "crates/real/target/CACHEDIR.TAG", tag)
+    inventory = SourceInventory(tmp_path)
+    assert {source, nested, real} <= set(inventory.files)
+    assert output not in inventory.files
+    cache.write_text("unrelated", encoding="utf-8")
+    assert output in SourceInventory(tmp_path).files
+    with pytest.raises(SourceScanError):
+        inventory.verify()

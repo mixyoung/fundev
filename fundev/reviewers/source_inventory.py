@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import fnmatch
 import hashlib
 import json
@@ -12,6 +13,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from pathlib import Path
+from threading import Event
 from typing import Any, Concatenate, NoReturn, ParamSpec, TypeVar
 
 # Only the intersection of the consumers' exclusions may be pruned globally.
@@ -42,6 +44,16 @@ def _path_names(paths: Iterable[Path]) -> set[str]:
 
 class SourceScanError(RuntimeError):
     """Required input could not be inspected completely or consistently."""
+
+
+scan_cancellation: ContextVar[Event | None] = ContextVar("scan_cancellation", default=None)
+
+
+def _check_cancelled() -> None:
+    signal = scan_cancellation.get()
+    if signal is not None and signal.is_set():
+        # Do not let a cancelled inventory become a partial compliance report.
+        raise asyncio.CancelledError
 
 
 class SourceInventory:
@@ -105,12 +117,35 @@ class SourceInventory:
             self.fail(resolved, "路径超出当前项目")
         return resolved
 
+    def _cargo_cache(self, directory: Path) -> bool:
+        # "target" alone is a valid source directory. Require Cargo's own
+        # cache tag alongside a real Rust package/workspace manifest.
+        if directory.name != "target" or (directory / "Cargo.toml").exists():
+            return False
+        manifest = directory.parent / "Cargo.toml"
+        tag = directory / "CACHEDIR.TAG"
+        if not manifest.is_file() or not tag.is_file():
+            return False
+        self._safe_path(manifest)
+        self._safe_path(tag)
+        try:
+            with tag.open("rb") as stream:
+                return stream.readline(
+                    128
+                ).rstrip() == b"Signature: 8a477f597d28d172789f06886806bc55" and (
+                    stream.readline(128).rstrip()
+                    == b"# This file is a cache directory tag created by cargo."
+                )
+        except OSError as exc:
+            self.fail(tag, f"无法读取缓存标记（{type(exc).__name__}）")
+
     def _discover(self) -> tuple[tuple[Path, ...], tuple[Path, ...]]:
         self.discovery_count += 1
         files: list[Path] = []
         directories: list[Path] = []
         pending = [self.project_dir]
         while pending:
+            _check_cancelled()
             directory = self._safe_path(pending.pop())
             try:
                 with os.scandir(directory) as stream:
@@ -119,6 +154,7 @@ class SourceInventory:
                 self.fail(directory, f"无法枚举目录（{type(exc).__name__}）")
             children: list[Path] = []
             for entry in entries:
+                _check_cancelled()
                 path = Path(entry.path)
                 try:
                     is_directory = entry.is_dir(follow_symlinks=False)
@@ -131,6 +167,8 @@ class SourceInventory:
                 path = self._safe_path(path)
                 try:
                     if is_directory:
+                        if self._cargo_cache(path):
+                            continue
                         directories.append(path)
                         children.append(path)
                     elif entry.is_file(follow_symlinks=False):
@@ -158,6 +196,7 @@ class SourceInventory:
         ]
 
     def _digest(self, path: Path) -> tuple[Path, str]:
+        _check_cancelled()
         path = self._safe_path(path)
         try:
             if not stat.S_ISREG(path.lstat().st_mode):

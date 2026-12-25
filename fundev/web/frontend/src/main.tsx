@@ -8,6 +8,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { InternationalizationProvider } from '@astryxdesign/core/i18n';
 import zh from '@astryxdesign/core/locales/zh-CN.generated.js';
 import { Workspace } from './layouts/Workspace';
+import { pairFromTerminal } from './api';
 
 const messages = { 'zh-CN': zh };
 export type Mode = 'system' | 'light' | 'dark';
@@ -33,10 +34,12 @@ function App() {
     </InternationalizationProvider>
   );
 }
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Boundary>
-      <App />
-    </Boundary>
-  </StrictMode>,
+void pairFromTerminal().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Boundary>
+        <App />
+      </Boundary>
+    </StrictMode>,
+  ),
 );
