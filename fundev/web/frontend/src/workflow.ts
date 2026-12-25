@@ -4,6 +4,9 @@ export interface Stage {
   name: string;
   status: string;
   description?: string;
+  guidance?: string;
+  evidence?: string;
+  files?: string[];
 }
 
 export interface Binding {
@@ -27,6 +30,9 @@ export interface PipelineSummary {
   current_stage_canonical_id?: string;
   current_stage_name: string;
   workflow_status: string;
+  active_change_id?: string;
+  baseline_governance?: { audit_exists?: boolean };
+  artifacts?: { frontend_runtime_report?: string; delivery_manifest_path?: string };
   blocker?: string;
   recommended_command?: string;
   evidence?: string;
@@ -137,6 +143,7 @@ export const statusLabel: Record<string, string> = {
   cancelling: '正在取消',
   queued: '排队中',
   running: '进行中',
+  current: '当前待办',
   pending: '未开始',
   unknown: '未读取',
   waiting: '待确认',
@@ -182,6 +189,27 @@ export function coreDocuments(binding?: Binding, artifacts: Artifact[] = []) {
     ),
   }));
 }
+
+// When the host owns the work there may be no Web run or run archive.
+export function projectDocuments(binding?: Binding): Artifact[] {
+  return (binding?.files ?? []).flatMap((path) => {
+    const name = normalizedPath(path).split('/').at(-1);
+    if (!name || !docTypes.some(([id]) => name.endsWith('-' + id + '.md'))) return [];
+    return [{ name, path, relative_path: 'output/' + name, size_bytes: 0 }];
+  });
+}
+
+export const stageHelp: Record<string, string> = {
+  research: '梳理用户需求、同类产品和项目约束，把调研结论写入研究报告。',
+  docs: '根据调研起草产品需求、技术架构和界面设计三份文档，在待审文档中逐份核对。',
+  docs_confirm: '由你审阅三份文档。通过后才能拆解任务，有异议时提交修改意见。',
+  spec: '把确认的方案拆成开发任务和验收条件，核对本次变更的范围。',
+  frontend: '在 Codex 等开发工具中实现主要界面，启动项目，验证关键操作并保存运行证据。',
+  preview_confirm: '亲自预览主要页面和操作。需要改动时反馈给开发工具，满意后再确认。',
+  backend: '完成接口和数据存储，验证前后端联调及异常处理。',
+  quality: '运行测试和质量检查，修复未通过的项目并重新验证。',
+  delivery: '核对交付材料、测试结果和发布条件。查看证据不会自动发布。',
+};
 
 export function pendingGate(summary?: PipelineSummary) {
   if (!summary) return;

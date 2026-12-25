@@ -5,7 +5,7 @@ import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Table } from '@astryxdesign/core/Table';
 import { Pill } from './common';
 import { matchingRun, readinessLabel, type Readiness, type Target } from './workflow';
-import { archiveBlob, errorText } from './api';
+import { api, archiveBlob, errorText } from './api';
 import { type Gate, gateSettings } from './gates';
 import { LoadState } from './common';
 import { useApi } from './resources';
@@ -118,13 +118,51 @@ export function Evidence({
   const uiPath = id ? '/api/workflow/ui-review/' + id : undefined;
   const files = useApi<{ run_id: string; project_dir: string; items: Artifact[] }>(path, query);
   const ui = useApi<ReviewResult & { run_id: string; project_dir: string }>(uiPath, query);
-  const pack = useApi<ProofPack & Target & { summary?: { next_actions?: string[] } }>(
-    '/api/release/proof-pack',
+  const saved = useApi<{ reports: { name: string; generated_at: string }[] }>(
+    '/api/release/snapshot',
     query,
   );
-  const readiness = useApi<Readiness>('/api/release/readiness', query);
-  const assessment = readiness.error ? undefined : readiness.data;
-  const proof = pack.error ? undefined : pack.data;
+  type Proof = ProofPack & Target & { summary?: { next_actions?: string[] } };
+  const [result, setResult] = useState<{ assessment: Readiness; proof: Proof }>();
+  const { assessment, proof } = result ?? {};
+  const [step, setStep] = useState('');
+  const [error, setError] = useState('');
+  const [elapsed, setElapsed] = useState(0);
+  const [cancelled, setCancelled] = useState(false);
+  const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
+  async function inspect() {
+    if (current.current) return;
+    const controller = new AbortController();
+    current.current = controller;
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    setResult(undefined);
+    setError('');
+    setElapsed(0);
+    setCancelled(false);
+    setStep('第 1 / 2 步 · 检查项目交付条件');
+    try {
+      const options = { query, signal: controller.signal };
+      const assessment = await api<Readiness>('/api/release/readiness', options);
+      if (controller.signal.aborted) return;
+      setStep('第 2 / 2 步 · 汇总交付证据');
+      const proof = await api<Proof>('/api/release/proof-pack', options);
+      if (!controller.signal.aborted) {
+        setResult({ assessment, proof });
+        ui.refresh();
+        files.refresh();
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(errorText(cause));
+    } finally {
+      clearInterval(timer);
+      current.current = null;
+      setCancelled(controller.signal.aborted);
+      setElapsed(Math.floor((Date.now() - started) / 1000));
+      setStep('');
+    }
+  }
   const artifacts = files.error ? undefined : matchingRun(run, files.data)?.items;
   const review = ui.error ? undefined : matchingRun(run, ui.data);
   const screenshot =
@@ -143,19 +181,39 @@ export function Evidence({
       <section className="panel">
         <header className="panel-header">
           <h2>项目交付条件</h2>
-          <Button
-            label="重新核对"
-            icon={<RefreshCw size={16} />}
-            onClick={() => {
-              readiness.refresh();
-              pack.refresh();
-              ui.refresh();
-              files.refresh();
-            }}
-          />
+          {step ? (
+            <Button label="取消检查" onClick={() => current.current?.abort()} />
+          ) : (
+            <Button
+              label={result ? '重新检查' : '开始检查'}
+              icon={<RefreshCw size={16} />}
+              onClick={() => void inspect()}
+            />
+          )}
         </header>
         <div className="panel-body stack">
-          <LoadState {...readiness} retry={readiness.refresh} />
+          <p className="muted">
+            手动检查会读取项目文件，耗时取决于项目规模。不会运行测试、写入报告或发布。
+          </p>
+          {!step && !result && (
+            <>
+              <LoadState {...saved} retry={saved.refresh} />
+              {saved.data?.reports.map((report) => (
+                <p key={report.name}>
+                  历史报告 · {report.name} · {timeLabel(report.generated_at)}（未重新验证）
+                </p>
+              ))}
+              {saved.data && !saved.data.reports.length && <p>当前版本暂无可读取的历史报告。</p>}
+            </>
+          )}
+          {step && (
+            <p role="status">
+              {step} · 已用 {elapsed} 秒
+            </p>
+          )}
+          {cancelled && <p role="status">已取消本次检查，结果未采用。</p>}
+          <LoadState error={error} />
+          {result && <p className="muted">本次检查用时 {elapsed} 秒</p>}
           {assessment && (
             <>
               <div className="row between">
@@ -289,7 +347,7 @@ export function Evidence({
           {proof && <Pill status={proof.status} />}
         </header>
         <div className="panel-body stack">
-          <LoadState {...pack} retry={pack.refresh} />
+          {!proof && <p className="muted">{step || '在上方完成检查后，这里会列出已就绪和缺失的材料。'}</p>}
           {proof && (
             <>
               <p>

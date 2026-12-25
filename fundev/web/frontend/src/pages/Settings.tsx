@@ -24,9 +24,15 @@ type Catalog = Record<'platforms' | 'frontends' | 'backends' | 'domains' | 'lang
 const choices = [
   ['platform', '目标平台', 'platforms'],
   ['frontend', '前端框架', 'frontends'],
-  ['backend', '后端脚手架模板', 'backends'],
+  ['backend', '后端技术', 'backends'],
   ['domain', '业务领域', 'domains'],
 ] as const;
+const hints = {
+  quality_gate: '质量检查的目标分数。项目有既定验收标准时请保持原值。',
+  host_compatibility_min_score: '开发工具接入报告的最低综合分，衡量规则和工具是否可用。',
+  host_compatibility_min_ready_hosts:
+    '至少要有几个开发工具接入就绪。例如仅使用 Codex 时，1 表示至少一个可用。',
+};
 const defaults = {
   name: '',
   description: '',
@@ -68,29 +74,36 @@ export function Parameters({
         isDisabled={busy}
         onChange={(list) => onChange({ ...value, language_preferences: list })}
       />
-      <div className="fields three">
-        {limits.map(([key, label, max]) => (
-          <NumberInput
-            key={key}
-            label={label}
-            min={0}
-            max={max}
-            step={1}
-            isRequired
-            isIntegerOnly
-            hasClear
-            isDisabled={busy}
-            value={Number.isFinite(value[key]) ? value[key] : null}
-            description={'整数 0–' + max}
-            onEntryErrorChange={(e) => {
-              if (e) invalid.current.add(key);
-              else invalid.current.delete(key);
-              onInvalid(!!invalid.current.size);
-            }}
-            onChange={(v) => onChange({ ...value, [key]: v ?? NaN })}
-          />
-        ))}
-      </div>
+      <p className="muted">用于文档和实现建议，可多选。留空表示不指定偏好，不会更换项目的技术栈。</p>
+      <details className="advanced">
+        <summary>高级设置 · 质量和开发工具接入要求</summary>
+        <p className="muted">
+          宿主指运行 Fundev 的开发工具，例如 Codex。以下数值是通过检查的要求，调整它们无法修复连接问题。
+        </p>
+        <div className="fields three">
+          {limits.map(([key, label, max]) => (
+            <NumberInput
+              key={key}
+              label={label}
+              min={0}
+              max={max}
+              step={1}
+              isRequired
+              isIntegerOnly
+              hasClear
+              isDisabled={busy}
+              value={Number.isFinite(value[key]) ? value[key] : null}
+              description={hints[key] + '（整数 0–' + max + '）'}
+              onEntryErrorChange={(e) => {
+                if (e) invalid.current.add(key);
+                else invalid.current.delete(key);
+                onInvalid(!!invalid.current.size);
+              }}
+              onChange={(v) => onChange({ ...value, [key]: v ?? NaN })}
+            />
+          ))}
+        </div>
+      </details>
     </FormLayout>
   );
 }
@@ -98,9 +111,11 @@ export function Parameters({
 export default function Setup({
   projectDir,
   onProjectChanged,
+  readOnly,
 }: {
   projectDir: string;
   onProjectChanged: () => void;
+  readOnly: boolean;
 }) {
   const query = { project_dir: projectDir };
   const config = useApi<Config>('/api/config', query);
@@ -125,7 +140,7 @@ export default function Setup({
   const changes = base ? describeChanges(base, value) : [];
   const valid = validSettings(value) && !!value.name.trim() && !invalid && value.name.trim().length <= 200;
   async function save() {
-    if (lock.current || blocked || !valid) return;
+    if (readOnly || lock.current || blocked || !valid) return;
     lock.current = true;
     setBusy(true);
     setConfirm(false);
@@ -180,6 +195,10 @@ export default function Setup({
         <code>{projectDir}</code>
       </header>
       <div className="panel-body stack">
+        <p className="muted">
+          目标平台决定软件运行在哪里。前端负责界面，后端处理业务和数据，业务领域用于匹配项目知识。
+          {!init && '当前技术栈来自项目配置文件 fundev.yaml。'}
+        </p>
         {!init && <LoadState {...config} retry={config.refresh} />}
         <LoadState {...catalog} retry={catalog.refresh} />
         {(config.data || init) && catalog.data && (
@@ -228,6 +247,7 @@ export default function Setup({
             )}
             <TextArea
               label="项目描述"
+              description="写清楚谁在什么场景下使用这个项目，以及要完成什么任务。"
               rows={3}
               htmlMaxLength={5000}
               value={value.description}
@@ -260,7 +280,7 @@ export default function Setup({
                   variant="primary"
                   label={init ? '初始化项目' : '保存更改'}
                   isLoading={busy}
-                  isDisabled={!valid || (!init && (!changes.length || !!config.error)) || busy}
+                  isDisabled={readOnly || !valid || (!init && (!changes.length || !!config.error)) || busy}
                   onClick={() => setConfirm(true)}
                 />
               )}

@@ -4,7 +4,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Button } from '@astryxdesign/core/Button';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Copy, Monitor, Sun, Moon, KeyRound, SlidersHorizontal } from 'lucide-react';
-import { getApiKey } from '../api';
+import { clearSession, getApiKey, sessionKey } from '../api';
 import { Modal, LoadState } from '../common';
 import type { Mode } from '../main';
 import type { Page } from './navigation';
@@ -24,6 +24,7 @@ export function ApiKey({ close }: { close: () => void }) {
     try {
       if (value) localStorage.setItem('fundevApiKey', value);
       else localStorage.removeItem('fundevApiKey');
+      clearSession();
       window.dispatchEvent(new Event('fundev-key'));
       close();
     } catch {
@@ -32,11 +33,21 @@ export function ApiKey({ close }: { close: () => void }) {
   }
   return (
     <Modal title="API 密钥" onClose={close} dirty={key !== original}>
-      <p>密钥仅保存在当前浏览器，用于本机服务的授权操作。保存后不会重新提交之前的操作。</p>
+      <p>
+        本机使用时，打开启动终端给出的一次性链接即可授权。只有启动前设置了
+        FUNDEV_API_KEY，才需要在这里填写同一密钥。
+      </p>
+      <p className="muted">
+        这是控制台写入权限，与模型服务无关。手动填写的密钥保存在当前浏览器，保存后不会重新提交之前的操作。
+      </p>
       <TextInput type="password" label="Fundev API 密钥" autoComplete="off" value={key} onChange={setKey} />
       <LoadState error={error} />
       <div className="row between">
-        <Button label="清除本机密钥" isDisabled={!original} onClick={() => setClear(true)} />
+        <Button
+          label="清除本机密钥"
+          isDisabled={!original && !sessionKey()}
+          onClick={() => setClear(true)}
+        />
         <Button
           variant="primary"
           label="保存密钥"

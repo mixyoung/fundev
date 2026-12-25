@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { archiveBytes, errorText } from '../api';
+import { api, archiveBytes, errorText } from '../api';
 import { DocumentContent, readDocument } from '../document';
 import { LoadState } from '../common';
 import type { Artifact } from '../workflow';
@@ -12,7 +12,7 @@ export default function DocumentReview({
 }: {
   item: Artifact;
   projectDir: string;
-  runId: string;
+  runId?: string;
 }) {
   const [data, setData] = useState<{ body?: string; error?: string }>({});
   const [retry, setRetry] = useState(0);
@@ -20,17 +20,26 @@ export default function DocumentReview({
 
   useEffect(() => {
     const controller = new AbortController();
-    const archive = `/api/workflow/artifacts/${encodeURIComponent(runId)}/archive`;
     setData({});
-    void archiveBytes(archive, { project_dir: projectDir }, controller.signal)
-      .then((bytes) => {
-        if (!controller.signal.aborted) setData({ body: readDocument(bytes, path) });
+    const body = runId
+      ? archiveBytes(
+          '/api/workflow/artifacts/' + encodeURIComponent(runId) + '/archive',
+          { project_dir: projectDir },
+          controller.signal,
+        ).then((bytes) => readDocument(bytes, path))
+      : api<{ body: string }>('/api/workflow/document', {
+          query: { project_dir: projectDir, name: item.name },
+          signal: controller.signal,
+        }).then((response) => response.body);
+    void body
+      .then((text) => {
+        if (!controller.signal.aborted) setData({ body: text });
       })
       .catch((error) => {
         if (!controller.signal.aborted) setData({ error: errorText(error) });
       });
     return () => controller.abort();
-  }, [path, projectDir, runId, retry]);
+  }, [path, item.name, projectDir, runId, retry]);
 
   return (
     <div className="stack">

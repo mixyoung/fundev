@@ -8,6 +8,54 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
+let pairedKey = '';
+export let pairingError = '';
+export function sessionKey() {
+  try {
+    return pairedKey || sessionStorage.getItem('fundevSessionKey') || '';
+  } catch {
+    return pairedKey;
+  }
+}
+
+export function clearSession() {
+  pairedKey = '';
+  pairingError = '';
+  try {
+    sessionStorage.removeItem('fundevSessionKey');
+  } catch {
+    /* Memory-only tab. */
+  }
+}
+
+// Run once before React mounts. The one-time ticket never appears in request URLs.
+export async function pairFromTerminal() {
+  if (!location.hash.startsWith('#pair=')) return;
+  const ticket = location.hash.slice(6);
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const response = await fetch('/api/session/pair', {
+      method: 'POST',
+      headers: { 'X-Fundev-Pair': ticket },
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error();
+    const payload = await response.json();
+    if (typeof payload?.key !== 'string' || !payload.key) throw new Error();
+    pairedKey = payload.key;
+    try {
+      sessionStorage.setItem('fundevSessionKey', pairedKey);
+    } catch {
+      /* The current page can still use the in-memory session. */
+    }
+  } catch {
+    pairingError =
+      '未能完成授权。链接仅可使用一次，5 分钟内有效。请回到已授权的标签页，或重启 fundev web 获取新链接。';
+  }
+}
+
 export function getApiKey() {
   try {
     return localStorage.getItem('fundevApiKey') || '';
@@ -45,11 +93,17 @@ export function apiUrl(path: string, query: Query = {}) {
 async function request(path: string, options: RequestOptions) {
   const { query, body, method = 'GET', signal } = options;
   const headers = new Headers(options.headers);
-  const apiKey = getApiKey();
+  const apiKey = sessionKey() || getApiKey();
   if (apiKey && !headers.has('X-Fundev-Key')) headers.set('X-Fundev-Key', apiKey);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   const timeout = AbortSignal.timeout(
-    method !== 'GET' || /archive|release|doctor|validate/.test(path) ? 120000 : 45000,
+    path === '/api/health'
+      ? 8000
+      : path.startsWith('/api/release/')
+        ? 600000
+        : method !== 'GET' || /archive|doctor|validate/.test(path)
+          ? 120000
+          : 45000,
   );
   const response = await fetch(apiUrl(path, query), {
     method,
@@ -75,7 +129,7 @@ async function request(path: string, options: RequestOptions) {
       response.status === 429
         ? '请求过于频繁，请稍后重试。'
         : response.status === 401
-          ? '需要有效的 API 密钥，请打开设置核对。'
+          ? '未获授权。请打开终端的一次性链接，或在设置中核对 API 密钥。'
           : response.status === 403
             ? '当前操作权限不足。'
             : reason || `接口请求失败（HTTP ${response.status}）`;
@@ -123,7 +177,8 @@ export async function archiveBytes(path: string, query: Query, signal: AbortSign
 }
 
 export function errorText(error: unknown) {
-  if (error instanceof Error && error.name === 'TimeoutError') return '请求超时，请检查本机服务。';
+  if (error instanceof Error && error.name === 'TimeoutError')
+    return '请求超时，服务可能仍在处理其他任务。请稍后重试。';
   if (error instanceof TypeError) return '无法连接 Fundev 服务，请检查本机服务后重试。';
   return error instanceof Error ? error.message : String(error);
 }

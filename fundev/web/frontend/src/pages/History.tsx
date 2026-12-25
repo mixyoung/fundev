@@ -57,7 +57,7 @@ export default function HistoryPage({
     { key: 'status', header: '运行结果', renderCell: (r) => <Pill status={r.status} /> },
     {
       key: 'stage',
-      header: '当前治理阶段',
+      header: '运行记录中的阶段',
       renderCell: (r) => r.pipeline_summary?.current_stage_name || '未提供',
     },
     {

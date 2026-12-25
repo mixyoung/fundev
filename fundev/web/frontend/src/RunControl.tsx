@@ -10,7 +10,8 @@ import {
   activeRuns,
   type Run,
   type Settings,
-  safeSettings,
+  changedFields,
+  settingKeys,
   validSettings,
   describeChanges,
 } from './workflow';
@@ -77,13 +78,13 @@ export function RunControl({
         setCancelledId(run.run_id);
         setNotice({ text: result.message });
         onChanged();
-      } else if (settings) {
+      } else if (settings && config.data) {
         const result = await api<{ run_id?: string; status: string; message: string }>(
           '/api/workflow/run',
           {
             method: 'POST',
             query,
-            body: { ...safeSettings(settings), phases: selected },
+            body: { ...changedFields(config.data, settings, settingKeys), phases: selected },
           },
         );
         if (result.status !== 'started' || !result.run_id) throw new Error('未取得新运行编号。');
@@ -155,10 +156,14 @@ export function RunControl({
       </section>
       <section className="panel">
         <header className="panel-header">
-          <h2>运行参数</h2>
+          <h2>启动新的 Web 运行</h2>
           <p>宿主负责模型与开发，Fundev 负责流程治理与证据。</p>
         </header>
         <div className="panel-body stack">
+          <p>已有开发进度请回到工作流概览，按当前待办在开发工具中继续。这里会生成新的运行编号。</p>
+          <p className="muted">
+            下方七项是本次要执行的工作。概览的九个阶段记录整个项目的进度，勾选任务不会代替文档和预览确认。
+          </p>
           <LoadState {...phases} retry={phases.refresh} />
           <LoadState {...config} retry={config.refresh} />
           <LoadState {...catalog} retry={catalog.refresh} />
@@ -179,7 +184,7 @@ export function RunControl({
             />
           )}
           <p className="muted">
-            启动会同步项目的语言偏好和门禁阈值。勾选的是执行参数，人工审批仍按实际流程进行。
+            启动前会核对文档和预览确认状态。检查通过后，只写入本次改动的语言偏好和检查要求。
           </p>
           {delta.map((line) => (
             <p key={line}>{line}</p>
@@ -202,7 +207,7 @@ export function RunControl({
             />
             <Button
               variant="primary"
-              label="启动运行"
+              label="启动新运行"
               isLoading={pending}
               isDisabled={disabled}
               onClick={() => setDialog('start')}
@@ -211,14 +216,14 @@ export function RunControl({
         </div>
       </section>
       {dialog === 'start' && (
-        <Modal title="确认启动工作流" onClose={() => setDialog(undefined)}>
+        <Modal title="确认启动新运行" onClose={() => setDialog(undefined)}>
           <p>项目 · {projectDir}</p>
           <p>{selected.map((id) => phases.data?.phases.find((p) => p.id === id)?.name || id).join('、')}</p>
           <strong>{delta.length ? '以下设置会写回当前项目' : '沿用项目语言和门禁配置'}</strong>
           {delta.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          {delta.length > 0 && <p>即使后续启动失败，配置也可能已写入。</p>}
+          {delta.length > 0 && <p>审批检查未通过时，项目配置保持原样。运行开始后，配置改动会保留。</p>}
           <Button
             label="确认启动"
             variant="primary"

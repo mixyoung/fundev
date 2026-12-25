@@ -87,10 +87,13 @@ from fundev.reviewers.ui_review_evidence import (
 from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.state_store import StateStore
 from fundev.user_directories import ensure_plain_path
+from fundev.web.inspection import inspect_release, saved_reports
+from fundev.web.local_session import local_session
 from fundev.web.rate_limit import RateLimitMiddleware
 from fundev.workflow_contract import RetiredFlowVariantError
 from fundev.workflow_guard import (
     WorkflowGateError,
+    collect_docs_artifact_binding,
     preview_gate_status,
     require_docs_confirmation,
     require_preview_confirmation,
@@ -345,35 +348,18 @@ API_KEY_HEADER = APIKeyHeader(name="X-Fundev-Key", auto_error=False)
 
 
 def get_api_key(api_key: str | None = Security(API_KEY_HEADER)) -> str:
-    """验证 API Key.
-
-    写入端点强制要求 API Key:
-    - 如果设置了 FUNDEV_API_KEY 环境变量, 则必须提供匹配的 key
-    - 如果未设置环境变量, 则生成一次性 key 并写入启动日志 (仅限开发环境)
-    - 生产环境必须设置 FUNDEV_API_KEY
-    """
-    expected_key = os.environ.get("FUNDEV_API_KEY")
-    if not expected_key:
-        _generated = os.environ.get("FUNDEV_GENERATED_KEY", "")
-        if not _generated:
-            import secrets
-
-            _generated = secrets.token_urlsafe(32)
-            os.environ["FUNDEV_GENERATED_KEY"] = _generated
-            logging.getLogger("fundev.web").warning(
-                "FUNDEV_API_KEY not set. Generated one-time key for this session. "
-                "Set FUNDEV_API_KEY in production!"
-            )
-        expected_key = _generated
-    if api_key != expected_key:
+    """Keep the header mandatory, including for loopback requests."""
+    if not api_key or not local_session.authorized(api_key):
         raise HTTPException(
             status_code=401,
-            detail={
-                "error": "invalid_api_key",
-                "message": "Valid X-Fundev-Key header required. Set FUNDEV_API_KEY env var.",
-            },
+            detail={"error": "invalid_api_key", "message": "Valid X-Fundev-Key header required."},
         )
     return api_key
+
+
+@app.post("/api/session/pair", include_in_schema=False)
+async def pair_console(request: Request) -> JSONResponse:
+    return local_session.exchange(request)
 
 
 # ==================== 工作流运行状态 ====================
@@ -730,9 +716,14 @@ def _build_policy_response(
 @app.get("/api/health")
 @v1_router.get("/health")
 @app.get("/health")  # Alias for k8s probes and load balancers
-async def health_check():
-    """健康检查"""
-    return {"status": "healthy", "version": __version__}
+async def health_check(request: Request):
+    """健康检查。仅报告授权状态，不返回凭据。"""
+    return {
+        "status": "healthy",
+        "version": __version__,
+        "auth_mode": local_session.mode,
+        "authorized": local_session.authorized(request.headers.get("X-Fundev-Key")),
+    }
 
 
 @app.get("/api/config")
@@ -765,6 +756,8 @@ async def get_config(project_dir: str = ".") -> dict:
             "experts": config.experts,
             "output_dir": config.output_dir,
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -994,8 +987,6 @@ async def run_workflow(
             )
         if request.language_preferences is not None:
             workflow_updates["language_preferences"] = request.language_preferences
-        if workflow_updates:
-            manager.update(**workflow_updates)
         config = manager.config
         effective_tech_stack = {
             "platform": request.platform or config.platform,
@@ -1042,6 +1033,14 @@ async def run_workflow(
             require_context=True,
             tech_stack=effective_tech_stack,
         )
+
+        # A rejected start must leave the user's YAML byte-for-byte intact.
+        # Skip a no-op save too, since serializing defaults loses comments.
+        changes = {
+            key: value for key, value in workflow_updates.items() if getattr(config, key) != value
+        }
+        if changes:
+            config = manager.update(**changes)
 
         # 生成运行 ID
         import uuid
@@ -1226,20 +1225,48 @@ async def run_workflow(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/workflow/summary")
+@v1_router.get("/workflow/summary")
+def get_project_summary(project_dir: str = ".") -> dict[str, Any]:
+    """Project state is independent of the console's optional execution history."""
+    root = _validate_project_dir(project_dir)
+    summary = _detect_pipeline_summary(root)
+    return {"project_dir": str(root), "pipeline_summary": summary}
+
+
+@app.get("/api/workflow/document", dependencies=[Depends(get_api_key)])
+def read_project_document(name: str, project_dir: str = ".") -> dict[str, str]:
+    root = _validate_project_dir(project_dir)
+    if not name.endswith(("-prd.md", "-architecture.md", "-uiux.md")) or any(
+        char in name for char in ("/", "\\", ":", "\0")
+    ):
+        raise HTTPException(400, "无效的文档名")
+    path = root / "output" / name
+    try:
+        ensure_plain_path(path)
+        binding = collect_docs_artifact_binding(root)
+        if str(path) not in binding["files"] or not path.is_file():
+            raise HTTPException(404, "文档未绑定到当前项目，请刷新。")
+        with path.open("rb") as stream:
+            content = stream.read(8 * 1024 * 1024 + 1)
+        if len(content) > 8 * 1024 * 1024:
+            raise HTTPException(413, "文档超过 8 MiB 预览上限。")
+        return {"body": content.decode("utf-8-sig")}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, "无法安全读取项目文档。") from exc
+
+
 @app.get("/api/workflow/status/{run_id}")
 @v1_router.get("/workflow/status/{run_id}")
-async def get_workflow_status(run_id: str, project_dir: str = ".") -> dict:
+def get_workflow_status(run_id: str, project_dir: str = ".") -> dict:
     """获取工作流状态"""
     run_id = _validate_run_id(run_id)
     project_dir_path = _validate_project_dir(project_dir)
     run = _get_run_state(run_id, project_dir_path)
     if run is None:
         raise HTTPException(status_code=404, detail=f"运行记录不存在: {run_id}")
-    enriched = _with_pipeline_summary(run, project_dir_path)
-    _store_run_state(
-        run_id, persist_dir=project_dir_path, pipeline_summary=enriched["pipeline_summary"]
-    )
-    return enriched
+    # Reading a historical run must not rewrite it or move it to the front of history.
+    return _with_pipeline_summary(run, project_dir_path)
 
 
 @app.get("/api/workflow/docs-confirmation")
@@ -1272,7 +1299,7 @@ async def get_workflow_docs_confirmation(project_dir: str = ".") -> dict:
 
 @app.get("/api/workflow/baseline-confirmation")
 @v1_router.get("/workflow/baseline-confirmation")
-async def get_workflow_baseline_confirmation(project_dir: str = ".") -> dict:
+def get_workflow_baseline_confirmation(project_dir: str = ".") -> dict:
     """获取当前项目基线确认状态。"""
     project_dir_path = _validate_project_dir(project_dir)
     payload = load_baseline_confirmation(project_dir_path) or {}
@@ -1601,7 +1628,7 @@ async def cancel_workflow(run_id: str, project_dir: str = ".") -> dict:
 
 
 @app.get("/api/workflow/runs")
-async def list_workflow_runs(project_dir: str = ".", limit: int = 20) -> dict:
+def list_workflow_runs(project_dir: str = ".", limit: int = 20, compact: bool = False) -> dict:
     """列出工作流运行历史（最近优先）"""
     if limit < 1:
         raise HTTPException(status_code=400, detail="limit 必须大于 0")
@@ -1610,14 +1637,14 @@ async def list_workflow_runs(project_dir: str = ".", limit: int = 20) -> dict:
 
     project_dir_path = _validate_project_dir(project_dir)
     runs = [
-        _with_pipeline_summary(run, project_dir_path)
+        run if compact else _with_pipeline_summary(run, project_dir_path)
         for run in _list_persisted_runs(project_dir_path, limit=limit)
     ]
     return {"runs": runs, "count": len(runs)}
 
 
 @app.get("/api/workflow/artifacts/{run_id}")
-async def list_workflow_artifacts(run_id: str, project_dir: str = ".") -> dict:
+def list_workflow_artifacts(run_id: str, project_dir: str = ".") -> dict:
     """列出某次工作流可下载的交付物文件。"""
     run, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
     artifact_files = _collect_workflow_artifact_files(run_project_dir)
@@ -1645,7 +1672,7 @@ async def list_workflow_artifacts(run_id: str, project_dir: str = ".") -> dict:
 
 
 @app.get("/api/workflow/artifacts/{run_id}/archive")
-async def download_workflow_artifacts_archive(run_id: str, project_dir: str = ".") -> FileResponse:
+def download_workflow_artifacts_archive(run_id: str, project_dir: str = ".") -> FileResponse:
     """下载某次工作流交付物压缩包。"""
     _, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
     artifact_files = _collect_workflow_artifact_files(run_project_dir)
@@ -1672,7 +1699,7 @@ async def download_workflow_artifacts_archive(run_id: str, project_dir: str = ".
 
 
 @app.get("/api/workflow/ui-review/{run_id}")
-async def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
+def get_workflow_ui_review(run_id: str, project_dir: str = ".") -> dict:
     """获取某次工作流的 UI 审查摘要。"""
     run, run_project_dir = _resolve_run_project_dir(run_id, project_dir)
     evidence = _run_ui_evidence(run_project_dir, run_id)
@@ -1825,7 +1852,7 @@ async def get_catalogs() -> dict:
 
 
 @app.get("/api/hosts/doctor")
-async def doctor_hosts(
+def doctor_hosts(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
@@ -1869,7 +1896,7 @@ class HostDoctorRepairRequest(BaseModel):
 
 
 @app.post("/api/hosts/doctor/repair", dependencies=[Depends(get_api_key)])
-async def repair_hosts(request: HostDoctorRepairRequest, project_dir: str = ".") -> dict:
+def repair_hosts(request: HostDoctorRepairRequest, project_dir: str = ".") -> dict:
     """诊断并修复宿主接入文件（含用户级写入，需要 API Key）。"""
     project_dir_path = _validate_project_dir(project_dir)
     return run_host_doctor(
@@ -1886,7 +1913,7 @@ async def repair_hosts(request: HostDoctorRepairRequest, project_dir: str = ".")
 
 
 @app.get("/api/hosts/validate")
-async def validate_hosts(
+def validate_hosts(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
@@ -2059,20 +2086,18 @@ async def validate_hosts(
 
 
 @app.get("/api/hosts/runtime-validation")
-async def get_hosts_runtime_validation(
+def get_hosts_runtime_validation(
     project_dir: str = ".",
     host: str | None = None,
     auto: bool = False,
     skill_name: str = "fundev",
 ) -> dict[str, Any]:
     """读取宿主真人运行时验收状态。"""
-    return await validate_hosts(
-        project_dir=project_dir, host=host, auto=auto, skill_name=skill_name
-    )
+    return validate_hosts(project_dir=project_dir, host=host, auto=auto, skill_name=skill_name)
 
 
 @app.post("/api/hosts/runtime-validation", dependencies=[Depends(get_api_key)])
-async def update_hosts_runtime_validation(
+def update_hosts_runtime_validation(
     request: HostRuntimeValidationRequest,
     project_dir: str = ".",
 ) -> dict[str, Any]:
@@ -2128,11 +2153,24 @@ class ReleaseEvaluationRequest(BaseModel):
     persist: bool = False
 
 
+@app.get("/api/release/snapshot")
+def release_snapshot(project_dir: str = ".") -> dict[str, Any]:
+    return saved_reports(_validate_project_dir(project_dir))
+
+
 @app.get("/api/release/readiness")
+async def _readiness_endpoint(
+    request: Request, project_dir: str = ".", verify_tests: bool = False, persist: bool = False
+) -> dict[str, Any]:
+    return await get_release_readiness(project_dir, verify_tests, persist, request=request)
+
+
 async def get_release_readiness(
     project_dir: str = ".",
     verify_tests: bool = False,
     persist: bool = False,
+    *,
+    request: Request | None = None,
 ) -> dict[str, Any]:
     """只读评估发布就绪（不执行测试、不落盘）；写操作走 POST /api/release/readiness。"""
     if verify_tests or persist:
@@ -2142,19 +2180,23 @@ async def get_release_readiness(
             "并携带 X-Fundev-Key",
         )
     project_dir_path = _validate_project_dir(project_dir)
-    evaluator = ReleaseReadinessEvaluator(project_dir_path, persist_artifacts=False)
-    report = evaluator.evaluate(verify_tests=False)
-    payload = report.to_dict()
-    payload["report_file"] = ""
-    payload["json_file"] = ""
-    payload["persisted"] = False
-    payload["frontend_governance_summary"] = _extract_frontend_governance_summary(payload)
-    payload["compliance_governance_summary"] = _extract_compliance_governance_summary(payload)
-    return payload
+
+    def evaluate() -> dict[str, Any]:
+        evaluator = ReleaseReadinessEvaluator(project_dir_path, persist_artifacts=False)
+        report = evaluator.evaluate(verify_tests=False)
+        payload = report.to_dict()
+        payload["report_file"] = ""
+        payload["json_file"] = ""
+        payload["persisted"] = False
+        payload["frontend_governance_summary"] = _extract_frontend_governance_summary(payload)
+        payload["compliance_governance_summary"] = _extract_compliance_governance_summary(payload)
+        return payload
+
+    return await inspect_release(project_dir_path, "readiness", evaluate, request)
 
 
 @app.post("/api/release/readiness", dependencies=[Depends(get_api_key)])
-async def post_release_readiness(
+def post_release_readiness(
     request: ReleaseEvaluationRequest, project_dir: str = "."
 ) -> dict[str, Any]:
     """评估发布就绪；可选执行测试与持久化报告（需要 API Key）。"""
@@ -2177,6 +2219,7 @@ async def post_release_readiness(
 
 @app.get("/api/release/proof-pack")
 async def get_release_proof_pack(
+    request: Request,
     project_dir: str = ".",
     verify_tests: bool = False,
     persist: bool = False,
@@ -2189,20 +2232,24 @@ async def get_release_proof_pack(
             "并携带 X-Fundev-Key",
         )
     project_dir_path = _validate_project_dir(project_dir)
-    builder = ProofPackBuilder(project_dir_path, persist_artifacts=False)
-    report = builder.build(verify_tests=False)
-    payload = report.to_dict()
-    payload["report_file"] = ""
-    payload["json_file"] = ""
-    payload["summary_file"] = ""
-    payload["persisted"] = False
-    payload["frontend_governance_summary"] = _extract_frontend_governance_summary(payload)
-    payload["compliance_governance_summary"] = _extract_compliance_governance_summary(payload)
-    return payload
+
+    def evaluate() -> dict[str, Any]:
+        builder = ProofPackBuilder(project_dir_path, persist_artifacts=False)
+        report = builder.build(verify_tests=False)
+        payload = report.to_dict()
+        payload["report_file"] = ""
+        payload["json_file"] = ""
+        payload["summary_file"] = ""
+        payload["persisted"] = False
+        payload["frontend_governance_summary"] = _extract_frontend_governance_summary(payload)
+        payload["compliance_governance_summary"] = _extract_compliance_governance_summary(payload)
+        return payload
+
+    return await inspect_release(project_dir_path, "proof-pack", evaluate, request)
 
 
 @app.post("/api/release/proof-pack", dependencies=[Depends(get_api_key)])
-async def post_release_proof_pack(
+def post_release_proof_pack(
     request: ReleaseEvaluationRequest, project_dir: str = "."
 ) -> dict[str, Any]:
     """组装发布证据包；可选执行测试与持久化（需要 API Key）。"""

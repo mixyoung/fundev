@@ -1,6 +1,6 @@
 # Fundev 安装方式
 
-> [Fundev 5.1.1](releases/5.1.1.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/5.1.1/)。
+> [Fundev 5.2.0](releases/5.2.0.md) 的安装包见 [PyPI](https://pypi.org/project/fundev/5.2.0/)。
 
 ## 首次安装
 
@@ -13,10 +13,10 @@ fundev --version
 
 ## 从旧版升级
 
-Fundev 5.1.1 要求 Python 3.12 或更高版本。原来由 Python 3.10 或 3.11 运行的 uv 工具环境需要切换解释器。先结束正在运行的任务，再执行下面的命令。
+Fundev 5.2.0 要求 Python 3.12 或更高版本。原来由 Python 3.10 或 3.11 运行的 uv 工具环境需要切换解释器。先结束正在运行的任务，再执行下面的命令。
 
 ```bash
-uv tool install --force --python 3.12 --default-index https://pypi.org/simple "fundev==5.1.1"
+uv tool install --force --python 3.12 --default-index https://pypi.org/simple "fundev==5.2.0"
 fundev --version
 ```
 
@@ -66,30 +66,30 @@ fundev install --with-user-surfaces
 
 ## 安装固定版本
 
-以下示例固定安装 5.1.1。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.1.1) 下载同版 wheel、源码包和 `SHA256SUMS.txt`。
+以下示例固定安装 5.2.0。可从 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.2.0) 下载同版 wheel、源码包和 `SHA256SUMS.txt`。
 
 ```bash
-uv tool install --default-index https://pypi.org/simple "fundev==5.1.1"
+uv tool install --default-index https://pypi.org/simple "fundev==5.2.0"
 ```
 
-这个命令适合需要精确复现 5.1.1 环境的用户。升级步骤见本页「升级到已发布版本」。
+这个命令适合需要精确复现 5.2.0 环境的用户。升级步骤见本页「升级到已发布版本」。
 
 ### GitHub 同版本切换到 PyPI
 
-如果已经通过 GitHub 标签安装了 `5.1.1`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
+如果已经通过 GitHub 标签安装了 `5.2.0`，用以下命令重装同版本的 PyPI 制品。`--force` 用于主动更换安装来源。
 
 ```bash
-uv tool install --force --default-index https://pypi.org/simple "fundev==5.1.1"
+uv tool install --force --default-index https://pypi.org/simple "fundev==5.2.0"
 ```
 
 如需复现历史环境或回滚，请查阅[目标版本的发布说明和校验文件](https://github.com/mixyoung/fundev/releases)，先核对兼容性和安全限制。
 
 ## 从 GitHub 源码安装与开发
 
-从 [v5.1.1 标签](https://github.com/mixyoung/fundev/tree/v5.1.1) 安装对应源码。
+从 [v5.2.0 标签](https://github.com/mixyoung/fundev/tree/v5.2.0) 安装对应源码。
 
 ```bash
-uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v5.1.1" fundev
+uv tool install --force --from "git+https://github.com/mixyoung/fundev.git@v5.2.0" fundev
 ```
 
 二次开发和调试使用本地源码环境。
@@ -110,13 +110,13 @@ uv run fundev --help
 在与目标环境的系统、架构和 Python 版本相同的联网机器上准备 Fundev 及全部依赖的 wheel。核对来源与校验和后，将整个 `wheelhouse` 复制到已装好 Python 和 uv 的目标机器。
 
 ```sh
-python -m pip download --only-binary=:all: --dest wheelhouse "fundev==5.1.1"
+python -m pip download --only-binary=:all: --dest wheelhouse "fundev==5.2.0"
 ```
 
 在目标机器的 wheelhouse 父目录执行以下命令。
 
 ```sh
-uv tool install --offline --no-index --find-links ./wheelhouse "fundev==5.1.1"
+uv tool install --offline --no-index --find-links ./wheelhouse "fundev==5.2.0"
 ```
 
 需要 DSH 原生命令时，另见[插件安装与重启](DSH_PLUGIN.md)。项目技能可单独使用。

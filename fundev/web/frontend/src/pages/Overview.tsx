@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -18,7 +19,9 @@ import {
   uninitialized,
   matchingRun,
   type Artifact,
-  type HostWorkflow,
+  type PipelineSummary,
+  projectDocuments,
+  stageHelp,
   type Run,
   type Stage,
   coreDocuments,
@@ -62,13 +65,12 @@ export function Overview({
   select,
 }: Props) {
   const query = { project_dir: dir };
-  const host = useApi<{
-    workflow_context: HostWorkflow;
-    baseline_governance: { required: boolean; audit_exists: boolean; entry_gate: string };
-  }>(
-    !run && !loading && !failed ? '/api/workflow/baseline-confirmation' : undefined,
+  const [copyMessage, setCopyMessage] = useState('');
+  const missing = uninitialized(configError);
+  const host = useApi<{ pipeline_summary: PipelineSummary }>(
+    !run && !missing && !loading && !failed ? '/api/workflow/summary' : undefined,
     query,
-    12000,
+    30000,
     revision,
   );
   const archive = useApi<{ items: Artifact[]; run_id: string; project_dir: string }>(
@@ -77,26 +79,65 @@ export function Overview({
     12000,
     revision,
   );
-  const summary = run?.pipeline_summary;
-  const context = host.data?.workflow_context;
-  const base = host.data?.baseline_governance;
-  const stageId = summary?.current_stage_canonical_id || context?.current_stage_canonical_id;
+  const summary = run ? run.pipeline_summary : host.data?.pipeline_summary;
+  const base = summary?.baseline_governance;
+  const stageId = summary?.current_stage_canonical_id || summary?.current_stage_id;
   const stages = new Map(summary?.stages.map((s) => [s.canonical_id || s.id, s]));
-  const docs = coreDocuments(summary?.docs_gate?.artifact_binding, matchingRun(run, archive.data)?.items);
+  const binding = summary?.docs_gate?.artifact_binding;
+  const docs = coreDocuments(
+    binding,
+    run ? matchingRun(run, archive.data)?.items : projectDocuments(binding),
+  );
   const count = docs.filter((d) => d.artifact).length;
-  const gate = !failed && pendingGate(summary);
-  const checkpoint =
-    summary?.workflow_status || context?.blocking_gate || (base?.required ? base.entry_gate : undefined);
-  const blocker = summary?.blocker || context?.blocking_reason;
-  const command = summary?.recommended_command || context?.recommended_workflow_command;
+  const gate = !failed && !host.error && pendingGate(summary);
+  const checkpoint = summary?.workflow_status;
+  const blocker = summary?.blocker;
+  const command = summary?.recommended_command;
   const complete = phases.filter(([id]) => stages.get(id)?.status === 'completed').length;
   const na = phases.filter(([id]) => stages.get(id)?.status === 'not_applicable').length;
-  const missing = uninitialized(configError);
   const busy = loading || host.loading;
   const unavailable = failed || !!host.error || !!(configError && !missing);
   const baseline = checkpoint === 'waiting_baseline_confirmation' && (run || base?.audit_exists);
-  const stageName = summary?.current_stage_name || context?.current_stage_name;
-  const reviewNeeded = checkpoint?.includes('revision') || checkpoint?.includes('quality');
+  const stageName = summary?.current_stage_name;
+  const checkedAt = run ? checked : host.checked;
+  const next = stageId && stages.get(stageId);
+  const canContinue =
+    !run &&
+    !!summary &&
+    !gate &&
+    !baseline &&
+    complete + na < phases.length &&
+    !checkpoint?.includes('revision') &&
+    !checkpoint?.includes('parking') &&
+    checkpoint !== 'missing_quality';
+  async function copyContinue() {
+    const prompt = 'fundev: 继续当前流程，先核对项目状态和待办，保留已有确认记录，遇到待确认事项请停下。';
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopyMessage('已复制。请在 Codex 等开发工具中打开同一项目，粘贴并发送。');
+    } catch {
+      setCopyMessage('请手动复制到开发工具中发送 · ' + prompt);
+    }
+  }
+  function showStage(stage: Stage) {
+    const id = stage.canonical_id || stage.id;
+    const files = ['docs', 'docs_confirm'].includes(id)
+      ? docs.flatMap((doc) => (doc.artifact ? [doc.artifact.relative_path] : []))
+      : id === 'spec' && summary?.active_change_id
+        ? ['.fundev/changes/' + summary.active_change_id + '/tasks.md']
+        : id === 'frontend' && summary?.artifacts?.frontend_runtime_report
+          ? [summary.artifacts.frontend_runtime_report]
+          : id === 'delivery' && summary?.artifacts?.delivery_manifest_path
+            ? [summary.artifacts.delivery_manifest_path]
+            : [];
+    openStage({
+      ...stage,
+      guidance: stageHelp[id],
+      files,
+      evidence: stageId === id ? [blocker, summary?.evidence].filter(Boolean).join(' · ') : undefined,
+    });
+  }
+  const reviewNeeded = checkpoint?.includes('revision') || checkpoint === 'missing_quality';
   const heading = unavailable
     ? '暂时无法核对项目状态'
     : busy
@@ -124,7 +165,11 @@ export function Overview({
             ? (['查看审查', () => go('delivery')] as const)
             : checkpoint?.includes('parking')
               ? (['查看未决事项', () => go('parking')] as const)
-              : ([run ? '运行详情' : '前往执行', () => go('execute')] as const);
+              : canContinue
+                ? (['复制继续指令', copyContinue] as const)
+                : !run && summary
+                  ? (['查看交付证据', () => go('delivery')] as const)
+                  : ([run ? '运行详情' : '前往执行', () => go('execute')] as const);
   const events = [
     ['三文档确认', summary?.docs_confirmation],
     ['前端预览确认', summary?.preview_confirmation],
@@ -139,6 +184,7 @@ export function Overview({
               <Timer size={16} />
               当前待办
             </span>
+            {!run && summary && <span className="muted">当前项目 · 开发工具与命令行共享进度</span>}
             {run && (
               <code className="truncate" title={run.run_id}>
                 {run.run_id}
@@ -160,10 +206,21 @@ export function Overview({
                   ? '完成项目配置后即可开始工作流。'
                   : blocker || command || run?.message || '查看项目配置，或启动一次新的运行。'}
           </p>
-          {blocker && command && !busy && !unavailable && <p className="muted">宿主下一步 · {command}</p>}
+          {blocker &&
+            command &&
+            (!canContinue || checkpoint?.startsWith('waiting_')) &&
+            !busy &&
+            !unavailable && <p className="muted">下一步 · {command}</p>}
+          {canContinue && !unavailable && !busy && (
+            <p className="muted" role="status">
+              {copyMessage || '在 Codex 等开发工具中打开同一项目，粘贴并发送继续指令，无需新建运行。'}
+            </p>
+          )}
         </div>
+        {host.error && <Button label="重新读取项目" onClick={host.refresh} />}
         {!busy && !unavailable && (
           <div className="row actions">
+            {next && !gate && !baseline && <Button label="阶段说明" onClick={() => showStage(next)} />}
             {gate === 'docs' && <Button label="文档确认" onClick={() => openGate('docs')} />}
             <Button
               variant="primary"
@@ -180,8 +237,9 @@ export function Overview({
           <header className="panel-header">
             <h2>工作流阶段</h2>
             <span className="muted">
-              {checked
-                ? '核对于 ' + new Date(checked).toLocaleTimeString('zh-CN', { hour12: false })
+              {unavailable && checkedAt ? '上次成功读取 · ' : ''}
+              {checkedAt
+                ? '核对于 ' + new Date(checkedAt).toLocaleTimeString('zh-CN', { hour12: false })
                 : '尚未核对'}
             </span>
           </header>
@@ -193,7 +251,9 @@ export function Overview({
               <span>
                 {summary
                   ? '已完成 ' + complete + ' / ' + phases.length + (na ? ' · ' + na + ' 项不适用' : '')
-                  : '暂无阶段数据'}
+                  : busy
+                    ? '正在读取阶段'
+                    : '暂无阶段数据'}
               </span>
             </div>
             {summary && (
@@ -201,46 +261,52 @@ export function Overview({
             )}
           </div>
           {stages.has('baseline') && <Button label="查看项目基线" onClick={() => openGate('baseline')} />}
-          {stageGroups.map((group) => (
-            <div key={group.name} className="phase">
-              <h3>{group.name}</h3>
-              <ol>
-                {group.stages.map(([id, name]) => {
-                  const stage = stages.get(id);
-                  const status = stage?.status || 'unknown';
-                  return (
-                    <li key={id}>
-                      <button
-                        className="stage"
-                        disabled={!stage || failed}
-                        aria-current={stageId === id ? 'step' : undefined}
-                        onClick={() => stage && openStage(stage)}
-                      >
-                        <span className="number" data-state={status}>
-                          {status === 'completed' ? (
-                            <Check size={15} />
-                          ) : status === 'blocked' || status === 'failed' ? (
-                            <CircleAlert size={15} />
-                          ) : (
-                            String(phases.findIndex(([v]) => v === id) + 1).padStart(2, '0')
-                          )}
-                        </span>
-                        <span className="stage-name">{name}</span>
-                        <Pill status={status} />
-                        <ChevronRight size={15} />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          ))}
+          {summary &&
+            stageGroups.map((group) => (
+              <div key={group.name} className="phase">
+                <h3>{group.name}</h3>
+                <ol>
+                  {group.stages.map(([id, name]) => {
+                    const stage = stages.get(id);
+                    const status = stage?.status || 'unknown';
+                    return (
+                      <li key={id}>
+                        <button
+                          className="stage"
+                          disabled={!stage || unavailable}
+                          aria-current={stageId === id ? 'step' : undefined}
+                          onClick={() => stage && showStage(stage)}
+                        >
+                          <span className="number" data-state={status}>
+                            {status === 'completed' ? (
+                              <Check size={15} />
+                            ) : status === 'blocked' || status === 'failed' ? (
+                              <CircleAlert size={15} />
+                            ) : (
+                              String(phases.findIndex(([v]) => v === id) + 1).padStart(2, '0')
+                            )}
+                          </span>
+                          <span className="stage-name">{name}</span>
+                          <Pill status={stageId === id && status === 'pending' ? 'current' : status} />
+                          <ChevronRight size={15} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ))}
         </section>
         <div className="stack aside">
           <section className="panel" id="documents" tabIndex={-1} aria-label="待审文档">
             <header className="panel-header">
-              <h2>待审文档</h2>
-              <span className="muted">{run ? '已绑定 ' + count + ' / 3' : '未选择运行'}</span>
+              <h2>
+                {summary?.docs_confirmation?.status === 'confirmed' &&
+                stages.get('docs_confirm')?.status === 'completed'
+                  ? '已确认文档'
+                  : '待审文档'}
+              </h2>
+              <span className="muted">{summary ? '已绑定 ' + count + ' / 3' : '等待项目状态'}</span>
             </header>
             <LoadState loading={archive.loading} error={archive.error} retry={archive.refresh} />
             {docs.map(({ id, title, artifact }, index) => {
@@ -261,7 +327,7 @@ export function Overview({
                 </button>
               );
             })}
-            {run && (
+            {summary && !unavailable && (
               <footer>
                 <Button
                   variant="ghost"
@@ -318,7 +384,9 @@ export function Overview({
                 <Pill status={item.status} />
               </button>
             ))}
-            {!runs?.length && <p className="empty">{busy ? '正在读取…' : '暂无活动记录'}</p>}
+            {!runs?.length && (
+              <p className="empty">{busy ? '正在读取…' : '暂无 Web 运行记录。项目进度见工作流阶段。'}</p>
+            )}
           </section>
         </div>
       </div>
