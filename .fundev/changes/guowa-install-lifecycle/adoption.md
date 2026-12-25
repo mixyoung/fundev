@@ -12,17 +12,35 @@ Guowa 的项目接入检查最初通过 17/19 个宿主。原有托管块校验�
 
 沿用现有安装清单和内容摘要。只有归属可核实的文件允许替换或清理。共用整文件和同名规则块按其余宿主的登记保留，独立规则块单独移除。旧版受支持的规则仍校验路径、范围、版本和内容。缺少可靠归属时保留文件，可能需要用户核对。项目卸载保留自写笔记及其他项目的用户级配置。DSH 桌面插件按项目的创建记录清理，已改动的配置会触发冲突。没有创建记录的旧副本保留。
 
-跳过技能和命令的选项传递至写入、修复和检查。安装与探测只读取开发进度。Windows 仅对整段一致的 LF 与 CRLF 转换作等价处理，实质修改仍然拒绝。详细诊断在缺少报告时返回缺失状态和空分数，已有报告照常校验身份。完整合规检查、确认权、质量阈值与主流程不变。不将自动刷新授权扩大到未登记的同名文件。
+跳过技能和命令的选项传递至写入、修复和检查。安装与探测只读取开发进度。Windows 仅对整段一致的 LF 与 CRLF 转换作等价处理，实质修改仍然拒绝。详细诊断在缺少报告时返回缺失状态和空分数，已有报告照常校验身份。完整合规检查、确认权、质量阈值与主流程不变。不将自动刷新授权扩大到未登记的同名文件。按补丁版 5.1.1 同步包元数据、宿主与技能版本、安装说明、官网版本和发布说明，独立的 npm 引导器保持原版本。
 
 ## 改动范围
 
+- .agents/skills/fundev-jam/SKILL.md
+- .agents/skills/fundev/SKILL.md
+- .claude-plugin/marketplace.json
+- .claude/skills/fundev/SKILL.md
+- .dsh/skills/fundev-jam/SKILL.md
+- .dsh/skills/fundev/SKILL.md
 - .fundev/changes/guowa-install-lifecycle/adoption.md
+- CHANGELOG.md
+- docs/DSH_PLUGIN.md
+- docs/HOST_USAGE_GUIDE.md
+- docs/INSTALL_OPTIONS.md
+- docs/PUBLISHING.md
+- docs/QUICKSTART.md
+- docs/README.md
+- docs/releases/5.1.1.md
+- fundev-website/lib/constants.ts
+- fundev.yaml
+- fundev/__init__.py
 - fundev/cli_host_commands_mixin.py
 - fundev/cli_host_discovery_mixin.py
 - fundev/cli_host_guidance_mixin.py
 - fundev/cli_parser_mixin.py
 - fundev/compliance_governance.py
 - fundev/host_diagnostics.py
+- fundev/integrations/dsh_plugin/package.json
 - fundev/integrations/dsh_plugin_copy.py
 - fundev/integrations/managed_content.py
 - fundev/integrations/manager.py
@@ -31,10 +49,18 @@ Guowa 的项目接入检查最初通过 17/19 个宿主。原有托管块校验�
 - fundev/skills/manager.py
 - fundev/update_hosts.py
 - fundev/web/api_host_support.py
+- install.sh
+- plugins/fundev-claude/.claude-plugin/plugin.json
+- plugins/fundev-claude/skills/fundev/SKILL.md
+- plugins/fundev-codex/.codex-plugin/plugin.json
+- plugins/fundev-codex/skills/fundev-jam/SKILL.md
+- plugins/fundev-codex/skills/fundev/SKILL.md
+- pyproject.toml
 - tests/integration/test_cli.py
 - tests/integration/test_install_lifecycle.py
 - tests/integration/test_install_scope.py
 - tests/integration/test_web_api.py
+- uv.lock
 
 ## 验证与未验证
 
@@ -46,4 +72,4 @@ Guowa 的项目接入检查最初通过 17/19 个宿主。原有托管块校验�
 
 ## 决定与回退
 
-按用户本轮要求在当前工作树实施修复。未提交、合并、部署或发布，未替换用户级命令行工具。回退仅撤销本批列出的差异，保留已有工作和各项目安装记录。不得通过删除用户目录、安装清单或项目流程历史回退。
+用户在修复测试后要求提交、推送、发布新版本并收敛分支。当前为 5.1.1 待发布记录。合并以分支保护检查通过为前提，正式制品在合并后的主线重新验证，分渠道核对公开版本和文件摘要。此前的本地测试不代替最终发布验收。保留主线及参考资料分支，不覆盖其他工作树或用户的 CLI。回退仅撤销本批差异，已发布的版本与标签保持不变，必要时另发修订版。
