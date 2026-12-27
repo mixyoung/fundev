@@ -32,7 +32,7 @@
 - `--allow-dirty`、`--skip-preflight`、`--skip-benchmark`、`--skip-publish`：仅供本地调试/检查，不能与 `--push-tag` 或 `--github-release` 组合。
 - 已存在的标签、版本或 Release：发布入口直接拒绝，不提供自动覆盖路径。
 
-当前版本为 [5.2.0](releases/5.2.0.md)。核对 [PyPI](https://pypi.org/project/fundev/5.2.0/) 与 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.2.0) 的 wheel、源码包和 SHA-256。npm 配套版本为 `fundev-dsh@5.2.0` 和 `fundev@0.0.2`。
+当前版本为 [5.3.0](releases/5.3.0.md)。核对 [PyPI](https://pypi.org/project/fundev/5.3.0/) 与 [GitHub Release](https://github.com/mixyoung/fundev/releases/tag/v5.3.0) 的 wheel、源码包和 SHA-256。配套插件 `fundev-dsh@5.3.0` 的归档随 GitHub Release 提供，npm 单独发布。引导器 `fundev@0.0.2` 保持独立编号。
 
 [3.0.0](releases/3.0.0.md) 已于 `2026-12-11T01:53:35Z` 通过 [GitHub Release v3.0.0](https://github.com/mixyoung/fundev/releases/tag/v3.0.0) 发布。
 
