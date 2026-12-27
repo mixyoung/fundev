@@ -1,1 +1,0 @@
-import{cD as t}from"./index-BWsOD-N6.js";import{j as e}from"./react-runtime-DYU_VxPp.js";import"./icons-intl-CLrMvVmk.js";import"./interaction-DybUdC_b.js";function m({content:o,children:r}){return e.jsx(t,{content:o,placement:"above",focusTrigger:"always",children:r})}export{m as default};

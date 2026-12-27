@@ -89,6 +89,8 @@ from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.state_store import StateStore
 from fundev.user_directories import ensure_plain_path
 from fundev.web.design_catalog import design_context
+from fundev.web.design_changes import DesignChange, Restore, history, prepare, transact
+from fundev.web.design_exchange import ImportRequest, import_draft
 from fundev.web.inspection import inspect_release, saved_reports
 from fundev.web.local_session import local_session
 from fundev.web.rate_limit import RateLimitMiddleware
@@ -1822,8 +1824,39 @@ async def download_workflow_ui_review_screenshot(
 
 @app.get("/api/design/catalog")
 @v1_router.get("/design/catalog")
-def get_design_catalog(project_dir: str = ".") -> dict[str, Any]:
-    return design_context(_validate_project_dir(project_dir))
+def get_design_catalog(request: Request, project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    context = design_context(root)
+    if local_session.authorized(request.headers.get("X-Fundev-Key")):
+        context["history"] = history(root, context["prefix"])
+    else:
+        context.update(rules=[], current={}, history=[], locks={})
+    return context
+
+
+@app.post("/api/design/import", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/import", dependencies=[Depends(get_api_key)])
+def import_design(request: ImportRequest, project_dir: str = ".") -> dict[str, Any]:
+    _validate_project_dir(project_dir)
+    return import_draft(request)
+
+
+@app.post("/api/design/preview", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/preview", dependencies=[Depends(get_api_key)])
+def preview_design(request: DesignChange, project_dir: str = ".") -> dict[str, Any]:
+    return prepare(_validate_project_dir(project_dir), request)
+
+
+@app.post("/api/design/apply", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/apply", dependencies=[Depends(get_api_key)])
+def apply_design(request: DesignChange, project_dir: str = ".") -> dict[str, Any]:
+    return transact(_validate_project_dir(project_dir), request)
+
+
+@app.post("/api/design/restore", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/restore", dependencies=[Depends(get_api_key)])
+def restore_design(request: Restore, project_dir: str = ".") -> dict[str, Any]:
+    return transact(_validate_project_dir(project_dir), request)
 
 
 @app.get("/api/experts")

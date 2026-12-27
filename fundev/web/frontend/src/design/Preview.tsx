@@ -10,6 +10,7 @@ export function ColorsLine({data,selection:s}:{data:DesignData;selection:Selecti
 export function Preview({data,selection:s,sample,compact=false}:{data:DesignData;selection:Selection;sample:Sample;compact?:boolean}){
  const c=resolveColors(data,s);
  const f=data.library.typography.find(x=>x.name===s.font)||data.library.typography[0];
+ const missing=[...new Set([f.heading_font,f.body_font])].filter(x=>!fontAvailable(x));
  const [focus,setFocus]=useState(0);
  const [opened,setOpen]=useState(false);
  const editorial=s.layout==='Editorial Spread';
@@ -53,6 +54,6 @@ export function Preview({data,selection:s,sample,compact=false}:{data:DesignData
    </div>
    <div className="ds-caption"><span>{swatchNames[data.library.colors.indexOf(data.library.colors.find(x=>x.name===s.palette)!)]||s.palette} · {styles[s.style]} · {s.density==='compact'?'紧凑':'舒展'}</span>
    <span>按钮 {ratio(c.primary,ink(c.primary)).toFixed(2)}∶1 · 正文 {ratio(c.text,c.surface).toFixed(2)}∶1</span></div>
-   {!compact && <small className="muted">标题 {f.heading_font} · 正文 {f.body_font}。{[...new Set([f.heading_font,f.body_font])].filter(x=>!fontAvailable(x)).join('、') || '无'} 字体未检测到时使用系统字体，不从网络加载。</small>}
+   {!compact && <small className="muted">标题 {f.heading_font} · 正文 {f.body_font}。{missing.length ? '本机未检测到 '+missing.join('、')+'，使用系统字体预览。' : '已使用本机字体预览。'}</small>}
  </div>;
 }

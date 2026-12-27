@@ -14,6 +14,7 @@ export type DesignData={
   enabled:boolean; initialized:boolean; revision:string; files:Record<string,string>; rules:string[];
   stack:{path:string;packages:Record<string,string>}[]; reference:string;
   locks:{primary_library?:{name?:string};icon_system?:string; typography_preset?:{body?:string};color_palette?:{primary?:string}};
+  history?:{id:string;screen:string;created:string;reference:string;status:string}[];
   current?:{selection?:Selection;id?:string}; library:Library;
 };
 export const products={dashboard:'桌面 / 数据工作台',saas:'协作软件',landing:'官网与落地页',content:'内容阅读',ecommerce:'电商与交易',general:'其他产品'};
@@ -47,7 +48,8 @@ export function initialize(c:DesignData): Drafts {
 }
 export function resolveColors(c:DesignData,s:Selection) {
  const palette=c.library.colors.find(p=>p.name===s.palette) || c.library.colors[0];
- return {...palette,...s.overrides};
+ const dark=s.style==='Dark Mode'?{background:'#101820',surface:'#1B2836',text:'#F4F7FB',border:'#435469'}:{};
+ return {...palette,...dark,...s.overrides};
 }
 function luminance(hex:string) {
  const [r,g,b]=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
@@ -62,7 +64,7 @@ export const fontAvailable=(name:string)=>{
  const ctx=document.createElement('canvas').getContext('2d');
  if(!ctx||!name)return false;
  return ['serif','monospace'].some(fallback=>{
-   const measure=(font:string)=>{ctx.font='36px '+font;return ctx.measureText('MFiWgTo 127”).').width;};
+   const measure=(font:string)=>{ctx.font='36px '+font;return ctx.measureText('MFiWgTo 127.').width;};
    return measure('"'+name+'", '+fallback)!==measure(fallback);
  });
 };

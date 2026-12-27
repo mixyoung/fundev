@@ -3,6 +3,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Check, PanelsTopLeft, Palette, LayoutGrid, Columns2, ArrowRight, BookOpen} from 'lucide-react';
 import {LoadState} from '../common';
 import {useApi} from '../resources';
+import {Customize,Exchange} from './Exchange';
 import {Preview} from './Preview';
 import {products,purposes,styles,states,swatchNames,initialize,recommend, type DesignData,type Props,type Drafts,type Sample,type Selection} from './model';
 import './design.css';
@@ -36,6 +37,8 @@ function Editor(props:Props & {data:DesignData;reload:()=>void}){
  const pick=(slot:'a'|'b')=>setDrafts({...d,active:slot});
  const name= '方案 '+d.active.toUpperCase();
  const sample=<Switches label="模拟页面状态" choices={states} value={d.sample} change={id=>setDrafts({...d,sample:id as Sample})}/>;
+ const exchange=<Exchange dir={props.dir} data={c} value={s} change={patch}
+    disabled={props.readOnly||c.revision!==d.revision} done={()=>{setDrafts(undefined);props.reload();props.refresh()}}/>;
  const profile=<div className="ds-fields">
    <Select label="应用类型" value={s.product} choices={products} change={v=>patch({product:v as Selection['product']})}/>
    <Select label="页面用途" value={s.intent} choices={purposes} change={v=>patch({intent:v as Selection['intent']})}/>
@@ -75,7 +78,7 @@ function Editor(props:Props & {data:DesignData;reload:()=>void}){
    </Section>
    <div className="ds-split"><Section title="这次为谁设计">{profile}</Section>{preview}</div>
    <div className="ds-shortcuts">{([['inspiration','设计灵感',BookOpen],['palette','配色与字体',Palette],['components','布局与组件',LayoutGrid],['uiReview','UI 设计审查',PanelsTopLeft]] as const).map(([id,label,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={18}/>{label}<ArrowRight size={16}/></button>)}</div>
-   <Section title="优先参考">{list(false)}</Section>
+   <Section title="简报与版本">{exchange}</Section><Section title="优先参考">{list(false)}</Section>
   </>}
   {page==='inspiration'&&<><Section title="匹配条件">{profile}</Section><Section title={'内置参考 · '+lib.references.length}>{list(true)}</Section></>}
   {page==='palette'&&<div className="ds-split">
@@ -83,6 +86,7 @@ function Editor(props:Props & {data:DesignData;reload:()=>void}){
       <div className="ds-colors">{lib.colors.map((p,i)=><button key={p.name} className="ds-tile" aria-pressed={p.name===s.palette} onClick={()=>patch({palette:p.name,overrides:{}})}>
        <span className="ds-swatch">{[p.primary,p.secondary,p.accent,p.background,p.surface,p.text].map((color,j)=><span key={j} title={color} style={{background:color}}/>)}</span>
        <span>{swatchNames[i]} · {p.name}</span></button>)}</div>
+      <Customize data={c} value={s} change={patch}/>
       <Select label="字体组合" choices={Object.fromEntries(lib.typography.map(f=>[f.name,f.name+' · '+f.heading_font+' / '+f.body_font]))} value={s.font} change={font=>patch({font})}/>
       <Select label="视觉风格" choices={Object.fromEntries(lib.styles.map(x=>[x.name,styles[x.name]||x.name]))} value={s.style} change={style=>patch({style})}/>
     </Section>{preview}</div>}
@@ -96,7 +100,7 @@ function Editor(props:Props & {data:DesignData;reload:()=>void}){
    <Section title="组件知识"><div className="ds-layouts">{lib.components.map(x=><div key={x.name} className="ds-tile"><strong>{x.name}</strong><span>{x.description}</span><small>{x.accessibility} · {x.responsive}</small></div>)}</div></Section>
   </>}
   {page==='compare'&&<><div className="row between"><span>同一份示例数据 · 只切换展示状态</span>{sample}</div>
-   <div className="ds-split">{display(d.a,'a')}{display(d.b,'b')}</div>
+   <div className="ds-split">{display(d.a,'a')}{display(d.b,'b')}</div><Section title={name+' · 应用与回退'}>{exchange}</Section>
   </>}
   {page==='uiReview'&&<Section title="设计可读性初检">{preview}<p>示例检查不计入项目真实运行结果。</p></Section>}
  </>
