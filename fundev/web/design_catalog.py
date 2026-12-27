@@ -161,6 +161,7 @@ def design_context(root: Path) -> dict[str, Any]:
         )
     ][:12]
     stack = project_stack(root)
+    parts = inventory(root, stack)
     fingerprint = digest(
         json.dumps(
             [
@@ -168,6 +169,7 @@ def design_context(root: Path) -> dict[str, Any]:
                 prefix,
                 {k: digest(v) for k, v in raw.items()},
                 stack,
+                parts,
                 digest(read_bytes(root / ".fundev/workflow-state.json")),
                 digest(read_bytes(root / ".fundev/review-state/document-confirmation.json")),
             ],
@@ -187,6 +189,7 @@ def design_context(root: Path) -> dict[str, Any]:
         "files": {k: v.relative_to(root).as_posix() for k, v in paths.items()},
         "reference": config.design_inspiration_slug,
         "stack": stack,
+        "parts": parts,
         "rules": rules,
         "current": contract.get("fundev_workspace", {}),
         "locks": {
@@ -204,3 +207,121 @@ def design_context(root: Path) -> dict[str, Any]:
         },
         "library": library(),
     }
+
+
+def inventory(root: Path, stack: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Index bounded local declarations, without executing package or Storybook code."""
+    result = []
+    bases = {root, *[(root / m["path"]).parent for m in stack]}
+    budget = 200
+    for base in sorted(bases):
+        stories: dict[str, list[str]] = {}
+        links: dict[str, dict[str, str]] = {}
+        docs: dict[str, list[str]] = {}
+        for name in (
+            "storybook-static/index.json",
+            "storybook-static/manifests/components.json",
+            "manifests/components.json",
+        ):
+            try:
+                data = json_object(read_bytes(base / name), name)
+            except HTTPException:
+                continue
+            entries = data.get("entries", {})
+            for entry_id, story in list(entries.items())[:800] if isinstance(entries, dict) else []:
+                if isinstance(story, dict) and story.get("type") == "story":
+                    key = str(story.get("title", "")).split("/")[-1]
+                    label = str(story.get("name", ""))[:100]
+                    stories.setdefault(key, []).append(label)
+                    if (
+                        re.fullmatch(r"[A-Za-z0-9_-]{1,180}", entry_id)
+                        and len(links.get(key, {})) < 20
+                    ):
+                        links.setdefault(key, {})[label] = entry_id
+            entries = data.get("components", {})
+            nodes = list(entries.values()) if isinstance(entries, dict) else entries
+            for node in nodes[:400] if isinstance(nodes, list) else []:
+                if not isinstance(node, dict):
+                    continue
+                props = (
+                    node.get("props") or node.get("reactComponentMeta", {}).get("props", {})
+                    if isinstance(node.get("reactComponentMeta", {}), dict)
+                    else {}
+                )
+                key = str(
+                    node.get("name") or node.get("displayName") or node.get("title", "")
+                ).split("/")[-1]
+                if isinstance(props, dict):
+                    docs[key] = list(props)[:25]
+        package = next((m for m in stack if root / m["path"] == base / "package.json"), {})
+        visited: set[str] = set()
+        for sub in ("src/components", "components", "src", "src/pages", "src/ui"):
+            folder = base / sub
+            try:
+                ensure_plain_path(folder)
+                if not folder.is_dir():
+                    continue
+                files = sorted(folder.iterdir())[:180]
+            except (ValueError, OSError):
+                continue
+            for path in files:
+                if budget <= 0:
+                    break
+                if path.suffix not in (".tsx", ".vue", ".jsx", ".svelte") or "." in path.stem:
+                    continue
+                budget -= 1
+                try:
+                    raw = read_bytes(path, 256 * 1024)
+                except HTTPException:
+                    continue
+                if raw is None:
+                    continue
+                source = raw.decode("utf8", errors="replace")
+                names = re.findall(
+                    r"(?m)^export\s+(?:default\s+)?(?:function|class|const)\s+([A-Z]\w*)", source
+                )
+                if not names and (
+                    path.suffix in (".vue", ".svelte") or "export default " in source
+                ):
+                    names = [path.stem]
+                for symbol in names[:16]:
+                    relative = path.relative_to(root).as_posix()
+                    key = f"{relative}#{symbol}"
+                    if len(key) > 240 or not re.fullmatch(r"[\w./# -]+", key):
+                        continue
+                    imports = sorted(set(re.findall(r"""from\s+['"]([^'"]+)['"]""", source)))
+                    versions = {
+                        k: v
+                        for k, v in package.get("packages", {}).items()
+                        if any(dep == k or dep.startswith(k + "/") for dep in imports)
+                    }
+                    result.append(
+                        {
+                            "key": key,
+                            "name": symbol,
+                            "file": relative,
+                            "digest": digest(raw),
+                            "package": package.get("path", ""),
+                            "dependencies": versions,
+                            "states": stories.get(symbol, [])[:20],
+                            "stories": links.get(symbol, {}),
+                            "props": docs.get(symbol, []),
+                        }
+                    )
+                    visited.add(symbol)
+        for symbol in sorted((stories.keys() | docs.keys()) - visited)[:80]:
+            if not symbol:
+                continue
+            result.append(
+                {
+                    "key": "",
+                    "name": symbol[:100],
+                    "file": "",
+                    "package": package.get("path", ""),
+                    "states": stories.get(symbol, [])[:20],
+                    "stories": links.get(symbol, {}),
+                    "props": docs.get(symbol, []),
+                    "dependencies": {},
+                }
+            )
+    return result

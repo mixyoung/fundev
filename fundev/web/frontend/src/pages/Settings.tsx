@@ -244,8 +244,10 @@ export default function Setup({
     <section className="panel">
       <header className="panel-header">
         <h2>{init ? '初始化新项目' : '项目与技术栈'}</h2>
-        <div className="row"><code>{projectDir === '.' ? '服务启动目录' : projectDir}</code>
-          {!init && value.frontend!=='none' && <Button label="设计系统" size="sm" onClick={openDesign}/>}</div>
+        <div className="row">
+          <code>{projectDir === '.' ? '服务启动目录' : projectDir}</code>
+          {!init && value.frontend !== 'none' && <Button label="设计系统" size="sm" onClick={openDesign} />}
+        </div>
       </header>
       <div className="panel-body stack">
         <p className="muted">

@@ -88,7 +88,7 @@ from fundev.reviewers.ui_review_evidence import (
 from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.state_store import StateStore
 from fundev.user_directories import ensure_plain_path
-from fundev.web.design_catalog import design_context
+from fundev.web.design_catalog import design_context, digest, read_bytes
 from fundev.web.design_changes import DesignChange, Restore, history, prepare, transact
 from fundev.web.design_exchange import ImportRequest, import_draft
 from fundev.web.inspection import inspect_release, saved_reports
@@ -1830,7 +1830,7 @@ def get_design_catalog(request: Request, project_dir: str = ".") -> dict[str, An
     if local_session.authorized(request.headers.get("X-Fundev-Key")):
         context["history"] = history(root, context["prefix"])
     else:
-        context.update(rules=[], current={}, history=[], locks={})
+        context.update(rules=[], current={}, history=[], locks={}, parts=[])
     return context
 
 
@@ -2534,6 +2534,10 @@ class UIFeedbackAnnotationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run_id: str = Field("", max_length=200)
     page_url: str = Field("", max_length=2048)
+    screen: str = Field("", max_length=60)
+    component: str = Field("", max_length=240)
+    viewport: str = Field("", max_length=50)
+    design_revision: str = Field("", max_length=64)
     surface_intent: Literal["operate", "persuade", "read", "experience"] = "operate"
     note: str = Field("", max_length=4000)
     image_data_url: str = Field("", max_length=7 * 1024 * 1024 + 22)
@@ -2744,6 +2748,17 @@ async def save_ui_feedback_annotation(
     request: UIFeedbackAnnotationRequest,
     project_dir: str = ".",
 ) -> dict[str, Any]:
+    return await asyncio.to_thread(_save_bound_feedback, request, project_dir)
+
+
+def _save_bound_feedback(request: UIFeedbackAnnotationRequest, project_dir: str) -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ensure_plain_path(root / ".fundev/state.lock")
+    with StateStore(root).exclusive_commit():
+        return _write_feedback(request, project_dir)
+
+
+def _write_feedback(request: UIFeedbackAnnotationRequest, project_dir: str) -> dict[str, Any]:
     """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .fundev/ui-feedback/"""
     import base64
     from datetime import datetime
@@ -2751,6 +2766,23 @@ async def save_ui_feedback_annotation(
     project_dir_path = _validate_project_dir(project_dir)
     feedback_dir = _ui_feedback_dir(project_dir_path)
 
+    context = {}
+    if request.design_revision:
+        ctx = design_context(project_dir_path)
+        if ctx["revision"] != request.design_revision:
+            raise HTTPException(409, "设计版本已变化，请重新载入后批注。")
+        if request.run_id:
+            _, run_dir = _resolve_run_project_dir(request.run_id, project_dir)
+            if run_dir != project_dir_path:
+                raise HTTPException(409, "运行记录与当前项目不一致。")
+        context = {
+            "screen": request.screen.strip(),
+            "component": request.component.strip(),
+            "viewport": request.viewport.strip(),
+            "project_version": ctx["version"],
+            "design_revision": ctx["revision"],
+            "prefix": ctx["prefix"],
+        }
     surface_intent = str(request.surface_intent or "operate").strip().lower()
     if surface_intent not in {"operate", "persuade", "read", "experience"}:
         surface_intent = "operate"
@@ -2794,14 +2826,15 @@ async def save_ui_feedback_annotation(
         "note": str(request.note or "").strip(),
         "shapes": [shape.model_dump(exclude_none=True) for shape in request.shapes],
         "image_path": image_rel_path,
+        "image_digest": digest(image_bytes) if image_rel_path else "",
+        **context,
         "created_at": now.isoformat(),
     }
     existing.insert(0, record)
     existing = existing[:50]
     feedback_dir.mkdir(parents=True, exist_ok=True)
-    (feedback_dir / "annotations.json").write_text(
-        json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    atomic_write_text(
+        feedback_dir / "annotations.json", json.dumps(existing, ensure_ascii=False, indent=2) + "\n"
     )
     return {
         "saved": True,
@@ -2812,6 +2845,92 @@ async def save_ui_feedback_annotation(
 
 
 # ==================== Hooks 端点 ====================
+
+
+class AnnotationReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    before: str = Field(pattern=r"^ui-fb-\d{14}-\d{6}$")
+    after: str = Field(pattern=r"^ui-fb-\d{14}-\d{6}$")
+    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    reviewer: str = Field(min_length=1, max_length=80)
+    comment: str = Field(min_length=1, max_length=2000)
+    status: Literal["resolved", "revisit"]
+
+
+def _checked_annotation(root: Path, row: dict[str, Any]) -> Path:
+    key = str(row.get("id", ""))
+    if not re.fullmatch(r"ui-fb-\d{14}-\d{6}", key) or not row.get("image_path"):
+        raise HTTPException(404, "没有对应的截图。")
+    path = _ui_feedback_dir(root) / (key + ".png")
+    raw = read_bytes(path, 5 * 1024 * 1024)
+    if not raw or row.get("image_digest") != digest(raw):
+        raise HTTPException(409, "截图缺失、已变更或没有可核实的文件摘要。")
+    return path
+
+
+@app.get("/api/design/capture/{key}", dependencies=[Depends(get_api_key)])
+@v1_router.get("/design/capture/{key}", dependencies=[Depends(get_api_key)])
+def annotation_image(key: str, project_dir: str = ".") -> FileResponse:
+    root = _validate_project_dir(project_dir)
+    row = next((x for x in _load_ui_feedback_annotations(root) if x.get("id") == key), {})
+    return FileResponse(
+        _checked_annotation(root, row),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/api/design/evidence", dependencies=[Depends(get_api_key)])
+@v1_router.get("/design/evidence", dependencies=[Depends(get_api_key)])
+def design_evidence(project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ctx = design_context(root)
+    evidence = UIReviewEvidence(root, ctx["prefix"], required=ctx["enabled"])
+    results = evidence.results()
+    return {
+        "revision": ctx["revision"],
+        "status": aggregate_ui_status(results).value,
+        "results": {r.kind: r.summary() for r in results},
+    }
+
+
+@app.post("/api/design/recheck", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/recheck", dependencies=[Depends(get_api_key)])
+def recheck_annotation(review: AnnotationReview, project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ensure_plain_path(root / ".fundev/state.lock")
+    with StateStore(root).exclusive_commit():
+        ctx = design_context(root)
+        items = _load_ui_feedback_annotations(root)
+        rows = {row["id"]: row for row in items if row.get("id")}
+        before, after = rows.get(review.before), rows.get(review.after)
+        if not before or not after:
+            raise HTTPException(404, "请重新选择批注。")
+        if (
+            review.revision != ctx["revision"]
+            or after.get("design_revision") != review.revision
+            or after.get("project_version") != ctx["version"]
+            or before.get("prefix") != ctx["prefix"]
+            or before["id"] >= after["id"]
+            or before.get("image_digest") == after.get("image_digest")
+            or not before.get("screen")
+            or not before.get("viewport")
+            or any(
+                before.get(k) != after.get(k) for k in ("screen", "viewport", "component", "prefix")
+            )
+        ):
+            raise HTTPException(
+                409, "需要同一项目、页面、组件和视口的新截图，且复查图必须属于当前设计版本。"
+            )
+        for item in (before, after):
+            _checked_annotation(root, item)
+        decision = {**review.model_dump(), "created_at": _utc_now()}
+        before.setdefault("rechecks", []).append(decision)
+        atomic_write_text(
+            _ui_feedback_dir(root) / "annotations.json",
+            json.dumps(items, ensure_ascii=False, indent=2) + "\n",
+        )
+    return {"recorded": True, "decision": decision}
 
 
 def _mount_frontend_if_present() -> None:

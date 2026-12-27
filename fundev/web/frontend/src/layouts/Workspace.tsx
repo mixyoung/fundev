@@ -33,7 +33,7 @@ const GateReview = loadView(() => import('../Review'));
 import { Overview } from '../pages/Overview';
 
 import type { Drafts } from '../design/model';
-const Design = loadView(()=>import('../design/Design'));
+const Design = loadView(() => import('../design/Design'));
 const Documents = loadView(() => import('../pages/Documents'));
 const HistoryPage = loadView(() => import('../pages/History'));
 const Reader = loadView(() => import('../pages/Reader'));
@@ -86,7 +86,7 @@ function Project({
   setMode,
 }: Preferences & { dir: string; onProject: (dir: string) => void }) {
   const [page, setPage] = useState<Page>('overview');
-  const [designDrafts,setDesignDrafts]=useState<Drafts>();
+  const [designDrafts, setDesignDrafts] = useState<Drafts>();
   const [menu, setMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -199,7 +199,7 @@ function Project({
         },
       }}
     >
-      {navigation.map(([title,items]) => (
+      {navigation.map(([title, items]) => (
         <SideNavSection key={title} title={title}>
           {items.map(([id, label, Icon]) => (
             <SideNavItem
@@ -360,9 +360,17 @@ function Project({
               <LoadState error={run.error + ' · 请核对所选运行。'} retry={run.refresh} />
             )}
             <Boundary key={page}>
-              {['design','inspiration','palette','components','compare','uiReview'].includes(page) && (
-                <Design dir={dir} page={page} go={go} readOnly={readOnly} run={data} refresh={update}
-                  drafts={designDrafts} setDrafts={setDesignDrafts} />
+              {['design', 'inspiration', 'palette', 'components', 'compare', 'uiReview'].includes(page) && (
+                <Design
+                  dir={dir}
+                  page={page}
+                  go={go}
+                  readOnly={readOnly}
+                  run={data}
+                  refresh={update}
+                  drafts={designDrafts}
+                  setDrafts={setDesignDrafts}
+                />
               )}
               {page === 'overview' && (
                 <Overview
@@ -405,7 +413,12 @@ function Project({
                 />
               )}
               {page === 'settings' && (
-                <Setup projectDir={dir} readOnly={readOnly} onProjectChanged={update} openDesign={()=>go('design')} />
+                <Setup
+                  projectDir={dir}
+                  readOnly={readOnly}
+                  onProjectChanged={update}
+                  openDesign={() => go('design')}
+                />
               )}
               {page === 'hosts' && <Hosts projectDir={dir} readOnly={readOnly} />}
               {page === 'experts' && <Experts />}

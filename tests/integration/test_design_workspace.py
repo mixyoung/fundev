@@ -174,3 +174,105 @@ def test_no_ui_unavailable_and_preview_rejects_unsafe_fields(client, tmp_path):
         ).status_code
         == 409
     )
+
+
+def test_component_binding_uses_local_declarations_and_rejects_stale_code(client, tmp_path):
+    (tmp_path / "package.json").write_text(
+        '{"dependencies":{"react":"^19.0.0","lucide-react":"^1"}}'
+    )
+    component = tmp_path / "src/components/Status.tsx"
+    component.parent.mkdir(parents=True)
+    component.write_text('import React from "react"\nexport function Status() {return null}')
+    folder = tmp_path / "storybook-static"
+    folder.mkdir()
+    (folder / "index.json").write_text(
+        '{"entries":{"status--bad":{"type":"story","title":"List/Status","name":"Error"}}}'
+    )
+    (folder / "manifests").mkdir()
+    (folder / "manifests/components.json").write_text(
+        '{"components":[{"name":"Status","props":{"error":{}}}]}'
+    )
+    data = catalog(client)
+    row = data["parts"][0]
+    assert row["states"] == ["Error"] and row["props"] == ["error"]
+    assert row["stories"] == {"Error": "status--bad"}
+    assert row["dependencies"] == {"react": "^19.0.0"}
+    req = {
+        "revision": data["revision"],
+        "selection": {
+            **SELECTION,
+            "component": row["key"],
+            "figma": "https://www.figma.com/design/test/fixture",
+        },
+    }
+    response = client.post("/api/design/preview", json=req).json()
+    assert response["tokens"]["component"]["file"] == "src/components/Status.tsx"
+    component.write_text("export function Status() {return 1}")
+    assert (
+        client.post(
+            "/api/design/apply", json={**req, "plan_id": response["id"], "acknowledged": True}
+        ).status_code
+        == 409
+    )
+
+
+def test_captures_require_same_viewport_and_current_design_and_no_approval(client, tmp_path):
+    import base64
+    import struct
+    import zlib
+
+    def png(code):
+        def chunk(kind, body):
+            return (
+                struct.pack(">I", len(body))
+                + kind
+                + body
+                + struct.pack(">I", zlib.crc32(kind + body))
+            )
+
+        data = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes([0, code, 10, 20])))
+            + chunk(b"IEND", b"")
+        )
+        return "data:image/png;base64," + base64.b64encode(data).decode()
+
+    revision = catalog(client)["revision"]
+
+    def save(viewport, n):
+        result = client.post(
+            "/api/ui-feedback/annotations",
+            json={
+                "note": "test",
+                "screen": "demo",
+                "viewport": viewport,
+                "design_revision": revision,
+                "image_data_url": png(n),
+            },
+        )
+        assert result.status_code == 200, result.text
+        return result.json()["annotation"]["id"]
+
+    first = save("390", 10)
+    second = save("1440", 11)
+    decision = {
+        "before": first,
+        "after": second,
+        "revision": revision,
+        "status": "resolved",
+        "reviewer": "test",
+        "comment": "tested",
+    }
+    assert client.post("/api/design/recheck", json=decision).status_code == 409
+    third = save("390", 12)
+    decision["after"] = third
+    assert client.post("/api/design/recheck", json=decision).status_code == 200
+    path = "/api/design/capture/" + third
+    assert client.get(path).headers["content-type"] == "image/png"
+    (tmp_path / f".fundev/ui-feedback/{third}.png").write_bytes(b"changed")
+    assert client.get(path).status_code == 409
+    assert client.post("/api/design/recheck", json=decision).status_code == 409
+    assert not (tmp_path / ".fundev/review-state").exists()
+    client.headers.pop("X-Fundev-Key")
+    assert client.get(path).status_code == 401

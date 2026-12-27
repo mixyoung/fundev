@@ -47,6 +47,12 @@ class Selection(BaseModel):
     layout: str
     style: str
     density: Literal["compact", "comfortable"]
+    component: str = Field("", max_length=240, pattern=r"^[\w./# -]*$")
+    figma: str = Field(
+        "",
+        max_length=400,
+        pattern=r"^(?:https://(?:www\.)?figma\.com/(?:design|file|proto)/[A-Za-z0-9%?=&._:/+#~-]+)?$",
+    )
     radius: int = Field(ge=0, le=24)
     overrides: dict[str, str] = Field(default_factory=dict)
 
@@ -132,6 +138,7 @@ def brief(s: Selection, t: dict[str, Any]) -> str:
         [
             "## 设计系统 · " + s.screen,
             f"- 场景　{INTENTS[s.intent]}，面向{s.audience}。{s.notes}",
+            f"- 项目组件　{s.component or '按原项目核对'}。设计来源　{s.figma or '未关联外部文件'}。",
             f"- 设计方向　{s.style}，参考 {t['reference']['name']} 的{signals}。",
             f"- 色彩　主操作 {colors['primary']}，背景 {colors['background']}，表面 {colors['surface']}，正文 {colors['text']}。",
             f"- 字体　标题 {t['font']['heading']}，正文 {t['font']['body']}，缺失时沿用项目回退字体。",
@@ -153,6 +160,11 @@ def prepare(root: Path, req: DesignChange) -> dict[str, Any]:
     colors = t["colors"]
     if min(contrast(colors["text"], colors[k]) for k in ("surface", "background")) < 4.5:
         raise HTTPException(422, "正文与背景或表面对比度低于 4.5，请先调整。")
+    if s.component:
+        part = next((item for item in ctx["parts"] if item["key"] == s.component), None)
+        if not part:
+            raise HTTPException(409, "原组件已移动或不可用，需重新映射。")
+        t["component"] = part
     conflicts = []
     if ctx["rules"]:
         conflicts.append("原界面文档有明确要求，请逐条核对下列内容。")
@@ -307,6 +319,41 @@ def history(root: Path, prefix: str) -> list[dict[str, Any]]:
     return result
 
 
+def _backup_config(before: bytes, after: bytes) -> dict[str, Any]:
+    # Keep only the replaced scalar (or the insertion range), never the rest of the YAML.
+    start = 0
+    while start < min(len(before), len(after)) and before[start] == after[start]:
+        start += 1
+    common = 0
+    while (
+        common < min(len(before), len(after)) - start and before[-1 - common] == after[-1 - common]
+    ):
+        common += 1
+    return {
+        "start": start,
+        "end": len(after) - common,
+        "scalar": base64.b64encode(before[start : len(before) - common]).decode("ascii"),
+    }
+
+
+def _restore_config(item: dict[str, Any], current: bytes | None) -> bytes:
+    if not current:
+        raise HTTPException(409, "未找到配置文件。")
+    if digest(current) == item["old"]:
+        return current
+    patch = item["data"]
+    data = base64.b64decode(patch["scalar"], validate=True)
+    restored = current[: patch["start"]] + data + current[patch["end"] :]
+    a, b = yaml.safe_load(current), yaml.safe_load(restored)
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        raise HTTPException(409, "配置格式有误。")
+    for config in (a, b):
+        config.pop("design_inspiration_slug", None)
+    if a != b:
+        raise HTTPException(409, "回退范围超出设计字段。")
+    return restored
+
+
 def snapshot(
     prefix: str, change_id: str, s: Selection, old: dict[str, bytes | None], new: dict[str, bytes]
 ) -> dict[str, Any]:
@@ -321,7 +368,11 @@ def snapshot(
             key: {
                 "old": digest(raw),
                 "new": digest(new[key]),
-                "data": base64.b64encode(raw).decode("ascii") if raw is not None else None,
+                "data": (
+                    _backup_config(raw or b"", new[key])
+                    if key == "config"
+                    else base64.b64encode(raw).decode("ascii") if raw is not None else None
+                ),
             }
             for key, raw in old.items()
         },
@@ -351,6 +402,8 @@ def transact(root: Path, req: DesignChange | Restore) -> dict[str, Any]:
                 k: read_bytes(v) for k, v in paths.items()
             }:
                 raise HTTPException(409, "项目已经变化，请重新核对。")
+            if read_bytes(root / ".fundev/checkpoints/pending-publication.json") is not None:
+                raise HTTPException(409, "存在未完成的工作流写入，请先恢复。")
             previous = history(root, prefix)
             new: dict[str, bytes | None] = {}
             if isinstance(req, DesignChange):
@@ -392,9 +445,13 @@ def transact(root: Path, req: DesignChange | Restore) -> dict[str, Any]:
                     ):
                         raise HTTPException(409, f"{paths[key].name} 有后续改动，不能覆盖。")
                     value = (
-                        base64.b64decode(item["data"], validate=True)
-                        if item["data"] is not None
-                        else None
+                        _restore_config(item, raw)
+                        if key == "config"
+                        else (
+                            base64.b64decode(item["data"], validate=True)
+                            if item["data"] is not None
+                            else None
+                        )
                     )
                     if digest(value) != item["old"] or (value and len(value) > LIMIT):
                         raise HTTPException(409, "备份内容不完整。")
