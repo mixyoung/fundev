@@ -252,6 +252,8 @@ const theme: ThemeConfig = {
     def _build_ui_contract_payload(
         self, analysis: dict, profile: dict, design_bundle: dict | None = None
     ) -> dict:
+        from ..normalization import guidance
+
         design_bundle = design_bundle or {}
         design_system = design_bundle.get("design_system")
         typography = profile.get("typography_preset", {})
@@ -294,6 +296,7 @@ const theme: ThemeConfig = {
             "style_direction": profile.get("style_direction", {}),
             "surface": profile.get("surface"),
             "decision_format": "fundev.design/v1",
+            "normalization_guidance": guidance("design"),
             "surface_intent": profile["surface_intent"],
             "trust_modules": list(profile["trust_modules"]),
             "page_surface_intents": profile["page_surface_intents"],

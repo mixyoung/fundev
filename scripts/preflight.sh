@@ -137,6 +137,7 @@ require_python_module() {
 }
 
 run_check "ruff" "$(project_run "ruff check fundev tests --output-format concise")"
+run_check "normalization" "$(project_run "$PYTHON_BIN scripts/check_normalization.py")"
 run_check "type-gates" "$(project_run "$PYTHON_BIN scripts/check_type_gates.py --project-dir \"$ROOT_DIR\"")"
 run_advisory_check "mypy-full" "$(project_run "mypy fundev")"
 case "$(uname -s)" in

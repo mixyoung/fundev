@@ -35,7 +35,7 @@
 
 本项目专用规则不得写进 `fundev/skills/skill_template.py` 或发布给普通用户的模板。产品 Skill 内容仍只改唯一模板，再运行 `python scripts/sync_fundev_skills.py --write`；默认只同步仓库副本。
 
-同一事实（概念用词、版本号、宿主数量、阈值、模板副本）只保留一个规范来源，其余位置引用而非复制；具体要求见 [归一性原则](NORMALIZATION_PRINCIPLE.md)。
+同一事实（概念用词、版本号、宿主数量、阈值、模板副本）只保留一个规范来源，其余位置引用而非复制；具体要求见 [归一性原则](NORMALIZATION_PRINCIPLE.md)。设计时先明确维护位置与消费方，贡献审查时解释重复实现、版本差异和例外。可机械核验的关系登记在仓库的 `.fundev/normalization.json`，严格检查进入贡献 CI 和正式发布预检。普通项目使用[项目归一性指南](PROJECT_NORMALIZATION.md)。
 
 ## 4. 每批留下可复核的吸纳记录
 
@@ -67,6 +67,7 @@
 
 ```text
 python scripts/check_contribution_policy.py --base HEAD
+python scripts/check_normalization.py
 python scripts/sync_fundev_skills.py
 pytest tests/unit/test_contribution_policy.py -q
 ```

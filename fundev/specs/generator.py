@@ -192,6 +192,20 @@ class SpecGenerator:
                 dependencies=[f"3.{number}" for number in numbers.values()],
             )
         )
+        from .task_evidence import sequence_loop, specify
+
+        for task in tasks:
+            group, number_str = task.id.split(".")
+            if group == "4":
+                continue
+            surface = {
+                "1": "frontend" if frontend else ("backend" if backend else "implementation"),
+                "2": "backend",
+                "3": "quality",
+            }[group]
+            scenarios = requirements[int(number_str) - 1].scenarios
+            specify(task, change_id, surface, [sc.then for sc in scenarios])
+        sequence_loop(tasks)
         proposal = Proposal(
             title=f"{change_id} 已确认需求实施",
             description=f"依据当前三文档版本 {document_digest} 实施，需求来源为output/{change_id}-prd.md。",
@@ -259,13 +273,20 @@ class SpecGenerator:
                 title=change.title,
                 description=change.proposal.description if change.proposal else "",
             ),
-            tasks_path: self._render_tasks_template(title=change.title),
+            tasks_path: self._render_tasks_template(title=change.title, change_id=change_id),
             checklist_path: self._render_checklist_template(),
         }
 
         written: dict[str, Path] = {}
         for file_path, content in files_and_content.items():
-            if file_path.exists() and not force:
+            if (
+                file_path.exists()
+                and not force
+                and not (
+                    file_path == tasks_path
+                    and file_path.read_text(encoding="utf-8").strip() == "# Tasks"
+                )
+            ):
                 written[file_path.name] = file_path
                 continue
             file_path.write_text(content, encoding="utf-8")
@@ -322,6 +343,8 @@ class SpecGenerator:
         if not change:
             raise FileNotFoundError(f"变更不存在: {change_id}")
 
+        from .task_evidence import sequence_loop, specify
+
         tasks = []
         task_id = [1, 0]  # [major, minor]
 
@@ -337,14 +360,18 @@ class SpecGenerator:
                     status=TaskStatus.PENDING,
                     spec_refs=[f"{delta.spec_name}::{req.name}"],
                 )
+                outcomes = [sc.then for sc in req.scenarios if sc.then.strip()]
+                if outcomes:
+                    specify(task, change_id, "implementation", outcomes)
                 tasks.append(task)
 
+        sequence_loop(tasks)
         # 根据 tech_stack 生成差异化任务
         if tech_stack:
             task_id[0] += 1
             task_id[1] = 0
             frontend_tech = tech_stack.get("frontend")
-            if frontend_tech:
+            if frontend_tech and frontend_tech != "none":
                 task_id[1] += 1
                 tasks.append(
                     Task(
@@ -355,7 +382,7 @@ class SpecGenerator:
                     )
                 )
             backend_tech = tech_stack.get("backend")
-            if backend_tech:
+            if backend_tech and backend_tech != "none":
                 task_id[1] += 1
                 tasks.append(
                     Task(
@@ -366,7 +393,7 @@ class SpecGenerator:
                     )
                 )
             database_tech = tech_stack.get("database")
-            if database_tech:
+            if database_tech and database_tech != "none":
                 task_id[1] += 1
                 tasks.append(
                     Task(
@@ -595,15 +622,28 @@ _Add domain-specific information here_
             "- 核对恢复授权、目标版本与数据兼容；没有实跑证据不能宣布恢复完成\n"
         )
 
-    def _render_tasks_template(self, *, title: str) -> str:
+    def _render_tasks_template(self, *, title: str, change_id: str = "") -> str:
+        from .task_evidence import specify
+
+        core = Task(id="2.1", title="完成核心能力实现")
+        recovery = Task(id="2.2", title="完成失败路径与恢复逻辑", dependencies=["2.1"])
+        if change_id:
+            specify(
+                core,
+                change_id,
+                "implementation",
+                [f"{title} 的主路径达到已确认需求的预期结果，关键失败可识别"],
+            )
+            specify(
+                recovery, change_id, "implementation", [f"{title} 的异常路径可恢复，回归用例通过"]
+            )
         return (
             f"# Tasks: {title}\n\n"
             "## 1. Discovery & Design\n"
             "- [ ] 1.1 梳理边界与验收标准\n"
             "- [ ] 1.2 输出实现设计与风险评估\n\n"
             "## 2. Implementation\n"
-            "- [ ] 2.1 完成核心能力实现\n"
-            "- [ ] 2.2 完成失败路径与恢复逻辑\n\n"
+            f"{core.to_markdown()}\n{recovery.to_markdown()}\n\n"
             "## 3. Quality\n"
             "- [ ] 3.1 补齐单元与集成测试\n"
             "- [ ] 3.2 执行回归与验收验证\n\n"

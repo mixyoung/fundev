@@ -316,6 +316,18 @@ class CliGovernanceMixin:
 
         project_dir = Path.cwd()
         action = getattr(args, "session_action", None)
+        if action == "handoff":
+            from .session.handoff import NOTES, save_handoff
+
+            try:
+                path = save_handoff(
+                    project_dir, args.trigger, **{key: getattr(args, key) for key in NOTES}
+                )
+            except (ValueError, OSError, RuntimeError, KeyError, TypeError) as exc:
+                self.console.print(f"交接保存失败，{exc}", markup=False)
+                return 1
+            self.console.print(f"交接已更新 {path.relative_to(project_dir)}", markup=False)
+            return 0
         if action == "reorient":
             max_tokens = max(120, int(getattr(args, "max_tokens", 800) or 800))
             card = build_compact_reorient_card(project_dir, max_tokens=max_tokens)
@@ -349,9 +361,14 @@ class CliGovernanceMixin:
                 else:
                     self.console.print("[yellow]尚未锁定主目标；请传入 objective 参数。[/yellow]")
                 return 0
+            from .artifact_utils import resolve_work_item_identity
+
+            identity = resolve_work_item_identity(project_dir)
             anchor, updated = pin_primary_objective(
                 project_dir,
                 objective,
+                work_item_id=identity.work_item_id if identity.valid else "",
+                change_id=identity.active_change_id if identity.valid else "",
                 constraints=list(getattr(args, "constraint", []) or []),
                 force=bool(getattr(args, "force", False)),
             )

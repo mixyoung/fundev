@@ -17,6 +17,28 @@ def save_checkpoint(project_dir: Path, phase: str, context: dict[str, Any]) -> P
     )
 
 
+def _safe(value: Any) -> Any:
+    import re
+
+    from .utils.redaction import redact_secrets
+
+    if isinstance(value, dict):
+        return {
+            k: (
+                "***"
+                if re.search(
+                    r"(?i)password|passwd|token|secret|api[_-]?key|credential|authorization|cookie",
+                    str(k),
+                )
+                else _safe(v)
+            )
+            for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_safe(v) for v in value]
+    return redact_secrets(value, hide_home=True) if isinstance(value, str) else value
+
+
 def checkpoint_text(phase: str, context: dict[str, Any]) -> str:
 
     checkpoint = {
@@ -31,4 +53,4 @@ def checkpoint_text(phase: str, context: dict[str, Any]) -> str:
         "metadata": context.get("metadata", {}),
     }
 
-    return json.dumps(checkpoint, ensure_ascii=False, indent=2)
+    return json.dumps(_safe(checkpoint), ensure_ascii=False, indent=2)

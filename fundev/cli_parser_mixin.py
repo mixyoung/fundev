@@ -190,10 +190,17 @@ class CliParserMixin:
                 "redteam",
                 "code",
                 "sweep",
+                "normalization",
                 "all",
             ],
             default="all",
             help="检查类型",
+        )
+        quality_parser.add_argument(
+            "--json", action="store_true", help="归一性专项检查输出机器可读结果"
+        )
+        quality_parser.add_argument(
+            "--example", action="store_true", help="显示归一性登记示例，不写入项目"
         )
         quality_parser.add_argument(
             "--scope",
@@ -821,6 +828,19 @@ class CliParserMixin:
         # spec show
         spec_show_parser = spec_subparsers.add_parser("show", help="显示变更详情")
         spec_show_parser.add_argument("change_id", help="变更 ID")
+
+        verify = spec_subparsers.add_parser(
+            "verify", help="绑定当前任务的测试明细与实现文件，不执行项目命令"
+        )
+        verify.add_argument("change_id", help="当前变更编号")
+        verify.add_argument("task_id", help="任务编号")
+        verify.add_argument("--report", required=True, help="项目内 JUnit XML 报告相对路径")
+        verify.add_argument(
+            "--source", action="append", required=True, help="实际实现文件相对路径，可重复"
+        )
+        verify.add_argument(
+            "--case", action="append", required=True, help="报告中的完整用例名，可重复"
+        )
 
         # spec propose
         spec_propose_parser = spec_subparsers.add_parser("propose", help="创建变更提案")
@@ -1486,6 +1506,17 @@ class CliParserMixin:
             "--max-tokens", type=int, default=800, help="最大 token 预算 (默认 800)"
         )
         session_reorient.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+
+        from .session.handoff import NOTES, TRIGGERS
+
+        handoff = session_subparsers.add_parser(
+            "handoff", help="上下文压缩、中断或切换前保存交接，不推进流程"
+        )
+        handoff.add_argument(
+            "--trigger", choices=tuple(TRIGGERS), default="interrupt", help="交接原因"
+        )
+        for key, label in NOTES.items():
+            handoff.add_argument("--" + key, help=label)
 
         session_pin = session_subparsers.add_parser(
             "pin-objective", help="写入/查看不可变主目标锚点 (.fundev/primary-task.json)"

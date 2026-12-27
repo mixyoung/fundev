@@ -260,6 +260,7 @@ class FundevSkillContent:
             self._section_language_and_environment(),
             self._section_nested_coordination(),
             self._section_product_versioning(),
+            self._section_normalization(),
             self._section_trigger_codex(),
             self._section_runtime_contract_codex(),
             self._section_cli_command_guide(),
@@ -289,6 +290,7 @@ class FundevSkillContent:
             self._section_language_and_environment(),
             self._section_nested_coordination(),
             self._section_product_versioning(),
+            self._section_normalization(),
             self._section_jam_trigger_codex(),
             self._section_jam_runtime_contract_codex(),
             self._section_jam_first_response_contract(),
@@ -482,6 +484,7 @@ class FundevSkillContent:
             self._section_language_and_environment(),
             self._section_nested_coordination(),
             self._section_product_versioning(),
+            self._section_normalization(),
             *(
                 []
                 if dsh_plugin
@@ -514,6 +517,7 @@ class FundevSkillContent:
             self._section_language_and_environment(),
             self._section_nested_coordination(),
             self._section_product_versioning(),
+            self._section_normalization(),
             self._section_jam_trigger_generic(dsh_plugin=dsh_plugin),
             self._section_jam_runtime_contract_generic(),
             self._section_jam_first_response_contract(),
@@ -537,6 +541,12 @@ class FundevSkillContent:
             self._section_jam_flow_contract(),
         ]
         return "\n\n".join(sections) + "\n"
+
+    def _section_normalization(self) -> str:
+        from ..harness_principles import host_guidance
+        from ..normalization import handoff
+
+        return host_guidance() + "\n\n" + handoff()
 
     def _section_product_versioning(self) -> str:
         return (

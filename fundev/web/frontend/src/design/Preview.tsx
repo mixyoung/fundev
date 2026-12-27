@@ -10,6 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import {
+  densityLabels,
+  rowSpacing,
   fontAvailable,
   ink,
   ratio,
@@ -72,7 +74,7 @@ export function Preview({
     '--ds-on': ink(c.primary),
     '--ds-accent': c.accent,
     '--ds-secondary': c.secondary,
-    '--ds-pad': s.density === 'compact' ? '8px' : '16px',
+    '--ds-pad': rowSpacing(s.density) + 'px',
     '--ds-corner': s.radius + 'px',
     '--ds-heading': '"' + f.heading_font + '",var(--font-family-heading)',
     '--ds-body': '"' + f.body_font + '",var(--font-family-body)',
@@ -191,7 +193,7 @@ export function Preview({
           {swatchNames[
             data.library.colors.indexOf(data.library.colors.find((x) => x.name === s.palette)!)
           ] || s.palette}{' '}
-          · {styles[s.style]} · {s.density === 'compact' ? '紧凑' : '舒展'}
+          · {styles[s.style]} · {densityLabels[s.density]}
         </span>
         <span>
           按钮 {ratio(c.primary, ink(c.primary)).toFixed(2)}∶1 · 正文 {ratio(c.text, c.surface).toFixed(2)}

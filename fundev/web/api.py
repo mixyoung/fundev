@@ -1859,6 +1859,15 @@ def restore_design(request: Restore, project_dir: str = ".") -> dict[str, Any]:
     return transact(_validate_project_dir(project_dir), request)
 
 
+@app.get("/api/normalization", dependencies=[Depends(get_api_key)])
+@v1_router.get("/normalization", dependencies=[Depends(get_api_key)])
+def normalization_report(project_dir: str = ".") -> dict[str, Any]:
+    """Read-only audit, explicitly scoped to the selected project."""
+    from fundev.normalization import inspect_project
+
+    return inspect_project(_validate_project_dir(project_dir)).to_dict()
+
+
 @app.get("/api/experts")
 @v1_router.get("/experts")
 async def list_experts() -> dict:

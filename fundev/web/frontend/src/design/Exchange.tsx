@@ -6,15 +6,8 @@ import { api, errorText, writeError } from '../api';
 import { timeLabel } from '../workflow';
 import { resolveColors, products, purposes, styles, type DesignData, type Selection } from './model';
 
-const colorNames = {
-  primary: '主色',
-  secondary: '辅助色',
-  accent: '强调色',
-  background: '背景',
-  surface: '表面',
-  text: '正文',
-  border: '边框',
-};
+import { designRules, rowSpacing } from './model';
+const colorNames = designRules.colors;
 type Plan = {
   id: string;
   files: Record<string, string>;
@@ -53,7 +46,7 @@ export function tokenFile(c: DesignData, s: Selection) {
       ]),
     ),
     spacing: {
-      row: { $type: 'dimension', $value: { value: s.density === 'compact' ? 8 : 16, unit: 'px' } },
+      row: { $type: 'dimension', $value: { value: rowSpacing(s.density), unit: 'px' } },
     },
     radius: { element: { $type: 'dimension', $value: { value: s.radius, unit: 'px' } } },
     type: {
@@ -128,7 +121,7 @@ export function Exchange({ dir, data: c, value: s, change, disabled, done }: Pro
     '\n  --radius-element: ' +
     s.radius +
     'px;\n  --space-row: ' +
-    (s.density === 'compact' ? 8 : 16) +
+    rowSpacing(s.density) +
     'px;\n}';
   async function request(action: 'preview' | 'apply' | 'restore' | 'import', input?: File) {
     if (disabled || lock.current) return;

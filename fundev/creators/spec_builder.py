@@ -162,6 +162,8 @@ class SpecBuilder:
         tasks = []
         major = 1
 
+        from ..normalization import COMMAND, task_guidance
+
         # 根据技术栈生成任务
         backend = tech_stack.get("backend", "node")
         frontend = tech_stack.get("frontend", "react")
@@ -216,7 +218,8 @@ class SpecBuilder:
                     Task(
                         id=f"{major}.{minor}",
                         title=f"实现 {delta.spec_name} 前端模块",
-                        description=f"先交付 {delta.spec_name} 的页面框架、核心组件与交互流程。",
+                        description=f"先交付 {delta.spec_name} 的页面框架、核心组件与交互流程。"
+                        + task_guidance("design", "code"),
                         status=TaskStatus.PENDING,
                         spec_refs=[f"{delta.spec_name}::*"],
                     )
@@ -232,7 +235,8 @@ class SpecBuilder:
                     Task(
                         id=f"{major}.{minor}",
                         title=f"实现 {delta.spec_name} 后端能力",
-                        description=f"完成 {delta.spec_name} 的 API、数据模型和权限控制。",
+                        description=f"完成 {delta.spec_name} 的 API、数据模型和权限控制。"
+                        + task_guidance("code"),
                         status=TaskStatus.PENDING,
                         spec_refs=[f"{delta.spec_name}::*"],
                     )
@@ -253,7 +257,9 @@ class SpecBuilder:
             Task(
                 id=f"{major}.2",
                 title="执行质量门禁前检查",
-                description="完成安全、性能、可用性预检查并修复阻塞项。",
+                description="完成安全、性能、可用性预检查并修复阻塞项。"
+                + task_guidance("code", "tests")
+                + f" 运行 {COMMAND} 核对规范来源。",
                 status=TaskStatus.PENDING,
                 spec_refs=["core::*"],
             )
@@ -268,7 +274,8 @@ class SpecBuilder:
                 Task(
                     id=f"{major}.{minor}",
                     title=f"测试 {delta.spec_name} 功能",
-                    description=f"编写并执行 {delta.spec_name} 的单元、集成与回归测试。",
+                    description=f"编写并执行 {delta.spec_name} 的单元、集成与回归测试。"
+                    + task_guidance("tests"),
                     status=TaskStatus.PENDING,
                     spec_refs=[f"{delta.spec_name}::*"],
                 )
@@ -282,6 +289,28 @@ class SpecBuilder:
                 status=TaskStatus.PENDING,
             )
         )
+        from ..specs.task_evidence import sequence_loop, specify
+
+        # Legacy skeletons with no scenarios cannot supply an acceptance oracle.
+        for task in tasks:
+            if not task.title.startswith("实现 "):
+                continue
+            outcomes = [
+                sc.then
+                for delta in change.spec_deltas
+                if f"{delta.spec_name}::*" in task.spec_refs
+                for req in delta.requirements
+                for sc in req.scenarios
+                if sc.then.strip()
+            ]
+            if outcomes:
+                specify(
+                    task,
+                    change_id,
+                    "frontend" if task.title.endswith("前端模块") else "backend",
+                    outcomes,
+                )
+        sequence_loop(tasks)
         # 更新变更
         change.tasks = tasks
         self.change_manager.save_change(change)

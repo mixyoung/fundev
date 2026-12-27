@@ -273,6 +273,22 @@ class CliReleaseQualityMixin:
 
     def _cmd_quality(self, args) -> int:
         """质量检查"""
+        if getattr(args, "example", False) and args.type != "normalization":
+            self.console.print("请与 --type normalization 一起使用 --example。")
+            return 2
+        if args.type == "normalization":
+            from .normalization import example_register, inspect_project
+
+            if getattr(args, "example", False):
+                print(json.dumps(example_register(), ensure_ascii=False, indent=2))
+                return 0
+            report = inspect_project(Path.cwd())
+            if getattr(args, "json", False):
+                print(json.dumps(report.to_dict(), ensure_ascii=False))
+            else:
+                print(report.markdown())
+            return 1 if report.findings else 0
+
         from .reviewers.redteam import load_persisted_redteam_report
 
         project_dir = Path.cwd()
@@ -472,6 +488,9 @@ class CliReleaseQualityMixin:
             dependencies=quality_dependencies,
         )
         gate_payload["passed"] = gate_result.passed
+        normalization = getattr(gate_result, "normalization", None)
+        if normalization is not None:
+            self.console.print("  归一性核对 · " + normalization.summary, markup=False)
         gate_file.write_text(gate_result.to_markdown(), encoding="utf-8")
         gate_json_file.write_text(
             json.dumps(gate_payload, ensure_ascii=False, indent=2), encoding="utf-8"

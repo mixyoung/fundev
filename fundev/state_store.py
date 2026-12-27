@@ -455,7 +455,16 @@ class StateStore:
                 "",
             ]
         )
-        atomic_write_text(self.session_brief_path, "\n".join(lines))
+        from .session.handoff import recovery_lines
+        from .user_directories import ensure_plain_path
+        from .utils.redaction import redact_secrets
+
+        ensure_plain_path(self.session_brief_path)
+        try:
+            lines.extend(recovery_lines(self.project_dir, payload))
+        except (ValueError, OSError, TypeError, KeyError):
+            lines.append("- 交接材料不可读，恢复前需核对原始任务与证据。")
+        atomic_write_text(self.session_brief_path, redact_secrets("\n".join(lines)))
 
     def _append_event(
         self,

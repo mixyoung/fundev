@@ -22,6 +22,8 @@ from ..baseline_governance import inspect_baseline_governance
 from ..config import ConfigManager
 from ..host_runtime_governance import collect_layered_runtime_governance_gap
 from ..host_workflow_context import build_host_workflow_context
+from ..normalization import Report as NormalizationReport
+from ..normalization import inspect_project
 from ..project_version import inspect_release
 from ..shadow_ledger_store import build_shadow_ledger_summary
 from ..workflow_guard import docs_gate_status
@@ -91,6 +93,7 @@ class QualityGateResult:
     scenario: str = "1-N+1"  # 场景类型: "0-1" 或 "1-N+1"
     threshold: float = 80.0
     summary_context: dict[str, str] = field(default_factory=dict)
+    normalization: NormalizationReport | None = None
     _advisor_report: Optional["QualityAdvisorReport"] = field(
         default=None, repr=False, compare=False
     )
@@ -260,6 +263,9 @@ class QualityGateResult:
             for failure in self.critical_failures:
                 lines.append(f"- {failure}")
             lines.append("")
+
+        if self.normalization is not None:
+            lines.extend([self.normalization.markdown(), ""])
 
         # 按类别分组展示
         categories: dict[str, list[QualityCheck]] = {}
@@ -466,6 +472,7 @@ class QualityGateResult:
             "status": self.status_code,
             "total_score": self.total_score,
             "weighted_score": self.weighted_score,
+            "normalization": self.normalization.to_dict() if self.normalization else None,
             "gate_score": self.gate_score,
             "threshold": self.threshold,
             "critical_failures": list(self.critical_failures),
@@ -535,6 +542,8 @@ class QualityGateChecker(QualityGateEvidenceMixin):
             "weight": 1.2,
             "required": True,
         },
+        "normalization": {"weight": 0.0, "required": True},
+        "task_acceptance": {"weight": 0.0, "required": True},
         "schema_drift": {
             "weight": 0.8,
             "required": False,
@@ -1093,6 +1102,48 @@ class QualityGateChecker(QualityGateEvidenceMixin):
 
         # 12. 规范/架构/UIUX 合规检查
         checks.extend(self._check_compliance_artifacts())
+        normalization = inspect_project(
+            self.project_dir, prefix=self.name, frontend=self.frontend_required
+        )
+        if normalization.status != "unregistered":
+            status = {
+                "blocked": CheckStatus.BLOCKED,
+                "failed": CheckStatus.FAILED,
+                "checked": CheckStatus.PASSED,
+            }[normalization.status]
+            checks.append(
+                QualityCheck(
+                    name="归一性核对",
+                    category="normalization",
+                    description=normalization.summary,
+                    status=status,
+                    score=100 if status == CheckStatus.PASSED else 0,
+                    weight=0.0,
+                    details="；".join(
+                        r["path"] + " · " + r["message"] for r in normalization.findings[:3]
+                    )
+                    or "已核对声明范围",
+                )
+            )
+
+        from ..specs.task_evidence import inspect_active_tasks
+
+        task_review = inspect_active_tasks(self.project_dir)
+        if task_review.issues or task_review.verified:
+            checks.append(
+                QualityCheck(
+                    name="任务验收依据",
+                    category="task_acceptance",
+                    description=f"已核对 {len(task_review.verified)} 项，未通过 {len(task_review.issues)} 项",
+                    status=CheckStatus.BLOCKED if task_review.issues else CheckStatus.PASSED,
+                    score=0 if task_review.issues else 100,
+                    weight=0.0,
+                    details="，".join(
+                        f"{key} {msg}" for key, msg in list(task_review.issues.items())[:5]
+                    )
+                    or "仅核对声明的用例与文件，场景覆盖须另行复核",
+                )
+            )
 
         # 计算总分和加权分
         total_score = self._calculate_total_score(checks)
@@ -1159,6 +1210,7 @@ class QualityGateChecker(QualityGateEvidenceMixin):
             critical_failures=critical_failures,
             recommendations=recommendations,
             scenario=scenario,
+            normalization=normalization,
             threshold=float(threshold),
             summary_context={
                 "workflow_signal_summary": workflow_signal_summary,

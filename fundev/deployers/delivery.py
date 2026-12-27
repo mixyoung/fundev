@@ -137,7 +137,22 @@ class DeliveryPackager:
                 }
             )
 
+        from ..normalization import inspect_project
         from ..parking_lot import summarize_parking_lot
+        from ..specs.task_evidence import inspect_active_tasks
+
+        tasks = inspect_active_tasks(self.project_dir)
+        for key, msg in tasks.issues.items():
+            missing_required.append({"path": "tasks.md", "reason": f"任务 {key} 未通过验收，{msg}"})
+        normalization = inspect_project(self.project_dir, prefix=self.name)
+        if normalization.findings:
+            for finding in normalization.findings:
+                missing_required.append(
+                    {
+                        "path": finding["path"],
+                        "reason": f"归一性核对 · {finding['rule']} · {finding['message']}",
+                    }
+                )
 
         parking_lot_path = self.project_dir / ".fundev" / "parking-lot.json"
         parking_summary = summarize_parking_lot(
@@ -167,6 +182,7 @@ class DeliveryPackager:
         status = "ready" if not missing_required else "incomplete"
 
         manifest: dict[str, object] = {
+            "normalization": normalization.to_dict(),
             "project_name": self.name,
             "version": package_version,
             "generated_at": datetime.now().isoformat(timespec="seconds"),

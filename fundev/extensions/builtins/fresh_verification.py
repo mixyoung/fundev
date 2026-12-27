@@ -62,7 +62,7 @@ def _suite_counts(element: Any) -> tuple[int, int, int, int, float]:
     return tests, failures, errors, skipped, duration
 
 
-def parse_junit_summary(path: Path | str) -> PytestSummary:
+def parse_junit_summary(path: Path | str, *, required_cases: tuple[str, ...] = ()) -> PytestSummary:
     junit_path = Path(path)
     try:
         payload = junit_path.read_bytes()
@@ -104,6 +104,29 @@ def parse_junit_summary(path: Path | str) -> PytestSummary:
         totals[3] += suite_skipped
         duration += suite_duration
     tests, failures, errors, skipped = totals
+    if required_cases:
+        cases = [node for suite in suites for node in suite if _local_name(node.tag) == "testcase"]
+        from collections import Counter
+
+        names = Counter(node.get("name") for node in cases)
+        if root_name == "testsuites":
+            for label, expected in zip(
+                ("tests", "failures", "errors", "skipped"), totals, strict=True
+            ):
+                if (
+                    label in root.attrib
+                    and _parse_non_negative_int(root.get(label), field=label) != expected
+                ):
+                    raise JUnitSummaryError("JUnit 汇总与明细不一致")
+        if any(
+            len([n for n in suite if _local_name(n.tag) == "testcase"]) != int(suite.get("tests"))
+            for suite in suites
+        ):
+            raise JUnitSummaryError("JUnit 测试套件与明细不一致")
+        if len(cases) != tests or any(names[case] != 1 for case in required_cases):
+            raise JUnitSummaryError("测试明细不全，或指定用例缺失、重名")
+        if any(_local_name(node.tag) in {"failure", "error", "skipped"} for node in root.iter()):
+            raise JUnitSummaryError("测试明细包含失败、错误或跳过")
     executed = tests - skipped
     return PytestSummary(
         tests=tests,

@@ -120,6 +120,27 @@ class CliSpecMixin:
                         f"    [dim]进度: {rate:.0f}% ({completed}/{len(change.tasks)} 任务)[/dim]"
                     )
 
+        elif args.spec_action == "verify":
+            from .specs.task_evidence import verify_task
+
+            try:
+                path = verify_task(
+                    project_dir,
+                    args.change_id,
+                    args.task_id,
+                    report=args.report,
+                    sources=args.source,
+                    cases=args.case,
+                )
+            except (ValueError, OSError, RuntimeError) as exc:
+                self.console.print(f"任务验收受阻，{exc}", markup=False)
+                return 1
+            self.console.print(
+                f"已核对测试明细并关联当前任务，记录见 {path.relative_to(project_dir)}。仍须复核场景覆盖和适用门禁。",
+                markup=False,
+            )
+            return 0
+
         elif args.spec_action == "show":
             manager = ChangeManager(project_dir)
             loaded_change = manager.load_change(args.change_id)
@@ -143,9 +164,22 @@ class CliSpecMixin:
             if loaded_change.tasks:
                 self.console.print("")
                 self.console.print("[cyan]任务:[/cyan]")
+                from .specs.task_evidence import review_tasks
+
+                review = review_tasks(project_dir, loaded_change.id, loaded_change.tasks)
                 for task in loaded_change.tasks:
                     checkbox = "[x]" if task.status.value == "completed" else "[ ]"
-                    self.console.print(f"  {checkbox} {task.id}: {task.title}")
+                    self.console.print(f"  {checkbox} {task.id}: {task.title}", markup=False)
+                    if task.has_contract:
+                        self.console.print(task.to_markdown().partition("\n")[2], markup=False)
+                        self.console.print(
+                            "  "
+                            + review.issues.get(
+                                task.id,
+                                "已核对报告与实现文件" if task.id in review.verified else "未验证",
+                            ),
+                            markup=False,
+                        )
 
             if loaded_change.spec_deltas:
                 self.console.print("")
@@ -275,7 +309,9 @@ class CliSpecMixin:
             spec_manager = SpecManager(project_dir)
 
             try:
-                change = change_manager.archive_change(args.change_id, spec_manager)
+                change = change_manager.archive_change(
+                    args.change_id, spec_manager, require_acceptance=True
+                )
                 self.console.print(f"[green]✓[/green] 变更已归档: {change.id}")
                 self.console.print(f"  [dim].fundev/archive/{change.id}/[/dim]")
                 cleanup = getattr(change, "_archive_cleanup_pending", "")

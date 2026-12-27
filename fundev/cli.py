@@ -867,9 +867,11 @@ class FundevCLI(
             max_retries=max(0, int(args.max_retries)),
         )
 
-        self.console.print("[green]✓ Spec 任务执行完成[/green]")
+        self.console.print(
+            "Spec 任务仍有未完成或未验证项" if summary.failed_tasks else "Spec 任务执行结束"
+        )
         self.console.print(f"  变更: {summary.change_id}")
-        self.console.print(f"  完成: {summary.completed_tasks}/{summary.total_tasks}")
+        self.console.print(f"  执行进度: {summary.completed_tasks}/{summary.total_tasks}")
         self.console.print(f"  报告: {summary.report_file}")
         if summary.repaired_actions:
             self.console.print(f"  自动修复: {len(summary.repaired_actions)} 项")

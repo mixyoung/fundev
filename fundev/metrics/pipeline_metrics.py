@@ -59,6 +59,7 @@ class PipelineRunMetrics:
     validation_critical_failures: int = 0
 
     # 返工度量 (DORA 2025 Rework Rate)
+    lifecycle: dict[str, dict[str, float | int | None]] = field(default_factory=dict)
     rework_count: int = 0  # 返工次数（质量门禁失败后重试）
     rework_phases: list[str] = field(default_factory=list)  # 返工的阶段
 

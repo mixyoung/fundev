@@ -1,8 +1,8 @@
 # 归一性原则（Normalization Principle）
 
-> 版本：1.0；适用于维护 `mixyoung/fundev` 本身的贡献者与模型。
+> 版本：1.1；适用于维护 `mixyoung/fundev` 本身的贡献者与模型。
 > 一句话：**同类事物只能有一个规范形态。** 一个概念一个词、一个事实一个来源、一个行为一处实现、一份模板生成所有副本。
-> 本文只约束**表达与实现形态**，不新增阶段、不改确认门、不改质量阈值（见“边界”一节）。
+> 本文约束表达与实现形态，不新增研发阶段、不改确认权和质量阈值。仓库执行方式见第 7 节。用户项目的适用方式见[项目归一性指南](PROJECT_NORMALIZATION.md)。
 
 ## 1. 为什么需要这条原则
 
@@ -24,7 +24,7 @@
 ### 规则二：一个事实一个来源（版本、数量、阈值、宿主列表只定义一次）
 
 - **判定问题**：这个数字/版本号/名单，是否只在一处定义、其余地方引用？
-- **合规例子**：版本号以 `pyproject.toml` / `fundev/__init__.py` 为真源，文档引用而不是手抄；宿主数量由 `fundev/catalogs.py:245` 的 `PRIMARY_HOST_TOOL_IDS` 推导，不写死。
+- **合规例子**：版本号以 `pyproject.toml` 的 `project.version` 为真源，运行时与其对齐，文档引用而不是手抄；宿主数量由 `fundev/catalogs.py:245` 的 `PRIMARY_HOST_TOOL_IDS` 推导，不写死。
 - **违规例子**：`AGENTS.md:11` 曾写 `v2.6.0`，而 `pyproject.toml:7`、`fundev/__init__.py:9`、`fundev.yaml:82` 均为 `2.7.1`；`docs/PRODUCT_BLUEPRINT_2.4.0.md`、README 与官网曾分别写死宿主数量并产生漂移，当前数量应统一引用 `fundev/catalogs.py` 的 `PRIMARY_HOST_TOOL_IDS`。
 - **发现方式**：版本一致性断言（跨 `pyproject.toml`、`__init__.py`、`fundev.yaml`、技能模板）+ 数字漂移扫描。
 
@@ -104,32 +104,34 @@
 | NRM-002 | 宿主数量 | 内部蓝图与 README/官网曾分别写死宿主数量并产生漂移 | `docs/PRODUCT_BLUEPRINT_2.4.0.md:165`、`README.md:42,231`；当前真源为 `PRIMARY_HOST_TOOL_IDS` | 原则文档已改为引用真源；源文档待就近整改（历史蓝图留痕） |
 | NRM-003 | 文档副本 | 快速开始曾让两条安装命令字面重复且语义未区分 | `docs/QUICKSTART.md` 方式 A / B | 默认安装使用 PyPI 已发布的固定版本，历史回滚引用对应发布说明。官网与公开文档由版本一致性检查覆盖 |
 | NRM-004 | 实现 | `host_adapters.py` 与 `integrations/manager.py` 两套宿主机制并存 | `fundev/host_adapters.py`、`fundev/integrations/manager.py`、`_enforcement_bridge.py` | 待整改（评审清单跟踪，不设机械检查） |
-| NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 已合入 main；未接入 CI |
+| NRM-005 | 机械检查 | 三条低误报规则已实现，并完成全库试跑和 3 项试点 | `scripts/check_normalization.py`、`tests/unit/test_normalization_checker.py`、对应 change 的 `adoption.md` | 已有检查复用于贡献 CI 和正式预检 |
 
 ## 7. 机械检查
 
-最小可执行检查位于 `scripts/check_normalization.py`。三条规则已在独立分支实现并完成全库试跑，默认严格返回非零违规，可用 `--warn` 仅提示；本分支未把它们接入 CI 阻断。规则仅包括：
+维护者在本轮要求把归一性引入设计、贡献审查、CI 和发布预检。1.1 保留原先四条规则、历史例外和人工复核范围，增加已登记关系的验证及自动阻断。
 
-1. **术语**：禁止别名（如用户可见文案里 `candidate` 不得译作“候选”、不得裸用 `PASS`/`FAIL`）——只扫用户可见文案，排除代码标识符、API 字段与测试断言。
-2. **版本**：断言 `pyproject.toml`、`fundev/__init__.py`、`fundev.yaml`、技能模板版本一致（复用既有检查，不重复造）。
-3. **生成物**：Skill 副本由唯一模板渲染后逐字节比对（复用 `sync_fundev_skills.py` 的检查模式）。
+### 设计和审查
 
-不加入“检测重复实现”类高误报规则；NRM-004 继续留在评审清单。
+设计时先回答“改一项业务规则要改几处”。对外术语使用产品词表，版本取自 `pyproject.toml` 的 `project.version`，技能从模板生成。设计工作区用 `fundev/data/design/semantics.json` 同时驱动 Python 导入、渲染和浏览器预览、导出、初检。颜色、密度及半径以该文件为准。跨运行时保留必要的本地运算，用相同输入与输出验证一致性。
 
-运行方式：
+[项目登记](../.fundev/normalization.json)记录机器可核对的来源、依赖和测试位置。按 PR 模板列出本次影响的消费者、反例和例外，代码评审还须检查是否出现独立的第二份业务实现。NRM-004 仍为人工跟踪项。
 
-```text
-python scripts/check_normalization.py
-```
+### 本地和自动执行
 
-文件受控状态只描述现有行为与代价，不新增流程要求：
+在仓库根目录运行 `python scripts/check_normalization.py`。默认严格模式返回非零时，现有贡献 CI 和正式发布预检均失败。单项调试可使用 `--rule terms`、`version`、`generated` 或 `project`。`--warn` 只用于本地排查。
 
-- 已跟踪文件：检查。
-- 未跟踪且未被忽略：检查（提交前即可拦截）。
-- 被 `.gitignore` 忽略：跳过。
-- 无 git 或非仓库时退回目录遍历：不读取 `.gitignore`，检查更严格且更慢；实测遍历约 3 秒 → 约 112 秒，术语规则约 7–12 秒 → 分钟级。
+| 检查 | 覆盖范围 |
+| --- | --- |
+| 术语 | 用户可见 Markdown、Python 输出和 TSX 文案；跳过已登记的历史资料和测试示例 |
+| 版本 | 对照包元数据、运行时、配置和技能模板 |
+| 生成物 | 复用技能同步检查，不手改副本 |
+| 项目关系 | 复用面向用户的检查器，严格核对本仓库登记的跨包版本、术语和实现到测试的追溯 |
 
-启用条件：每条规则先在整库跑一遍，误报为 0 或已登记进第 3 节豁免表，并完成 3 项试点的前后对比与实际工时记录，方可启用。本分支已完成上述试跑与试点，证据见对应 `adoption.md`；是否接入 CI 由维护者另行决定，不因脚本存在而自动成为阻断项。
+术语检查读取 Git 已跟踪文件和未被忽略的新增文件。无 Git 时回退到目录遍历，显式登记的依赖始终按路径读取。脚本不替代全部设计评审。副本来源与重复行为的语义合理性仍需人工核实。
+
+### 回退
+
+如遇误报，先核实证据、修正规则和针对性反例；必要时回退本次工作流及预检接线，不扩大历史豁免，不修改质量分数。远端分支保护通过现有贡献检查名称生效，须单独核对其实际配置。
 
 ## 8. 与既有准则的关系
 

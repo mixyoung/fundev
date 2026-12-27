@@ -710,7 +710,15 @@ class ReleaseReadinessEvaluator:
         return {"markdown": md_path, "json": json_path}
 
     def _build_report_evidence_identity(self) -> dict[str, Any]:
+        from .normalization import inspect_project
+        from .specs.task_evidence import inspect_active_tasks
+
+        normalization = inspect_project(
+            self.project_dir, prefix=self.project_name, frontend=self.frontend_required
+        )
         dependencies = [
+            *sorted(normalization.dependencies),
+            *sorted(inspect_active_tasks(self.project_dir).dependencies),
             self._latest("*-quality-gate.json") or self._latest("*-quality-gate.md"),
             self._latest("*-task-execution.md"),
             self._latest("*-product-audit.json"),
@@ -1179,8 +1187,23 @@ class ReleaseReadinessEvaluator:
         )
 
     def _check_compliance_closure(self) -> ReleaseReadinessCheck:
+        from .normalization import inspect_project
+        from .specs.task_evidence import inspect_active_tasks
+
         blockers: list[str] = []
         details: list[str] = []
+        report = inspect_project(
+            self.project_dir, prefix=self.project_name, frontend=self.frontend_required
+        )
+        tasks = inspect_active_tasks(self.project_dir)
+        if tasks.issues:
+            blockers.extend(f"任务 {key} 未通过验收，{msg}" for key, msg in tasks.issues.items())
+        elif tasks.verified:
+            details.append(f"已核对 {len(tasks.verified)} 项任务的验收依据")
+        if report.findings:
+            blockers.append("归一性核对：" + report.summary + " · " + report.findings[0]["path"])
+        elif report.checks:
+            details.append("归一性核对：" + report.summary)
 
         try:
             from .reviewers.spec_compliance import (
@@ -1280,7 +1303,7 @@ class ReleaseReadinessEvaluator:
             passed=passed,
             detail=detail or "compliance closure aligned",
             severity="critical" if not passed else "low",
-            recommendation=recommendation,
+            recommendation=(report.markdown() + "\n" if report.findings else "") + recommendation,
         )
 
     def _check_expert_stage_governance(self) -> ReleaseReadinessCheck:

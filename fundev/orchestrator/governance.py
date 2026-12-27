@@ -71,7 +71,28 @@ class GovernanceReport:
             m = self.metrics
             lines.append(f"- **总耗时**: {m.total_duration_seconds:.0f}s")
             lines.append(f"- **质量门禁分数**: {m.quality_gate_score}/100")
-            lines.append(f"- **返工次数**: {m.rework_count}")
+            if not m.lifecycle or m.rework_phases:
+                lines.append(f"- **质量门触发的返工次数**: {m.rework_count}")
+            if m.lifecycle:
+                from ..pipeline_cost import MEASURES
+
+                lines.extend(
+                    [
+                        "",
+                        "## 生命周期成本",
+                        "",
+                        "仅汇总已记录阶段，未采集不计为零。耗时可能重叠，费用估算仅供参考。",
+                        "",
+                    ]
+                )
+                for key, label in MEASURES.items():
+                    row = m.lifecycle.get(key)
+                    if row and row["value"] is not None:
+                        lines.append(
+                            f"- {label} {row['value']}（覆盖 {row['observed_phases']}/{row['phases']} 阶段）"
+                        )
+                    else:
+                        lines.append(f"- {label} 未采集")
             if m.phase_durations:
                 phases_str = ", ".join(f"{p}={d:.0f}s" for p, d in m.phase_durations.items())
                 lines.append(f"- **各阶段耗时**: {phases_str}")
@@ -217,6 +238,11 @@ class PipelineGovernance:
         self.metrics_collector.record_knowledge_usage(files_referenced, hit_rate)
 
     # ── finish ────────────────────────────────────────────────
+
+    def record_lifecycle(self, summary: dict[str, dict[str, int | float | None]]) -> None:
+        run = self.metrics_collector.current_run
+        if run is not None:
+            run.lifecycle = summary
 
     def finish_governance(self) -> GovernanceReport:
         """pipeline 结束，生成治理总报告"""

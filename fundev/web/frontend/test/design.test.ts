@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type DesignData, initialize, ratio, ink, recommend, resolveColors } from '../src/design/model';
+import {
+  designRules,
+  rowSpacing,
+  type DesignData,
+  initialize,
+  ratio,
+  ink,
+  recommend,
+  resolveColors,
+} from '../src/design/model';
 import { navigation, pages } from '../src/layouts/navigation';
 const data = {
   platform: 'desktop',
@@ -52,4 +61,16 @@ test('contrast and button foreground are derived from actual colors', () => {
   assert.equal(ink('#3B82F6'), '#000000');
   assert.equal(ink('#111827'), '#ffffff');
   assert.equal(ratio('#333333', '#333333'), 1);
+});
+
+test('the Web consumes the same design settings as Python and the export formats', () => {
+  for (const density of ['compact', 'comfortable'] as const) {
+    assert.equal(rowSpacing(density), designRules.density[density].row);
+  }
+  const selection = initialize(data).a;
+  const dark = { ...selection, style: designRules.darkStyle };
+  assert.deepEqual(resolveColors(data, dark), { ...data.library.colors[0], ...designRules.darkOverrides });
+  const primary = '#222222';
+  assert.equal(resolveColors(data, { ...dark, overrides: { primary } }).primary, primary);
+  assert.equal(ratio('#3B82F6', '#FFFFFF') < designRules.minTextContrast, true);
 });

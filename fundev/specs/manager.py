@@ -22,6 +22,7 @@ from ..integrations.managed_content import atomic_write
 from ..state_store import StateStore
 from ..user_directories import ensure_plain_path
 from .models import (
+    CONTRACT_FIELDS,
     Change,
     ChangeStatus,
     DeltaType,
@@ -305,7 +306,9 @@ class ChangeManager:
 
             shutil.rmtree(change_path)
 
-    def archive_change(self, change_id: str, spec_manager: SpecManager):
+    def archive_change(
+        self, change_id: str, spec_manager: SpecManager, *, require_acceptance: bool = False
+    ):
         """Preflight, then merge/move with guarded rollback for caught failures.
 
         This is not crash recovery. A rollback that encounters later bytes retains
@@ -332,6 +335,11 @@ class ChangeManager:
             if change is None:
                 raise FileNotFoundError(f"变更不存在: {change_id}")
             bound = _bound_progress_context(self, change)
+            # Archiving unfinished drafts is a storage operation, not an acceptance claim.
+            if require_acceptance or change.status == ChangeStatus.COMPLETED or change.is_completed:
+                from .task_evidence import review_tasks
+
+                review_tasks(self.project_dir, change_id, change.tasks).require()
             original = self._change_snapshot(change_id)
             if self._fingerprints(original) != getattr(change, "_loaded_files", None):
                 raise ValueError("归档保护检查后变更已改变，请重新加载。")
@@ -629,6 +637,19 @@ class ChangeManager:
                 continue
 
             detail = stripped[1:].strip()
+            key, sep, value = (
+                re.split(r"([:：])", detail, maxsplit=1)
+                if re.search(r"[:：]", detail)
+                else (detail, "", "")
+            )
+            attr = next((k for k, label in CONTRACT_FIELDS.items() if label == key), None)
+            if attr and sep:
+                current = getattr(current_task, attr)
+                if isinstance(current, list):
+                    current.append(value.strip())
+                else:
+                    setattr(current_task, attr, value.strip())
+                continue
             detail_lower = detail.lower()
             if detail_lower.startswith("refs:"):
                 refs_part = detail.split(":", 1)[1].strip() if ":" in detail else ""

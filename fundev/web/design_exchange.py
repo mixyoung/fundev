@@ -11,7 +11,9 @@ import yaml
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from .design_changes import COLORS, Selection, tokens
+from fundev.design.semantics import COLORS, DENSITY_BY_ROW
+
+from .design_changes import Selection, tokens
 
 
 class ImportRequest(BaseModel):
@@ -118,8 +120,8 @@ def import_draft(req: ImportRequest) -> dict[str, Any]:
                     raise ValueError("无效尺寸")
                 if key == "radius.element":
                     data["radius"] = n
-                elif n in (8, 16):
-                    data["density"] = "compact" if n == 8 else "comfortable"
+                elif n in DENSITY_BY_ROW:
+                    data["density"] = DENSITY_BY_ROW[n]
                 else:
                     warnings.append(key)
                     continue

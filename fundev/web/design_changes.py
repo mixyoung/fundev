@@ -17,21 +17,12 @@ from fundev.atomic_io import atomic_write_bytes
 from fundev.config import ConfigManager
 from fundev.creators.document_generator import DocumentGenerator
 from fundev.design.generator import DesignSystem
+from fundev.design.semantics import COLORS, DENSITY, END, INTENTS, RULES, START, palette_values
 from fundev.design.ui_intelligence import UIIntelligenceAdvisor
 from fundev.state_store import StateStore, StateStoreError
 from fundev.user_directories import ensure_plain_path
 
 from .design_catalog import LIMIT, design_context, digest, json_object, library, read_bytes, targets
-
-START = "<!-- fundev:design:start -->"
-END = "<!-- fundev:design:end -->"
-COLORS = ("primary", "secondary", "accent", "background", "surface", "text", "border")
-INTENTS = {
-    "operate": "高频操作",
-    "read": "阅读信息",
-    "persuade": "介绍与转化",
-    "experience": "探索与创作",
-}
 
 
 class Selection(BaseModel):
@@ -53,7 +44,7 @@ class Selection(BaseModel):
         max_length=400,
         pattern=r"^(?:https://(?:www\.)?figma\.com/(?:design|file|proto)/[A-Za-z0-9%?=&._:/+#~-]+)?$",
     )
-    radius: int = Field(ge=0, le=24)
+    radius: int = Field(ge=RULES["radius"]["min"], le=RULES["radius"]["max"])
     overrides: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("screen", "audience", "notes")
@@ -111,10 +102,7 @@ def tokens(s: Selection) -> dict[str, Any]:
         raise HTTPException(422, f"未识别的设计选项：{name[:60]}")
 
     palette = find("colors", s.palette)
-    colors = {key: palette[key] for key in COLORS}
-    if s.style == "Dark Mode":
-        colors.update(background="#101820", surface="#1B2836", text="#F4F7FB", border="#435469")
-    colors.update(s.overrides)
+    colors = palette_values(palette, s.style, s.overrides)
     font = find("typography", s.font)
     find("styles", s.style)
     return {
@@ -125,7 +113,7 @@ def tokens(s: Selection) -> dict[str, Any]:
             "accent": font["accent_font"],
         },
         "radius": s.radius,
-        "row": 8 if s.density == "compact" else 16,
+        "row": DENSITY[s.density]["row"],
         "layout": find("layouts", s.layout),
         "reference": find("references", s.reference, "slug"),
     }
@@ -158,8 +146,13 @@ def prepare(root: Path, req: DesignChange) -> dict[str, Any]:
     s = req.selection
     t = tokens(s)
     colors = t["colors"]
-    if min(contrast(colors["text"], colors[k]) for k in ("surface", "background")) < 4.5:
-        raise HTTPException(422, "正文与背景或表面对比度低于 4.5，请先调整。")
+    if (
+        min(contrast(colors["text"], colors[k]) for k in ("surface", "background"))
+        < RULES["minTextContrast"]
+    ):
+        raise HTTPException(
+            422, f"正文与背景或表面对比度低于 {RULES['minTextContrast']}，请先调整。"
+        )
     if s.component:
         part = next((item for item in ctx["parts"] if item["key"] == s.component), None)
         if not part:
@@ -266,7 +259,7 @@ def render(
     contract["typography_preset"].update(**t["font"], css_import="")
     contract.update(
         surface_intent=s.intent,
-        information_density="high" if s.density == "compact" else "medium",
+        information_density=DENSITY[s.density]["level"],
         selected_design_reference=t["reference"],
         fundev_workspace={"id": plan["id"], "selection": s.model_dump(), "tokens": t},
     )

@@ -1,3 +1,6 @@
+import semantics from '../../../../data/design/semantics.json';
+export const designRules = semantics;
+
 import type { Run } from '../workflow';
 import type { Page } from '../layouts/navigation';
 export type Reference = {
@@ -13,15 +16,11 @@ export type Reference = {
   fit_frontends: string[];
   priority: number;
 };
-export type Colors = {
-  primary: string;
-  secondary: string;
-  accent: string;
-  background: string;
-  surface: string;
-  text: string;
-  border: string;
-};
+export type Colors = Record<keyof typeof designRules.colors, string>;
+export const rowSpacing = (density: keyof typeof designRules.density) => designRules.density[density].row;
+export const densityLabels = Object.fromEntries(
+  Object.entries(designRules.density).map(([k, v]) => [k, v.label]),
+);
 export type Font = {
   name: string;
   heading_font: string;
@@ -86,12 +85,7 @@ export const products = {
   ecommerce: '电商与交易',
   general: '其他产品',
 };
-export const purposes = {
-  operate: '高频操作',
-  read: '阅读信息',
-  persuade: '介绍与转化',
-  experience: '探索与创作',
-};
+export const purposes = designRules.intents;
 export const states = {
   normal: '正常',
   loading: '加载中',
@@ -137,7 +131,7 @@ export type Selection = {
   font: string;
   layout: string;
   style: string;
-  density: 'compact' | 'comfortable';
+  density: keyof typeof designRules.density;
   radius: number;
   overrides: Partial<Colors>;
 };
@@ -229,10 +223,7 @@ export function initialize(c: DesignData): Drafts {
 }
 export function resolveColors(c: DesignData, s: Selection) {
   const palette = c.library.colors.find((p) => p.name === s.palette) || c.library.colors[0];
-  const dark =
-    s.style === 'Dark Mode'
-      ? { background: '#101820', surface: '#1B2836', text: '#F4F7FB', border: '#435469' }
-      : {};
+  const dark = s.style === designRules.darkStyle ? designRules.darkOverrides : {};
   return { ...palette, ...dark, ...s.overrides };
 }
 function luminance(hex: string) {

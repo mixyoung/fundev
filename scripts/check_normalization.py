@@ -1,4 +1,4 @@
-"""Run the three scoped normalization checks without changing repository files."""
+"""Run the scoped repository and project normalization checks without changing repository files."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import importlib.util
 import os
 import re
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +16,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RULES = ("terms", "version", "generated")
+RULES = ("terms", "version", "generated", "project")
 
 # These are content boundaries, not permission to hide current product copy violations.
 EXEMPT_PREFIXES = {
@@ -311,6 +312,22 @@ def check_generated(root: Path) -> list[Finding]:
     return [
         Finding("generated", relative_path(root, path), 1, "生成物与唯一 Skill 模板逐字节不一致")
         for path in module.collect_mismatches()
+    ]
+
+
+def check_project(root: Path) -> list[Finding]:
+    # This orchestration belongs to contributors. The product checker has no
+    # dependency on this checkout or the names of Fundev's own files.
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from fundev.normalization import REGISTER, inspect_project
+
+    if not (root / REGISTER).is_file():
+        return [Finding("project", REGISTER, 1, "Fundev 仓库的规范来源登记缺失")]
+    report = inspect_project(root)
+    return [
+        Finding("project", item["path"], 1, f"{item['rule']} · {item['message']}")
+        for item in report.findings
     ]
 
 

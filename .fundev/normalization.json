@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "product.release",
+      "kind": "fact",
+      "source": "pyproject.toml#/project/version",
+      "targets": [
+        "fundev/integrations/dsh_plugin/package.json#/version",
+        "plugins/fundev-codex/.codex-plugin/plugin.json#/version",
+        "plugins/fundev-claude/.claude-plugin/plugin.json#/version"
+      ]
+    },
+    {
+      "id": "product.quality-name",
+      "kind": "term",
+      "name": "质量门禁",
+      "aliases": ["品质闸门", "品控门禁"],
+      "source": "docs/PRODUCT_TERMS.md",
+      "files": ["README.md", "docs/QUICKSTART.md"]
+    },
+    {
+      "id": "design.preview-values",
+      "kind": "behavior",
+      "requirement": "fundev/web/frontend/README.md#设计与体验",
+      "architecture": "docs/NORMALIZATION_PRINCIPLE.md#一个事实一个来源",
+      "design": "fundev/data/design/semantics.json#darkOverrides",
+      "source": "fundev/design/semantics.py#def palette_values",
+      "tests": ["tests/unit/test_project_normalization.py#test_design_contract_drift", "fundev/web/frontend/test/design.test.ts#resolveColors"]
+    },
+    {
+      "id": "project.normalization",
+      "kind": "behavior",
+      "requirement": "docs/PROJECT_NORMALIZATION.md#需求",
+      "architecture": "docs/NORMALIZATION_PRINCIPLE.md#一个行为一处实现",
+      "source": "fundev/normalization.py#def inspect_project",
+      "tests": ["tests/unit/test_project_normalization.py#test_contract_round_trip"]
+    }
+  ]
+}
