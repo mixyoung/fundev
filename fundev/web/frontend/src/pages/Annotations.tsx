@@ -263,11 +263,18 @@ export function AnnotationsPanel({
   return (
     <section className="panel">
       <header className="panel-header">
-        <h2>批注工作区</h2>
-        <code>{runId || '未绑定运行'}</code>
+        <h2>标出需要修改的位置</h2>
+        <code>{runId || '保存到当前项目'}</code>
         <Button label="刷新批注" isDisabled={annotations.loading || saving} onClick={annotations.refresh} />
       </header>
       <div className="panel-body stack">
+        <p>
+          上传截图，用框或箭头标出问题，在下方写明期望效果，再保存批注。例如“把暂缓原因改成横向整行显示”。
+        </p>
+        <p className="muted">
+          截图和说明保存在项目的 <code>.fundev/ui-feedback/</code>{' '}
+          中。可让开发工具按批注修改，保存本身不会改代码或确认预览。
+        </p>
         <Feedback notice={notice} />
         <div className="row">
           {screenshot?.exists && (
@@ -363,7 +370,10 @@ export function AnnotationsPanel({
         <p className="muted" id="annotation-key-controls">
           用方向键定位，按回车开始或完成标记，按 Esc 取消。
         </p>
-        <div className="tool-canvas-shell">
+        <div className="tool-canvas-shell annotation-surface">
+          {!background && !shapes.length && !loadingImage && (
+            <div className="canvas-guide">上传截图开始标记，也可以直接在画布上绘制</div>
+          )}
           <canvas
             ref={canvas}
             className="tool-canvas"

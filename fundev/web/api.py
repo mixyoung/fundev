@@ -48,6 +48,7 @@ from fundev.evidence_contract import EvidenceStatus
 from fundev.experts import (
     list_experts as list_expert_catalog,
 )
+from fundev.host_doctor import resolve_doctor_targets
 from fundev.host_runtime_probe import build_host_runtime_probe
 from fundev.host_workflow_context import build_host_workflow_context
 from fundev.integrations.manager import IntegrationManager
@@ -100,7 +101,7 @@ from fundev.workflow_guard import (
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
-from fundev.workflow_stage_truth import resolve_engine_phase_names
+from fundev.workflow_stage_truth import canonical_stage_for_engine_phase, resolve_engine_phase_names
 
 from .api_host_support import (
     _build_detected_host_decision_card,
@@ -1822,23 +1823,88 @@ async def download_workflow_ui_review_screenshot(
 @v1_router.get("/experts")
 async def list_experts() -> dict:
     """列出可用专家"""
-    return {"experts": list_expert_catalog()}
+    from fundev.orchestrator.experts import (
+        ExpertRole,
+        get_expert_profile,
+        get_expert_prompt_section,
+    )
+
+    experts = []
+    for item in list_expert_catalog():
+        role = ExpertRole(item["id"])
+        profile = get_expert_profile(role)
+        # The local playbook link contains an absolute installation path.
+        prompt = get_expert_prompt_section(role).partition("**方法细节（按需）**")[0].rstrip()
+        experts.append(
+            {
+                **item,
+                "goal": profile.goal,
+                "stages": profile.stages,
+                "focus": profile.focus_areas,
+                "criteria": profile.quality_criteria,
+                "handoff": profile.handoff_checklist,
+                "prompt": prompt,
+            }
+        )
+    return {"experts": experts}
 
 
 @app.get("/api/phases")
 @v1_router.get("/phases")
 async def list_phases() -> dict:
-    """列出工作流阶段"""
-    phases = [
-        {"id": "discovery", "name": "需求发现", "description": "收集和分析用户需求"},
-        {"id": "intelligence", "name": "情报收集", "description": "市场研究、竞品分析"},
-        {"id": "drafting", "name": "专家起草", "description": "专家协作生成文档"},
-        {"id": "redteam", "name": "红队审查", "description": "安全、性能审查"},
-        {"id": "qa", "name": "质量门禁", "description": "质量检查和验证"},
-        {"id": "delivery", "name": "幻影交付", "description": "生成原型预览"},
-        {"id": "deployment", "name": "工业化部署", "description": "生成部署配置"},
+    """可执行的引擎任务及其所属的项目阶段。"""
+    tasks = [
+        ("discovery", "梳理需求", "解析需求，识别项目场景和约束"),
+        ("intelligence", "收集资料", "补充市场和竞品研究"),
+        ("drafting", "起草文档", "生成产品需求、技术架构和界面设计文档"),
+        ("redteam", "红队审查", "排查安全、性能等风险"),
+        ("qa", "质量检查", "按项目质量要求检查并汇总结果"),
+        ("delivery", "准备交接材料", "生成代码审查指南和开发提示词"),
+        ("deployment", "生成部署与交付文件", "生成部署配置、迁移脚本和交付包，不会自动上线"),
     ]
-    return {"phases": phases}
+    return {
+        "phases": [
+            {
+                "id": key,
+                "name": label,
+                "description": detail,
+                "stage": canonical_stage_for_engine_phase(key),
+            }
+            for key, label, detail in tasks
+        ]
+    }
+
+
+@app.get("/api/hosts/project")
+@v1_router.get("/hosts/project")
+def project_hosts(project_dir: str = ".") -> dict[str, Any]:
+    """Check only this project's declared targets. Never scan PATH or run repairs."""
+    root = _validate_project_dir(project_dir)
+    targets, scope = resolve_doctor_targets(
+        root, host=None, auto=False, all_hosts=False, available=[], detected=[]
+    )
+    report = _collect_host_diagnostics(
+        project_dir=root,
+        targets=targets,
+        skill_name="fundev",
+        check_integrate=True,
+        check_skill=True,
+        check_slash=True,
+    )
+    rows = []
+    for target in targets:
+        item = report["hosts"].get(target, {})
+        dsh = item.get("checks", {}).get("dsh_skill_content", {})
+        rows.append(
+            {
+                "id": target,
+                "ready": item.get("ready"),
+                "missing": item.get("missing", []),
+                "skill_versions": sorted(set(dsh.get("versions", {}).values())),
+                "expected_version": dsh.get("expected_version"),
+            }
+        )
+    return {"scope": scope, "hosts": rows}
 
 
 @app.get("/api/catalogs")

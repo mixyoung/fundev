@@ -8,6 +8,7 @@ import { LoadState, Feedback, Modal, Pill, useGuardedDraft, type Notice } from '
 import { useApi } from './resources';
 import {
   activeRuns,
+  phases as projectStages,
   type Run,
   type Settings,
   changedFields,
@@ -21,17 +22,19 @@ export function RunControl({
   projectDir,
   run,
   blocked,
+  overview,
   onStarted,
   onChanged,
 }: {
   projectDir: string;
   run?: Run;
   blocked?: string;
+  overview: () => void;
   onStarted: (id: string) => void;
   onChanged: () => void;
 }) {
   const query = { project_dir: projectDir };
-  const phases = useApi<{ phases: Choice[] }>('/api/phases');
+  const phases = useApi<{ phases: (Choice & { stage: string })[] }>('/api/phases');
   const catalog = useApi<{ languages: Choice[] }>('/api/catalogs');
   const config = useApi<Settings>('/api/config', query);
   const [draft, setDraft] = useState<Settings>();
@@ -44,8 +47,10 @@ export function RunControl({
   const [notice, setNotice] = useState<Notice>();
   const lock = useRef(false);
   const settings = draft || config.data;
-  const selected = chosen ?? phases.data?.phases.map((p) => p.id) ?? [];
-  const delta = config.data && settings ? describeChanges(config.data, settings) : [];
+  const selected =
+    phases.data?.phases.filter((task) => chosen?.includes(task.id)).map((task) => task.id) ?? [];
+  const delta =
+    config.data && settings ? describeChanges(config.data, settings, [], catalog.data?.languages) : [];
   const active = !!run && activeRuns.has(run.status);
   const disabled =
     pending ||
@@ -138,7 +143,7 @@ export function RunControl({
               </div>
             </>
           ) : (
-            <p>暂无所选运行</p>
+            <p>尚未选择运行。已有开发进度请在工作流概览中查看。</p>
           )}
           <Feedback notice={notice} />
           {blocked && <p>{blocked}</p>}
@@ -157,22 +162,62 @@ export function RunControl({
       <section className="panel">
         <header className="panel-header">
           <h2>启动新的 Web 运行</h2>
-          <p>宿主负责模型与开发，Fundev 负责流程治理与证据。</p>
+          <Button label="返回工作流概览" onClick={overview} />
         </header>
         <div className="panel-body stack">
-          <p>已有开发进度请回到工作流概览，按当前待办在开发工具中继续。这里会生成新的运行编号。</p>
+          <p>这里选择本次要执行的任务。启动后会生成新编号，可在运行历史中查看。</p>
           <p className="muted">
-            下方七项是本次要执行的工作。概览的九个阶段记录整个项目的进度，勾选任务不会代替文档和预览确认。
+            任务按概览的阶段编号分组。03 文档确认和 06 预览确认由你决定，04 任务拆解、05 前端实现和 07
+            后端联调在开发工具中完成。
           </p>
           <LoadState {...phases} retry={phases.refresh} />
           <LoadState {...config} retry={config.refresh} />
           <LoadState {...catalog} retry={catalog.refresh} />
           {phases.data && (
-            <CheckboxList label="运行阶段" value={selected} onChange={setChosen} isDisabled={pending}>
-              {phases.data.phases.map((p) => (
-                <CheckboxListItem key={p.id} label={p.name} value={p.id} description={p.description} />
-              ))}
-            </CheckboxList>
+            <>
+              <div className="row between">
+                <strong>
+                  已选 {selected.length} / {phases.data.phases.length} 项任务
+                </strong>
+                <Button
+                  label="清空选择"
+                  size="sm"
+                  isDisabled={pending || !selected.length}
+                  onClick={() => setChosen(undefined)}
+                />
+              </div>
+              <div className="task-groups">
+                {projectStages.map(([stage, name], index) => {
+                  const tasks = phases.data?.phases.filter((task) => task.stage === stage) ?? [];
+                  if (!tasks.length) return null;
+                  return (
+                    <section key={stage} className="task-group">
+                      <CheckboxList
+                        label={String(index + 1).padStart(2, '0') + ' · ' + name}
+                        value={selected.filter((id) => tasks.some((t) => t.id === id))}
+                        onChange={(items) => {
+                          const next = selected
+                            .filter((id) => !tasks.some((t) => t.id === id))
+                            .concat(items);
+                          setChosen(next.length ? next : undefined);
+                        }}
+                        isDisabled={pending}
+                      >
+                        {tasks.map((p) => (
+                          <CheckboxListItem
+                            key={p.id}
+                            label={p.name}
+                            value={p.id}
+                            description={p.description}
+                          />
+                        ))}
+                      </CheckboxList>
+                    </section>
+                  );
+                })}
+              </div>
+              {!selected.length && <p className="muted">默认不选任务。请按需选择至少一项后启动。</p>}
+            </>
           )}
           {settings && catalog.data && (
             <Parameters

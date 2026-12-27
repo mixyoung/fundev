@@ -13,7 +13,7 @@ import {
 export const pages = [
   ['overview', '工作流概览', LayoutDashboard],
   ['history', '运行历史', History],
-  ['documents', '待审文档', FileText],
+  ['documents', '文档审阅', FileText],
   ['execute', '执行工作流', Play],
   ['experts', '专家团队', Users],
   ['delivery', '交付与审查', Download],

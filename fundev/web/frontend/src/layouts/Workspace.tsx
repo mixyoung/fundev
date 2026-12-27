@@ -32,6 +32,7 @@ import { type Gate, gateSettings } from '../gates';
 const GateReview = loadView(() => import('../Review'));
 import { Overview } from '../pages/Overview';
 
+const Documents = loadView(() => import('../pages/Documents'));
 const HistoryPage = loadView(() => import('../pages/History'));
 const Reader = loadView(() => import('../pages/Reader'));
 const RunControl = loadView(async () => ({ default: (await import('../RunControl')).RunControl }));
@@ -167,9 +168,9 @@ function Project({
     if (!force && next !== page && !mayLeave()) return;
     close();
     setMenu(false);
-    setPage(next === 'documents' ? 'overview' : next);
+    setPage(next);
     requestAnimationFrame(() => {
-      const target = document.getElementById(next === 'documents' ? 'documents' : 'main');
+      const target = document.getElementById('main');
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: 'start' });
     });
@@ -373,11 +374,23 @@ function Project({
                   select={select}
                 />
               )}
+              {page === 'documents' && (
+                <Documents
+                  projectDir={dir}
+                  revision={revision}
+                  read={read}
+                  review={() => gate('docs')}
+                  readOnly={readOnly}
+                />
+              )}
               {page === 'history' && (
                 <HistoryPage
                   runs={runs}
                   active={runId}
                   onSelect={select}
+                  error={list.error}
+                  overview={() => go('overview')}
+                  execute={() => go('execute')}
                   project={project}
                   limit={limit}
                   setLimit={setLimit}
@@ -387,11 +400,12 @@ function Project({
               {page === 'settings' && (
                 <Setup projectDir={dir} readOnly={readOnly} onProjectChanged={update} />
               )}
-              {page === 'hosts' && <Hosts projectDir={dir} />}
+              {page === 'hosts' && <Hosts projectDir={dir} readOnly={readOnly} />}
               {page === 'experts' && <Experts />}
               {page === 'parking' && <Parking projectDir={dir} />}
               {page === 'execute' && (
                 <RunControl
+                  overview={() => go('overview')}
                   blocked={
                     list.loading || run.loading
                       ? '正在核对运行状态'
@@ -488,7 +502,7 @@ function Project({
           readOnly={readOnly}
           projectDir={dir}
           project={project}
-          runId={runId}
+          runId={page === 'documents' ? undefined : runId}
           onSaved={update}
           onClose={close}
         />
@@ -524,7 +538,7 @@ function Project({
       {typeof dialog === 'object' && 'item' in dialog && (
         <Modal title={dialog.item.name} wide onClose={close}>
           <Boundary>
-            <Reader item={dialog.item} projectDir={dir} runId={runId} />
+            <Reader item={dialog.item} projectDir={dir} runId={page === 'documents' ? undefined : runId} />
           </Boundary>
         </Modal>
       )}
