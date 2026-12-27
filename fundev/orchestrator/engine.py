@@ -157,6 +157,7 @@ class PhaseResult:
     output: Any = None
     errors: list = field(default_factory=list)
     quality_score: float = 0.0
+    usage: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -196,6 +197,7 @@ class WorkflowEngine:
 
         # 阶段注册表
         self._phase_handlers: dict[Phase, PhaseHandler] = {}
+        self._required_actions: dict[Phase, frozenset[str]] = {}
         self._pending: PhasePublication | None = None
         self._expected_revision: int | None = None
         self._checkpoint_dir = self.project_dir / ".fundev" / "checkpoints"
@@ -434,6 +436,14 @@ class WorkflowEngine:
                 "last_updated": datetime.now(UTC).isoformat(),
             }
             workflow_state = load_workflow_state(self.project_dir) or {}
+            engine_progress["work_item_id"] = workflow_state.get("work_item_id", "")
+            if current_result is not None and (failed or cancelled):
+                from ..utils.redaction import redact_secrets
+
+                engine_progress["last_failure"] = redact_secrets(
+                    " / ".join(str(e) for e in current_result.errors) or "阶段未完成",
+                    hide_home=True,
+                )[:480]
             if publication:
                 engine_progress["publication_id"] = publication.key
             elif self._pending is not None and current_result is None:
@@ -517,12 +527,19 @@ class WorkflowEngine:
         self._phase_handlers[Phase.DELIVERY] = self._phase_delivery
         self._phase_handlers[Phase.DEPLOYMENT] = self._phase_deployment
 
-    def register_phase_handler(self, phase: Phase, handler: PhaseHandler) -> None:
+    def register_phase_handler(
+        self, phase: Phase, handler: PhaseHandler, *, required_actions: frozenset[str] = frozenset()
+    ) -> None:
         """注册接收一个 WorkflowContext 的处理器。
 
         每次调度只调用一次。可返回业务值、PhaseResult 或产生该结果的可等待对象。
         同步处理器在线程池中执行，需要运行中事件循环的逻辑应放在协程内。
         """
+        from ..workflow_contract import HighRiskAction
+
+        self._required_actions[phase] = frozenset(
+            HighRiskAction(action).value for action in required_actions
+        )
         self._phase_handlers[phase] = handler
 
     def _notify_phase_finished(
@@ -840,16 +857,35 @@ class WorkflowEngine:
         stop_requested: Callable[[], bool] | None = None,
         resume: bool = False,
         phase_timeout: int = 600,
+        *,
+        authorized_actions: frozenset[tuple[Phase, str]] = frozenset(),
     ) -> dict[Phase, PhaseResult]:
         store = StateStore(self.project_dir)
         with store.execution_lock():
             PhasePublication.recover(self.project_dir)
             self._expected_revision = int(store.load_workflow().get("revision", 0))
             try:
-                return await self._run_owned(phases, context, stop_requested, resume, phase_timeout)
+                return await self._run_owned(
+                    phases,
+                    context,
+                    stop_requested,
+                    resume,
+                    phase_timeout,
+                    authorized_actions=authorized_actions,
+                )
             finally:
                 self._pending = None
                 self._expected_revision = None
+
+    def _check_handler_authority(
+        self, phase: Phase, authorized_actions: frozenset[tuple[Phase, str]]
+    ) -> None:
+        from ..workflow_contract import ensure_action_authorized
+
+        for action in self._required_actions.get(phase, ()):
+            ensure_action_authorized(
+                action, explicit_authority=(phase, action) in authorized_actions
+            )
 
     async def _run_owned(
         self,
@@ -858,6 +894,8 @@ class WorkflowEngine:
         stop_requested: Callable[[], bool] | None = None,
         resume: bool = False,
         phase_timeout: int = 600,
+        *,
+        authorized_actions: frozenset[tuple[Phase, str]] = frozenset(),
     ) -> dict[Phase, PhaseResult]:
         self._pipeline_started_at = datetime.now(UTC).isoformat()
         if context is None:
@@ -868,6 +906,11 @@ class WorkflowEngine:
             phases = self._get_phases_from_config()
         # 默认和显式入口使用同一份有效技术栈及确认规则。
         self._require_phase_confirmations(phases, context)
+
+        # Reject unauthorized new runs before replacing any prior checkpoints.
+        if not resume:
+            for phase in phases:
+                self._check_handler_authority(phase, authorized_actions)
 
         # 启动治理层
         project_name = context.user_input.get("name", self.config_manager.config.name or "project")
@@ -929,6 +972,9 @@ class WorkflowEngine:
                         self.logger.warning(f"恢复阶段 {phase.value} 输出数据失败: {e}")
                     continue
 
+            # Only the caller can grant authority. Replaying an accepted checkpoint
+            # does not dispatch the handler or incur a second charge.
+            self._check_handler_authority(phase, authorized_actions)
             # 输出阶段标识
             phase_idx = phases.index(phase) + 1
             self._print_phase_start(phase, phase_idx, len(phases))
@@ -985,6 +1031,11 @@ class WorkflowEngine:
                 if stop_requested and stop_requested():
                     raise WorkflowStoppedError(phase.value)
                 results[phase] = result
+                if self.cost_tracker and result.usage:
+                    try:
+                        self.cost_tracker.record_usage(phase.value, **result.usage)
+                    except (TypeError, ValueError, OverflowError):
+                        self.logger.warning("阶段 %s 的成本数据无效，保留未采集状态", phase.value)
                 # 最终验收先于检查点、完成进度、成功 Hook、摘要和记忆。
                 self._validate_phase_result(phase, result)
 
@@ -1067,6 +1118,8 @@ class WorkflowEngine:
                     self._save_cost_tracker()
                     raise
                 stopped = True
+                if self.cost_tracker:
+                    self.cost_tracker.end_phase(phase.value)
                 results[phase] = PhaseResult(phase, False, 0.0, errors=["阶段已取消"])
                 self._assert_owner()
                 self._discard_failed_checkpoint(phase)
@@ -1104,14 +1157,16 @@ class WorkflowEngine:
             except PhaseExecutionError as e:
                 # 非关键阶段可以跳过，不中断整个流水线
                 skippable_phases = {Phase.INTELLIGENCE}
-                if phase in skippable_phases:
+                if phase in skippable_phases and not self._required_actions.get(phase):
+                    if self.cost_tracker:
+                        self.cost_tracker.end_phase(phase.value)
                     self.logger.warning(
                         f"阶段 {phase.value} 执行失败但可跳过: {e}",
                         extra={"error": str(e), "phase": phase.value},
                     )
                     results[phase] = PhaseResult(
                         phase=phase,
-                        success=True,
+                        success=False,
                         duration=0.0,
                         errors=[str(e)],
                         quality_score=0.0,
@@ -1174,7 +1229,6 @@ class WorkflowEngine:
 
         # Replaying accepted checkpoints must not resend a completion notification.
         if resume and not dispatched:
-            self._save_cost_tracker()
             return results
 
         # Webhook notification on pipeline completion
@@ -1215,6 +1269,8 @@ class WorkflowEngine:
         governance_report = None
         if self.governance:
             try:
+                if self.cost_tracker:
+                    self.governance.record_lifecycle(self.cost_tracker.get_summary().lifecycle())
                 governance_report = self.governance.finish_governance()
                 self.logger.info(
                     "治理报告已生成",
@@ -1425,6 +1481,9 @@ class WorkflowEngine:
         self.logger.info(f"开始执行阶段: {phase_name}", extra={"phase": phase_name})
 
         async def invoke() -> Any:
+            from ..harness_principles import stage_guidance
+
+            context.metadata["execution_guidance"] = stage_guidance(phase.value)
             if self.hook_manager or self.knowledge_pusher:
                 await blocking(self._prepare_phase, phase, context)
             check_cancelled()

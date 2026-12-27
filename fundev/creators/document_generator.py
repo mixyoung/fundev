@@ -486,7 +486,9 @@ class DocumentGenerator(DocumentGeneratorContentMixin):
             except Exception:
                 pass
 
-        return doc
+        from ..normalization import document_section
+
+        return doc + document_section("requirements")
 
     def generate_architecture(self) -> str:
         """生成架构设计文档"""
@@ -945,7 +947,9 @@ jobs:
         except Exception:
             logger.debug("ADR 自动生成失败，跳过")
 
-        return doc
+        from ..normalization import document_section
+
+        return doc + document_section("architecture")
 
     def generate_uiux(self) -> str:
         """生成智能 UI/UX 设计文档（基于设计引擎推荐）"""
@@ -1384,4 +1388,6 @@ AI 基于项目特征，从设计数据库中为您推荐：
             except Exception:
                 pass
 
-        return doc
+        from ..normalization import document_section
+
+        return doc + document_section("design")

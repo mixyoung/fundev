@@ -1,0 +1,30 @@
+{
+  "colors": {
+    "primary": "主色",
+    "secondary": "辅助色",
+    "accent": "强调色",
+    "background": "背景",
+    "surface": "表面",
+    "text": "正文",
+    "border": "边框"
+  },
+  "darkStyle": "Dark Mode",
+  "darkOverrides": {
+    "background": "#101820",
+    "surface": "#1B2836",
+    "text": "#F4F7FB",
+    "border": "#435469"
+  },
+  "density": {
+    "compact": { "label": "紧凑", "row": 8, "level": "high" },
+    "comfortable": { "label": "舒展", "row": 16, "level": "medium" }
+  },
+  "radius": { "min": 0, "max": 24 },
+  "minTextContrast": 4.5,
+  "intents": {
+    "operate": "高频操作",
+    "read": "阅读信息",
+    "persuade": "介绍与转化",
+    "experience": "探索与创作"
+  }
+}

@@ -1599,7 +1599,12 @@ class QualityGateEvidenceMixin:
         """
         filtered: list[QualityCheck] = []
         for check in checks:
-            if check.category in {"cross_review", "external_review_advisory"}:
+            if check.category in {
+                "cross_review",
+                "external_review_advisory",
+                "normalization",
+                "task_acceptance",
+            }:
                 continue
             if check.category == "validation_rules" and check.status != CheckStatus.FAILED:
                 continue

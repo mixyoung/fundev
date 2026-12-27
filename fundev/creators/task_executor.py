@@ -65,6 +65,9 @@ class SpecTaskExecutor:
         if not change:
             raise FileNotFoundError(f"change not found: {change_id}")
 
+        from ..specs.task_evidence import review_tasks
+
+        review = review_tasks(self.project_dir, change_id, change.tasks)
         modules = self._extract_modules(change.tasks)
         repaired_actions: list[str] = []
         failed_tasks: list[str] = []
@@ -76,18 +79,22 @@ class SpecTaskExecutor:
         for _ in range(max_pass):
             progressed = False
             for task in executable_tasks:
-                if task.status == TaskStatus.COMPLETED:
+                if task.status == TaskStatus.COMPLETED or task.blocked_reason:
                     continue
-
+                if task.has_contract and (task.id in failed_tasks or "tasks" in review.issues):
+                    continue
                 unmet_dependencies = [
                     dep
                     for dep in task.dependencies
-                    if dep in task_map and task_map[dep].status != TaskStatus.COMPLETED
+                    if dep not in task_map
+                    or dep in review.issues
+                    or task_map[dep].status != TaskStatus.COMPLETED
                 ]
                 if unmet_dependencies:
                     continue
 
-                ok = self._execute_task(task, tech_stack, modules, max_retries, repaired_actions)
+                scope = self._extract_modules([task]) if task.has_contract else modules
+                ok = self._execute_task(task, tech_stack, scope, max_retries, repaired_actions)
                 if ok:
                     task.status = TaskStatus.COMPLETED
                     progressed = True
@@ -105,7 +112,15 @@ class SpecTaskExecutor:
             if task.status != TaskStatus.COMPLETED and task.id not in failed_tasks:
                 failed_tasks.append(task.id)
 
-        if change.tasks and all(task.status == TaskStatus.COMPLETED for task in change.tasks):
+        # A successful execution step is progress only. Keep acceptance separate.
+        for key in review.issues:
+            if key not in failed_tasks:
+                failed_tasks.append(key)
+        if (
+            change.tasks
+            and not failed_tasks
+            and all(task.status == TaskStatus.COMPLETED for task in change.tasks)
+        ):
             change.status = ChangeStatus.COMPLETED
         else:
             change.status = ChangeStatus.IN_PROGRESS
@@ -148,6 +163,10 @@ class SpecTaskExecutor:
                 require_context=True,
                 tech_stack=tech_stack,
             )
+        if task.has_contract:
+            # The host owns implementation and runs the declared tests. A scaffold
+            # or a generic compile check must not complete a contracted task.
+            return False
         if "前端" in title or "frontend" in title:
             self._ensure_frontend_modules(modules, tech_stack.get("frontend", "react"))
             return True
@@ -508,7 +527,7 @@ class SpecTaskExecutor:
                 check=False,
             )  # nosec B603
         except FileNotFoundError:
-            return True
+            return False
         except Exception:
             return False
         return result.returncode == 0
@@ -534,8 +553,8 @@ class SpecTaskExecutor:
             "",
             f"- Change: `{change_id}`",
             f"- 总任务: {total_tasks}",
-            f"- 已完成: {completed_tasks}",
-            f"- 未完成: {len(failed_tasks)}",
+            f"- 已执行完成（进度）: {completed_tasks}",
+            f"- 未完成或缺少验收依据: {len(failed_tasks)}",
             "",
             "## 自动修复记录",
             "",

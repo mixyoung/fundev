@@ -275,6 +275,19 @@ def quality_evidence_dependency_paths(
     if include_fresh_verification and fresh_verification_required(config):
         evidence = inspect_current_fresh_verification(project_dir)
         dependencies.extend(evidence.dependencies)
+    from ..specs.task_evidence import inspect_active_tasks
+
+    dependencies.extend(sorted(inspect_active_tasks(project_dir).dependencies - set(dependencies)))
+    from ..normalization import inspect_project
+
+    dependencies.extend(
+        sorted(
+            inspect_project(
+                project_dir, prefix=project_name, frontend=frontend_required
+            ).dependencies
+            - set(dependencies)
+        )
+    )
     parking_lot_path = Path(project_dir) / ".fundev" / "parking-lot.json"
     if parking_lot_path.is_file():
         from ..parking_lot import ParkingLotRegister
@@ -327,6 +340,12 @@ def stored_quality_evidence_dependencies(
             return [], "missing"
         dependencies.append(resolved)
 
+    from ..normalization import REGISTER, inspect_project
+
+    if (project_dir / REGISTER).exists():
+        current = inspect_project(project_dir)
+        if current.findings or not current.dependencies.issubset(set(dependencies)):
+            return [], "mismatch"
     expected = build_evidence_identity(
         project_dir,
         artifact_name="quality-gate",

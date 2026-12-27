@@ -538,6 +538,9 @@ def _task_context(project: Path, item: str, stage: str) -> str:
     change = ChangeManager(project).load_change(item)
     if change is None:
         return ""
+    from ..specs.task_evidence import review_tasks
+
+    review = review_tasks(project, item, change.tasks)
     completed = {task.id for task in change.tasks if task.status.value == "completed"}
     for task in sorted(
         change.tasks,
@@ -549,6 +552,9 @@ def _task_context(project: Path, item: str, stage: str) -> str:
             continue
         if stage == "frontend" and "前端" not in task.title:
             continue
+        unverified = [dep for dep in task.dependencies if dep in review.issues]
+        if unverified:
+            return f"下一项未完成任务：{task.id}（受阻）。先核验前置任务 {', '.join(unverified)} 的真实证据，不能开始依赖任务。"
         return f"下一项未完成任务：{task.id} {task.title}；需求引用：{', '.join(task.spec_refs)}。任务记录不代表执行或验收通过。"
     return "当前阶段没有满足依赖的未完成任务；由Core操作者核对，不自行改写进度。"
 

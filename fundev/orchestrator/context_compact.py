@@ -335,6 +335,12 @@ class CompactEngine:
                 estimated_tokens,
                 _DEFAULT_TOKEN_BUDGET,
             )
+            from ..session.handoff import save_handoff
+
+            try:
+                save_handoff(self.project_dir, "pressure")
+            except (ValueError, OSError, RuntimeError, KeyError, TypeError) as exc:
+                _logger.warning("压缩前无法刷新交接，须复核当前工作项：%s", exc)
             context = self._truncate_context(context, _DEFAULT_TOKEN_BUDGET)
 
         return context

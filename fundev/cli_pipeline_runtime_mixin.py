@@ -1084,7 +1084,7 @@ class CliPipelineRuntimeMixin:
                         max_retries=1,
                     )
                     self.console.print(
-                        f"  [green]✓[/green] Spec 任务执行: {task_execution_summary.completed_tasks}/{task_execution_summary.total_tasks}"
+                        f"  Spec 任务执行进度: {task_execution_summary.completed_tasks}/{task_execution_summary.total_tasks}"
                     )
                     self.console.print(
                         f"  [green]✓[/green] 任务报告: {task_execution_summary.report_file}"
@@ -1099,7 +1099,7 @@ class CliPipelineRuntimeMixin:
                         )
                     self.console.print("")
                     _record_stage(
-                        True,
+                        not task_execution_summary.failed_tasks,
                         details={
                             "frontend_files": len(scaffold_result["frontend_files"]),
                             "backend_files": len(scaffold_result["backend_files"]),

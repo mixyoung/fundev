@@ -15,6 +15,7 @@ from fastapi import HTTPException
 
 from fundev.artifact_utils import resolve_work_item_identity, sanitize_artifact_name
 from fundev.config import ConfigManager
+from fundev.design.semantics import START
 from fundev.design.ui_intelligence import UIIntelligenceAdvisor
 from fundev.user_directories import ensure_plain_path
 from fundev.workflow_guard import collect_docs_artifact_binding
@@ -155,7 +156,7 @@ def design_context(root: Path) -> dict[str, Any]:
         raise HTTPException(409, "界面设计文档需要 UTF-8 编码。") from exc
     rules = [
         line.strip()[:240]
-        for line in uiux.split("<!-- fundev:design:start -->")[0].splitlines()
+        for line in uiux.split(START)[0].splitlines()
         if re.search(
             "组件库|图标库|图标系统|品牌色|主色|字体|设计令牌|页面骨架|色板|禁止更换", line
         )

@@ -165,6 +165,8 @@ Fundev draws on product, design, engineering, and testing practices at different
 
 Run `fundev web` from the project root to see progress, pending reviews, and check results in the local dashboard. You can also inspect the underlying files.
 
+Use the delivery and review panel or run `fundev quality --type normalization` to [trace project definitions](docs/PROJECT_NORMALIZATION.md) across requirements, architecture, design, implementation and tests. Explicit conflicts block delivery without changing the weighted score.
+
 | Path | Contents |
 | --- | --- |
 | `output/` | Research, design documents, run logs, quality reports, and delivery manifests |

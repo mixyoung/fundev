@@ -48,7 +48,12 @@ def ready_project(tmp_path):
         f"{name}-frontend-runtime.json",
     ]
     for artifact in artifacts:
-        (output / artifact).write_text(f"# {artifact}\n")
+        content = (
+            json.dumps({"project": name, "screen_recipes": []})
+            if artifact.endswith(".json")
+            else f"# {artifact}\n"
+        )
+        (output / artifact).write_text(content, encoding="utf-8")
 
     (tmp_path / "VERSION").write_text("1.0.0")
     (tmp_path / "CHANGELOG.md").write_text("## [1.0.0]")

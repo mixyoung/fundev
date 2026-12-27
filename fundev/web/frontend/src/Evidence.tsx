@@ -9,6 +9,7 @@ import { api, archiveBlob, errorText } from './api';
 import { type Gate, gateSettings } from './gates';
 import { LoadState } from './common';
 import { useApi } from './resources';
+import { Normalization } from './components/Normalization';
 import { type Artifact, type Finding, type Run, boundScreenshot, statusLabel, timeLabel } from './workflow';
 
 const revisionGates = ['ui', 'architecture', 'quality'] as const;
@@ -102,6 +103,7 @@ function ArchiveDownload({ path, projectDir, runId }: { path: string; projectDir
 }
 
 export function Evidence({
+  readOnly,
   projectDir,
   run,
   onDocument,
@@ -109,6 +111,7 @@ export function Evidence({
 }: {
   projectDir: string;
   run?: Run;
+  readOnly: boolean;
   onDocument: (a: Artifact) => void;
   onGate: (g: Gate) => void;
 }) {
@@ -257,6 +260,7 @@ export function Evidence({
           ) : null}
         </div>
       </section>
+      <Normalization projectDir={projectDir} readOnly={readOnly} />
       <section className="panel">
         <header className="panel-header">
           <h2>所选运行</h2>

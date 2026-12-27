@@ -980,3 +980,11 @@ button.activity {
     grid-column: 1/-1;
   }
 }
+
+.normalization-problem {
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--fd-warning);
+  background: var(--fd-warning-bg);
+  color: var(--fd-warning);
+}

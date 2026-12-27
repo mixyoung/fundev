@@ -163,7 +163,11 @@ Fundev 按任务组织产品、设计、工程和测试等专业知识。下表�
 
 ## 项目记录与本地控制台
 
+用 `fundev spec show <变更编号>` 查看验收条件与受阻原因，用 `fundev session reorient` 恢复当前工作。详见[任务验证、交接与生命周期成本](docs/HARNESS_EXECUTION.md)。
+
 在项目根目录运行 `fundev web`，可以查看当前进度、待确认的文档和检查结果。项目里的主要文件也可以直接阅读。
+
+在「交付与审查」中核对[项目归一性](docs/PROJECT_NORMALIZATION.md)，或执行 `fundev quality --type normalization`。用它定位术语、配置、设计令牌和模板副本的偏差，追溯从需求到测试的实现入口。
 
 | 位置 | 内容 |
 | --- | --- |

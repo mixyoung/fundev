@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "kind": "term",
+      "id": "sync.name",
+      "source": "docs/requirements.md",
+      "name": "同步任务",
+      "aliases": ["同步作业"],
+      "files": ["docs/help.md"]
+    },
+    {
+      "kind": "fact",
+      "id": "sync.limit",
+      "source": "config.json#/sync/limit",
+      "targets": ["client.json#/batchSize", "server.yaml#/batch/size"]
+    },
+    {
+      "kind": "behavior",
+      "id": "SYNC-01",
+      "requirement": "docs/requirements.md#SYNC-01",
+      "architecture": "docs/architecture.md#SYNC-01",
+      "design": "docs/ui.md#SYNC-01",
+      "source": "src/sync.py#def synchronize(",
+      "tests": ["tests/test_sync.py#def test_batch_limit("]
+    },
+    {
+      "kind": "template",
+      "id": "sync.template",
+      "source": "templates/sync.txt",
+      "targets": ["generated/sync.txt"]
+    }
+  ],
+  "exceptions": []
+}

@@ -5,7 +5,15 @@ import { api, annotationBlob, errorText, writeError } from '../api';
 import { LoadState, Feedback, type Notice } from '../common';
 import { useApi } from '../resources';
 import { boundScreenshot, matchingRun, timeLabel } from '../workflow';
-import { ink, ratio, resolveColors, type DesignData, type Props, type Selection } from './model';
+import {
+  designRules,
+  ink,
+  ratio,
+  resolveColors,
+  type DesignData,
+  type Props,
+  type Selection,
+} from './model';
 import { Section, Select } from './Design';
 
 type SourceProps = { data: DesignData; value: Selection };
@@ -373,9 +381,11 @@ export function DesignReview(props: Props & SourceProps) {
               <strong>
                 {label} · {r.toFixed(2)}∶1
               </strong>
-              <span className={r >= 4.5 ? 'host-ok' : 'host-issue'}>
-                {r >= 4.5 ? <CircleCheck size={15} /> : <CircleAlert size={15} />}
-                {r >= 4.5 ? '达到 4.5∶1' : '需要调整'}
+              <span className={r >= designRules.minTextContrast ? 'host-ok' : 'host-issue'}>
+                {r >= designRules.minTextContrast ? <CircleCheck size={15} /> : <CircleAlert size={15} />}
+                {r >= designRules.minTextContrast
+                  ? '达到 ' + designRules.minTextContrast + '∶1'
+                  : '需要调整'}
               </span>
             </div>
           ))}

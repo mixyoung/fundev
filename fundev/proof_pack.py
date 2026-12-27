@@ -931,7 +931,15 @@ class ProofPackBuilder:
         return {"markdown": md_path, "json": json_path, "summary": summary_path}
 
     def _build_report_evidence_identity(self) -> dict[str, Any]:
+        from .normalization import inspect_project
+        from .specs.task_evidence import inspect_active_tasks
+
+        normalization = inspect_project(
+            self.project_dir, prefix=self.project_name, frontend=self.frontend_required
+        )
         dependencies = [
+            *sorted(normalization.dependencies),
+            *sorted(inspect_active_tasks(self.project_dir).dependencies),
             self._latest("*-quality-gate.json") or self._latest("*-quality-gate.md"),
             self._latest("*-release-readiness.json"),
             self._latest("*-host-runtime-validation.json"),

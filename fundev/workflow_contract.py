@@ -111,6 +111,7 @@ class HighRiskAction(QualifiedStrEnum):
     PRODUCTION_DATA_MIGRATION = "production_data_migration"
     CREDENTIAL_READ = "credential_read"
     PERMISSION_EXPANSION = "permission_expansion"
+    ADDITIONAL_COST = "additional_cost"
 
 
 KNOWLEDGE_ALLOWED_EFFECTS: tuple[ContentEffect, ...] = (
@@ -151,6 +152,7 @@ _HIGH_RISK_ACTIONS = {
     HighRiskAction.PRODUCTION_DATA_MIGRATION,
     HighRiskAction.CREDENTIAL_READ,
     HighRiskAction.PERMISSION_EXPANSION,
+    HighRiskAction.ADDITIONAL_COST,
 }
 
 
@@ -307,7 +309,7 @@ def ensure_action_authorized(
 
     normalized = _enum_value(action, HighRiskAction)
     assert isinstance(normalized, HighRiskAction)
-    if requires_explicit_authority(normalized) and not explicit_authority:
+    if requires_explicit_authority(normalized) and explicit_authority is not True:
         raise PermissionError(f"explicit authority required for {normalized.value}")
 
 

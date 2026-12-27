@@ -251,8 +251,8 @@ class TestWorkflowEngine:
         )
 
         assert results[Phase.DISCOVERY].success
-        # INTELLIGENCE 失败但被标记为成功（可跳过）
-        assert results[Phase.INTELLIGENCE].success
+        # 允许后续阶段继续，同时保留原始失败，避免误记为通过。
+        assert not results[Phase.INTELLIGENCE].success
         assert len(results[Phase.INTELLIGENCE].errors) > 0
         # DRAFTING 应该继续执行
         assert Phase.DRAFTING in results

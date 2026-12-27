@@ -426,7 +426,7 @@ def _collect_open_spec_tasks(project_dir: Path, limit: int = 5) -> list[str]:
     unchecked: list[str] = []
     for line in content.splitlines():
         stripped = line.strip()
-        if stripped.startswith("- [ ]"):
+        if stripped.startswith(("- [ ]", "- [~]")):
             unchecked.append(stripped[5:].strip())
             if len(unchecked) >= limit:
                 break
@@ -474,6 +474,7 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
         brief_sections = {}
     phase = str(
         workflow_state.get("current_stage_canonical_id")
+        or workflow_state.get("current_stage")
         or workflow_state.get("status")
         or "research"
     ).strip()
@@ -520,6 +521,24 @@ def build_compact_reorient_card(project_dir: Path, *, max_tokens: int = 800) -> 
         compact_err = " ".join(errors_note.splitlines()[:2]).strip()
         if compact_err:
             lines.append(f"- **Open Corrections**: {compact_err[:180]}")
+
+    from ..harness_principles import stage_guidance
+    from .handoff import _previous
+
+    if identity.valid and identity.work_item_id:
+        try:
+            previous = _previous(root, workflow_state)
+            if previous:
+                for key, label in (
+                    ("next", "上次建议下一步"),
+                    ("risk", "风险"),
+                    ("verification", "上次验证"),
+                ):
+                    if previous["notes"].get(key):
+                        lines.append(f"- {label} {previous['notes'][key]}")
+        except (ValueError, TypeError, KeyError, OSError):
+            lines.append("- 交接记录不可用，请核对原始文件。")
+        lines.extend(stage_guidance(phase).splitlines())
 
     text = "\n".join(lines).strip()
     while _estimate_tokens(text) > max_tokens and len(lines) > 3:

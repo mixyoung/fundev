@@ -114,6 +114,8 @@ exclude = ["fundev.web.frontend", "fundev.web.frontend.*"]
 [tool.setuptools.package-data]
 "fundev" = [
     "data/design/*.csv",
+    "data/design/semantics.json",
+    "templates/normalization.json",
     "templates/*.md",
     "templates/*.yaml",
     "web/frontend/dist/*",

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-from fundev import __version__, cli_entry, update_runtime, update_windows
+from fundev import cli_entry, update_runtime, update_windows
 from fundev.integrations.install_manifest import record_install_manifest
 from fundev.integrations.manager import IntegrationManager
 from fundev.skills.skill_template import SkillTemplate
@@ -29,8 +29,12 @@ def register(project, host, path):
 def old_skill(project):
     path = project / ".agents/skills/fundev/SKILL.md"
     path.parent.mkdir(parents=True)
-    content = SkillTemplate.for_builtin("fundev", "codex").render("codex")
-    path.write_bytes(content.replace(__version__, "4.0.2").replace("\n", "\r\n").encode())
+    # Test the registered immutable release, even after the current template changes.
+    content = subprocess.check_output(
+        ["git", "show", "5086a7f746068f29d07bb225143e113c9e06d5db:.agents/skills/fundev/SKILL.md"],
+        cwd=Path(__file__).resolve().parents[2],
+    )
+    path.write_bytes(content.replace(b"\n", b"\r\n"))
     return path
 
 
@@ -43,7 +47,8 @@ def test_interrupted_upgrade_accepts_only_registered_pristine_template(tmp_path)
     assert not before["issues"]
     result = refresh_hosts(tmp_path, before, include_user=False)
     assert not result["issues"] and result["changed"] == [str(path)]
-    assert path.read_bytes() == original.replace(b"4.0.2", __version__.encode())
+    current = SkillTemplate.for_builtin("fundev", "codex").render("codex")
+    assert path.read_bytes() == current.replace("\n", "\r\n").encode()
     backup = Path(result["backup_dir"]) / "0.json"
     assert json.loads(backup.read_text(encoding="utf-8"))["old"].encode() == original
     after = snapshot_hosts(tmp_path, include_user=False)

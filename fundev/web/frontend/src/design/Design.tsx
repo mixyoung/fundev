@@ -12,6 +12,8 @@ import {
   styles,
   states,
   swatchNames,
+  densityLabels,
+  designRules,
   initialize,
   recommend,
   type DesignData,
@@ -429,7 +431,7 @@ function Editor(props: Props & { data: DesignData; reload: () => void }) {
               </div>
               <Switches
                 label="行距"
-                choices={{ compact: '紧凑', comfortable: '舒展' }}
+                choices={densityLabels}
                 value={s.density}
                 change={(v) => patch({ density: v as Selection['density'] })}
               />
@@ -437,8 +439,8 @@ function Editor(props: Props & { data: DesignData; reload: () => void }) {
                 圆角 · {s.radius} px
                 <input
                   type="range"
-                  min={0}
-                  max={24}
+                  min={designRules.radius.min}
+                  max={designRules.radius.max}
                   value={s.radius}
                   onChange={(e) => patch({ radius: Number(e.target.value) })}
                 />

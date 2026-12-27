@@ -446,6 +446,7 @@ function Project({
               )}
               {page === 'delivery' && (
                 <Evidence
+                  readOnly={readOnly}
                   key={runId}
                   projectDir={dir}
                   run={run.error ? undefined : data}

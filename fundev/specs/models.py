@@ -156,6 +156,15 @@ class Spec:
         }
 
 
+CONTRACT_FIELDS = {
+    "acceptance_criteria": "验收条件",
+    "verification_method": "验证方法",
+    "evidence_refs": "证据位置",
+    "blocked_reason": "受阻原因",
+    "affected_surfaces": "影响范围",
+}
+
+
 @dataclass
 class Task:
     """任务 - 实现任务"""
@@ -167,6 +176,26 @@ class Task:
     assigned_to: str = ""  # 分配给谁
     dependencies: list[str] = field(default_factory=list)  # 依赖的任务 ID
     spec_refs: list[str] = field(default_factory=list)  # 引用的规范
+    acceptance_criteria: list[str] = field(default_factory=list)
+    verification_method: str = ""
+    evidence_refs: list[str] = field(default_factory=list)
+    blocked_reason: str = ""
+    affected_surfaces: list[str] = field(default_factory=list)
+
+    @property
+    def has_contract(self) -> bool:
+        return any(
+            (
+                self.acceptance_criteria,
+                self.verification_method,
+                self.evidence_refs,
+                self.blocked_reason,
+                self.affected_surfaces,
+            )
+        )
+
+    def contract_fields(self) -> dict[str, str | list[str]]:
+        return {key: getattr(self, key) for key in CONTRACT_FIELDS}
 
     def to_markdown(self) -> str:
         """转换为 Markdown"""
@@ -180,7 +209,14 @@ class Task:
         lines = [f"- {checkbox} **{self.id}: {self.title}**"]
 
         if self.description:
-            lines.append(f"  - {self.description}")
+            lines.extend(f"  - {line}" for line in self.description.splitlines() if line.strip())
+
+        for key, values in self.contract_fields().items():
+            for value in [values] if isinstance(values, str) else values:
+                if value.strip():
+                    lines.append(
+                        f"  - {CONTRACT_FIELDS[key]}: {' '.join(value.splitlines()).strip()}"
+                    )
 
         if self.assigned_to:
             lines.append(f"  - Assigned to: {self.assigned_to}")
@@ -305,6 +341,7 @@ class Change:
                     "assigned_to": t.assigned_to,
                     "dependencies": t.dependencies,
                     "spec_refs": t.spec_refs,
+                    **t.contract_fields(),
                 }
                 for t in self.tasks
             ],

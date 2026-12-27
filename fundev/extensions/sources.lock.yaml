@@ -9,6 +9,6 @@ sources:
   fresh-verification:
     kind: builtin
     path: builtins/fresh_verification.py
-    content_digest: sha256:6058bc1ff206776b0dbcea2eacbc1ab15868aa8896e2c767d668d0cd9c4c7e28
-    manifest_digest: sha256:7648b68c392e1eb11a0fc31157cda34fb2bb88a2e09c359ed7472a17b9a51771
+    content_digest: sha256:99b3822f6567c60fcff75a3e2f20cea13962048537a80a82dad2e6b1e9fb145a
+    manifest_digest: sha256:72b0731dd1dda871d9a647948f499fe8b47c614bb8e2e1f5af44a7610a22f571
     reviewed_at: 2026-08-25

@@ -148,11 +148,24 @@ class AIPromptGenerator:
             "frontend_required": workflow["frontend_required"],
         }
 
+        from ..harness_principles import stage_guidance
+        from ..normalization import handoff
+
         builder = PromptBuilder()
         self._register_all_sections(builder)
         self._prompt_workflow = workflow
         try:
-            return builder.resolve(**ctx)
+            phase = self._current_phase()
+            return (
+                "\n\n".join(
+                    (
+                        builder.resolve(**ctx),
+                        stage_guidance(phase),
+                        handoff(phase, frontend=workflow["frontend_required"]),
+                    )
+                )
+                + "\n"
+            )
         finally:
             self._prompt_workflow = None
 
@@ -719,6 +732,8 @@ import {{ Save, Search, Settings }} from 'lucide-react';
         if change_id and self._implementation_ready():
             pending = self.get_pending_tasks()
             next_task = pending[0]["id"] if pending else ""
+            if pending and pending[0].get("blocked"):
+                return f"## 当前任务与恢复\n\n{change_content}\n\n任务 {next_task} 受阻，{pending[0]['blocked']}。核验后再继续依赖任务。"
             action = (
                 f"当前任务为 {change_id}。从首个未完成任务 {next_task} 接续；"
                 "保留已完成任务与有效确认，按原依赖顺序实施已授权范围。"
@@ -1259,8 +1274,19 @@ import {{ Save, Search, Settings }} from 'lucide-react';
 
         if not task:
             return f"任务 {task_id} 不存在"
+        from ..specs.task_evidence import review_tasks
+
+        review = review_tasks(self.project_dir, active_id, change.tasks)
+        if task.blocked_reason:
+            return f"任务 {task_id} 受阻，{task.blocked_reason}"
         if task.status == TaskStatus.COMPLETED:
+            if task.id in review.issues:
+                return f"任务 {task_id} 已勾选，验收受阻，{review.issues[task.id]}"
             return f"任务 {task_id} 已完成，不重复实施。"
+        for dep in task.dependencies:
+            parent = change.get_task_by_id(dep)
+            if not parent or parent.status != TaskStatus.COMPLETED or dep in review.issues:
+                return f"任务 {task_id} 受阻，先完成并验证前置任务 {dep}。"
         artifact_name = sanitize_artifact_name(active_id)
 
         return f"""# 任务 {task_id} - AI 开发提示词
@@ -1276,7 +1302,7 @@ import {{ Save, Search, Settings }} from 'lucide-react';
 
 ## 描述
 
-{task.description}
+{task.to_markdown() if task.has_contract else task.description}
 
 ## 要求
 
@@ -1335,13 +1361,26 @@ import {{ Save, Search, Settings }} from 'lucide-react';
         change = change_manager.load_change(active_id) if active_id else None
         if change is None:
             return []
-        pending = []
+        from ..specs.task_evidence import review_tasks
 
+        review = review_tasks(self.project_dir, active_id, change.tasks)
+        pending = []
+        completed = {
+            t.id
+            for t in change.tasks
+            if t.status == TaskStatus.COMPLETED and t.id not in review.issues
+        }
         for task in change.tasks:
-            if task.status != TaskStatus.COMPLETED:
+            if task.id not in completed:
                 pending.append(
                     {
                         "id": task.id,
+                        "blocked": task.blocked_reason
+                        or (
+                            review.issues.get(task.id, "")
+                            if task.status == TaskStatus.COMPLETED
+                            else "前置任务未通过验收" if set(task.dependencies) - completed else ""
+                        ),
                         "title": task.title,
                         "description": task.description,
                         "status": (
