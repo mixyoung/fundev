@@ -88,6 +88,7 @@ from fundev.reviewers.ui_review_evidence import (
 from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.state_store import StateStore
 from fundev.user_directories import ensure_plain_path
+from fundev.web.design_catalog import design_context
 from fundev.web.inspection import inspect_release, saved_reports
 from fundev.web.local_session import local_session
 from fundev.web.rate_limit import RateLimitMiddleware
@@ -1817,6 +1818,12 @@ async def download_workflow_ui_review_screenshot(
         raise HTTPException(status_code=404, detail="未找到与本次工作流绑定的当前 UI 审查截图")
     screenshot, media_type = capture
     return FileResponse(path=screenshot, media_type=media_type, filename=screenshot.name)
+
+
+@app.get("/api/design/catalog")
+@v1_router.get("/design/catalog")
+def get_design_catalog(project_dir: str = ".") -> dict[str, Any]:
+    return design_context(_validate_project_dir(project_dir))
 
 
 @app.get("/api/experts")

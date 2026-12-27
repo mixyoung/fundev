@@ -157,10 +157,12 @@ export function Parameters({
 export default function Setup({
   projectDir,
   onProjectChanged,
+  openDesign,
   readOnly,
 }: {
   projectDir: string;
   onProjectChanged: () => void;
+  openDesign: () => void;
   readOnly: boolean;
 }) {
   const query = { project_dir: projectDir };
@@ -242,7 +244,8 @@ export default function Setup({
     <section className="panel">
       <header className="panel-header">
         <h2>{init ? '初始化新项目' : '项目与技术栈'}</h2>
-        <code>{projectDir === '.' ? '服务启动目录' : projectDir}</code>
+        <div className="row"><code>{projectDir === '.' ? '服务启动目录' : projectDir}</code>
+          {!init && value.frontend!=='none' && <Button label="设计系统" size="sm" onClick={openDesign}/>}</div>
       </header>
       <div className="panel-body stack">
         <p className="muted">
