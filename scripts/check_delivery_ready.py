@@ -16,7 +16,7 @@ import shutil
 import sys
 import tempfile
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +72,7 @@ def _write_skipped_quality_gate_note(smoke_dir: Path, project_name: str) -> Path
                 "# 质量门禁报告",
                 "",
                 "> delivery smoke 使用 `--skip-quality-gate` 仅验证交付打包链路。",
-                f"> generated_at: {datetime.now(timezone.utc).isoformat()}",
+                f"> generated_at: {datetime.now(UTC).isoformat()}",
             ]
         )
         + "\n",
@@ -100,15 +100,18 @@ def _auto_confirm_review(cli: Any, review_type: str) -> None:
 
 def _run_smoke(project_root: Path) -> Path:
     # 延迟导入，避免仅校验 manifest 时引入额外依赖
+    from fundev.cli import FundevCLI
+    from fundev.user_directories import UserDirectoryContext
+    from fundev.workflow_guard import docs_gate_status, preview_gate_status
     from scripts.delivery_smoke_browser import (
         FIXTURE_MARKER,
         describe_fixture,
         install_fixture,
+        run_fixture_tests,
+        scope_fixture_tasks,
+        verify_fixture_tasks,
         verify_in_browser,
     )
-    from fundev.cli import FundevCLI
-    from fundev.user_directories import UserDirectoryContext
-    from fundev.workflow_guard import docs_gate_status, preview_gate_status
 
     report_dir = project_root / "output" / "release" / ("delivery-smoke-" + uuid.uuid4().hex)
     report_dir.mkdir(parents=True, exist_ok=False)
@@ -184,7 +187,9 @@ def _run_smoke(project_root: Path) -> Path:
                         _auto_confirm_review(cli, "docs")
                     elif preview_status.get("has_context") and not preview_status.get("confirmed"):
                         install_fixture(smoke_dir, "release-smoke")
+                        scope_fixture_tasks(smoke_dir, "release-smoke")
                         browser_runs.append(verify_in_browser(smoke_dir, "release-smoke"))
+                        run_fixture_tests(smoke_dir, "frontend")
                         _auto_confirm_review(cli, "preview")
                     resume_result = cli.run(["run", "--resume"])
                     if manifest.exists():
@@ -201,6 +206,21 @@ def _run_smoke(project_root: Path) -> Path:
                 # 回退查找最新 manifest，避免名称变更导致误判
                 manifest = _latest_manifest(smoke_dir)
 
+            from fundev.creators.task_executor import SpecTaskExecutor
+            from fundev.deployers.delivery import DeliveryPackager
+
+            # Updating task progress changes the candidate. Bind the reports only
+            # after the original browser inputs have passed the preview gate.
+            run_fixture_tests(smoke_dir, "backend")
+            verify_fixture_tasks(smoke_dir, "release-smoke", "frontend")
+            verify_fixture_tasks(smoke_dir, "release-smoke", "backend")
+            tasks = SpecTaskExecutor(smoke_dir, "release-smoke").execute(
+                "release-smoke", {"frontend": "react", "backend": "python"}, max_retries=0
+            )
+            if tasks.failed_tasks:
+                raise RuntimeError(f"冒烟任务验收未通过 {tasks.failed_tasks}")
+            packager = DeliveryPackager(smoke_dir, "release-smoke")
+            manifest = Path(packager.package(cicd_platform="all")["manifest_file"])
             data = _load_manifest(manifest)
             missing_required = data.get("missing_required", [])
             if (
@@ -211,13 +231,8 @@ def _run_smoke(project_root: Path) -> Path:
                 }
                 == {"output/release-smoke-quality-gate.md"}
             ):
-                from fundev.deployers.delivery import DeliveryPackager
-
                 _write_skipped_quality_gate_note(smoke_dir, "release-smoke")
-                manifest_payload = DeliveryPackager(
-                    smoke_dir,
-                    "release-smoke",
-                ).package(cicd_platform="all")
+                manifest_payload = packager.package(cicd_platform="all")
                 manifest = Path(str(manifest_payload["manifest_file"]))
 
             ok, message = _check_manifest(manifest)

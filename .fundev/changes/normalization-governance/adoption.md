@@ -56,6 +56,8 @@
 - fundev/design/semantics.py
 - fundev/enforcement/pre_code_gate.py
 - fundev/extensions/builtins/fresh_verification.py
+- fundev/extensions/builtins/fresh_verification.yaml
+- fundev/extensions/sources.lock.yaml
 - fundev/harness_principles.py
 - fundev/integrations/dsh_plugin_bridge.py
 - fundev/metrics/pipeline_metrics.py
@@ -173,10 +175,15 @@
 - plugins/fundev-codex/skills/fundev/SKILL.md
 - pyproject.toml
 - scripts/check_contribution_policy.py
+- scripts/check_delivery_ready.py
 - scripts/check_normalization.py
+- scripts/delivery_smoke_browser.py
 - scripts/preflight.sh
+- tests/fixtures/delivery_smoke/acceptance.py
+- tests/unit/test_delivery_enhanced.py
 - tests/unit/test_harness_principles.py
 - tests/unit/test_project_normalization.py
+- tests/unit/test_update_recovery.py
 - tests/unit/test_workflow.py
 
 ## 验证与未验证
@@ -193,6 +200,10 @@
 - 最终 18 个定向测试文件共 316 项通过、4 项因 Windows 缺少符号链接权限跳过。覆盖普通与冲刺模式、非界面项目、过期或缺失输入、错误报告、工作项和权限隔离、阶段恢复及成本缺失。另有一批 243 项通过的运行时、打包和发布就绪回归，覆盖有重合，不累加。
 - 独立临时项目用真实 pytest 生成 JUnit，经本工作区命令行验证前置任务、勾选与验收、输入变化后失效、交接不授予批准及恢复不重复调度。初次脚本回收时日志文件被占用，关闭测试进程的日志句柄后全程重跑成功。额外费用使用本地模拟处理器，无真实交易。
 - 核心 22 个目标与本轮改动的 34 个源码文件分别通过类型检查。格式、静态检查、技能同步、归一性严格检查和贡献资料范围检查通过。工作区通用质量检查仍为 56.6/100，版本一致性、三份项目文档和完成前验证证据未通过。未运行 Linux 全量 CI、外部宿主真人测试、付费服务、正式发布，也未验证总成本降低。
+
+PR #84 首轮 Ubuntu 核心验证报告显示，新增 JUnit 用例核对后，完成前验证扩展的清单及来源锁仍引用原始内容，造成 31 项失败。复核解析器差异后，通过既有 stable_content_digest 同步代码与清单摘要，保留来源校验、能力、权限和测试断言。
+
+PR #84 首轮全量回归还暴露了三处旧测试数据不再代表预期场景。升级测试用官方 4.0.2 提交 5086a7f7 的原始模板构造历史输入，更新后逐字节比对当前生成结果和旧版备份，继续拒绝非登记文件与用户改写。打包成功样本提供合法 JSON。临时交付冒烟在确认前声明浏览器矩阵与服务脚手架的验收范围，沿用原有页面、状态、视口和真实浏览器记录，执行 pytest 并通过正式任务证据接口关联前端与后端文件。未对用户项目增加豁免，未给业务鉴权或视觉质量出具通过结论。保留正式打包就绪断言和临时项目标记检查。本地来源及解析检查 43 项通过，升级、交付、扩展服务及编辑验证边界回归 111 项通过。本地隔离交付冒烟复测覆盖 75 组页面、状态与视口，保留 6 条任务记录，最终清单为 ready。首次在预览前写入任务进度导致输入版本变化，已修正为先核对真实浏览器版本，再在原门禁通过后绑定报告。回退本次修正须连同对应解析器版本一并回退，避免来源不匹配。
 
 ## 决定与回退
 

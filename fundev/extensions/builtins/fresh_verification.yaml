@@ -5,7 +5,7 @@ kind: builtin-test-adapter
 source:
   kind: builtin
   path: builtins/fresh_verification.py
-  content_digest: sha256:6058bc1ff206776b0dbcea2eacbc1ab15868aa8896e2c767d668d0cd9c4c7e28
+  content_digest: sha256:99b3822f6567c60fcff75a3e2f20cea13962048537a80a82dad2e6b1e9fb145a
 trigger:
   mode: explicit
   allowed_stages:

@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -47,7 +49,7 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _time() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _ref(project: Path, path: Path) -> dict[str, str]:
@@ -65,6 +67,84 @@ def _check_fixture(project: Path) -> None:
     )
 
 
+_SMOKE_CRITERIA = {
+    "frontend": "临时测试页在全部约定页面、状态、视口通过真实浏览器交互和截图复核。",
+    "backend": "生成的模块服务通过创建和列表读取测试，仅验证脚手架接入。",
+}
+
+
+def scope_fixture_tasks(project: Path, prefix: str) -> None:
+    """Apply the disposable project's documented scope to its generated tasks before testing."""
+    from fundev.specs import ChangeManager
+
+    _check_fixture(project)
+    prd = (project / "output" / f"{prefix}-prd.md").read_text(encoding="utf-8")
+    manager = ChangeManager(project)
+    change = manager.load_change(prefix)
+    if not change or not all(line in prd for line in _SMOKE_CRITERIA.values()):
+        raise RuntimeError("缺少临时项目约定的冒烟验收范围")
+    for task in change.tasks:
+        if task.has_contract:
+            (surface,) = task.affected_surfaces
+            task.acceptance_criteria = [_SMOKE_CRITERIA[surface]]
+    manager.save_change(change)
+
+
+def run_fixture_tests(project: Path, surface: str) -> None:
+    """Collect the result against the current inputs without changing the task file."""
+    _check_fixture(project)
+    report = f"output/{surface}-smoke.xml"
+    target = str(FIXTURES / "acceptance.py") if surface == "frontend" else "backend/tests"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "--noconftest",
+            "-p",
+            "no:cacheprovider",
+            "-q",
+            target,
+            f"--junitxml={report}",
+        ],
+        cwd=project,
+        check=True,
+        timeout=90,
+    )
+
+
+def verify_fixture_tasks(project: Path, prefix: str, surface: str) -> None:
+    """Feed real pytest reports through the same evidence checks as other projects."""
+    from fundev.specs import ChangeManager
+    from fundev.specs.task_evidence import verify_task
+
+    _check_fixture(project)
+    change = ChangeManager(project).load_change(prefix)
+    if not change:
+        raise RuntimeError("缺少冒烟规格")
+    tasks = [task for task in change.tasks if task.affected_surfaces == [surface]]
+    _require(bool(tasks), "缺少冒烟任务")
+    report = f"output/{surface}-smoke.xml"
+    for task in tasks:
+        _require(task.acceptance_criteria == [_SMOKE_CRITERIA[surface]], "验收范围与临时夹具不一致")
+        if surface == "frontend":
+            sources = [
+                "output/frontend/" + name
+                for name in ("index.html", "app.js", "styles.css", "design-tokens.css")
+            ]
+            sources.append("output/ui-review/browser-run.json")
+            case = "test_browser_matrix"
+        else:
+            module = task.spec_refs[0].split("::")[0]
+            sources = [
+                f"backend/src/services/{module}_service.py",
+                f"backend/src/repositories/{module}_repository.py",
+                f"backend/tests/test_{module}_service.py",
+            ]
+            case = f"test_{module}_service_scaffold"
+        verify_task(project, prefix, task.id, report=report, sources=sources, cases=[case])
+
+
 def describe_fixture(project: Path, prefix: str) -> None:
     """Declare the fixture's implementation scope before its test docs confirmation."""
     _check_fixture(project)
@@ -77,6 +157,7 @@ def describe_fixture(project: Path, prefix: str) -> None:
         "状态与尺寸使用独立测试 token，不作视觉质量结论。"
         "浏览器必须真实导航、交互和截图，随后经过原预览确认门；不会生成视觉模型评审。\n"
     )
+    note += "\n".join(_SMOKE_CRITERIA.values()) + "\n"
     (project / "VERSION").write_text("0.1.0", encoding="utf-8")
     (project / "CHANGELOG.md").write_text("## [0.1.0]\n\nInitial smoke fixture.", encoding="utf-8")
     (project / "docs/releases").mkdir(parents=True, exist_ok=True)
