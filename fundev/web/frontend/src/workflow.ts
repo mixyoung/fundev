@@ -161,6 +161,14 @@ export const statusLabel: Record<string, string> = {
   confirmed: '已确认',
 };
 
+export function runDuration(run: Run) {
+  const elapsed = Date.parse(run.finished_at || '') - Date.parse(run.started_at || '');
+  if (!Number.isFinite(elapsed) || elapsed < 0) return '';
+  if (elapsed < 1000) return '不足 1 秒';
+  const seconds = Math.floor(elapsed / 1000);
+  return seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒';
+}
+
 export function timeLabel(value?: string) {
   if (!value) return '';
   const date = new Date(value);
@@ -275,11 +283,35 @@ export const safeSettings = (s: Settings): Settings => ({
   host_compatibility_min_ready_hosts: s.host_compatibility_min_ready_hosts,
   language_preferences: s.language_preferences,
 });
+export function suggestedLanguages(frontend = '', backend = '') {
+  const ids: string[] = [];
+  const backends: Record<string, string> = {
+    node: 'javascript',
+    python: 'python',
+    java: 'java',
+    go: 'go',
+    rust: 'rust',
+    csharp: 'csharp',
+    php: 'php',
+    ruby: 'ruby',
+    dart: 'dart',
+    kotlin: 'kotlin',
+    swift: 'swift',
+  };
+  if (backends[backend]) ids.push(backends[backend]);
+  if (/^(react|next|vue|nuxt|angular|svelte)/i.test(frontend)) ids.push('typescript');
+  if (frontend === 'flutter') ids.push('dart');
+  return [...new Set(ids)];
+}
+
 export function describeChanges(
-  old: Settings & { description?: string },
-  next: Settings & { description?: string },
+  old: Settings & { description?: string; domain?: string },
+  next: Settings & { description?: string; domain?: string },
+  domains: { id: string; name: string }[] = [],
+  languages: { id: string; name: string }[] = [],
 ) {
   const labels = [
+    ['domain', '业务领域'],
     ...limits.map(([key, label]) => [key, label] as const),
     ['language_preferences', '语言偏好'],
     ['description', '项目描述'],
@@ -288,7 +320,13 @@ export function describeChanges(
     .filter(([k]) => JSON.stringify(old[k]) !== JSON.stringify(next[k]))
     .map(([k, label]) => {
       const show = (v: (typeof old)[typeof k]) =>
-        Array.isArray(v) ? v.join('、') || '无' : v === '' ? '空' : String(v);
+        k === 'domain'
+          ? domains.find((d) => d.id === v)?.name || v || '通用'
+          : Array.isArray(v)
+            ? v.map((code) => languages.find((item) => item.id === code)?.name || code).join('、') || '无'
+            : v === ''
+              ? '空'
+              : String(v);
       return label + ' · ' + show(old[k]) + ' → ' + show(next[k]);
     });
 }

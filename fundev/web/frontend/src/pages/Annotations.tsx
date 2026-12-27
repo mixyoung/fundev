@@ -8,6 +8,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { api, errorText, writeError } from '../api';
 import { Feedback, LoadState, type Notice, useGuardedDraft } from '../common';
 import { useApi } from '../resources';
+import type { DesignData } from '../design/model';
 import { matchingRun, type Run } from '../workflow';
 import '../Tools.css';
 type ProjectProps = { projectDir: string };
@@ -52,6 +53,12 @@ export function AnnotationsPanel({
   const [color, setColor] = useState(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--annotation-color').trim(),
   );
+  const design = useApi<DesignData>('/api/design/catalog', { project_dir: projectDir });
+  const [screen, setScreen] = useState<string>();
+  const [component, setComponent] = useState<string>();
+  const [viewport, setViewport] = useState('1440');
+  const pageTitle = screen ?? design.data?.current?.selection?.screen ?? '工作台';
+  const target = component ?? design.data?.current?.selection?.component ?? '';
   const [caption, setCaption] = useState('');
   const [surface, setSurface] = useState('operate');
   const [note, setNote] = useState('');
@@ -69,7 +76,7 @@ export function AnnotationsPanel({
   const screenshot = matchingRun(run, review.data)?.screenshot;
   const [clear, setClear] = useState(false);
   const [saved, setSaved] = useState('');
-  const signature = JSON.stringify([background?.path, shapes, note, surface]);
+  const signature = JSON.stringify([background?.path, shapes, note, surface, pageTitle, target, viewport]);
   const dirty = !!(background || shapes.length || note.trim() || caption.trim()) && saved !== signature;
   useGuardedDraft(dirty, saving);
 
@@ -238,6 +245,10 @@ export function AnnotationsPanel({
           query: { project_dir: projectDir },
           body: {
             run_id: runId ?? '',
+            screen: pageTitle,
+            component: target,
+            viewport,
+            design_revision: design.data?.revision || '',
             page_url: background?.path ?? '',
             surface_intent: surface,
             note: note.trim(),
@@ -247,7 +258,7 @@ export function AnnotationsPanel({
         },
       );
       if (!response.saved || !response.annotation?.id) throw new Error('未取得保存回执。');
-      setSaved(JSON.stringify([background?.path, shapes, '', surface]));
+      setSaved(JSON.stringify([background?.path, shapes, '', surface, pageTitle, target, viewport]));
       annotations.setData(response);
       if (annotations.error) annotations.refresh();
       setNote('');
@@ -263,11 +274,43 @@ export function AnnotationsPanel({
   return (
     <section className="panel">
       <header className="panel-header">
-        <h2>批注工作区</h2>
-        <code>{runId || '未绑定运行'}</code>
+        <h2>标出需要修改的位置</h2>
+        <code>{runId || '保存到当前项目'}</code>
         <Button label="刷新批注" isDisabled={annotations.loading || saving} onClick={annotations.refresh} />
       </header>
       <div className="panel-body stack">
+        <p>
+          上传截图，用框或箭头标出问题，在下方写明期望效果，再保存批注。例如“把暂缓原因改成横向整行显示”。
+        </p>
+        <p className="muted">
+          截图和说明保存在项目的 <code>.fundev/ui-feedback/</code>{' '}
+          中。可让开发工具按批注修改，保存本身不会改代码或确认预览。
+        </p>
+        <LoadState {...design} retry={design.refresh} />
+        <div className="fields three">
+          <TextInput
+            label="页面名称"
+            value={pageTitle}
+            isDisabled={saving}
+            onChange={(v) => setScreen(v.slice(0, 60))}
+          />
+          <TextInput
+            label="关联组件"
+            placeholder="例如 SyncDialog"
+            value={target}
+            isDisabled={saving}
+            onChange={(v) => setComponent(v.slice(0, 240))}
+          />
+          <TextInput
+            label="复查视口宽度（CSS 像素）"
+            value={viewport}
+            isDisabled={saving}
+            onChange={(v) => setViewport(v.slice(0, 50))}
+          />
+        </div>
+        <p className="muted">
+          修改后用相同的页面、组件和视口保存第二张图，在「UI 设计审查」中并排复查。视口为手动记录。
+        </p>
         <Feedback notice={notice} />
         <div className="row">
           {screenshot?.exists && (
@@ -363,7 +406,10 @@ export function AnnotationsPanel({
         <p className="muted" id="annotation-key-controls">
           用方向键定位，按回车开始或完成标记，按 Esc 取消。
         </p>
-        <div className="tool-canvas-shell">
+        <div className="tool-canvas-shell annotation-surface">
+          {!background && !shapes.length && !loadingImage && (
+            <div className="canvas-guide">上传截图开始标记，也可以直接在画布上绘制</div>
+          )}
           <canvas
             ref={canvas}
             className="tool-canvas"
@@ -422,6 +468,10 @@ export function AnnotationsPanel({
             isDisabled={
               saving ||
               loadingImage ||
+              !design.data ||
+              !!design.error ||
+              !pageTitle.trim() ||
+              !viewport.trim() ||
               annotations.loading ||
               !!annotations.error ||
               (!!runId && !run) ||

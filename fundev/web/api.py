@@ -48,6 +48,7 @@ from fundev.evidence_contract import EvidenceStatus
 from fundev.experts import (
     list_experts as list_expert_catalog,
 )
+from fundev.host_doctor import resolve_doctor_targets
 from fundev.host_runtime_probe import build_host_runtime_probe
 from fundev.host_workflow_context import build_host_workflow_context
 from fundev.integrations.manager import IntegrationManager
@@ -87,6 +88,9 @@ from fundev.reviewers.ui_review_evidence import (
 from fundev.runtime_evidence import normalize_competition_evidence
 from fundev.state_store import StateStore
 from fundev.user_directories import ensure_plain_path
+from fundev.web.design_catalog import design_context, digest, read_bytes
+from fundev.web.design_changes import DesignChange, Restore, history, prepare, transact
+from fundev.web.design_exchange import ImportRequest, import_draft
 from fundev.web.inspection import inspect_release, saved_reports
 from fundev.web.local_session import local_session
 from fundev.web.rate_limit import RateLimitMiddleware
@@ -100,7 +104,7 @@ from fundev.workflow_guard import (
     save_bound_docs_confirmation,
     save_bound_preview_confirmation,
 )
-from fundev.workflow_stage_truth import resolve_engine_phase_names
+from fundev.workflow_stage_truth import canonical_stage_for_engine_phase, resolve_engine_phase_names
 
 from .api_host_support import (
     _build_detected_host_decision_card,
@@ -1818,27 +1822,129 @@ async def download_workflow_ui_review_screenshot(
     return FileResponse(path=screenshot, media_type=media_type, filename=screenshot.name)
 
 
+@app.get("/api/design/catalog")
+@v1_router.get("/design/catalog")
+def get_design_catalog(request: Request, project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    context = design_context(root)
+    if local_session.authorized(request.headers.get("X-Fundev-Key")):
+        context["history"] = history(root, context["prefix"])
+    else:
+        context.update(rules=[], current={}, history=[], locks={}, parts=[])
+    return context
+
+
+@app.post("/api/design/import", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/import", dependencies=[Depends(get_api_key)])
+def import_design(request: ImportRequest, project_dir: str = ".") -> dict[str, Any]:
+    _validate_project_dir(project_dir)
+    return import_draft(request)
+
+
+@app.post("/api/design/preview", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/preview", dependencies=[Depends(get_api_key)])
+def preview_design(request: DesignChange, project_dir: str = ".") -> dict[str, Any]:
+    return prepare(_validate_project_dir(project_dir), request)
+
+
+@app.post("/api/design/apply", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/apply", dependencies=[Depends(get_api_key)])
+def apply_design(request: DesignChange, project_dir: str = ".") -> dict[str, Any]:
+    return transact(_validate_project_dir(project_dir), request)
+
+
+@app.post("/api/design/restore", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/restore", dependencies=[Depends(get_api_key)])
+def restore_design(request: Restore, project_dir: str = ".") -> dict[str, Any]:
+    return transact(_validate_project_dir(project_dir), request)
+
+
 @app.get("/api/experts")
 @v1_router.get("/experts")
 async def list_experts() -> dict:
     """列出可用专家"""
-    return {"experts": list_expert_catalog()}
+    from fundev.orchestrator.experts import (
+        ExpertRole,
+        get_expert_profile,
+        get_expert_prompt_section,
+    )
+
+    experts = []
+    for item in list_expert_catalog():
+        role = ExpertRole(item["id"])
+        profile = get_expert_profile(role)
+        # The local playbook link contains an absolute installation path.
+        prompt = get_expert_prompt_section(role).partition("**方法细节（按需）**")[0].rstrip()
+        experts.append(
+            {
+                **item,
+                "goal": profile.goal,
+                "stages": profile.stages,
+                "focus": profile.focus_areas,
+                "criteria": profile.quality_criteria,
+                "handoff": profile.handoff_checklist,
+                "prompt": prompt,
+            }
+        )
+    return {"experts": experts}
 
 
 @app.get("/api/phases")
 @v1_router.get("/phases")
 async def list_phases() -> dict:
-    """列出工作流阶段"""
-    phases = [
-        {"id": "discovery", "name": "需求发现", "description": "收集和分析用户需求"},
-        {"id": "intelligence", "name": "情报收集", "description": "市场研究、竞品分析"},
-        {"id": "drafting", "name": "专家起草", "description": "专家协作生成文档"},
-        {"id": "redteam", "name": "红队审查", "description": "安全、性能审查"},
-        {"id": "qa", "name": "质量门禁", "description": "质量检查和验证"},
-        {"id": "delivery", "name": "幻影交付", "description": "生成原型预览"},
-        {"id": "deployment", "name": "工业化部署", "description": "生成部署配置"},
+    """可执行的引擎任务及其所属的项目阶段。"""
+    tasks = [
+        ("discovery", "梳理需求", "解析需求，识别项目场景和约束"),
+        ("intelligence", "收集资料", "补充市场和竞品研究"),
+        ("drafting", "起草文档", "生成产品需求、技术架构和界面设计文档"),
+        ("redteam", "红队审查", "排查安全、性能等风险"),
+        ("qa", "质量检查", "按项目质量要求检查并汇总结果"),
+        ("delivery", "准备交接材料", "生成代码审查指南和开发提示词"),
+        ("deployment", "生成部署与交付文件", "生成部署配置、迁移脚本和交付包，不会自动上线"),
     ]
-    return {"phases": phases}
+    return {
+        "phases": [
+            {
+                "id": key,
+                "name": label,
+                "description": detail,
+                "stage": canonical_stage_for_engine_phase(key),
+            }
+            for key, label, detail in tasks
+        ]
+    }
+
+
+@app.get("/api/hosts/project")
+@v1_router.get("/hosts/project")
+def project_hosts(project_dir: str = ".") -> dict[str, Any]:
+    """Check only this project's declared targets. Never scan PATH or run repairs."""
+    root = _validate_project_dir(project_dir)
+    targets, scope = resolve_doctor_targets(
+        root, host=None, auto=False, all_hosts=False, available=[], detected=[]
+    )
+    report = _collect_host_diagnostics(
+        project_dir=root,
+        targets=targets,
+        skill_name="fundev",
+        check_integrate=True,
+        check_skill=True,
+        check_slash=True,
+    )
+    rows = []
+    for target in targets:
+        item = report["hosts"].get(target, {})
+        dsh = item.get("checks", {}).get("dsh_skill_content", {})
+        rows.append(
+            {
+                "id": target,
+                "ready": item.get("ready"),
+                "missing": item.get("missing", []),
+                "skill_versions": sorted(set(dsh.get("versions", {}).values())),
+                "expected_version": dsh.get("expected_version"),
+            }
+        )
+    return {"scope": scope, "hosts": rows}
 
 
 @app.get("/api/catalogs")
@@ -2428,6 +2534,10 @@ class UIFeedbackAnnotationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run_id: str = Field("", max_length=200)
     page_url: str = Field("", max_length=2048)
+    screen: str = Field("", max_length=60)
+    component: str = Field("", max_length=240)
+    viewport: str = Field("", max_length=50)
+    design_revision: str = Field("", max_length=64)
     surface_intent: Literal["operate", "persuade", "read", "experience"] = "operate"
     note: str = Field("", max_length=4000)
     image_data_url: str = Field("", max_length=7 * 1024 * 1024 + 22)
@@ -2638,6 +2748,17 @@ async def save_ui_feedback_annotation(
     request: UIFeedbackAnnotationRequest,
     project_dir: str = ".",
 ) -> dict[str, Any]:
+    return await asyncio.to_thread(_save_bound_feedback, request, project_dir)
+
+
+def _save_bound_feedback(request: UIFeedbackAnnotationRequest, project_dir: str) -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ensure_plain_path(root / ".fundev/state.lock")
+    with StateStore(root).exclusive_commit():
+        return _write_feedback(request, project_dir)
+
+
+def _write_feedback(request: UIFeedbackAnnotationRequest, project_dir: str) -> dict[str, Any]:
     """保存可视化截图标注画布（框选/箭头/涂鸦/文字与 PNG）到 .fundev/ui-feedback/"""
     import base64
     from datetime import datetime
@@ -2645,6 +2766,23 @@ async def save_ui_feedback_annotation(
     project_dir_path = _validate_project_dir(project_dir)
     feedback_dir = _ui_feedback_dir(project_dir_path)
 
+    context = {}
+    if request.design_revision:
+        ctx = design_context(project_dir_path)
+        if ctx["revision"] != request.design_revision:
+            raise HTTPException(409, "设计版本已变化，请重新载入后批注。")
+        if request.run_id:
+            _, run_dir = _resolve_run_project_dir(request.run_id, project_dir)
+            if run_dir != project_dir_path:
+                raise HTTPException(409, "运行记录与当前项目不一致。")
+        context = {
+            "screen": request.screen.strip(),
+            "component": request.component.strip(),
+            "viewport": request.viewport.strip(),
+            "project_version": ctx["version"],
+            "design_revision": ctx["revision"],
+            "prefix": ctx["prefix"],
+        }
     surface_intent = str(request.surface_intent or "operate").strip().lower()
     if surface_intent not in {"operate", "persuade", "read", "experience"}:
         surface_intent = "operate"
@@ -2688,14 +2826,15 @@ async def save_ui_feedback_annotation(
         "note": str(request.note or "").strip(),
         "shapes": [shape.model_dump(exclude_none=True) for shape in request.shapes],
         "image_path": image_rel_path,
+        "image_digest": digest(image_bytes) if image_rel_path else "",
+        **context,
         "created_at": now.isoformat(),
     }
     existing.insert(0, record)
     existing = existing[:50]
     feedback_dir.mkdir(parents=True, exist_ok=True)
-    (feedback_dir / "annotations.json").write_text(
-        json.dumps(existing, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    atomic_write_text(
+        feedback_dir / "annotations.json", json.dumps(existing, ensure_ascii=False, indent=2) + "\n"
     )
     return {
         "saved": True,
@@ -2706,6 +2845,92 @@ async def save_ui_feedback_annotation(
 
 
 # ==================== Hooks 端点 ====================
+
+
+class AnnotationReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    before: str = Field(pattern=r"^ui-fb-\d{14}-\d{6}$")
+    after: str = Field(pattern=r"^ui-fb-\d{14}-\d{6}$")
+    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    reviewer: str = Field(min_length=1, max_length=80)
+    comment: str = Field(min_length=1, max_length=2000)
+    status: Literal["resolved", "revisit"]
+
+
+def _checked_annotation(root: Path, row: dict[str, Any]) -> Path:
+    key = str(row.get("id", ""))
+    if not re.fullmatch(r"ui-fb-\d{14}-\d{6}", key) or not row.get("image_path"):
+        raise HTTPException(404, "没有对应的截图。")
+    path = _ui_feedback_dir(root) / (key + ".png")
+    raw = read_bytes(path, 5 * 1024 * 1024)
+    if not raw or row.get("image_digest") != digest(raw):
+        raise HTTPException(409, "截图缺失、已变更或没有可核实的文件摘要。")
+    return path
+
+
+@app.get("/api/design/capture/{key}", dependencies=[Depends(get_api_key)])
+@v1_router.get("/design/capture/{key}", dependencies=[Depends(get_api_key)])
+def annotation_image(key: str, project_dir: str = ".") -> FileResponse:
+    root = _validate_project_dir(project_dir)
+    row = next((x for x in _load_ui_feedback_annotations(root) if x.get("id") == key), {})
+    return FileResponse(
+        _checked_annotation(root, row),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/api/design/evidence", dependencies=[Depends(get_api_key)])
+@v1_router.get("/design/evidence", dependencies=[Depends(get_api_key)])
+def design_evidence(project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ctx = design_context(root)
+    evidence = UIReviewEvidence(root, ctx["prefix"], required=ctx["enabled"])
+    results = evidence.results()
+    return {
+        "revision": ctx["revision"],
+        "status": aggregate_ui_status(results).value,
+        "results": {r.kind: r.summary() for r in results},
+    }
+
+
+@app.post("/api/design/recheck", dependencies=[Depends(get_api_key)])
+@v1_router.post("/design/recheck", dependencies=[Depends(get_api_key)])
+def recheck_annotation(review: AnnotationReview, project_dir: str = ".") -> dict[str, Any]:
+    root = _validate_project_dir(project_dir)
+    ensure_plain_path(root / ".fundev/state.lock")
+    with StateStore(root).exclusive_commit():
+        ctx = design_context(root)
+        items = _load_ui_feedback_annotations(root)
+        rows = {row["id"]: row for row in items if row.get("id")}
+        before, after = rows.get(review.before), rows.get(review.after)
+        if not before or not after:
+            raise HTTPException(404, "请重新选择批注。")
+        if (
+            review.revision != ctx["revision"]
+            or after.get("design_revision") != review.revision
+            or after.get("project_version") != ctx["version"]
+            or before.get("prefix") != ctx["prefix"]
+            or before["id"] >= after["id"]
+            or before.get("image_digest") == after.get("image_digest")
+            or not before.get("screen")
+            or not before.get("viewport")
+            or any(
+                before.get(k) != after.get(k) for k in ("screen", "viewport", "component", "prefix")
+            )
+        ):
+            raise HTTPException(
+                409, "需要同一项目、页面、组件和视口的新截图，且复查图必须属于当前设计版本。"
+            )
+        for item in (before, after):
+            _checked_annotation(root, item)
+        decision = {**review.model_dump(), "created_at": _utc_now()}
+        before.setdefault("rechecks", []).append(decision)
+        atomic_write_text(
+            _ui_feedback_dir(root) / "annotations.json",
+            json.dumps(items, ensure_ascii=False, indent=2) + "\n",
+        )
+    return {"recorded": True, "decision": decision}
 
 
 def _mount_frontend_if_present() -> None:

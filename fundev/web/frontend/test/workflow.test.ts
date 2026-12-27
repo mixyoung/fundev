@@ -1,3 +1,4 @@
+import { suggestedLanguages, runDuration, describeChanges } from '../src/workflow';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
@@ -76,4 +77,35 @@ test('host projects use only the bound core files, without inventing a Web run',
   assert.equal(coreDocuments(binding, files).filter((doc) => doc.artifact).length, 1);
   assert.deepEqual(projectDocuments(), []);
   assert.ok(phases.every(([id]) => stageHelp[id]));
+});
+
+test('suggestions use the project stack and keep unknown stacks unselected', () => {
+  assert.deepEqual(suggestedLanguages('react-vite', 'rust'), ['rust', 'typescript']);
+  assert.deepEqual(suggestedLanguages('flutter', 'dart'), ['dart']);
+  assert.deepEqual(suggestedLanguages('none', 'custom'), []);
+});
+test('domain changes are included in confirmation, saving and conflict checks', () => {
+  const original = {
+    domain: '',
+    quality_gate: 80,
+    host_compatibility_min_score: 80,
+    host_compatibility_min_ready_hosts: 1,
+    language_preferences: [] as string[],
+  };
+  assert.deepEqual(
+    describeChanges(
+      original,
+      { ...original, domain: 'auth', language_preferences: ['rust'] },
+      [{ id: 'auth', name: '认证安全' }],
+      [{ id: 'rust', name: 'Rust' }],
+    ),
+    ['业务领域 · 通用 → 认证安全', '语言偏好 · 无 → Rust'],
+  );
+  assert.deepEqual(describeChanges(original, original), []);
+});
+test('run history shows measured durations only', () => {
+  const run = { run_id: 'sample', status: 'completed', started_at: '2026-01-01T01:15:00Z' };
+  assert.equal(runDuration(run), '');
+  assert.equal(runDuration({ ...run, finished_at: '2026-01-01T01:14:59Z' }), '');
+  assert.equal(runDuration({ ...run, finished_at: '2026-01-01T01:16:08Z' }), '1 分 8 秒');
 });

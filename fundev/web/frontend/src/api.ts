@@ -182,3 +182,11 @@ export function errorText(error: unknown) {
   if (error instanceof TypeError) return '无法连接 Fundev 服务，请检查本机服务后重试。';
   return error instanceof Error ? error.message : String(error);
 }
+
+export async function annotationBlob(id: string, dir: string, signal: AbortSignal) {
+  const response = await request('/api/design/capture/' + encodeURIComponent(id), {
+    query: { project_dir: dir },
+    signal,
+  });
+  return response.blob();
+}

@@ -133,7 +133,11 @@ export default function Parking({ projectDir }: { projectDir: string }) {
           <>
             <div className="row between">
               <strong>
-                {data.passed === true ? '门禁通过' : data.passed === false ? '门禁阻断' : '尚未核对'}
+                {data.passed === true
+                  ? '文档检查通过'
+                  : data.passed === false
+                    ? '文档检查未通过'
+                    : '尚未核对'}
               </strong>
               <span>
                 未决 {data.open_count} / {data.total_count} · 阻塞交付 {data.blocking_open_count}
@@ -195,6 +199,7 @@ export default function Parking({ projectDir }: { projectDir: string }) {
       </div>
       {entry && (
         <Modal
+          wide={!!item}
           title={item?.title || '新增未决事项'}
           busy={saving}
           dirty={blocks || !!Object.keys(draft).length}
@@ -202,14 +207,15 @@ export default function Parking({ projectDir }: { projectDir: string }) {
         >
           {item ? (
             <>
-              <dl className="meta">
+              <dl className="decision-facts">
                 <Fact label="事项编号" value={item.id} />
-                <Fact label="原因" value={item.reason_for_deferral} />
+                <Fact label="交付影响" value={item.blocks_delivery ? '未解决时阻塞交付' : '不阻塞交付'} />
+                <Fact label="暂缓原因" value={item.reason_for_deferral} />
                 <Fact label="重开条件" value={item.revisit_trigger} />
                 <Fact label="临时方案" value={item.current_compromise} />
                 <Fact label="影响范围" value={item.affected_components?.join('、')} />
-                <Fact label="关联文档" value={item.resolved_target} />
-                <Fact label="已有说明" value={item.resolution_notes} />
+                {item.resolved_target && <Fact label="关联文档" value={item.resolved_target} />}
+                {item.resolution_notes && <Fact label="已有说明" value={item.resolution_notes} />}
               </dl>
               {editable && (
                 <>
