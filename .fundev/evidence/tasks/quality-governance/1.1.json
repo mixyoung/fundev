@@ -1,13 +1,14 @@
 {
-  "at": "2026-12-28T08:42:13.392564+00:00",
+  "at": "2026-12-28T09:07:29.067676+00:00",
   "status": "passed",
   "binding": {
     "change": "quality-governance",
     "task": "1.1",
     "definition": "cdfe72e7fa098a237cb6c067f6af37a01265e085115403f3cdebc082a8810e0b",
-    "report": "output/quality-evidence/quality-governance/accepted-fixes.xml",
-    "report_digest": "sha256:623e5b45dfacbf81fc13e2fcb6aa8bc7f2ddde4cf79d79309a30a986e9e5d145",
+    "report": "output/quality-evidence/quality-governance/accepted-review.xml",
+    "report_digest": "sha256:68a4d5ba7ad9e2a95d733b89628504f6bb8691f5a85b8a16e33d626cfa2e0786",
     "cases": [
+      "test_domain_routing_and_reference_count",
       "test_hidden_ancestor_is_not_hidden_content",
       "test_cache_tracks_effective_task_and_files[False]",
       "test_cache_tracks_effective_task_and_files[True]",
@@ -16,13 +17,15 @@
     ],
     "sources": [
       "fundev/orchestrator/knowledge_pusher.py",
-      "fundev/communication.py"
+      "fundev/communication.py",
+      "fundev/orchestrator/knowledge.py"
     ],
     "hashes": {
       "fundev/orchestrator/knowledge_pusher.py": "c556ad4f3d2ac1c429a5a3a3c18d2eaa105a03c78b559d730bd0e44ca5e303cc",
-      "fundev/communication.py": "8cf08317e87c20363c8bd2656b23c2fe8f9b7ae98076de65a8cb6a2e4066b2ba"
+      "fundev/communication.py": "8cf08317e87c20363c8bd2656b23c2fe8f9b7ae98076de65a8cb6a2e4066b2ba",
+      "fundev/orchestrator/knowledge.py": "668ddf37434b218539f61ff072b6d2020de756cd2ff0882f7902de1b63aa4ff4"
     },
-    "executed": 33
+    "executed": 45
   },
   "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
 }

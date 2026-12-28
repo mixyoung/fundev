@@ -4,6 +4,7 @@ import importlib.util
 import json
 import subprocess as _subprocess
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -248,6 +249,10 @@ class CliPipelineRuntimeMixin:
             )
             stage_output_evidence = stage_outputs or stage_output_evidence
 
+        # Once stage 6 has run, every later metrics write changes a scored
+        # input. Re-evaluate, never attach a fresh identity to the old score.
+        refresh_gate: Callable[[], bool] | None = None
+
         def _write_metrics_snapshot() -> Path:
             """写入当前指标快照，供后续发布演练校验读取。"""
             snapshot_file = output_dir / f"{project_name}-pipeline-metrics.json"
@@ -256,6 +261,8 @@ class CliPipelineRuntimeMixin:
                 json.dumps(snapshot_payload, indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
+            if refresh_gate is not None and not refresh_gate():
+                raise RuntimeError("演练前质量复核未通过，请检查最新指标和质量报告。")
             return snapshot_file
 
         def _finalize_metrics(success: bool, reason: str = "") -> dict[str, Path]:
@@ -264,7 +271,20 @@ class CliPipelineRuntimeMixin:
                 total_duration_seconds=time.perf_counter() - pipeline_started_at,
                 failure_reason=reason,
             )
-            return telemetry.write(output_dir=output_dir)
+            paths = telemetry.write(output_dir=output_dir)
+            if refresh_gate is not None:
+                try:
+                    passed = refresh_gate()
+                except Exception:
+                    if success:
+                        raise
+                    self.console.print(
+                        "[red]最终指标复核失败，保留流水线失败状态，请重新检查质量。[/red]"
+                    )
+                else:
+                    if success and not passed:
+                        raise RuntimeError("最终指标更新后质量复核未通过，不能报告全部门禁通过。")
+            return paths
 
         def _finalize_contract(success: bool, reason: str = "") -> dict[str, Path]:
             contract_report.finalize(success=success, failure_reason=reason)
@@ -1216,68 +1236,84 @@ class CliPipelineRuntimeMixin:
                 self.console.print("[cyan]第 6 阶段: 质量门禁检查...[/cyan]")
                 from .reviewers import QualityGateChecker
 
-                gate_checker = QualityGateChecker(
-                    project_dir=project_dir,
-                    name=project_name,
-                    tech_stack=tech_stack,
-                    scenario_override=scenario,
-                    threshold_override=(
-                        args.quality_threshold
-                        if args.quality_threshold is not None
-                        else pipeline_config.quality_gate
-                    ),
-                    host_compatibility_min_score_override=pipeline_config.host_compatibility_min_score,
-                    host_compatibility_min_ready_hosts_override=pipeline_config.host_compatibility_min_ready_hosts,
-                )
+                gate_file = project_dir / "output" / f"{project_name}-quality-gate.md"
 
-                from .reviewers.redteam import current_redteam_report
+                def _evaluate_current_gate():
+                    gate_checker = QualityGateChecker(
+                        project_dir=project_dir,
+                        name=project_name,
+                        tech_stack=tech_stack,
+                        scenario_override=scenario,
+                        threshold_override=(
+                            args.quality_threshold
+                            if args.quality_threshold is not None
+                            else pipeline_config.quality_gate
+                        ),
+                        host_compatibility_min_score_override=pipeline_config.host_compatibility_min_score,
+                        host_compatibility_min_ready_hosts_override=pipeline_config.host_compatibility_min_ready_hosts,
+                    )
 
-                gate_result = gate_checker.check(current_redteam_report(project_dir, project_name))
+                    from .reviewers.redteam import current_redteam_report
+
+                    gate_result = gate_checker.check(
+                        current_redteam_report(project_dir, project_name)
+                    )
+
+                    # 保存质量门禁报告
+                    gate_file.parent.mkdir(parents=True, exist_ok=True)
+                    from .reviewers.fresh_verification_evidence import (
+                        quality_evidence_dependency_paths,
+                    )
+                    from .reviewers.ui_review_output import write_ui_review_artifacts
+
+                    ui_report = gate_checker.latest_ui_review_report
+                    ui_paths = (
+                        write_ui_review_artifacts(project_dir, project_name, ui_report)
+                        if ui_report is not None
+                        else {}
+                    )
+                    gate_file.write_text(gate_result.to_markdown(), encoding="utf-8")
+                    gate_json_file = output_dir / f"{project_name}-quality-gate.json"
+                    gate_payload = gate_result.to_dict()
+                    gate_payload.pop("passed")
+                    if ui_report is not None:
+                        gate_payload["ui_results"] = {
+                            item.kind: item.summary() for item in ui_report.results
+                        }
+                    gate_payload = attach_evidence_identity(
+                        gate_payload,
+                        project_dir=project_dir,
+                        artifact_name="quality-gate",
+                        dependencies=[
+                            *quality_evidence_dependency_paths(
+                                project_dir,
+                                project_name=project_name,
+                                frontend_required=gate_checker.frontend_required,
+                                include_fresh_verification=False,
+                            ),
+                            *gate_checker.latest_fresh_verification_dependencies,
+                        ],
+                    )
+                    gate_payload["passed"] = gate_result.passed
+                    from .reviewers.quality_records import save_quality_record
+
+                    save_quality_record(project_dir, gate_json_file, gate_payload)
+
+                    return gate_result, ui_paths
+
+                def _refresh_current_gate() -> bool:
+                    current, _ = _evaluate_current_gate()
+                    return bool(current.passed)
+
+                _write_metrics_snapshot()
+                gate_result, ui_paths = _evaluate_current_gate()
+                refresh_gate = _refresh_current_gate
 
                 # 显示场景信息
                 scenario_label = (
                     "0-1 新建项目" if gate_result.scenario == "0-1" else "1-N+1 增量开发"
                 )
                 self.console.print(f"  [dim]场景: {scenario_label}[/dim]")
-
-                # 保存质量门禁报告
-                gate_file = project_dir / "output" / f"{project_name}-quality-gate.md"
-                gate_file.parent.mkdir(parents=True, exist_ok=True)
-                from .reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
-                from .reviewers.ui_review_output import write_ui_review_artifacts
-
-                ui_report = gate_checker.latest_ui_review_report
-                ui_paths = (
-                    write_ui_review_artifacts(project_dir, project_name, ui_report)
-                    if ui_report is not None
-                    else {}
-                )
-                gate_file.write_text(gate_result.to_markdown(), encoding="utf-8")
-                gate_json_file = output_dir / f"{project_name}-quality-gate.json"
-                gate_payload = gate_result.to_dict()
-                gate_payload.pop("passed")
-                if ui_report is not None:
-                    gate_payload["ui_results"] = {
-                        item.kind: item.summary() for item in ui_report.results
-                    }
-                gate_payload = attach_evidence_identity(
-                    gate_payload,
-                    project_dir=project_dir,
-                    artifact_name="quality-gate",
-                    dependencies=[
-                        *quality_evidence_dependency_paths(
-                            project_dir,
-                            project_name=project_name,
-                            frontend_required=gate_checker.frontend_required,
-                            include_fresh_verification=False,
-                        ),
-                        *gate_checker.latest_fresh_verification_dependencies,
-                    ],
-                )
-                gate_payload["passed"] = gate_result.passed
-                from .reviewers.quality_records import save_quality_record
-
-                save_quality_record(project_dir, gate_json_file, gate_payload)
 
                 status = gate_result.status_label
                 self.console.print(

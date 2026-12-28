@@ -419,6 +419,9 @@ def _prepare_release_ready_project(project_dir: Path, *, change_id: str | None =
         encoding="utf-8",
     )
     evidence = publish_synthetic_ui_bundle(project_dir, project_name)
+    from fundev.reviewers.redteam import RedTeamReport, write_redteam_report
+
+    write_redteam_report(project_dir, project_name, RedTeamReport(project_name=project_name))
     bind_synthetic_quality(evidence)
     # The new actual fixture source also needs current compliance artifacts.
     from fundev.reviewers.architecture_drift import run_architecture_drift

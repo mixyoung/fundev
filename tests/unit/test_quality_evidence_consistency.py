@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from fundev.artifact_utils import latest_artifact
+from fundev.deployers.rehearsal_runner import LaunchRehearsalRunner
 from fundev.evidence_identity import attach_evidence_identity
 from fundev.proof_pack import ProofPackBuilder
 from fundev.release_readiness import ReleaseReadinessEvaluator
@@ -25,6 +26,7 @@ from fundev.reviewers.redteam import (
     load_current_redteam_evidence,
     write_redteam_report,
 )
+from fundev.workflow_state import detect_pipeline_summary
 from scripts.verify_fundev_project import write_execution_report
 from tests.unit.test_quality_scope import checker, put
 
@@ -103,6 +105,8 @@ def test_all_readers_reject_a_contradictory_success(tmp_path):
     data.update(status="PASS", passed=True)
     path.write_text(json.dumps(data), encoding="utf8")
     assert read_quality_record(tmp_path)["state"] == "invalid"
+    assert not LaunchRehearsalRunner(tmp_path, "demo", "github")._check_quality_gate_report().passed
+    assert not detect_pipeline_summary(tmp_path)["artifacts"]["quality"]
     assert ProofPackBuilder(tmp_path)._quality_gate_artifact().status == "pending"
     assert (
         "quality gate failed"
@@ -140,6 +144,7 @@ def test_current_redteam_requires_the_bound_pair(tmp_path, change):
             data["passed"] = False
         raw.write_text(json.dumps(data), encoding="utf8")
     assert current_redteam_report(tmp_path, "demo") is None
+    assert not LaunchRehearsalRunner(tmp_path, "demo", "github")._check_redteam_report().passed
     assert ProofPackBuilder(tmp_path)._redteam_artifact().status != "ready"
     assert "redteam" in ReleaseReadinessEvaluator(tmp_path)._check_delivery_closure().detail
     if change == "candidate":
@@ -177,3 +182,20 @@ def test_rerun_preserves_review_but_never_promotes_old_approval(tmp_path):
     assert review not in path.read_text(encoding="utf8")
     archived = list((tmp_path / "task-execution-history").glob("*.md"))
     assert len(archived) == 1 and review in archived[0].read_text(encoding="utf8")
+
+
+def test_redteam_total_failure_remains_a_gate_failure(tmp_path):
+    from fundev.reviewers.redteam import SecurityIssue
+
+    gate = checker(tmp_path)
+    report = RedTeamReport(project_name="demo", pass_threshold=70)
+    report.security_issues = [
+        SecurityIssue(
+            severity="medium", category="check", description=f"risk {i}", recommendation="fix"
+        )
+        for i in range(7)
+    ]
+    assert not report.passed
+    result = gate.check(report)
+    assert not result.passed
+    assert any("红队审查未通过" in failure for failure in result.critical_failures)

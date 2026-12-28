@@ -87,6 +87,18 @@ def test_rehearsal_runner_passes_when_all_artifacts_ready(temp_project_dir: Path
         project_name=project_name,
         cicd_platform="github",
     )
+    from fundev.evidence_identity import attach_evidence_identity
+    from fundev.reviewers.redteam import RedTeamReport, write_redteam_report
+
+    write_redteam_report(temp_project_dir, project_name, RedTeamReport(project_name=project_name))
+    output = temp_project_dir / "output"
+    quality = attach_evidence_identity(
+        {"passed": True, "total_score": 88},
+        project_dir=temp_project_dir,
+        artifact_name="quality-gate",
+        dependencies=[output / "demo-redteam.json", output / "demo-pipeline-metrics.json"],
+    )
+    (output / "demo-quality-gate.json").write_text(json.dumps(quality), encoding="utf8")
     result = runner.run()
 
     assert result.passed is True
@@ -248,7 +260,7 @@ def test_rehearsal_runner_writes_evidence_identity(temp_project_dir: Path) -> No
     assert payload["evidence_identity"]["inputs_digest"] == expected["inputs_digest"]
 
 
-def test_rehearsal_runner_accepts_legacy_redteam_markdown_without_score(
+def test_rehearsal_runner_rejects_unbound_legacy_redteam_markdown(
     temp_project_dir: Path,
 ) -> None:
     project_name = "demo"
@@ -266,7 +278,7 @@ def test_rehearsal_runner_accepts_legacy_redteam_markdown_without_score(
     result = runner.run()
     redteam_check = next(item for item in result.checks if item.name == "Redteam Report")
 
-    assert redteam_check.passed is True
+    assert redteam_check.passed is False
 
 
 def test_rehearsal_runner_prefers_redteam_json_evidence(temp_project_dir: Path) -> None:
@@ -299,7 +311,8 @@ def test_rehearsal_runner_prefers_redteam_json_evidence(temp_project_dir: Path) 
     redteam_check = next(item for item in result.checks if item.name == "Redteam Report")
 
     assert redteam_check.passed is False
-    assert "critical" in redteam_check.detail
+    assert redteam_check.severity == "critical"
+    assert "红队审查" in redteam_check.detail
 
 
 def test_rehearsal_runner_accepts_live_governance_snapshot_without_final_report(

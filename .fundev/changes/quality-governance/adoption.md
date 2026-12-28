@@ -14,6 +14,13 @@
 
 ## 改动范围
 
+- fundev/orchestrator/knowledge.py
+- fundev/workflow_state.py
+- fundev/deployers/rehearsal_runner.py
+- tests/unit/test_rehearsal_runner.py
+- tests/unit/test_workflow_state.py
+- tests/integration/test_cli.py
+- tests/integration/test_web_api.py
 - .fundev/changes/quality-governance/adoption.md
 - .fundev/changes/quality-governance/change.yaml
 - .fundev/changes/quality-governance/checklist.md
@@ -160,6 +167,8 @@
 用户要求修复 3 项高风险、2 项中风险发现及质量面板的状态解释。限定工作项的文件名，旧 Markdown 不作为质量通过证据。工作台、交付和发布共同核对状态、得分、必检明细和证据封套。红队报告的版本绑定由命令行与流水线共用；流水线指标变动会让评分失效。组件重跑保留同一版本同一记录的自检，变化时归档先前记录，要求重新核实。
 
 已验证桌面和窄屏高分未通过提示、名称相似的工作项、矛盾报告、红队版本变化、指标增删改和自检归档。90 项专项及 33 项任务验收通过，两者有重叠。此处仅记录开发验证，独立复审、合并与正式发布结果分别留在对应回执。
+
+复审继续沿调用链核对了流程恢复和演练入口。两者也需检查版本、有效输入和报告结论。流水线写入演练前指标与最终指标后，重新执行质量评估，复核失败不再展示全部通过。沟通知识纳入已有阶段路由，验收样本从真实红队报告写入入口生成版本绑定。以上均保留已有失败及跳过判定。
 
 ## 决定与回退
 

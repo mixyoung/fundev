@@ -341,6 +341,22 @@ def test_active_change_research_docs_and_spec_ignore_other_changes(
     assert missing_active_spec["artifacts"]["spec"] is False
 
 
+def _bound_gate_json(root: Path) -> str:
+    from fundev.evidence_identity import attach_evidence_identity
+    from fundev.reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+
+    return json.dumps(
+        attach_evidence_identity(
+            {"passed": True},
+            project_dir=root,
+            artifact_name="quality-gate",
+            dependencies=quality_evidence_dependency_paths(
+                root, project_name="active-change", frontend_required=False
+            ),
+        )
+    )
+
+
 def test_active_change_quality_requires_passed_json_not_markdown_or_failed_json(
     temp_project_dir: Path,
 ) -> None:
@@ -364,7 +380,7 @@ def test_active_change_quality_requires_passed_json_not_markdown_or_failed_json(
 def test_active_change_stale_quality_json_is_not_complete(temp_project_dir: Path) -> None:
     output_dir, _ = _prepare_active_change_pipeline(temp_project_dir)
     quality_json = output_dir / "active-change-quality-gate.json"
-    quality_json.write_text(json.dumps({"passed": True}), encoding="utf-8")
+    quality_json.write_text(_bound_gate_json(temp_project_dir), encoding="utf-8")
     quality_mtime = quality_json.stat().st_mtime
     prd_file = output_dir / "active-change-prd.md"
     os.utime(prd_file, (quality_mtime + 5, quality_mtime + 5))
@@ -379,12 +395,28 @@ def test_active_change_stale_quality_json_is_not_complete(temp_project_dir: Path
     )
 
 
+def test_active_change_rejects_conflicting_or_wrong_candidate_quality(temp_project_dir):
+    output_dir, _ = _prepare_active_change_pipeline(temp_project_dir, frontend="none")
+    path = output_dir / "active-change-quality-gate.json"
+    original = _bound_gate_json(temp_project_dir)
+    for field in ("status", "candidate_digest"):
+        payload = json.loads(original)
+        if field == "status":
+            payload["evidence_envelope"]["status"] = "FAIL"
+        else:
+            payload["evidence_identity"]["candidate_digest"] = "stale"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        summary = detect_pipeline_summary(temp_project_dir)
+        assert summary["artifacts"]["quality"] is False
+        assert summary["workflow_status"] == "missing_quality"
+
+
 def test_active_change_passed_current_quality_json_enters_delivery(
     temp_project_dir: Path,
 ) -> None:
     output_dir, _ = _prepare_active_change_pipeline(temp_project_dir)
     quality_json = output_dir / "active-change-quality-gate.json"
-    quality_json.write_text(json.dumps({"passed": True}), encoding="utf-8")
+    quality_json.write_text(_bound_gate_json(temp_project_dir), encoding="utf-8")
 
     summary = detect_pipeline_summary(temp_project_dir)
 
@@ -398,7 +430,7 @@ def test_frontend_none_quality_freshness_ignores_ui_and_other_change_artifacts(
 ) -> None:
     output_dir, _ = _prepare_active_change_pipeline(temp_project_dir, frontend="none")
     quality_json = output_dir / "active-change-quality-gate.json"
-    quality_json.write_text(json.dumps({"passed": True}), encoding="utf-8")
+    quality_json.write_text(_bound_gate_json(temp_project_dir), encoding="utf-8")
     quality_mtime = quality_json.stat().st_mtime
     for filename in (
         "active-change-ui-contract.json",
@@ -425,7 +457,7 @@ def test_cli_delivery_does_not_require_service_rehearsal(temp_project_dir: Path)
         encoding="utf-8",
     )
     (output_dir / "active-change-quality-gate.json").write_text(
-        json.dumps({"passed": True}),
+        _bound_gate_json(temp_project_dir),
         encoding="utf-8",
     )
     delivery_dir = output_dir / "delivery"
@@ -450,7 +482,7 @@ def test_service_delivery_still_requires_rehearsal(temp_project_dir: Path) -> No
         encoding="utf-8",
     )
     (output_dir / "active-change-quality-gate.json").write_text(
-        json.dumps({"passed": True}),
+        _bound_gate_json(temp_project_dir),
         encoding="utf-8",
     )
     delivery_dir = output_dir / "delivery"

@@ -27,6 +27,7 @@ from .review_state import (
     load_workflow_state,
 )
 from .reviewers.fresh_verification_evidence import quality_evidence_dependency_paths
+from .reviewers.quality_records import quality_report_problem
 from .reviewers.ui_review_evidence import (
     RUNTIME,
     UIReviewEvidence,
@@ -939,7 +940,11 @@ def detect_pipeline_summary(
             sorted(output_dir.glob("*-ui-review.json"))
         )
         quality_gate_payload, quality_gate_path = _latest_json(
-            sorted(output_dir.glob("*-quality-gate.md"))
+            [
+                path
+                for path in [output_dir / f"{artifact_prefix}-quality-gate.json"]
+                if path.is_file()
+            ]
         )
         uiux_files = sorted(output_dir.glob("*-uiux.md"))
     latest_uiux_path = (
@@ -1019,8 +1024,7 @@ def detect_pipeline_summary(
         quality_gate_path,
         dependencies=[*quality_dependencies, *shared_quality_dependencies],
     )
-    if frontend_required and quality_gate_state["exists"]:
-        results = ui_evidence.results()
+    if quality_gate_state["exists"]:
         identity_ok, identity_reason = evidence_identity_matches(
             quality_gate_payload,
             expected=build_evidence_identity(
@@ -1029,12 +1033,19 @@ def detect_pipeline_summary(
                 dependencies=shared_quality_dependencies,
             ),
         )
-        if not identity_ok or not ui_status_ok(aggregate_ui_status(results)):
+        problem = quality_report_problem(quality_gate_payload)
+        if not identity_ok or problem:
             quality_gate_state.update(
                 stale=True,
                 status="stale",
-                reason=f"{identity_reason}；{ui_result_details(results)}",
+                reason=problem or identity_reason,
             )
+        if frontend_required:
+            results = ui_evidence.results()
+            if not ui_status_ok(aggregate_ui_status(results)):
+                quality_gate_state.update(
+                    stale=True, status="stale", reason=ui_result_details(results)
+                )
     frontend_implementation_done = (
         identity.valid and frontend_required and ui_status_ok(runtime_result.status)
     )
@@ -1059,19 +1070,15 @@ def detect_pipeline_summary(
     )
     backend_implementation_done = scaffold_backend_done or root_python_backend_done
     backend_done = not backend_required or backend_implementation_done
-    if scoped_artifacts:
-        quality_gate_passed = identity.valid and quality_gate_payload.get("passed") is True
-        quality_done = quality_gate_passed and not quality_gate_state["stale"]
-        quality_gate_state["passed"] = quality_gate_passed
-        if quality_gate_state["exists"] and not quality_gate_passed:
-            quality_gate_state["status"] = "failed"
-            quality_gate_state["reason"] = "quality gate JSON did not pass"
-    else:
-        quality_done = (
-            any(output_dir.glob("*-quality-gate.md")) or any(output_dir.glob("*-ui-review.md"))
-        ) and not quality_gate_state["stale"]
-        if frontend_required:
-            quality_done = quality_done and ui_status_ok(aggregate_ui_status(ui_evidence.results()))
+    quality_done = (
+        identity.valid
+        and quality_gate_payload.get("passed") is True
+        and not quality_gate_state["stale"]
+    )
+    quality_gate_state["passed"] = quality_done
+    if quality_gate_state["exists"] and quality_gate_payload.get("passed") is not True:
+        quality_gate_state["status"] = "failed"
+        quality_gate_state["reason"] = "quality gate JSON did not pass"
 
     delivery_dir = output_dir / "delivery"
     if scoped_artifacts:

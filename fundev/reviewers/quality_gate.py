@@ -868,6 +868,18 @@ class QualityGateChecker(QualityGateEvidenceMixin):
                     action="运行 fundev quality --type redteam，再重新检查质量。",
                 )
             )
+        if redteam_report is not None and not redteam_report.passed:
+            checks.append(
+                QualityCheck(
+                    name="红队审查结论",
+                    category="security",
+                    description="红队审查未通过，分项得分不能替代审查结论。",
+                    status=CheckStatus.FAILED,
+                    score=0,
+                    weight=0,
+                    details="；".join(redteam_report.blocking_reasons),
+                )
+            )
         checks.extend(self._check_security(redteam_report))
 
         # 3. 性能检查 (基于红队报告)
