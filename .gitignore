@@ -91,6 +91,9 @@ dist_2_0_9/
 .fundev/decisions/
 .fundev/workflow-history/
 .fundev/workflow-events.jsonl
+.fundev/knowledge-index.db
+.fundev/knowledge-index.db-wal
+.fundev/knowledge-index.db-shm
 .fundev/knowledge-stats.db
 .fundev/knowledge-stats.db-wal
 .fundev/knowledge-stats.db-shm

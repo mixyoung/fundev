@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-28T08:42:15.714841+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "quality-governance",
+    "task": "1.4",
+    "definition": "04bb69f9bfba785975fb32e85687569307916db92c73973d17778d84210ed5f8",
+    "report": "output/quality-evidence/quality-governance/accepted-fixes.xml",
+    "report_digest": "sha256:623e5b45dfacbf81fc13e2fcb6aa8bc7f2ddde4cf79d79309a30a986e9e5d145",
+    "cases": [
+      "test_git_ceiling_does_not_mask_new_repo_or_override",
+      "test_evidence_read_enforces_size_across_chunks",
+      "test_service_isolates_both_temp_roots_from_parent_git",
+      "test_evaluation_rechecks_snapshot_and_blocks_concurrent_edits"
+    ],
+    "sources": [
+      "fundev/extensions/service.py",
+      "fundev/release_readiness.py",
+      "fundev/reviewers/ui_review_evidence.py",
+      "fundev/utils/git_context.py"
+    ],
+    "hashes": {
+      "fundev/extensions/service.py": "7af27d759c341d5ef3d513c97a2d824db6d92e7d2138bf5a778a34e3ab7913da",
+      "fundev/release_readiness.py": "5369ee97769f26420a4f39255f40ffdde0455239f066fc42504cdb3cdfff88d7",
+      "fundev/reviewers/ui_review_evidence.py": "f0a0661f5e0cfcef580892787ffc4b8b04e61e4bffc29fd5b67966b5537e8d3e",
+      "fundev/utils/git_context.py": "4345a2e4885a88dd63cdd60b8fe0a58fd4c5e760e2d45bffa0976222070821ec"
+    },
+    "executed": 33
+  },
+  "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
+}

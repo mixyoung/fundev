@@ -10,6 +10,7 @@ import { type Gate, gateSettings } from './gates';
 import { LoadState } from './common';
 import { useApi } from './resources';
 import { Normalization } from './components/Normalization';
+import { QualityReport } from './components/QualityReport';
 import { type Artifact, type Finding, type Run, boundScreenshot, statusLabel, timeLabel } from './workflow';
 
 const revisionGates = ['ui', 'architecture', 'quality'] as const;
@@ -260,6 +261,7 @@ export function Evidence({
           ) : null}
         </div>
       </section>
+      <QualityReport key={projectDir} projectDir={projectDir} readOnly={readOnly} />
       <Normalization projectDir={projectDir} readOnly={readOnly} />
       <section className="panel">
         <header className="panel-header">

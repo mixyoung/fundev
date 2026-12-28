@@ -110,6 +110,10 @@ def _canonical_digest(payload: dict[str, Any]) -> str:
 
 
 def _git_bytes(project_dir: Path, *args: str) -> bytes | None:
+    from ..utils.git_context import outside_git_repository
+
+    if outside_git_repository(project_dir):
+        return None
     try:
         completed = subprocess.run(  # nosec B603
             [

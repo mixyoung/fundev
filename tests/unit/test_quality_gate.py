@@ -259,6 +259,27 @@ class TestQualityGateChecker:
         assert attested_reviews[0].status is CheckStatus.PASSED
         assert "independence=independent" in attested_reviews[0].description
 
+        from types import SimpleNamespace
+
+        from fundev.reviewers.external_reviews import ExternalReviewCollector
+
+        rejected = SimpleNamespace(
+            independence="independent",
+            passed=False,
+            critical_count=0,
+            score=72,
+            summary="3 项高风险问题",
+            source="Codex",
+        )
+        monkeypatch.setattr(ExternalReviewCollector, "collect_all", lambda self: [rejected])
+        rejection = checker(True).check()
+        assert not rejection.passed
+        assert any(
+            "独立复审未通过" in reason and "3 项高风险" in reason
+            for reason in rejection.critical_failures
+        )
+        assert not any("尚未核实" in reason for reason in rejection.critical_failures)
+
     def test_real_scope_advisory_drives_high_risk_review_requirement(
         self, temp_project_dir: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -946,7 +967,15 @@ class TestQualityGateChecker:
             "",
             "## 验收反馈",
         ]
-        experience_lines.extend(f"使用体验说明 {index}" for index in range(80))
+        experience_lines.extend(
+            [
+                "使用者从当前项目根目录进入工具。",
+                "输入目标后执行相应的命令。",
+                "界面显示任务反馈和完成状态。",
+                "遇到错误时可查看原因后重试。",
+                "支持键盘浏览和可见的焦点。",
+            ]
+        )
         (output_dir / "current-change-prd.md").write_text("\n".join(prd_lines), encoding="utf-8")
         (output_dir / "current-change-architecture.md").write_text(
             "\n".join(architecture_lines), encoding="utf-8"
@@ -1310,7 +1339,7 @@ class TestQualityGateChecker:
         check = checker._check_spec_task_completion()
         assert check.status.value == "failed"
 
-    def test_spec_task_completion_uses_latest_change_file(self, temp_project_dir: Path):
+    def test_spec_task_completion_does_not_guess_by_modification_time(self, temp_project_dir: Path):
         legacy_task_file = temp_project_dir / ".fundev" / "changes" / "legacy" / "tasks.md"
         legacy_task_file.parent.mkdir(parents=True, exist_ok=True)
         legacy_task_file.write_text(
@@ -1332,8 +1361,10 @@ class TestQualityGateChecker:
             scenario_override="1-N+1",
         )
         check = checker._check_spec_task_completion()
-        assert check.status.value == "passed"
-        assert "latest" in check.details
+        assert check.status.value == "unverified"
+        assert not check.scored
+        assert "latest" not in check.details
+        assert checker._check_spec_code_consistency().status.value == "unverified"
 
     def test_document_consistency_passed_when_new_sections_complete(self, temp_project_dir: Path):
         output_dir = temp_project_dir / "output"
@@ -1712,11 +1743,11 @@ class TestQualityGateChecker:
         preparation = checker._check_launch_rehearsal()
         verification = checker._check_rehearsal_verification_report()
 
-        assert preparation.status.value == "passed"
-        assert preparation.score == 100
+        assert preparation.status.value == "not_applicable"
+        assert not preparation.scored
         assert "不适用服务部署演练" in preparation.details
-        assert verification.status.value == "passed"
-        assert verification.score == 100
+        assert verification.status.value == "not_applicable"
+        assert not verification.scored
 
     def test_schema_drift_is_not_applicable_without_database(self, temp_project_dir: Path):
         (temp_project_dir / "fundev.yaml").write_text(
@@ -1734,8 +1765,8 @@ class TestQualityGateChecker:
 
         check = checker._check_schema_drift()
 
-        assert check.status.value == "passed"
-        assert check.score == 100
+        assert check.status.value == "not_applicable"
+        assert not check.scored
         assert "不适用" in check.details
 
     def test_task_execution_review_trace_passed(self, temp_project_dir: Path):

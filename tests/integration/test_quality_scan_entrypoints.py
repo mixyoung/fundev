@@ -45,8 +45,8 @@ def test_real_consumers_share_one_discovery_and_one_validation(tmp_path):
         architecture = run_architecture_drift(tmp_path, persist=False)
         uiux = run_uiux_compliance(tmp_path, persist=False)
         assert inventory.discovery_count == 1
-        # Legacy unbound PRD selection matches this file by both existing patterns.
-        assert spec.found == spec.total_requirements == 2
+        # One requirement in one PRD, even if both historical patterns match it.
+        assert spec.found == spec.total_requirements == 1
         assert architecture.score == 100
         assert uiux.files_scanned == 0
     assert inventory.discovery_count == 2

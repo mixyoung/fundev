@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from ..artifact_utils import (
     resolve_active_change_id,
-    resolve_current_artifact_prefix,
     resolve_work_item_identity,
 )
 from ..baseline_governance import inspect_baseline_governance
@@ -37,6 +36,7 @@ from .fresh_verification_evidence import (
 )
 from .quality_gate_evidence_mixin import QualityGateEvidenceMixin
 from .quality_gate_models import CheckStatus, HostProfileMetrics, QualityCheck
+from .quality_scope import METHOD, component_checks, components, quality_target
 from .redteam import RedTeamReport
 from .source_inventory import SourceScanError, source_scan_scope
 from .validation_rules import ValidationRuleEngine
@@ -94,6 +94,7 @@ class QualityGateResult:
     threshold: float = 80.0
     summary_context: dict[str, str] = field(default_factory=dict)
     normalization: NormalizationReport | None = None
+    surfaces: dict[str, str] = field(default_factory=dict)
     _advisor_report: Optional["QualityAdvisorReport"] = field(
         default=None, repr=False, compare=False
     )
@@ -152,13 +153,18 @@ class QualityGateResult:
 
     @property
     def executive_summary(self) -> str:
+        name = self.summary_context.get("project_name", "")
+        work_item = self.summary_context.get("work_item_id", "")
+        subject = f"项目「{name}」" if name else ""
+        if work_item and work_item != name:
+            subject += f"（工作项 {work_item}）"
         layered_runtime_text = str(self.summary_context.get("host_runtime_layered_gap", "")).strip()
         compliance_text = str(self.summary_context.get("compliance_signal_summary", "")).strip()
         workflow_text = str(self.summary_context.get("workflow_signal_summary", "")).strip()
         baseline_text = str(self.summary_context.get("baseline_signal_summary", "")).strip()
         if self.passed:
             return (
-                f"质量门禁已通过，门禁分（加权）{self.gate_score:.1f}/100，"
+                f"{subject}质量门禁已通过（PASS），门禁分（加权）{self.gate_score:.1f}/100，"
                 f"阈值 {self.threshold:g}/100；未加权平均分 {self.total_score}/100。"
                 f"{workflow_text}{baseline_text}{layered_runtime_text}{compliance_text}"
             )
@@ -175,7 +181,7 @@ class QualityGateResult:
             priority_names = "提升低分检查项"
         priority_action = "优先补齐验证证据" if self.status_code == "BLOCKED" else "优先修复"
         return (
-            f"质量门禁未通过：{self.status_label}，门禁分（加权）{self.gate_score:.1f}/100，"
+            f"{subject}质量门禁未通过：{self.status_label}，门禁分（加权）{self.gate_score:.1f}/100，"
             f"阈值 {self.threshold:g}/100；未加权平均分 {self.total_score}/100。"
             f"{priority_action}：{priority_names}。{workflow_text}{baseline_text}{layered_runtime_text}{compliance_text}"
         )
@@ -212,13 +218,15 @@ class QualityGateResult:
                         "checks": [],
                     }
                 expert_results[expert]["checks"].append(check)
-                expert_results[expert][check.status.value] += 1
+                expert_results[expert][check.status.value] = (
+                    expert_results[expert].get(check.status.value, 0) + 1
+                )
 
             # 计算每个专家的平均分
             for expert, data in expert_results.items():
-                total = len(data["checks"])
-                if total > 0:
-                    data["score"] = int(sum(c.score for c in data["checks"]) / total)
+                measured = [c.score for c in data["checks"] if c.scored]
+                if measured:
+                    data["score"] = int(sum(measured) / len(measured))
 
             return expert_results
         except Exception:
@@ -292,21 +300,32 @@ class QualityGateResult:
             )
 
             for check in checks:
-                status_icon = (
-                    "✓"
-                    if check.status == CheckStatus.PASSED
-                    else (
-                        "⚠"
-                        if check.status == CheckStatus.WARNING
-                        else "受阻（BLOCKED）" if check.status == CheckStatus.BLOCKED else "✗"
-                    )
-                )
+                score_label = f"{check.score}/100" if check.scored else "不计分"
                 lines.append(
-                    f"| {check.name} | {status_icon} | {check.score}/100 | {check.description} |"
+                    f"| {check.name} | {check.status_label} | {score_label} | {check.description} |"
                 )
-
             lines.append("")
 
+        lines.extend(
+            [
+                "## 扣分与整改",
+                "",
+                "按实际参与评分的权重计算。受阻的必检项即使达到分数线也不能通过。",
+                "",
+            ]
+        )
+        for row in sorted(self.breakdown(), key=lambda item: -float(str(item["lost_points"] or 0))):
+            if not row["action"]:
+                continue
+            amount = (
+                f"损失 {row['lost_points']:.2f} 分"
+                if isinstance(row["lost_points"], float)
+                else "不计分"
+            )
+            lines.append(
+                f"- **{row['name']}**（{row['status_label']}，{amount}）{row['details']} {row['action']}"
+            )
+        lines.append("")
         # 验证规则专属区域
         rule_checks = [c for c in self.checks if c.category == "validation_rules"]
         if rule_checks:
@@ -466,8 +485,14 @@ class QualityGateResult:
 
         return "\n".join(lines)
 
+    def breakdown(self) -> list[dict[str, object]]:
+        weight = sum(c.weight for c in self.checks if c.scored)
+        return [check.breakdown(weight) for check in self.checks]
+
     def to_dict(self) -> dict[str, object]:
         return {
+            "method": METHOD,
+            "surfaces": dict(self.surfaces),
             "passed": self.passed,
             "status": self.status_code,
             "total_score": self.total_score,
@@ -482,18 +507,7 @@ class QualityGateResult:
                 "executive_summary": self.executive_summary,
                 "summary_context": dict(self.summary_context),
             },
-            "checks": [
-                {
-                    "name": check.name,
-                    "category": check.category,
-                    "description": check.description,
-                    "status": check.status.value,
-                    "score": check.score,
-                    "weight": check.weight,
-                    "details": check.details,
-                }
-                for check in self.checks
-            ],
+            "checks": self.breakdown(),
         }
 
 
@@ -510,6 +524,7 @@ class QualityGateChecker(QualityGateEvidenceMixin):
 
     # 检查项配置
     CHECKS_CONFIG = {
+        "component": {"weight": 1.0, "required": True},
         "scan_integrity": {
             "weight": 0.0,
             "required": True,
@@ -575,10 +590,8 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         residual_review_risk_accepted: bool = False,
     ):
         self.project_dir = Path(project_dir).resolve()
-        self.name = resolve_current_artifact_prefix(
-            self.project_dir,
-            configured_name=name,
-            fallback_name=self.project_dir.name,
+        self.name, self.work_item_id, self.scope_valid, self.pre_spec = quality_target(
+            self.project_dir, name
         )
         self.tech_stack = tech_stack
         self.latest_ui_review_report: Any = None
@@ -587,10 +600,14 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         self.attested_review_files = dict(attested_review_files or {})
         self.residual_review_risk_accepted = residual_review_risk_accepted
         config = ConfigManager(self.project_dir).load()
+        self.project_label = " ".join(str(config.name or self.project_dir.name).split())
+        if not (self.project_dir / "fundev.yaml").is_file() and self.project_label == "my-project":
+            self.project_label = self.project_dir.name
         self.platform = (
             str(self.tech_stack.get("platform") or config.platform or "").strip().lower()
         )
         self.database = str(config.database or "").strip().lower()
+        self.surfaces = components(self.project_dir, self.platform)
         frontend = str(config.frontend or "").strip().lower()
         self.frontend_required = bool(frontend and frontend != "none")
         self.fresh_verification_required = fresh_verification_required(config)
@@ -712,6 +729,9 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         config_files = [
             "package.json",
             "requirements.txt",
+            "pyproject.toml",
+            "setup.py",
+            "setup.cfg",
             "go.mod",
             "Cargo.toml",
             "pom.xml",
@@ -721,7 +741,13 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         has_project_config = any((self.project_dir / f).exists() for f in config_files)
 
         # 如果有源代码或有项目配置，说明不是 0-1 场景
-        return not (has_source_code or has_project_config)
+        has_packages = any(
+            (p / "__init__.py").is_file()
+            and not p.name.startswith(".")
+            and p.name not in {"tests", "scripts"}
+            for p in self.project_dir.iterdir()
+        )
+        return not (has_source_code or has_project_config or has_packages)
 
     @staticmethod
     def _scan_failure(exc: SourceScanError) -> QualityCheck:
@@ -808,10 +834,40 @@ class QualityGateChecker(QualityGateEvidenceMixin):
                 )
             )
 
+        if not self.scope_valid:
+            checks.append(
+                QualityCheck(
+                    "工作项身份",
+                    "scan_integrity",
+                    "当前工作项身份无效",
+                    CheckStatus.BLOCKED,
+                    0,
+                    weight=0,
+                )
+            )
+        checks.extend(component_checks(self.project_dir, self.name, self.surfaces))
         # 1. 文档质量检查
         checks.extend(self._check_documentation())
 
         # 2. 安全检查 (基于红队报告)
+        if redteam_report is None and (
+            explicit_standard_scope
+            or any(
+                (self.project_dir / "output" / f"{self.name}-redteam.{ext}").exists()
+                for ext in ("json", "md")
+            )
+        ):
+            checks.append(
+                QualityCheck(
+                    name="红队报告有效性",
+                    category="security",
+                    description="当前代码没有可核验的红队报告，旧报告不能用于本次验收。",
+                    status=CheckStatus.BLOCKED,
+                    score=0,
+                    weight=0,
+                    action="运行 fundev quality --type redteam，再重新检查质量。",
+                )
+            )
         checks.extend(self._check_security(redteam_report))
 
         # 3. 性能检查 (基于红队报告)
@@ -934,20 +990,26 @@ class QualityGateChecker(QualityGateEvidenceMixin):
                 )
             )
 
-        independent_review_satisfied = any(
-            review.passed and review.independence == "independent" for review in external
-        )
-        if high_risk_change and not independent_review_satisfied:
+        independent = [review for review in external if review.independence == "independent"]
+        failed_reviews = [review for review in independent if not review.passed]
+        if high_risk_change and (not independent or failed_reviews):
+            reason = (
+                "独立复审未通过。"
+                + " ".join(f"{review.source}：{review.summary}" for review in failed_reviews)
+                if failed_reviews
+                else "高风险变更需要独立复审，尚未核实与当前工作项、版本和代码一致的记录。"
+            )
+            if self.residual_review_risk_accepted:
+                reason += "已单独记录接受剩余风险，此决定不得称为独立评审。"
             checks.append(
                 QualityCheck(
                     name="External Review: required for high-risk change",
                     category="external_review",
-                    description=(
-                        "高风险变更缺少调用方对当前工作项、目标版本、候选摘要及评审文件摘要"
-                        "共同见证的不同会话只读复审；不能把评审 JSON 自报字段称为独立评审"
-                        if not self.residual_review_risk_accepted
-                        else "高风险独立复审证据未满足；调用方已显式记录残余风险接受，"
-                        "但该结果仍不得称为独立评审"
+                    description=reason,
+                    action=(
+                        "修复复审发现的问题，重新验证，再由独立会话复审当前代码。"
+                        if failed_reviews
+                        else "请由另一会话只读复审，并核对评审文件、工作项和代码版本。"
                     ),
                     status=(
                         CheckStatus.WARNING
@@ -1055,51 +1117,28 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         except Exception:
             pass
 
-        # 11. 知识推送引擎约束检查
-        try:
+        # Retrieval is not a successful check of any of the retrieved rules.
+        if (self.project_dir / "knowledge").is_dir():
             from ..orchestrator.knowledge_pusher import KnowledgePusher
 
-            knowledge_dir = self.project_dir / "knowledge"
-            if knowledge_dir.is_dir():
-                pusher = KnowledgePusher(
-                    knowledge_dir=knowledge_dir,
-                    tech_stack=self.tech_stack or {},
+            try:
+                hints, risks = KnowledgePusher(
+                    self.project_dir / "knowledge", tech_stack=self.tech_stack
+                ).get_quality_constraints()
+                details = f"检索到 {len(hints)} 条检查提示和 {len(risks)} 条风险提示，未据此判断是否执行。"
+            except (OSError, ValueError):
+                details = "未取得可读取的知识提示。"
+            checks.append(
+                QualityCheck(
+                    "知识检索",
+                    "knowledge_base",
+                    "检索结果不代表验证结果",
+                    CheckStatus.INFORMATION,
+                    0,
+                    weight=0,
+                    details=details,
                 )
-                kb_constraints, kb_antipatterns = pusher.get_quality_constraints()
-                if kb_constraints:
-                    checks.append(
-                        QualityCheck(
-                            name="Knowledge Constraints",
-                            category="knowledge_base",
-                            description=(
-                                f"知识库推送了 {len(kb_constraints)} 条硬约束 "
-                                f"和 {len(kb_antipatterns)} 条反模式。"
-                                f"请确保已遵守所有约束。"
-                            ),
-                            status=CheckStatus.PASSED,
-                            score=80,
-                            weight=0.8,
-                            details="; ".join(kb_constraints[:5]),
-                        )
-                    )
-                if kb_antipatterns:
-                    checks.append(
-                        QualityCheck(
-                            name="Knowledge Anti-patterns",
-                            category="knowledge_base",
-                            description=(
-                                f"知识库包含 {len(kb_antipatterns)} 条反模式警告，"
-                                f"需确认项目未触犯。"
-                            ),
-                            status=CheckStatus.WARNING,
-                            score=70,
-                            weight=0.6,
-                            details="; ".join(kb_antipatterns[:5]),
-                        )
-                    )
-        except Exception:
-            pass
-
+            )
         # 12. 规范/架构/UIUX 合规检查
         checks.extend(self._check_compliance_artifacts())
         normalization = inspect_project(
@@ -1211,8 +1250,11 @@ class QualityGateChecker(QualityGateEvidenceMixin):
             recommendations=recommendations,
             scenario=scenario,
             normalization=normalization,
+            surfaces=self.surfaces,
             threshold=float(threshold),
             summary_context={
+                "project_name": self.project_label,
+                "work_item_id": self.work_item_id,
                 "workflow_signal_summary": workflow_signal_summary,
                 "baseline_signal_summary": baseline_signal_summary,
                 "host_runtime_layered_gap": host_runtime_layered_gap,
@@ -1221,16 +1263,9 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         )
 
     def _workflow_signal_summary(self) -> str:
-        context = build_host_workflow_context(self.project_dir)
-        status = str(context.get("workflow_status", "")).strip()
-        gate = str(context.get("blocking_gate", "")).strip()
-        next_action = str(context.get("recommended_host_action", "")).strip()
-        if not status:
-            return ""
-        if gate:
-            action_text = f" 下一步：{next_action}。" if next_action else ""
-            return f" 当前流程状态为 {status}，入口 gate={gate}。{action_text}"
-        return f" 当前流程状态为 {status}，主入口检查已闭环。"
+        from ..host_workflow_context import workflow_signal_summary
+
+        return workflow_signal_summary(build_host_workflow_context(self.project_dir))
 
     def _baseline_signal_summary(self) -> str:
         baseline = inspect_baseline_governance(self.project_dir)
@@ -1394,78 +1429,72 @@ class QualityGateChecker(QualityGateEvidenceMixin):
     # 文档内容深度检查（防止空壳文档自动满分）
     # ------------------------------------------------------------------
 
-    # 各文档类型的最低非空行数
-    _DOC_MIN_LINES: dict[str, int] = {"prd": 100, "architecture": 80, "uiux": 80}
-    # 各文档类型的最低二级标题数
-    _DOC_MIN_SECTIONS: dict[str, int] = {"prd": 5, "architecture": 4, "uiux": 4}
+    # Check distinct substantive statements. Headings, boilerplate repetitions,
+    # horizontal rules and empty placeholders cannot supply evidence.
+    _DOCUMENT_TOPICS = {
+        "prd": (
+            ("目标用户", r"用户|使用者|管理员|维护者|客户|\buser[s]?\b"),
+            ("目标与场景", r"目标|希望|需求|场景|问题|scenario|goal|purpose"),
+            ("可观察行为", r"显示|输出|保存|生成|允许|拒绝|返回|must|shall|when"),
+            ("验收条件", r"验收|预期|当.+时|given|then|acceptance"),
+            ("边界或异常", r"不允许|不得|不能|不会|失败|异常|超时|范围|如果|error|fail|scope"),
+        ),
+        "architecture": (
+            ("职责边界", r"模块|组件|职责|负责|边界|component|module|service"),
+            ("输入与接口", r"接口|输入|输出|API|HTTP|命令|CLI|interface"),
+            ("数据生命周期", r"数据|存储|状态|持久|state|storage|database"),
+            ("设计取舍", r"因为|因此|权衡|取舍|选择|代价|避免|trade.off|decision"),
+            ("故障与恢复", r"故障|失败|退回|回退|恢复|回滚|异常|error|rollback|recover"),
+        ),
+        "uiux": (
+            ("用户与入口", r"用户|入口|使用者|打开|启动|进入|user|entry"),
+            ("操作步骤", r"操作|执行|点击|选择|输入|运行|按下|click|select|command"),
+            ("反馈状态", r"显示|反馈|状态|完成|空白|无记录|输出|status|feedback"),
+            ("失败恢复", r"失败|无权|超时|受阻|错误|重试|恢复|retry|error"),
+            ("可访问性", r"键盘|焦点|读屏|无障碍|缩放|颜色|对比度|可读|keyboard|accessib|focus"),
+        ),
+    }
 
     def _check_document_depth(self, content: str, doc_type: str) -> tuple[int, list[str]]:
-        """检查文档内容深度，而非仅检查关键词存在。
+        import re
 
-        Returns:
-            (扣分后的得分 0-100, 问题列表)
-        """
-        issues: list[str] = []
-        score = 100
-
-        lines = content.split("\n")
-        non_empty_lines = [line for line in lines if line.strip()]
-
-        # 1. 最小行数要求
-        min_lines = self._DOC_MIN_LINES.get(doc_type, 50)
-        if len(non_empty_lines) < min_lines:
-            score -= 30
-            issues.append(
-                f"{doc_type} 文档内容过短 ({len(non_empty_lines)} 行，最低要求 {min_lines} 行)"
+        body = re.sub(r"(?ms)^```.*?^```[^\n]*", "", content)
+        statements = list(
+            dict.fromkeys(
+                re.sub(r"^[\s|*0-9.、-]+", "", line).strip()
+                for line in re.split(r"[\n。！？]", body)
+                if not line.lstrip().startswith(("#", ">", "<!--"))
             )
-
-        # 2. 章节数量要求（## 标题）
-        h2_count = sum(1 for line in lines if line.startswith("## "))
-        min_sections = self._DOC_MIN_SECTIONS.get(doc_type, 3)
-        if h2_count < min_sections:
-            score -= 20
-            issues.append(
-                f"{doc_type} 文档章节不足 ({h2_count} 个二级标题，最低要求 {min_sections} 个)"
-            )
-
-        # 3. 架构文档必须包含代码/配置示例
-        if doc_type == "architecture":
-            code_blocks = content.count("```")
-            if code_blocks < 2:
-                score -= 15
-                issues.append("架构文档缺少代码/配置示例")
-
-        # 4. PRD 必须包含验收标准
-        if doc_type == "prd":
-            has_acceptance_detail = (
-                "Given" in content
-                or "When" in content
-                or "验收标准" in content
-                or "acceptance criteria" in content.lower()
-            )
-            if not has_acceptance_detail:
-                score -= 15
-                issues.append("PRD 缺少验收标准（Given-When-Then 或明确的验收条件）")
-
-        # 5. UIUX 必须包含 Design Token 定义
+        )
+        statements = [
+            s
+            for s in statements
+            if len(s) >= 10 and not re.search(r"待补充|待填写|placeholder|\bTBD\b", s, re.I)
+        ]
+        issues = []
+        topics = self._DOCUMENT_TOPICS[doc_type]
+        # One sentence supplies at most one dimension. Match the least common
+        # dimension first so a catch-all paragraph cannot satisfy the checklist.
+        matches = [
+            (label, [line for line in statements if re.search(pattern, line, re.I)])
+            for label, pattern in topics
+        ]
+        used: set[str] = set()
+        for label, options in sorted(matches, key=lambda row: len(row[1])):
+            choice = next((v for v in options if v not in used), None)
+            if choice is None:
+                issues.append(f"缺少可独立核对的{label}说明")
+            else:
+                used.add(choice)
+        score = round(100 * len(used) / len(topics))
         if doc_type == "uiux" and self.frontend_required:
-            token_keywords = ["color", "font", "spacing", "token", "颜色", "字体", "间距"]
-            token_hits = sum(1 for kw in token_keywords if kw in content.lower())
-            if token_hits < 3:
+            tokens = ("color", "font", "spacing", "token", "颜色", "字体", "间距")
+            if sum(token in body.lower() for token in tokens) < 3:
+                issues.append("缺少设计变量的实际约束")
                 score -= 20
-                issues.append("UIUX 文档缺少设计 Token 定义（颜色/字体/间距）")
-
-            # 反模式规则
-            has_antipattern_rules = (
-                "emoji" in content.lower()
-                or "渐变" in content
-                or "anti-pattern" in content.lower()
-                or "反模式" in content
-            )
-            if not has_antipattern_rules:
+            if not re.search("反模式|禁止|不得|anti-pattern|emoji|渐变", body, re.I):
+                issues.append("缺少界面反例或禁止事项")
                 score -= 10
-                issues.append("UIUX 文档缺少 UI 反模式红线规则")
-
         return max(score, 0), issues
 
     def _check_product_version(self) -> QualityCheck:
@@ -1502,8 +1531,8 @@ class QualityGateChecker(QualityGateEvidenceMixin):
             # 内容深度检查
             depth_score, depth_issues = self._check_document_depth(content, "prd")
 
-            # 综合评分：关键词 40% + 深度 60%
-            score = int(keyword_score * 0.4 + depth_score * 0.6)
+            # 标题不能掩盖正文的实质缺口。
+            score = min(depth_score, int(keyword_score * 0.2 + depth_score * 0.8))
             detail_parts = []
             if has_vision and has_features and has_acceptance:
                 detail_parts.append("包含产品愿景、功能需求和验收标准")
@@ -1546,7 +1575,9 @@ class QualityGateChecker(QualityGateEvidenceMixin):
         if arch_path.exists():
             content = arch_path.read_text(encoding="utf-8", errors="ignore")
             has_tech_stack = "技术栈" in content or "tech stack" in content.lower()
-            has_database = "数据库" in content or "database" in content.lower()
+            has_database = any(
+                t in content.lower() for t in ("数据库", "database", "存储", "持久化", "数据模型")
+            )
             has_api = "API" in content
 
             keyword_score = 100 if has_tech_stack and has_database and has_api else 70
@@ -1554,8 +1585,8 @@ class QualityGateChecker(QualityGateEvidenceMixin):
             # 内容深度检查
             depth_score, depth_issues = self._check_document_depth(content, "architecture")
 
-            # 综合评分：关键词 40% + 深度 60%
-            score = int(keyword_score * 0.4 + depth_score * 0.6)
+            # 标题不能掩盖正文的实质缺口。
+            score = min(depth_score, int(keyword_score * 0.2 + depth_score * 0.8))
             detail_parts = []
             if has_tech_stack and has_database and has_api:
                 detail_parts.append("包含技术栈、数据库设计和 API 设计")

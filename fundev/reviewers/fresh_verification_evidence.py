@@ -271,10 +271,30 @@ def quality_evidence_dependency_paths(
         if frontend_required
         else [output_dir / f"{project_name}-uiux.md"]
     )
-    config = ConfigManager(project_dir).load()
-    if include_fresh_verification and fresh_verification_required(config):
-        evidence = inspect_current_fresh_verification(project_dir)
-        dependencies.extend(evidence.dependencies)
+    from ..user_directories import ensure_plain_path
+    from .quality_scope import component_paths
+
+    for path in [
+        project_dir / "fundev.yaml",
+        *component_paths(project_dir, project_name),
+        *(
+            output_dir / f"{project_name}-{suffix}"
+            for suffix in (
+                "prd.md",
+                "architecture.md",
+                "redteam.md",
+                "redteam.json",
+                "task-execution.md",
+                "host-compatibility.json",
+                "pipeline-metrics.json",
+            )
+        ),
+        output_dir / "knowledge-cache" / f"{project_name}-knowledge-bundle.json",
+        project_dir / "coverage.xml",
+    ]:
+        ensure_plain_path(path)
+        if path.is_file() and path not in dependencies:
+            dependencies.append(path)
     from ..specs.task_evidence import inspect_active_tasks
 
     dependencies.extend(sorted(inspect_active_tasks(project_dir).dependencies - set(dependencies)))
@@ -298,6 +318,12 @@ def quality_evidence_dependency_paths(
         ):
             if target_path not in dependencies:
                 dependencies.append(target_path)
+    # CLI and pipeline writers append the captured verification inputs last.
+    # Match that order when checking a saved report without a new preflight.
+    config = ConfigManager(project_dir).load()
+    if include_fresh_verification and fresh_verification_required(config):
+        evidence = inspect_current_fresh_verification(project_dir)
+        dependencies.extend(evidence.dependencies)
     return dependencies
 
 
@@ -341,6 +367,27 @@ def stored_quality_evidence_dependencies(
         dependencies.append(resolved)
 
     from ..normalization import REGISTER, inspect_project
+    from ..user_directories import ensure_plain_path
+
+    # Validate presence too. A newly added metrics report changes a formerly
+    # unmeasured check even when it was absent from the stored manifest.
+    from .quality_scope import quality_target
+
+    project_name = (
+        ConfigManager(project_dir).load().name
+        if (project_dir / "fundev.yaml").is_file()
+        else project_dir.name
+    )
+    prefix, _, valid, _ = quality_target(project_dir, project_name)
+    if not valid:
+        return [], "mismatch"
+    metrics = project_dir / "output" / f"{prefix}-pipeline-metrics.json"
+    try:
+        ensure_plain_path(metrics)
+    except (OSError, ValueError):
+        return [], "unsafe"
+    if metrics.is_file() and metrics not in dependencies:
+        return [], "mismatch"
 
     if (project_dir / REGISTER).exists():
         current = inspect_project(project_dir)

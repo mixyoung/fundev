@@ -115,6 +115,7 @@ exclude = ["fundev.web.frontend", "fundev.web.frontend.*"]
 "fundev" = [
     "data/design/*.csv",
     "data/design/semantics.json",
+    "data/communication/*.md",
     "templates/normalization.json",
     "templates/*.md",
     "templates/*.yaml",

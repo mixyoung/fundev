@@ -109,18 +109,22 @@ def _write_non_ui_delivery_evidence(project_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     uiux_path = output_dir / "demo-uiux.md"
     uiux_path.write_text("# 使用体验\n", encoding="utf-8")
+    (output_dir / "demo-task-execution.md").write_text(
+        "# Tasks\n\n## 执行期验证摘要\n\n## 宿主补充自检（交付前必做）\n",
+        encoding="utf-8",
+    )
     quality_payload = attach_evidence_identity(
         {"passed": True, "score": 90},
         project_dir=project_dir,
         artifact_name="quality-gate",
-        dependencies=[uiux_path],
+        dependencies=[
+            uiux_path,
+            project_dir / "fundev.yaml",
+            output_dir / "demo-task-execution.md",
+        ],
     )
     (output_dir / "demo-quality-gate.json").write_text(
         json.dumps(quality_payload),
-        encoding="utf-8",
-    )
-    (output_dir / "demo-task-execution.md").write_text(
-        "# Tasks\n\n## 执行期验证摘要\n\n## 宿主补充自检（交付前必做）\n",
         encoding="utf-8",
     )
     (output_dir / "demo-product-audit.json").write_text(
@@ -520,6 +524,11 @@ def test_frontend_none_delivery_closure_and_identity_ignore_ui_evidence(
     assert not any("frontend-runtime" in item for item in dependencies)
     assert not any("ui-review" in item for item in dependencies)
 
+    (output_dir / "demo-task-execution.md").write_text("# Changed tasks", encoding="utf-8")
+    stale = evaluator._check_delivery_closure()
+    assert not stale.passed
+    assert "quality gate evidence mismatch" in stale.detail
+
 
 def test_delivery_closure_requires_boolean_quality_pass(
     tmp_path: Path,
@@ -584,6 +593,27 @@ def test_release_delivery_closure_rejects_missing_or_failed_current_fresh_eviden
     assert closure.passed is False
     assert "当前代码版本的完成前验证不是通过（`PASS`）" in closure.detail
     assert expected_detail in closure.detail
+
+
+def test_evaluation_rechecks_snapshot_and_blocks_concurrent_edits(tmp_path, monkeypatch):
+    from fundev.extensions.evidence import build_candidate_identity
+
+    source = tmp_path / "app.py"
+    source.write_text("value = 1\n", encoding="utf-8")
+    initial = build_candidate_identity(tmp_path)
+    evaluator = ReleaseReadinessEvaluator(tmp_path)
+
+    def change_during_read(report, preflight_checks):
+        source.write_text("value = 2\n", encoding="utf-8")
+        assert build_candidate_identity(tmp_path) == initial
+        report.checks.append(ReleaseReadinessCheck(name="Fixture", passed=True, detail="ok"))
+
+    monkeypatch.setattr(evaluator, "_collect_checks", change_during_read)
+    report = evaluator.evaluate()
+    assert not report.passed
+    assert [check.name for check in report.failed_checks] == ["Candidate Stability"]
+    assert report.failed_checks[0].severity == "critical"
+    assert build_candidate_identity(tmp_path) != initial
 
 
 def test_frontend_none_release_recommendations_do_not_request_frontend_work(

@@ -1430,9 +1430,11 @@ class WorkflowEngine:
         # 优先使用三层渐进式加载（push_layered），回退到传统 push
         if self.knowledge_pusher:
             try:
-                description = context.user_input.get(
-                    "enriched_description",
-                    context.user_input.get("description", ""),
+                description = str(
+                    context.user_input.get("task_description")
+                    or context.user_input.get("description")
+                    or context.user_input.get("enriched_description")
+                    or ""
                 )
                 # 三层渐进式加载：L1 索引 + L2 详情 + L3 引用
                 layered_push = self.knowledge_pusher.push_layered(

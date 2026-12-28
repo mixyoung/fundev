@@ -32,7 +32,7 @@ from .source_inventory import (
     write_scan_report,
 )
 
-_RULE_REVISION = 2
+_RULE_REVISION = 3
 
 _LANGUAGE_MAP: dict[str, tuple[str, ...]] = {
     "python": (".py",),
@@ -51,6 +51,8 @@ for _exts in _LANGUAGE_MAP.values():
 _IGNORE_DIRS: frozenset[str] = frozenset(
     {
         "node_modules",
+        "docs",
+        "tests",
         "__pycache__",
         ".git",
         "dist",
@@ -342,9 +344,17 @@ def _prd_files(project_dir: Path, output_dir: Path) -> list[Path]:
             for path in inventory.document_paths(output_dir, f"{project_name}-prd.md")
             if path.is_file()
         ]
-    return inventory.document_paths(output_dir, "*-prd.md") + inventory.document_paths(
-        output_dir, "*prd*.md"
-    )
+
+    # Prefer the exact target. Historical filenames are usable only when unique.
+    def candidates_for_snapshot() -> list[Path]:
+        return sorted(set(inventory.document_paths(output_dir, "*prd*.md")))
+
+    candidates = candidates_for_snapshot()
+    inventory.watch_selection(f"prd-candidates:{output_dir}", candidates, candidates_for_snapshot)
+    preferred = inventory.document_paths(output_dir, f"{project_name}-prd.md")
+    if preferred:
+        return preferred
+    return candidates if len(candidates) == 1 else []
 
 
 def _active_change_spec_files(project_dir: Path) -> list[Path]:
@@ -492,7 +502,31 @@ def _match_requirement(
     req_text: str,
     code_files: dict[str, str],
 ) -> RequirementMatch:
-    """Match a single requirement against code files."""
+    """Match explicit definition references before the legacy keyword heuristic."""
+    refs = re.findall(r"\x60([^\x60\n]+\.(?:py|tsx?|jsx?))#([a-zA-Z_]\w*)\x60", req_text)
+    if refs:
+        files = []
+        anchors: list[str] = []
+        for path, symbol in refs:
+            # Resolve strictly from the scanned inventory, never read a path in a document.
+            key = str(Path(path))
+            source = code_files.get(key, "")
+            declaration = re.search(
+                rf"(?m)^[ \t]*(?:(?:export|default|async)\s+)*(?:def|class|function|const)\s+{re.escape(symbol)}\b",
+                source,
+            )
+            if declaration:
+                files.append(key)
+                anchor_line = source.count("\n", 0, declaration.start()) + 1
+                anchors.append(f"{path}:{anchor_line} {symbol}")
+        return RequirementMatch(
+            requirement_id=req_id,
+            requirement_text=req_text,
+            status="found" if len(files) == len(refs) else "partial" if files else "missing",
+            files=files,
+            confidence=len(files) / len(refs),
+            evidence=anchors,
+        )
     keywords = _extract_keywords(req_text)
     if not keywords:
         return RequirementMatch(

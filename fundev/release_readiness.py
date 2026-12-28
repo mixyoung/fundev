@@ -38,7 +38,7 @@ from .delivery_facts import (
 )
 from .evidence_contract import EvidenceStatus
 from .evidence_identity import build_evidence_identity, evidence_identity_matches, load_json_payload
-from .extensions.evidence import build_candidate_identity
+from .extensions.evidence import build_candidate_identity, read_only_candidate_snapshot
 from .framework_harness import FrameworkHarnessBuilder
 from .frameworks import framework_playbook_complete, is_cross_platform_frontend
 from .harness_registry import derive_operational_focus
@@ -61,7 +61,8 @@ from .reviewers.quality_gate import (
     quality_fresh_binding_matches,
     stored_quality_evidence_dependencies,
 )
-from .reviewers.redteam import load_redteam_evidence
+from .reviewers.quality_records import quality_report_problem
+from .reviewers.redteam import load_current_redteam_evidence as load_redteam_evidence
 from .reviewers.ui_review_evidence import (
     UIReviewEvidence,
     aggregate_ui_status,
@@ -182,20 +183,11 @@ class ReleaseReadinessReport:
         )
 
     def _workflow_signal_summary(self) -> str:
-        context = self.workflow_context if isinstance(self.workflow_context, dict) else {}
-        status = str(context.get("workflow_status", "")).strip()
-        gate = str(context.get("blocking_gate", "")).strip()
-        next_action = str(context.get("recommended_host_action", "")).strip()
-        if not status:
-            return ""
-        if gate:
-            action_text = f" 下一步：{next_action}。" if next_action else ""
-            return (
-                f" 当前流程状态为 {status}，入口 gate={gate}。"
-                " 这说明当前版本还停在正式确认门之前，不能把“已经生成了一些产物”当成“已经可以发布或交付”。"
-                + action_text
-            )
-        return f" 当前流程状态为 {status}，主入口检查已闭环。"
+        from .host_workflow_context import workflow_signal_summary
+
+        return workflow_signal_summary(
+            self.workflow_context if isinstance(self.workflow_context, dict) else {}
+        )
 
     def _baseline_signal_summary(self) -> str:
         baseline_check = next(
@@ -636,6 +628,41 @@ class ReleaseReadinessEvaluator:
             report.operational_outcomes = [
                 item for item in previous_outcomes if isinstance(item, dict)
             ]
+        candidate = build_candidate_identity(self.project_dir)
+        with read_only_candidate_snapshot(self.project_dir, candidate):
+            self._collect_checks(report, preflight_checks)
+        if verify_tests and not self.fresh_verification_required:
+            report.checks.append(self._check_test_suite())
+        current = build_candidate_identity(self.project_dir)
+        if current.candidate_digest != candidate.candidate_digest:
+            report.checks.append(
+                ReleaseReadinessCheck(
+                    name="Candidate Stability",
+                    passed=False,
+                    detail="评估期间代码版本发生变化，本轮检查结果已失效。",
+                    severity="critical",
+                    recommendation="待代码变更结束后重新运行发布就绪检查。",
+                )
+            )
+        if preflight_checks:
+            report.checks = [*preflight_checks, *report.checks]
+        current_facts = DeliveryFacts.from_dict(report._delivery_facts_payload())
+        preserved_facts = previous.get("delivery_facts", {})
+        report.delivery_facts = merge_preserved_post_delivery_facts(
+            current_facts,
+            preserved_facts if isinstance(preserved_facts, dict) else {},
+        )
+        dimensions, blocked_unknowns = self._evidence_dimensions(report)
+        report.evidence_dimensions = dimensions
+        report.blocked_unknowns = blocked_unknowns
+        return report
+
+    def _collect_checks(
+        self,
+        report: ReleaseReadinessReport,
+        preflight_checks: tuple[ReleaseReadinessCheck, ...],
+    ) -> None:
+        """Read one candidate across checks. Run test commands outside the snapshot."""
         pipeline_summary = detect_pipeline_summary(self.project_dir)
         report.workflow_context = build_host_workflow_context(
             self.project_dir,
@@ -670,7 +697,7 @@ class ReleaseReadinessEvaluator:
                 self._check_spec_quality(),
                 self._check_scope_coverage(),
                 self._check_compliance_closure(),
-                self._check_expert_stage_governance(),
+                self._check_expert_stage_governance(pipeline_summary),
                 self._check_delivery_closure(
                     include_fresh_verification=fresh_verification_preflight is None,
                     fresh_verification_preflight=fresh_verification_preflight,
@@ -683,20 +710,6 @@ class ReleaseReadinessEvaluator:
         )
         # Directory presence cannot establish correctness or applicability.
         report.governance_notes = self._governance_artifact_notes()
-        if verify_tests and not self.fresh_verification_required:
-            report.checks.append(self._check_test_suite())
-        if preflight_checks:
-            report.checks = [*preflight_checks, *report.checks]
-        current_facts = DeliveryFacts.from_dict(report._delivery_facts_payload())
-        preserved_facts = previous.get("delivery_facts", {})
-        report.delivery_facts = merge_preserved_post_delivery_facts(
-            current_facts,
-            preserved_facts if isinstance(preserved_facts, dict) else {},
-        )
-        dimensions, blocked_unknowns = self._evidence_dimensions(report)
-        report.evidence_dimensions = dimensions
-        report.blocked_unknowns = blocked_unknowns
-        return report
 
     def write(self, report: ReleaseReadinessReport) -> dict[str, Path]:
         base = self.output_dir / f"{self.project_name}-release-readiness"
@@ -1306,8 +1319,7 @@ class ReleaseReadinessEvaluator:
             recommendation=(report.markdown() + "\n" if report.findings else "") + recommendation,
         )
 
-    def _check_expert_stage_governance(self) -> ReleaseReadinessCheck:
-        summary = detect_pipeline_summary(self.project_dir)
+    def _check_expert_stage_governance(self, summary: dict[str, Any]) -> ReleaseReadinessCheck:
         governance = (
             summary.get("expert_governance", {})
             if isinstance(summary.get("expert_governance", {}), dict)
@@ -1455,36 +1467,15 @@ class ReleaseReadinessEvaluator:
                     dependencies=quality_dependencies,
                 ):
                     blockers.append("quality gate stale")
-                if quality_gate_payload:
-                    if quality_gate_payload.get("status") == EvidenceStatus.BLOCKED.value:
-                        blockers.append("质量门禁未验证，验收受阻（BLOCKED）")
-                    elif quality_gate_payload.get("passed") is not True:
-                        blockers.append("quality gate failed")
-                else:
-                    quality_text = quality_gate_file.read_text(
-                        encoding="utf-8", errors="ignore"
-                    ).lower()
-                    if "未通过" in quality_text or "failed" in quality_text:
-                        blockers.append("quality gate failed")
-            else:
-                if fresh_verification_preflight is None:
-                    quality_dependencies = quality_evidence_dependency_paths(
-                        self.project_dir,
-                        project_name=self.project_name,
-                        frontend_required=self.frontend_required,
-                    )
-                    if is_artifact_stale(
-                        quality_gate_file,
-                        dependencies=quality_dependencies,
-                    ):
-                        blockers.append("quality gate stale")
-                else:
-                    blockers.append("quality gate evidence identity missing")
-                quality_text = quality_gate_file.read_text(
-                    encoding="utf-8", errors="ignore"
-                ).lower()
-                if "未通过" in quality_text or "failed" in quality_text:
+                problem = quality_report_problem(quality_gate_payload)
+                if problem:
+                    blockers.append(f"quality gate failed ({problem})")
+                elif quality_gate_payload.get("status") == EvidenceStatus.BLOCKED.value:
+                    blockers.append("quality gate blocked")
+                elif quality_gate_payload.get("passed") is not True:
                     blockers.append("quality gate failed")
+            else:
+                blockers.append("quality gate evidence identity missing (Markdown only)")
 
         if include_fresh_verification and self.fresh_verification_required:
             fresh_evidence = inspect_current_fresh_verification(self.project_dir)

@@ -135,23 +135,8 @@ def _prepare_release_ready_project(
     (project_dir / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
     # Bind the target and prepare real specs before any evidence identities are built.
     write_release_ready_docs(project_dir, artifact_prefix=project_name)
-    (project_dir / "output" / f"{project_name}-redteam.json").write_text(
-        (
-            "{\n"
-            f'  "project_name": "{project_name}",\n'
-            '  "pass_threshold": 70,\n'
-            '  "critical_count": 0,\n'
-            '  "high_count": 0,\n'
-            '  "total_score": 92,\n'
-            '  "passed": true,\n'
-            '  "blocking_reasons": [],\n'
-            '  "security_issues": [],\n'
-            '  "performance_issues": [],\n'
-            '  "architecture_issues": []\n'
-            "}\n"
-        ),
-        encoding="utf-8",
-    )
+    from fundev.reviewers.redteam import RedTeamReport, write_redteam_report
+
     (project_dir / "output" / f"{project_name}-quality-gate.md").write_text(
         "# 质量门禁报告\n\n**状态**: <span style='color:green'>通过</span>\n**总分**: 90/100\n",
         encoding="utf-8",
@@ -272,6 +257,7 @@ def _prepare_release_ready_project(
     record_stage_progress(project_dir, stage="backend", status="completed")
     record_stage_progress(project_dir, stage="quality", status="completed")
 
+    write_redteam_report(project_dir, project_name, RedTeamReport(project_name=project_name))
     quality_deps = quality_evidence_dependency_paths(
         project_dir,
         project_name=project_name,

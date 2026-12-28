@@ -1139,16 +1139,11 @@ class CliPipelineRuntimeMixin:
                 )
                 redteam_report = reviewer.review()
 
-                # 保存红队审查报告
-                redteam_file = project_dir / "output" / f"{project_name}-redteam.md"
-                redteam_json_file = project_dir / "output" / f"{project_name}-redteam.json"
-                redteam_file.parent.mkdir(parents=True, exist_ok=True)
-                redteam_file.write_text(redteam_report.to_markdown(), encoding="utf-8")
-                redteam_json_file.write_text(
-                    json.dumps(redteam_report.to_dict(), ensure_ascii=False, indent=2),
-                    encoding="utf-8",
-                )
+                from .reviewers.redteam import write_redteam_report
 
+                redteam_file, redteam_json_file = write_redteam_report(
+                    project_dir, project_name, redteam_report
+                )
                 self.console.print(
                     f"  [green]✓[/green] 安全问题: {sum(1 for i in redteam_report.security_issues if i.severity in ('critical', 'high'))} high/critical"
                 )
@@ -1235,7 +1230,9 @@ class CliPipelineRuntimeMixin:
                     host_compatibility_min_ready_hosts_override=pipeline_config.host_compatibility_min_ready_hosts,
                 )
 
-                gate_result = gate_checker.check(redteam_report)
+                from .reviewers.redteam import current_redteam_report
+
+                gate_result = gate_checker.check(current_redteam_report(project_dir, project_name))
 
                 # 显示场景信息
                 scenario_label = (
@@ -1278,9 +1275,9 @@ class CliPipelineRuntimeMixin:
                     ],
                 )
                 gate_payload["passed"] = gate_result.passed
-                gate_json_file.write_text(
-                    json.dumps(gate_payload, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
+                from .reviewers.quality_records import save_quality_record
+
+                save_quality_record(project_dir, gate_json_file, gate_payload)
 
                 status = gate_result.status_label
                 self.console.print(

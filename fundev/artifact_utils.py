@@ -232,6 +232,10 @@ def work_item_identity_from_snapshot(
 
 
 def _current_git_branch(project_dir: Path) -> str:
+    from .utils.git_context import outside_git_repository
+
+    if outside_git_repository(project_dir):
+        return ""
     try:
         result = subprocess.run(  # nosec B603 B607
             ["git", "-C", str(Path(project_dir).resolve()), "branch", "--show-current"],
@@ -366,6 +370,18 @@ def latest_artifact(
         return None
     if preferred_prefix:
         prefix_variants = _artifact_prefix_variants(preferred_prefix)
+        # A literal suffix identifies one owner. "app-archive" is not "app".
+        if (
+            strict_prefix
+            and pattern.startswith("*-")
+            and not any(char in pattern[1:] for char in "*?[")
+        ):
+            names = {prefix + pattern[1:].lower() for prefix in prefix_variants}
+            return max(
+                (path for path in candidates if path.name.lower() in names),
+                key=lambda path: path.stat().st_mtime,
+                default=None,
+            )
         prefixed = [
             path
             for path in candidates
