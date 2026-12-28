@@ -524,6 +524,83 @@ class RedTeamEvidence:
     source_format: str = "json"
 
 
+def write_redteam_report(project_dir: Path, name: str, report: RedTeamReport) -> tuple[Path, Path]:
+    """Use the same scoped, versioned pair for CLI and pipeline reports."""
+    from ..atomic_io import atomic_write_text
+    from ..evidence_identity import attach_evidence_identity
+    from ..user_directories import ensure_plain_path
+
+    directory = Path(project_dir).resolve() / "output"
+    md = directory / f"{name}-redteam.md"
+    raw = md.with_suffix(".json")
+    if md.parent != directory:
+        raise ValueError("红队报告名称无效")
+    ensure_plain_path(md)
+    ensure_plain_path(raw)
+    directory.mkdir(exist_ok=True, parents=True)
+    atomic_write_text(md, report.to_markdown())
+    payload = attach_evidence_identity(
+        report.to_dict(), project_dir=project_dir, artifact_name="redteam", dependencies=[md]
+    )
+    atomic_write_text(raw, json.dumps(payload, ensure_ascii=False, indent=2))
+    return md, raw
+
+
+def current_redteam_report(project_dir: Path, name: str) -> RedTeamReport | None:
+    """Historical/Markdown reports cannot satisfy a current gate."""
+    from ..evidence_identity import build_evidence_identity, evidence_identity_matches
+    from ..user_directories import ensure_plain_path
+
+    directory = Path(project_dir).resolve() / "output"
+    raw = directory / f"{name}-redteam.json"
+    md = raw.with_suffix(".md")
+    if raw.parent != directory:
+        return None
+    try:
+        ensure_plain_path(raw)
+        ensure_plain_path(md)
+        if not raw.is_file() or not md.is_file():
+            return None
+        payload = json.loads(raw.read_text(encoding="utf-8"))
+        expected = build_evidence_identity(project_dir, artifact_name="redteam", dependencies=[md])
+        identity = payload["evidence_identity"]
+        envelope = payload["evidence_envelope"]
+        if not evidence_identity_matches(payload, expected=expected)[0] or any(
+            identity.get(key) != expected[key]
+            for key in ("project_name", "artifact_name", "dependencies")
+        ):
+            return None
+        report = RedTeamReport.from_dict(payload)
+        if (
+            report.project_name != name
+            or payload["passed"] is not report.passed
+            or envelope.get("status") != ("PASS" if report.passed else "FAIL")
+            or envelope.get("evidence_type") != "redteam"
+            or envelope.get("work_item_id") != expected["work_item_id"]
+            or envelope.get("candidate_digest") != expected["candidate_digest"]
+            or envelope.get("subject", {}).get("digest") != expected["candidate_digest"]
+            or any(payload.get(k) != v for k, v in report.to_dict().items())
+        ):
+            return None
+        return report
+    except (KeyError, OSError, ValueError, AttributeError, TypeError, OverflowError):
+        return None
+
+
+def load_current_redteam_evidence(project_dir: Path, name: str) -> RedTeamEvidence | None:
+    report = current_redteam_report(project_dir, name)
+    if report is None:
+        return None
+    return RedTeamEvidence(
+        path=project_dir / "output" / f"{name}-redteam.json",
+        passed=report.passed,
+        total_score=report.total_score,
+        pass_threshold=report.pass_threshold,
+        critical_count=report.critical_count,
+        blocking_reasons=list(report.blocking_reasons),
+    )
+
+
 def load_persisted_redteam_report(
     project_dir: Path, project_name: str | None = None
 ) -> tuple[Path, RedTeamReport] | None:
@@ -540,6 +617,9 @@ def load_persisted_redteam_report(
         return None
     if not isinstance(payload, dict):
         return None
+    if "evidence_identity" in payload or "evidence_envelope" in payload:
+        checked = current_redteam_report(project_dir, file_path.name.removesuffix("-redteam.json"))
+        return (file_path, checked) if checked else None
     return file_path, RedTeamReport.from_dict(payload)
 
 
@@ -561,6 +641,10 @@ def load_redteam_evidence(
 
     project_dir = Path(project_dir).resolve()
     output_dir = project_dir / "output"
+    # Never fall back to display text when validation of the JSON failed.
+    json_pattern = f"{project_name}-redteam.json" if project_name else "*-redteam.json"
+    if any(output_dir.glob(json_pattern)):
+        return None
     pattern = f"{project_name}-redteam.md" if project_name else "*-redteam.md"
     candidates = sorted(output_dir.glob(pattern))
     if not candidates:

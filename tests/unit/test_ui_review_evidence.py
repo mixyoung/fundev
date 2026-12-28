@@ -29,6 +29,22 @@ from tests.support.ui_evidence_inputs import (
 )
 
 
+def test_evidence_read_enforces_size_across_chunks(tmp_path: Path, monkeypatch):
+    limit = 64 * 1024 + 3
+    monkeypatch.setattr("fundev.reviewers.ui_review_evidence._MAX_FILE", limit)
+    evidence = UIReviewEvidence(tmp_path, FIXTURE)
+    path = tmp_path / "capture"
+    path.write_bytes(b"a" * limit)
+    assert evidence._bytes(path) == b"a" * limit
+    path.write_bytes(b"a" * (limit + 1))
+    with pytest.raises(ValueError):
+        evidence._bytes(path)
+    path.write_bytes(b"")
+    assert evidence._bytes(path, allow_empty=True) == b""
+    with pytest.raises(ValueError):
+        evidence._bytes(path)
+
+
 def test_no_reading_is_not_visual_pass_or_failure(tmp_path: Path):
     evidence = create_ui_project(tmp_path)
     publish_browser(evidence)

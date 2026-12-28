@@ -8,7 +8,6 @@ from typing import Any
 
 from .artifact_utils import (
     resolve_active_change_id,
-    resolve_current_artifact_prefix,
     sanitize_artifact_name,
 )
 from .config import ConfigManager
@@ -289,7 +288,7 @@ class CliReleaseQualityMixin:
                 print(report.markdown())
             return 1 if report.findings else 0
 
-        from .reviewers.redteam import load_persisted_redteam_report
+        from .reviewers.redteam import current_redteam_report, write_redteam_report
 
         project_dir = Path.cwd()
         output_dir = project_dir / "output"
@@ -298,11 +297,13 @@ class CliReleaseQualityMixin:
         config_manager = ConfigManager(project_dir)
         config = config_manager.load()
 
-        project_name = resolve_current_artifact_prefix(
-            project_dir,
-            configured_name=self._sanitize_project_name(config.name or project_dir.name),
-            fallback_name=project_dir.name,
-        )
+        from .reviewers.quality_scope import quality_target
+
+        target_name = config.name if (project_dir / "fundev.yaml").is_file() else project_dir.name
+        project_name, _, scope_valid, _ = quality_target(project_dir, target_name)
+        if not scope_valid:
+            self.console.print("当前工作项绑定无效，不能为其他目标生成质量报告。")
+            return 1
         tech_stack = {
             "platform": config.platform,
             "frontend": self._normalize_pipeline_frontend(config.frontend),
@@ -384,13 +385,7 @@ class CliReleaseQualityMixin:
                 tech_stack=tech_stack,
             )
             report = reviewer.review()
-            report_file = output_dir / f"{project_name}-redteam.md"
-            report_json_file = output_dir / f"{project_name}-redteam.json"
-            report_file.write_text(report.to_markdown(), encoding="utf-8")
-            report_json_file.write_text(
-                json.dumps(report.to_dict(), ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
+            report_file, report_json_file = write_redteam_report(project_dir, project_name, report)
             status = "[green]通过（PASS）[/green]" if report.passed else "[red]失败（FAIL）[/red]"
             self.console.print(f"  {status} 总分: {report.total_score}/100")
             self.console.print(f"  [green]✓[/green] 报告: {report_file}")
@@ -459,10 +454,10 @@ class CliReleaseQualityMixin:
             attested_review_files=attested_review_files,
             residual_review_risk_accepted=bool(getattr(args, "accept_review_residual_risk", False)),
         )
-        persisted_redteam = load_persisted_redteam_report(project_dir, project_name)
-        gate_result = gate_checker.check(
-            redteam_report=persisted_redteam[1] if persisted_redteam else None
-        )
+        persisted_redteam = current_redteam_report(project_dir, project_name)
+        if persisted_redteam is None:
+            self.console.print("没有可核验的当前红队报告，请运行 fundev quality --type redteam。")
+        gate_result = gate_checker.check(redteam_report=persisted_redteam)
         ui_report = gate_checker.latest_ui_review_report
         if ui_report is not None:
             write_ui_review_artifacts(project_dir, project_name, ui_report)
@@ -492,19 +487,13 @@ class CliReleaseQualityMixin:
         if normalization is not None:
             self.console.print("  归一性核对 · " + normalization.summary, markup=False)
         gate_file.write_text(gate_result.to_markdown(), encoding="utf-8")
-        gate_json_file.write_text(
-            json.dumps(gate_payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        from .reviewers.quality_records import save_quality_record
+
+        save_quality_record(project_dir, gate_json_file, gate_payload)
 
         scenario_label = "0-1 新建项目" if gate_result.scenario == "0-1" else "1-N+1 增量开发"
-        status = gate_result.status_label
-
-        self.console.print(f"  [dim]场景: {scenario_label}[/dim]")
-        self.console.print(
-            f"  {status} 门禁分（加权）: {gate_result.gate_score:.1f}/100 "
-            f"(阈值 {gate_result.threshold:g}/100)"
-        )
-        self.console.print(f"  [dim]{gate_result.executive_summary}[/dim]")
+        self.console.print(gate_result.executive_summary, markup=False)
+        self.console.print(f"  检查目录 {project_dir} · {scenario_label}", markup=False)
         self.console.print(f"  [green]✓[/green] 报告: {gate_file}")
         if gate_checker.latest_ui_review_report is not None:
             self.console.print(

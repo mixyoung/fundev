@@ -1500,7 +1500,7 @@ def test_quality_gate_json_uses_structured_passed_field(tmp_path: Path) -> None:
     identity = build_evidence_identity(
         project_dir,
         artifact_name="quality-gate",
-        dependencies=[uiux_path],
+        dependencies=[uiux_path, project_dir / "fundev.yaml"],
     )
     (output_dir / "demo-quality-gate.json").write_text(
         json.dumps(
@@ -1519,6 +1519,10 @@ def test_quality_gate_json_uses_structured_passed_field(tmp_path: Path) -> None:
 
     assert artifact.status == "ready"
     assert artifact.summary == "quality gate report generated"
+
+    with (project_dir / "fundev.yaml").open("a", encoding="utf-8") as config:
+        config.write("quality_gate: 95\n")
+    assert ProofPackBuilder(project_dir)._quality_gate_artifact().status == "pending"
 
 
 def _write_fresh_quality_gate(

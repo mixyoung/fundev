@@ -32,8 +32,15 @@ from .source_inventory import (
     write_scan_report,
 )
 
-_RULE_REVISION = 2
-_JS_MANIFESTS = ("package.json", "frontend/package.json")
+_RULE_REVISION = 3
+_JS_MANIFESTS = (
+    "package.json",
+    "frontend/package.json",
+    "web/package.json",
+    "web/frontend/package.json",
+    "*/web/frontend/package.json",
+    "apps/*/package.json",
+)
 
 _IGNORE_DIRS: frozenset[str] = frozenset(
     {
@@ -137,8 +144,13 @@ class DriftReport:
             lines.extend(["## Declared Tech Stack", ""])
             for t in self.declared_tech_stack:
                 marker = ""
-                if t.lower() not in " ".join(self.actual_tech_stack).lower():
-                    marker = " **[NOT FOUND]**"
+                actual = " ".join(self.actual_tech_stack).lower()
+                if t.lower() not in actual:
+                    marker = (
+                        "（已识别技术，版本需另行核对）"
+                        if t.lower().split()[0] in actual
+                        else " **[NOT FOUND]**"
+                    )
                 lines.append(f"- {t}{marker}")
             lines.append("")
 
@@ -401,6 +413,16 @@ def _scan_tech_stack(project_dir: Path) -> list[str]:
     if pyproject_path.exists():
         try:
             content = inventory.read_text(pyproject_path, errors="strict")
+            import tomllib
+
+            try:
+                project = tomllib.loads(content).get("project", {})
+                if isinstance(project, dict) and (
+                    project.get("requires-python") or project.get("scripts")
+                ):
+                    tech.append("Python")
+            except tomllib.TOMLDecodeError:
+                pass
             dep_match = re.search(r"dependencies\s*=\s*\[(.*?)\]", content, re.DOTALL)
             if dep_match:
                 for dep_line in dep_match.group(1).split("\n"):
@@ -447,7 +469,11 @@ def _architecture_files(project_dir: Path, output_dir: Path) -> list[Path]:
         output_dir / f"{project_name}-architecture-drift.md",
         output_dir / "architecture-drift.md",
     }
-    return [path for path in documents if path not in generated]
+    candidates = sorted(set(documents) - generated)
+    exact = output_dir / f"{project_name}-architecture.md"
+    if exact in candidates:
+        return [exact]
+    return candidates if len(candidates) == 1 else []
 
 
 def _report_paths(project_dir: Path, output_dir: Path) -> tuple[Path, ...]:
@@ -639,8 +665,14 @@ def run_architecture_drift(
     report.negated_tech_stack = declared.get("negated_tech_stack", [])
 
     # Scan actual
-    _scan_imports(project_dir)
+    imports = _scan_imports(project_dir)
     actual_tech = _scan_tech_stack(project_dir)
+    if any(
+        "sqlite3" in names
+        for file, names in imports.items()
+        if file.endswith(".py") and not {"tests", "docs"}.intersection(Path(file).parts)
+    ):
+        actual_tech.append("SQLite")
     report.actual_tech_stack = actual_tech
 
     # Detect tech stack drifts

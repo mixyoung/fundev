@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any
 
 from ..evidence_identity import build_evidence_identity
-from ..reviewers.redteam import load_redteam_evidence
+from ..reviewers.fresh_verification_evidence import stored_quality_evidence_dependencies
+from ..reviewers.quality_records import quality_report_problem
+from ..reviewers.redteam import load_current_redteam_evidence
 
 
 @dataclass
@@ -209,10 +211,10 @@ class LaunchRehearsalRunner:
         return {"markdown": md_file, "json": json_file}
 
     def _check_redteam_report(self) -> RehearsalCheck:
-        evidence = load_redteam_evidence(self.project_dir, self.project_name)
+        evidence = load_current_redteam_evidence(self.project_dir, self.project_name)
         if evidence is None:
             return RehearsalCheck(
-                "Redteam Report", False, "missing output/*-redteam.{json,md}", severity="critical"
+                "Redteam Report", False, "缺少与当前代码匹配的红队审查记录", severity="critical"
             )
         detail = (
             f"{evidence.path.name}, score={evidence.total_score}/{evidence.pass_threshold}, "
@@ -234,7 +236,12 @@ class LaunchRehearsalRunner:
             except Exception:
                 payload = {}
             if isinstance(payload, dict) and payload:
-                passed = bool(payload.get("passed", False))
+                problem = quality_report_problem(payload)
+                if not problem:
+                    _, binding = stored_quality_evidence_dependencies(self.project_dir, payload)
+                    if binding != "matched":
+                        problem = f"质量报告已失效（{binding}）"
+                passed = payload.get("passed") is True and not problem
                 gate_score = payload.get("gate_score", payload.get("total_score", 0))
                 summary_payload = payload.get("summary", {})
                 if not isinstance(summary_payload, dict):
@@ -243,7 +250,9 @@ class LaunchRehearsalRunner:
                 detail = f"quality score={gate_score}"
                 if not passed:
                     detail = f"quality gate report indicates failed; quality score={gate_score}"
-                if executive_summary:
+                if problem:
+                    detail += f" · {problem}"
+                if executive_summary and (not problem or payload.get("passed") is False):
                     detail = f"{detail}: {executive_summary}"
                 governance_state = self._extract_frontend_governance_state(executive_summary)
                 if governance_state and not passed:
@@ -271,20 +280,11 @@ class LaunchRehearsalRunner:
                 detail = f"{detail}; ui_governance={governance_state}"
             return RehearsalCheck("Quality Gate", False, detail, severity="critical")
 
-        score_match = re.search(r"(总分|Score)\D+(\d{1,3})/100", text, re.IGNORECASE)
-        score = int(score_match.group(2)) if score_match else 0
-
-        passed = False
-        if "状态" in text and "通过" in text and "未通过" not in text:
-            passed = True
-        if "Passed" in text and "Failed" not in text:
-            passed = True
-        if score_match:
-            passed = passed and score >= 80
-
-        detail = f"quality score={score}" if score_match else "quality gate report detected"
         return RehearsalCheck(
-            "Quality Gate", passed, detail, severity="critical" if not passed else "medium"
+            "Quality Gate",
+            False,
+            "缺少可核验的质量报告 JSON，不能从展示文本推断通过。",
+            severity="critical",
         )
 
     def _extract_quality_gate_executive_summary(self, text: str) -> str:

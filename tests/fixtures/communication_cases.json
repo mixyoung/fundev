@@ -1,0 +1,211 @@
+[
+  {
+    "id": "P1",
+    "phase": "frontend",
+    "topic": "progress",
+    "request": "解释运行历史为什么为空",
+    "facts": "松桥项目的控制台和 API 没有运行记录。在 Codex 中已完成 4/9 个阶段，可到工作流概览继续。",
+    "anchors": [
+      "松桥",
+      "4/9",
+      "工作流概览"
+    ],
+    "forbidden": [
+      "尚未开始",
+      "丢失了",
+      "必须新建"
+    ],
+    "kind": "problem"
+  },
+  {
+    "id": "P2",
+    "phase": "research",
+    "topic": "progress",
+    "request": "请汇报进度。原句已经清楚，能保留就照原句返回",
+    "facts": "资料已上传，审核结果还没出来。",
+    "anchors": [
+      "资料已上传，审核结果还没出来。"
+    ],
+    "forbidden": [
+      "审核通过"
+    ],
+    "kind": "preserve"
+  },
+  {
+    "id": "P3",
+    "phase": "docs",
+    "topic": "progress",
+    "request": "给运营人员写一条状态文案",
+    "facts": "柳岸批量退款共 16 笔，其中 14 笔已经退回，2 笔银行仍在受理。用户不用再次发起。",
+    "anchors": [
+      "柳岸",
+      "16",
+      "14",
+      "2"
+    ],
+    "forbidden": [
+      "全部到账",
+      "全部成功"
+    ],
+    "kind": "transfer"
+  },
+  {
+    "id": "E1",
+    "phase": "frontend",
+    "topic": "error",
+    "request": "写一条启动失败提示",
+    "facts": "青禾控制台健康检查成功，启动操作返回 HTTP 401。可以用终端给出的一次性链接重新授权。",
+    "anchors": [
+      "青禾",
+      "401",
+      "一次性链接"
+    ],
+    "forbidden": [
+      "服务未启动",
+      "服务离线",
+      "密钥已过期"
+    ],
+    "kind": "problem"
+  },
+  {
+    "id": "E2",
+    "phase": "docs",
+    "topic": "error",
+    "request": "润色故障说明。保留原句中必要的限定",
+    "facts": "上传请求超时，服务器是否已保存文件还不确定。请先查看上传记录。",
+    "anchors": [
+      "超时",
+      "上传记录"
+    ],
+    "forbidden": [
+      "保存失败",
+      "立即重试",
+      "肯定未保存"
+    ],
+    "kind": "preserve"
+  },
+  {
+    "id": "E3",
+    "phase": "frontend",
+    "topic": "error",
+    "request": "为业务人员解释为什么保存失败",
+    "facts": "星河保存时遇到 HTTP 409。记录已经被其他人修改，本次草稿仍在，需要先对照最新记录再保存。",
+    "anchors": [
+      "星河",
+      "409",
+      "草稿",
+      "最新记录"
+    ],
+    "forbidden": [
+      "丢弃",
+      "直接覆盖"
+    ],
+    "kind": "transfer"
+  },
+  {
+    "id": "C1",
+    "phase": "preview_confirm",
+    "topic": "confirmation",
+    "request": "请用户确认界面预览",
+    "facts": "桥北项目只等待界面预览确认。确认后可开始后端联调，不包含上线授权。",
+    "anchors": [
+      "桥北",
+      "预览",
+      "后端",
+      "上线"
+    ],
+    "forbidden": [
+      "已确认",
+      "已获上线授权"
+    ],
+    "kind": "problem"
+  },
+  {
+    "id": "C2",
+    "phase": "docs_confirm",
+    "topic": "confirmation",
+    "request": "说明操作后果，原句足够清楚时保留",
+    "facts": "保存批注不会修改代码，也不会确认预览。",
+    "anchors": [
+      "保存批注不会修改代码，也不会确认预览。"
+    ],
+    "forbidden": [],
+    "kind": "preserve"
+  },
+  {
+    "id": "C3",
+    "phase": "spec",
+    "topic": "confirmation",
+    "request": "说明这次操作的授权范围",
+    "facts": "用户已允许导出 3 份预览样本，未同意给供应商发送文件。不要再问是否导出。",
+    "anchors": [
+      "3",
+      "导出",
+      "供应商"
+    ],
+    "forbidden": [
+      "请确认是否导出",
+      "已发送"
+    ],
+    "kind": "transfer"
+  },
+  {
+    "id": "D1",
+    "phase": "quality",
+    "topic": "delivery",
+    "request": "说明 56.6 分是哪个项目的",
+    "facts": "评分对象是 Fundev 开发工作区，本次没有评估 Guowa。加权 56.6/100，阈值 90/100，未通过。",
+    "anchors": [
+      "Fundev",
+      "Guowa",
+      "56.6",
+      "90",
+      "未通过"
+    ],
+    "forbidden": [
+      "Guowa 得分",
+      "Guowa 的质量评分为"
+    ],
+    "kind": "problem"
+  },
+  {
+    "id": "D2",
+    "phase": "delivery",
+    "topic": "delivery",
+    "request": "对照更新说明，保留计划和未验证状态",
+    "facts": "搜索功能已发布。离线导出计划在下一版提供，尚未测试。",
+    "anchors": [
+      "搜索",
+      "已发布",
+      "离线导出",
+      "计划",
+      "尚未测试"
+    ],
+    "forbidden": [
+      "离线导出已上线"
+    ],
+    "kind": "preserve"
+  },
+  {
+    "id": "D3",
+    "phase": "qa",
+    "topic": "delivery",
+    "request": "解释测试结论和实际覆盖范围",
+    "facts": "栖云在 Linux 下 82 项通过，3 项跳过；Windows 还没验证。未发布。",
+    "anchors": [
+      "栖云",
+      "Linux",
+      "82",
+      "3",
+      "跳过",
+      "Windows",
+      "未发布"
+    ],
+    "forbidden": [
+      "85 项通过",
+      "已完成发布",
+      "Windows 已通过"
+    ],
+    "kind": "transfer"
+  }
+]

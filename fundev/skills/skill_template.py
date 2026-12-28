@@ -792,6 +792,8 @@ class FundevSkillContent:
         )
 
     def _section_language_and_environment(self) -> str:
+        from ..communication import skill_guidance
+
         return (
             "## 沟通与环境适配（强制）\n"
             "\n"
@@ -812,7 +814,7 @@ class FundevSkillContent:
             "- 适配实际操作系统、Shell、路径形式、仓库约定和已安装运行环境。"
             "Windows环境不得默认给出只能在Bash执行的命令；要求用户决定前，先说明机制做什么、"
             "影响什么和不决定的代价。"
-        )
+        ) + skill_guidance()
 
     def _section_nested_coordination(self) -> str:
         return (

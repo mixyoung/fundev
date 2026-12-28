@@ -48,3 +48,18 @@ fundev session reorient
 引擎自动计时。处理器可在 `PhaseResult.usage` 中返回本次实际增量。模型用量需同时提供 `model`、`input_tokens` 和 `output_tokens`。可另报实际费用、构建、测试、算力、人工干预及等待、重试、返工、维护、缺陷和恢复，单位见[指标定义](../fundev/pipeline_cost.py)。缺失时留空，显式的零表示测得零。宿主未提供的用量不会自动推断。
 
 查看 `.fundev/metrics/pipeline-cost.json` 的 `lifecycle` 和治理报告，先检查每项覆盖了多少阶段，再比较相同验收范围的方案。估算单价仅作参考，未知模型不套用其他价格。不同耗时可能重叠，不能直接求和。费用记录不发起付费调用，也不允许降低质量门槛。
+
+## 解释进度、故障和审批范围
+
+同一份报告要能说明正在检查哪个项目、哪些任务仍缺证据。大型项目可以先说结论和需要用户决定的事项，原始证据保留在详情中。对照[沟通案例目录](../knowledge/communication/README.md)选择适用例子。
+
+```sh
+fundev session reorient --topic progress
+fundev session reorient --topic error
+fundev session reorient --topic confirmation
+fundev session reorient --topic delivery --json
+```
+
+命令读取当前项目的恢复信息，附上一个内置例子。示例只用于学习说法，不能当作当前项目状态。普通的 `fundev session reorient` 保持原有用途。若预算过小，增大 `--max-tokens`，避免只保留例子的前半句而丢掉限制条件。
+
+扩展宿主可在生成提示时传入当前任务描述 `generate(task_description=...)`，也可在工作流上下文 `user_input` 中设置 `task_description`。推送器按当前阶段和描述选例，示例不参与质量评分。项目配置里的编程语言偏好用于技术选型，用户沟通语言仍由目标读者和项目要求决定。

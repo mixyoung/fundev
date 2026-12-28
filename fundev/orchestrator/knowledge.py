@@ -148,6 +148,7 @@ class KnowledgeAugmenter:
         "data": ["architecture", "backend", "quality"],
         "incident": ["quality", "delivery"],
         "ai": ["research", "architecture", "quality", "delivery"],
+        "communication": ["research", "prd", "architecture", "uiux", "spec", "quality", "delivery"],
         "00-governance": ["research", "prd", "architecture", "uiux", "spec", "quality", "delivery"],
         "docs": ["research", "prd", "architecture", "uiux"],
         "specs": ["spec"],

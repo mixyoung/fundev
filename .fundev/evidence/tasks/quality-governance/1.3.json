@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-28T09:18:55.671957+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "quality-governance",
+    "task": "1.3",
+    "definition": "723edd4895ce947d1dc3e401e3656e720efa43e5f186cb7eb2cf1cc644d240a6",
+    "report": "output/quality-evidence/quality-governance/acceptance-final.xml",
+    "report_digest": "sha256:514bdf665de679c1cb897f2f9de11fb195519a17e40ce64c8ae44f9fb8bc16cf",
+    "cases": [
+      "test_quality_read_only_history_and_stale",
+      "test_console_authorization_and_project_isolation",
+      "test_all_readers_reject_a_contradictory_success",
+      "test_workspace_quality_panel"
+    ],
+    "sources": [
+      "fundev/web/frontend/src/components/QualityReport.tsx",
+      "fundev/reviewers/quality_records.py",
+      "fundev/web/api.py"
+    ],
+    "hashes": {
+      "fundev/web/frontend/src/components/QualityReport.tsx": "254cc1c48cf09792fa269e8cf4fe34553d1dfbc7f220576b68b4032b3a5176a8",
+      "fundev/reviewers/quality_records.py": "16d32a5715cc4a4989fdea4a4a9e6542e9350b46c5e38e06b430f36171446c09",
+      "fundev/web/api.py": "2da4cafb1a94e80e3d6c14cea08773f3c0d10221f347b9308efb111fff68c3e1"
+    },
+    "executed": 49
+  },
+  "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
+}

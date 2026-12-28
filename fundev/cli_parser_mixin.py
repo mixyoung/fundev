@@ -1505,6 +1505,11 @@ class CliParserMixin:
         session_reorient.add_argument(
             "--max-tokens", type=int, default=800, help="最大 token 预算 (默认 800)"
         )
+        from .communication import TOPICS
+
+        session_reorient.add_argument(
+            "--topic", choices=TOPICS, help="附带一个沟通场景示例，不修改项目"
+        )
         session_reorient.add_argument("--json", action="store_true", help="以 JSON 格式输出")
 
         from .session.handoff import NOTES, TRIGGERS

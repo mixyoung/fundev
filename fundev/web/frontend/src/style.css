@@ -988,3 +988,57 @@ button.activity {
   background: var(--fd-warning-bg);
   color: var(--fd-warning);
 }
+
+.quality-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.quality-result {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.quality-result > strong {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.quality-reason {
+  margin-block: .5rem;
+  padding-inline-start: .75rem;
+  border-inline-start: 3px solid var(--fd-warning);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.quality-pass { color: var(--fd-success); }
+.quality-warn, .quality-alert { color: var(--fd-warning); }
+.quality-bars {
+  display: flex;
+  align-items: flex-end;
+  height: 3.5rem;
+  gap: .25rem;
+  margin-block: .5rem;
+}
+.quality-bars > span {
+  flex: 1;
+  max-width: 2rem;
+  background: var(--fd-brand);
+  border-radius: .2rem .2rem 0 0;
+}
+.quality-rows details {
+  padding-block: .65rem;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--fd-divider);
+}
+.quality-rows summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .5rem;
+}
+.quality-rows details[open] summary svg { transform: rotate(90deg); }
+.quality-rows summary span:last-child { color: var(--fd-muted); font-variant-numeric: tabular-nums; }
+.quality-rows p { margin-block-start: .5rem; }

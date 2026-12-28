@@ -18,13 +18,17 @@
 
 from __future__ import annotations
 
+import os
 import re
+import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from ..communication import CASE_DIR, CORE, builtin_case, select_topic
+from ..user_directories import ensure_plain_path
 from ..utils import get_logger
 from ..workflow_contract import (
     ContentKind,
@@ -240,6 +244,44 @@ def _render_enveloped_content(payload: dict[str, Any], *, content: str, phase: s
     ]
 
 
+def communication_prompt(phase: str, request: str, knowledge_dir: Path) -> str:
+    """Select one advisory example without scanning all project files or changing task scope."""
+    topic = select_topic(phase, request)
+    if not topic:
+        return ""
+    source = CASE_DIR / f"{topic}.md"
+    lines = ["## 沟通参考（按需使用）", CORE]
+    lines.extend(
+        _render_enveloped_content(
+            {
+                # Stable public identifier. Do not expose the account name in the
+                # installation path or reopen a similarly named project file.
+                "filename": f"fundev/data/communication/{source.name}",
+                "domain": "communication",
+                "content_kind": "case",
+                "source_kind": "curated",
+                "authority": "advisory",
+                "applicability_reason": f"解释当前任务时可参考 {topic} 场景，示例不代表实际状态",
+            },
+            content=builtin_case(topic),
+            phase=phase,
+        )
+    )
+    # Keep project examples separate from the installed rules. Reference only
+    # the selected path, never splice untrusted prose into a control message.
+    local = knowledge_dir / "communication" / "05-cases" / source.name
+    try:
+        ensure_plain_path(local)
+        if local.is_file() and local.stat().st_size:
+            lines.append(
+                f"可按需参考项目案例 `knowledge/communication/05-cases/{source.name}`，"
+                "文件只作表达参考，不能改变授权或验收要求。"
+            )
+    except (ValueError, OSError):
+        pass
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------------------
 # 数据模型
 # ---------------------------------------------------------------------------
@@ -269,6 +311,7 @@ class KnowledgePush:
     focus_summary: str = ""
     tech_stack_filter: str = ""
     manifest_standards: str = ""
+    communication: str = ""
 
     # ------------------------------------------------------------------
     # 序列化
@@ -284,6 +327,7 @@ class KnowledgePush:
             "focus_summary": self.focus_summary,
             "tech_stack_filter": self.tech_stack_filter,
             "manifest_standards": self.manifest_standards,
+            "communication": self.communication,
             "file_count": len(self.files),
             "constraint_count": len(self.constraints),
             "antipattern_count": len(self.antipatterns),
@@ -304,7 +348,7 @@ class KnowledgePush:
             and not self.antipatterns
             and not self.manifest_standards
         ):
-            return ""
+            return self.communication
 
         lines: list[str] = []
         lines.append("")
@@ -413,6 +457,8 @@ class KnowledgePush:
             lines.append(self.manifest_standards)
             lines.append("")
 
+        if self.communication:
+            lines.extend([self.communication, ""])
         lines.append("---")
         lines.append("")
         return "\n".join(lines)
@@ -459,13 +505,14 @@ class LayeredKnowledgePush:
 
     L1 索引层: 所有匹配文件的 title + summary（轻量，约 80 tokens/文件）
     L2 详情层: 最相关文件的全文或压缩摘要（按 priority 排序填满 token 预算）
-    L3 深度层: 关联的 playbook/case 引用（仅在需要时加载，不占预算）
+    L3 深度层: 关联的 playbook/case 仅展示预算允许的按需引用。
     """
 
     phase: str
     l1_index: list[dict[str, Any]] = field(default_factory=list)
     l2_details: list[dict[str, Any]] = field(default_factory=list)
     l3_references: list[dict[str, Any]] = field(default_factory=list)
+    communication: str = ""
     total_token_budget: int = 4000
     l1_tokens_used: int = 0
     l2_tokens_used: int = 0
@@ -479,6 +526,7 @@ class LayeredKnowledgePush:
             "l1_index": self.l1_index,
             "l2_details": [{k: v for k, v in d.items() if k != "content"} for d in self.l2_details],
             "l3_references": self.l3_references,
+            "communication": self.communication,
             "total_token_budget": self.total_token_budget,
             "l1_tokens_used": self.l1_tokens_used,
             "l2_tokens_used": self.l2_tokens_used,
@@ -490,74 +538,66 @@ class LayeredKnowledgePush:
         }
 
     def to_prompt_injection(self) -> str:
-        """生成三层结构的 Prompt 注入文本"""
+        """Budget the rendered payload, including metadata. Never cut an envelope."""
+        estimate = KnowledgePusher._estimate_tokens
+        budget = self.total_token_budget
+        optional = self.communication if estimate(self.communication) <= budget else ""
         if not self.l1_index and not self.l2_details:
-            return ""
-
-        lines: list[str] = []
-        lines.append("")
-        lines.append("---")
-        lines.append("")
-        lines.append(f"## 知识推送 (Layered) — {self.phase} 阶段")
-        lines.append("")
-        lines.append(f"> **聚焦**: {self.focus_summary}")
+            return optional
+        header = [
+            f"## 知识推送 (Layered) — {self.phase} 阶段",
+            f"> **聚焦**: {self.focus_summary}",
+            f"> **Token 预算**: {budget}（估算，按相关性展示完整条目）",
+        ]
         if self.tech_stack_filter:
-            lines.append(f"> **技术栈过滤**: {self.tech_stack_filter}")
-        lines.append(
-            f"> **Token 预算**: {self.l1_tokens_used + self.l2_tokens_used}"
-            f" / {self.total_token_budget}"
-            f" (L1={self.l1_tokens_used}, L2={self.l2_tokens_used})"
-        )
-        lines.append("")
+            header.append(f"> **技术栈过滤**: {self.tech_stack_filter}")
+        parts = ["\n".join(header)]
+        if optional:
+            parts.append(optional)
+        if estimate("\n\n".join(parts)) > budget:
+            return optional
 
-        # L1: 索引层
-        if self.l1_index:
-            lines.append("### L1 知识索引")
-            lines.append("")
-            for f in self.l1_index:
-                title = f.get("title", f.get("filename", ""))
-                summary = f.get("summary", "")
-                domain = f.get("domain", "")
-                priority = f.get("priority", "")
-                lines.append(f"- **{title}** [{domain}] (priority={priority})")
-                short = summary[:150].replace("\n", " ").strip()
-                if len(summary) > 150:
-                    short += "..."
-                lines.extend(_render_enveloped_content(f, content=short, phase=self.phase))
-            lines.append("")
+        def append_block(lines: list[str]) -> bool:
+            block = "\n".join(lines)
+            if estimate("\n\n".join([*parts, block])) > budget:
+                return False
+            parts.append(block)
+            return True
 
-        # L2: 详情层
-        if self.l2_details:
-            lines.append("### L2 知识详情")
-            lines.append("")
-            for f in self.l2_details:
-                title = f.get("title", f.get("filename", ""))
-                content = f.get("content", "")
-                compressed = f.get("compressed", False)
-                tag = " (compressed)" if compressed else ""
-                lines.append(f"#### {title}{tag}")
-                lines.append("")
-                lines.extend(_render_enveloped_content(f, content=content, phase=self.phase))
-                lines.append("")
+        # Retain the complete candidate index in metadata. Spend prompt space
+        # first on the best ranked summary and then its available details.
+        def append_summary(item: dict[str, Any]) -> bool:
+            title = item.get("title", item.get("filename", ""))
+            summary = item.get("summary", "")
+            short = summary[:150].replace("\n", " ").strip()
+            if len(summary) > 150:
+                short += "..."
+            block = [f"### L1 · {title} [{item.get('domain','')}]"]
+            block.extend(_render_enveloped_content(item, content=short, phase=self.phase))
+            return append_block(block)
 
-        # L3: 深度引用
-        if self.l3_references:
-            lines.append("### L3 深度引用 (按需加载)")
-            lines.append("")
-            lines.append("以下文件可在需要时进一步加载：")
-            lines.append("")
-            for ref in self.l3_references:
-                title = ref.get("title", ref.get("filename", ""))
-                path = ref.get("path", "")
-                reason = ref.get("reason", "")
-                lines.append(f"- **{title}** — `{path}`")
-                if reason:
-                    lines.append(f"  关联原因: {reason}")
-            lines.append("")
-
-        lines.append("---")
-        lines.append("")
-        return "\n".join(lines)
+        if self.l1_index and not append_summary(self.l1_index[0]):
+            return optional
+        for detail in self.l2_details:
+            label = detail.get("title", detail.get("filename", ""))
+            tag = "（摘要，适用条件以原文为准）" if detail.get("compressed") else ""
+            block = [f"### L2 · {label}{tag}"]
+            block.extend(
+                _render_enveloped_content(
+                    detail, content=detail.get("content", ""), phase=self.phase
+                )
+            )
+            if not append_block(block):
+                break
+        for item in self.l1_index[1:]:
+            if not append_summary(item):
+                break
+        for ref in self.l3_references:
+            path = ref.get("path", "")
+            reason = ref.get("reason", "")
+            if not append_block([f"- L3 按需阅读 `{path}` {reason}"]):
+                break
+        return "\n\n".join(parts)
 
 
 # ---------------------------------------------------------------------------
@@ -592,21 +632,23 @@ class KnowledgePusher:
         self.project_description = project_description
         self.logger = get_logger("knowledge_pusher")
 
-        # 缓存：phase -> KnowledgePush
+        # Each phase retains only its last query, not an accumulating task history.
+        self._queries: dict[str, str] = {}
+        self._revision: tuple[Any, ...] | None = None
         self._push_cache: dict[str, KnowledgePush] = {}
         self._layered_push_cache: dict[tuple[str, int], LayeredKnowledgePush] = {}
 
         # 文件索引
         self._file_index: list[KnowledgeFileInfo] = []
+        self._refresh_index()
         if self.knowledge_dir.is_dir():
-            self._file_index = self._build_index()
             self.logger.info(
                 "知识文件索引构建完成",
                 extra={"file_count": len(self._file_index)},
             )
         else:
-            self.logger.warning(
-                "知识目录不存在，知识推送将返回空结果",
+            self.logger.debug(
+                "没有项目知识目录，仍可按需读取内置指导",
                 extra={"knowledge_dir": str(self.knowledge_dir)},
             )
 
@@ -629,27 +671,31 @@ class KnowledgePusher:
         KnowledgePush
             包含文件列表、约束、反模式和聚焦说明。
         """
-        # 使用缓存
+        description = project_description or self.project_description
+        self._prepare_query(phase, description)
         if phase in self._push_cache:
             from dataclasses import replace
 
             from .standards_context import build_standards_card
 
             cached = self._push_cache[phase]
+            if phase not in PHASE_KNOWLEDGE_MAP:
+                return cached
             current_standards = build_standards_card(self.knowledge_dir.parent)
             if current_standards != cached.manifest_standards:
                 cached = replace(cached, manifest_standards=current_standards)
                 self._push_cache[phase] = cached
             return cached
 
+        example = communication_prompt(phase, description, self.knowledge_dir)
         config = PHASE_KNOWLEDGE_MAP.get(phase)
         if config is None:
-            self.logger.debug(f"阶段 '{phase}' 无知识映射配置，返回空推送")
-            empty = KnowledgePush(phase=phase, focus_summary="无匹配的知识映射")
+            self.logger.debug(f"阶段 '{phase}' 无常规知识映射")
+            empty = KnowledgePush(
+                phase=phase, focus_summary="无匹配的知识映射", communication=example
+            )
             self._push_cache[phase] = empty
             return empty
-
-        description = project_description or self.project_description
 
         # 1. 按领域过滤
         candidates = self._filter_by_domains(config["domains"])
@@ -702,6 +748,7 @@ class KnowledgePusher:
             focus_summary=config["focus"],
             tech_stack_filter=tech_filter_desc,
             manifest_standards=manifest_standards,
+            communication=example,
         )
 
         self._push_cache[phase] = result
@@ -734,6 +781,12 @@ class KnowledgePusher:
         qa_push = self.push("qa")
         return qa_push.constraints, qa_push.antipatterns
 
+    def _prepare_query(self, phase: str, description: str) -> None:
+        self._refresh_index()
+        if self._queries.get(phase) != description:
+            self.invalidate_cache(phase)
+            self._queries[phase] = description
+
     def invalidate_cache(self, phase: str | None = None) -> None:
         """清除缓存
 
@@ -743,9 +796,12 @@ class KnowledgePusher:
             如果指定，只清除该阶段的缓存；否则清除全部。
         """
         if phase is None:
+            self._queries.clear()
+            self._revision = None
             self._push_cache.clear()
             self._layered_push_cache.clear()
         else:
+            self._queries.pop(phase, None)
             self._push_cache.pop(phase, None)
             for key in tuple(self._layered_push_cache):
                 if key[0] == phase:
@@ -782,21 +838,28 @@ class KnowledgePusher:
         LayeredKnowledgePush
             包含 L1 索引、L2 详情、L3 引用的三层推送结果。
         """
+        desc = description or self.project_description
+        self._prepare_query(phase, desc)
         cache_key = (phase, token_budget)
         if cache_key in self._layered_push_cache:
             return self._layered_push_cache[cache_key]
 
+        example = communication_prompt(phase, desc, self.knowledge_dir)
+        example_cost = self._estimate_tokens(example)
+        if example_cost > token_budget:
+            example, example_cost = "", 0
         config = PHASE_KNOWLEDGE_MAP.get(phase)
         if config is None:
-            self.logger.debug(f"阶段 '{phase}' 无知识映射配置，返回空分层推送")
+            self.logger.debug(f"阶段 '{phase}' 无常规知识映射")
             empty = LayeredKnowledgePush(
                 phase=phase,
                 total_token_budget=token_budget,
                 focus_summary="无匹配的知识映射",
+                communication=example,
+                l1_tokens_used=example_cost,
             )
+            self._layered_push_cache[cache_key] = empty
             return empty
-
-        desc = description or self.project_description
 
         # Step 1: 获取匹配文件（复用现有过滤/排序逻辑）
         matching_files = self._get_matching_files_for_layered(phase, desc, config)
@@ -812,9 +875,11 @@ class KnowledgePusher:
 
         # Step 5: L1 索引层 — 所有匹配文件的 title + summary
         l1_index: list[dict[str, Any]] = []
-        l1_tokens = 0
+        l1_tokens = example_cost
         for entry in entries:
             summary_tokens = self._estimate_tokens(f"{entry.title}: {entry.summary}")
+            if l1_tokens + summary_tokens > token_budget:
+                break
             l1_payload = _attach_knowledge_envelope(
                 {
                     "path": entry.path,
@@ -842,7 +907,7 @@ class KnowledgePusher:
         l2_details: list[dict[str, Any]] = []
         l2_tokens = 0
 
-        for entry in entries:
+        for entry in entries[: len(l1_index)]:
             if remaining_budget <= 0:
                 break
 
@@ -895,7 +960,7 @@ class KnowledgePusher:
                 l2_tokens += compressed_tokens
 
         # Step 7: L3 深度引用 — 关联的 playbook/case 仅列出路径
-        l3_references = self._get_related_references(entries, l2_details)
+        l3_references = self._get_related_references(entries[: len(l1_index)], l2_details)
 
         # 技术栈过滤描述
         tech_filter_desc = ""
@@ -908,6 +973,7 @@ class KnowledgePusher:
         result = LayeredKnowledgePush(
             phase=phase,
             l1_index=l1_index,
+            communication=example,
             l2_details=l2_details,
             l3_references=l3_references,
             total_token_budget=token_budget,
@@ -1042,7 +1108,8 @@ class KnowledgePusher:
 
         return content
 
-    def _estimate_tokens(self, text: str) -> int:
+    @staticmethod
+    def _estimate_tokens(text: str) -> int:
         """估算 token 数
 
         简单实现：中文约 1.5 字符/token，英文约 4 字符/token。
@@ -1289,53 +1356,84 @@ class KnowledgePusher:
     # 索引构建
     # ------------------------------------------------------------------
 
-    def _build_index(self) -> list[KnowledgeFileInfo]:
-        """扫描知识目录，构建文件索引"""
-        index: list[KnowledgeFileInfo] = []
-        if not self.knowledge_dir.is_dir():
-            return index
-
-        for md_path in sorted(self.knowledge_dir.rglob("*.md")):
-            # 跳过隐藏目录
-            if any(part.startswith(".") for part in md_path.parts):
-                continue
-
-            rel = md_path.relative_to(self.knowledge_dir)
-            parts = rel.parts
-
-            # 解析 domain 和 category
-            domain = parts[0] if len(parts) >= 1 else ""
-            category = ""
-            if len(parts) >= 2:
-                # 如果第二层是标准子目录（01-standards 等），设为 category
-                second = parts[1]
-                if re.match(r"^\d{2}-", second):
-                    category = second
-                else:
-                    # 可能是领域根目录下的文件
-                    category = ""
-
-            title = self._extract_title(md_path)
-            tags = self._extract_tags_from_path(md_path, domain, category)
-
+    def _knowledge_files(self) -> list[tuple[Path, int, int, int, int]]:
+        """Skip private descendants and prune links before traversal, even on Windows."""
+        try:
+            ensure_plain_path(self.knowledge_dir)
+        except (ValueError, OSError):
+            return []
+        pending = [self.knowledge_dir]
+        files: list[tuple[Path, int, int, int, int]] = []
+        while pending:
             try:
-                size = md_path.stat().st_size
+                with os.scandir(pending.pop()) as entries:
+                    for entry in entries:
+                        if entry.name.startswith("."):
+                            continue
+                        try:
+                            info = entry.stat(follow_symlinks=False)
+                        except OSError:
+                            continue
+                        if (
+                            getattr(info, "st_file_attributes", 0)
+                            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                        ):
+                            continue
+                        if stat.S_ISDIR(info.st_mode):
+                            pending.append(Path(entry.path))
+                        elif stat.S_ISREG(info.st_mode) and entry.name.endswith(".md"):
+                            files.append(
+                                (
+                                    Path(entry.path),
+                                    info.st_size,
+                                    info.st_mtime_ns,
+                                    info.st_ctime_ns,
+                                    info.st_ino,
+                                )
+                            )
             except OSError:
-                size = 0
+                continue
+        return sorted(files)
 
+    def _refresh_index(self) -> None:
+        files = self._knowledge_files()
+        project = self.knowledge_dir.parent
+
+        def stamp(path: Path) -> tuple[int, ...]:
+            try:
+                info = path.lstat()
+                return (info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
+            except OSError:
+                return ()
+
+        revision = (
+            files,
+            tuple(sorted(self.tech_stack.items())),
+            stamp(project / "fundev.yaml"),
+            stamp(project / ".fundev/knowledge-stats.db"),
+            stamp(project / ".fundev/knowledge-stats.db-wal"),
+        )
+        if self._revision == revision:
+            return
+        self.invalidate_cache()
+        self._revision = revision
+        index = []
+        for path, size, *_ in files:
+            parts = path.relative_to(self.knowledge_dir).parts
+            domain = parts[0]
+            category = parts[1] if len(parts) > 1 and re.match(r"^\d{2}-", parts[1]) else ""
             index.append(
                 KnowledgeFileInfo(
-                    path=str(md_path),
-                    filename=md_path.name,
+                    path=str(path),
+                    filename=path.name,
                     domain=domain,
                     category=category,
-                    title=title,
+                    title=self._extract_title(path),
                     size=size,
-                    tags=tags,
+                    tags=self._extract_tags_from_path(path, domain, category),
                 )
             )
-
-        return index
+        self._file_index = index
 
     def _extract_title(self, path: Path) -> str:
         """从文件头部提取标题（# 开头的行）"""

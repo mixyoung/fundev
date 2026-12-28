@@ -12,13 +12,10 @@ from defusedxml import ElementTree
 
 from fundev.artifact_utils import ui_contract_filename
 
-from ..artifact_utils import (
-    latest_artifact,
-    resolve_active_change_id,
-)
 from ..config import ConfigManager
 from ..evidence_contract import EvidenceStatus
 from ..frameworks import framework_playbook_complete, is_cross_platform_frontend
+from ..user_directories import ensure_plain_path
 from .fresh_verification_evidence import (
     inspect_current_fresh_verification,
 )
@@ -29,6 +26,23 @@ from .ui_review_scope import resolve_ui_review_scope
 
 
 class QualityGateEvidenceMixin:
+    def _quality_change(self) -> Path | None:
+        if not self.scope_valid or self.pre_spec:
+            return None
+        root = self.project_dir / ".fundev" / "changes"
+        candidate = root / (self.work_item_id or self.name)
+        if candidate.parent != root or candidate.name in {".", ".."}:
+            return None
+        ensure_plain_path(candidate)
+        return candidate if candidate.is_dir() else None
+
+    def _quality_artifact(self, suffix: str, subdir: str = "") -> Path | None:
+        if not self.scope_valid:
+            return None
+        path = self.project_dir / "output" / subdir / f"{self.name}-{suffix}"
+        ensure_plain_path(path)
+        return path if path.is_file() else None
+
     def _check_ui_contract_execution(self) -> QualityCheck:
         """检查 UI 契约、Design Token 与前端 runtime 是否闭环"""
         output_dir = self.project_dir / "output"
@@ -274,7 +288,7 @@ class QualityGateEvidenceMixin:
     def _ui_check_status(status: EvidenceStatus) -> CheckStatus:
         return {
             EvidenceStatus.PASS: CheckStatus.PASSED,
-            EvidenceStatus.NOT_APPLICABLE: CheckStatus.PASSED,
+            EvidenceStatus.NOT_APPLICABLE: CheckStatus.NOT_APPLICABLE,
             EvidenceStatus.FAIL: CheckStatus.FAILED,
             EvidenceStatus.BLOCKED: CheckStatus.BLOCKED,
         }[status]
@@ -408,6 +422,7 @@ class QualityGateEvidenceMixin:
                 score=0,
                 weight=self.CHECKS_CONFIG["testing"]["weight"],
                 details=details,
+                action="在代码稳定后执行 fundev release readiness --verbose，按实际测试结果复核并重跑 fundev quality。",
             )
 
         if not evidence.passed:
@@ -698,14 +713,7 @@ class QualityGateEvidenceMixin:
 
     def _check_task_execution_review_trace(self) -> QualityCheck:
         """检查任务执行报告是否包含最小自检轨迹"""
-        output_dir = self.project_dir / "output"
-        active_change_id = resolve_active_change_id(self.project_dir)
-        latest_report = latest_artifact(
-            output_dir,
-            "*-task-execution.md",
-            preferred_prefix=self.name,
-            strict_prefix=bool(active_change_id),
-        )
+        latest_report = self._quality_artifact("task-execution.md")
         if latest_report is None:
             warning_score = 70 if self.is_zero_to_one else 50
             return QualityCheck(
@@ -719,6 +727,22 @@ class QualityGateEvidenceMixin:
             )
 
         content = latest_report.read_text(encoding="utf-8", errors="ignore")
+        from .quality_scope import component_paths
+
+        manifest = component_paths(self.project_dir, self.name)[0]
+        ensure_plain_path(manifest)
+        if len(self.surfaces) > 1 and manifest.is_file() and "output/quality-evidence/" in content:
+            # The trace is a view of the bound suites. Do not award it a second score.
+            return QualityCheck(
+                name="任务执行自检轨迹",
+                category="testing",
+                description="逐组件命令和用例见组件清单，验证结论以各自原始报告为准。",
+                status=CheckStatus.INFORMATION,
+                score=0,
+                weight=0,
+                evidence=latest_report.relative_to(self.project_dir).as_posix(),
+                details="组件验证不代替业务任务验收或用户确认。",
+            )
         required_markers = [
             "## 执行期验证摘要",
             "## 宿主补充自检（交付前必做）",
@@ -751,26 +775,22 @@ class QualityGateEvidenceMixin:
 
     def _check_spec_task_completion(self) -> QualityCheck:
         """检查 Spec 任务完成度"""
-        changes_dir = self.project_dir / ".fundev" / "changes"
-        active_change_id = resolve_active_change_id(self.project_dir)
-        if active_change_id:
-            active_tasks = changes_dir / active_change_id / "tasks.md"
-            task_files = [active_tasks] if active_tasks.is_file() else []
-        else:
-            task_files = list(changes_dir.glob("*/tasks.md"))
+        target = self._quality_change()
+        task_files = [target / "tasks.md"] if target and (target / "tasks.md").is_file() else []
         if not task_files:
-            warning_score = 70 if self.is_zero_to_one else 50
             return QualityCheck(
                 name="Spec任务完成度",
                 category="testing",
                 description="Spec 任务闭环状态",
-                status=CheckStatus.WARNING,
-                score=warning_score,
+                status=CheckStatus.BLOCKED if self.work_item_id else CheckStatus.UNVERIFIED,
+                score=0,
                 weight=self.CHECKS_CONFIG["testing"]["weight"],
-                details="未发现 .fundev/changes/*/tasks.md",
+                details="当前工作项未找到任务清单，未引用历史变更。",
+                action="先核对工作项绑定，再检查该工作项的 tasks.md。",
             )
 
-        latest_task_file = max(task_files, key=lambda path: path.stat().st_mtime)
+        latest_task_file = task_files[0]
+        ensure_plain_path(latest_task_file)
         total = 0
         completed = 0
         in_progress = 0
@@ -829,42 +849,17 @@ class QualityGateEvidenceMixin:
         try:
             from ..specs.consistency_checker import SpecConsistencyChecker
 
-            changes_dir = self.project_dir / ".fundev" / "changes"
-            if not changes_dir.exists():
+            latest = self._quality_change()
+            if latest is None or not (latest / "specs").is_dir():
                 return QualityCheck(
                     name="Spec-Code一致性",
                     category="code_quality",
                     description="Spec 与代码实现一致性检测",
-                    status=CheckStatus.WARNING,
-                    score=70 if self.is_zero_to_one else 50,
-                    weight=self.CHECKS_CONFIG["code_quality"]["weight"],
-                    details="未找到 .fundev/changes/ 目录",
+                    status=CheckStatus.UNVERIFIED,
+                    score=0,
+                    details="当前目标没有可核对的规格，不使用其他工作项。",
+                    action="核对当前工作项绑定和对应的规格文件。",
                 )
-
-            active_change_id = resolve_active_change_id(self.project_dir)
-            if active_change_id:
-                latest = changes_dir / active_change_id
-                change_dirs = [latest] if latest.is_dir() else []
-            else:
-                change_dirs = [
-                    d for d in changes_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
-                ]
-                latest = (
-                    max(change_dirs, key=lambda d: d.stat().st_mtime)
-                    if change_dirs
-                    else changes_dir
-                )
-            if not change_dirs:
-                return QualityCheck(
-                    name="Spec-Code一致性",
-                    category="code_quality",
-                    description="Spec 与代码实现一致性检测",
-                    status=CheckStatus.WARNING,
-                    score=70 if self.is_zero_to_one else 50,
-                    weight=self.CHECKS_CONFIG["code_quality"]["weight"],
-                    details="无活跃变更",
-                )
-
             checker = SpecConsistencyChecker(self.project_dir)
             report = checker.check(latest.name)
 
@@ -1011,11 +1006,8 @@ class QualityGateEvidenceMixin:
         return checks
 
     def _check_pipeline_observability(self) -> QualityCheck:
-        output_dir = self.project_dir / "output"
-        metric_files = (
-            sorted(output_dir.glob("*-pipeline-metrics.json")) if output_dir.exists() else []
-        )
-        if not metric_files:
+        latest = self._quality_artifact("pipeline-metrics.json", "")
+        if latest is None:
             return QualityCheck(
                 name="Pipeline 可观测性",
                 category="code_quality",
@@ -1026,7 +1018,6 @@ class QualityGateEvidenceMixin:
                 details="未发现 output/*-pipeline-metrics.json",
             )
 
-        latest = max(metric_files, key=lambda path: path.stat().st_mtime)
         try:
             payload = json.loads(latest.read_text(encoding="utf-8"))
         except Exception:
@@ -1067,11 +1058,8 @@ class QualityGateEvidenceMixin:
         min_ready_hosts = self.host_compatibility_min_ready_hosts
         warning_threshold = max(40.0, min_score - 20.0)
 
-        output_dir = self.project_dir / "output"
-        reports = (
-            sorted(output_dir.glob("*-host-compatibility.json")) if output_dir.exists() else []
-        )
-        if not reports:
+        latest = self._quality_artifact("host-compatibility.json", "")
+        if latest is None:
             return QualityCheck(
                 name="宿主兼容性",
                 category="code_quality",
@@ -1085,7 +1073,6 @@ class QualityGateEvidenceMixin:
                 ),
             )
 
-        latest = max(reports, key=lambda path: path.stat().st_mtime)
         try:
             payload = json.loads(latest.read_text(encoding="utf-8"))
         except Exception:
@@ -1236,9 +1223,8 @@ class QualityGateEvidenceMixin:
             except Exception:
                 pass
 
-        cache_dir = self.project_dir / "output" / "knowledge-cache"
-        bundles = sorted(cache_dir.glob("*-knowledge-bundle.json")) if cache_dir.exists() else []
-        if not bundles:
+        latest = self._quality_artifact("knowledge-bundle.json", "knowledge-cache")
+        if latest is None:
             return QualityCheck(
                 name="知识增强治理",
                 category="code_quality",
@@ -1249,7 +1235,6 @@ class QualityGateEvidenceMixin:
                 details="未发现 output/knowledge-cache/*-knowledge-bundle.json",
             )
 
-        latest = max(bundles, key=lambda path: path.stat().st_mtime)
         try:
             bundle = json.loads(latest.read_text(encoding="utf-8"))
         except Exception:
@@ -1358,8 +1343,8 @@ class QualityGateEvidenceMixin:
                 name="发布演练准备",
                 category="code_quality",
                 description="发布演练与回滚手册",
-                status=CheckStatus.PASSED,
-                score=100,
+                status=CheckStatus.NOT_APPLICABLE,
+                score=0,
                 weight=self.CHECKS_CONFIG["code_quality"]["weight"],
                 details="CLI 项目不适用服务部署演练，发布闭环由 release readiness 与 proof-pack 验证",
             )
@@ -1372,7 +1357,7 @@ class QualityGateEvidenceMixin:
         found = 0
         if rehearsal_dir.exists():
             for pattern in required_patterns:
-                if any(rehearsal_dir.glob(pattern)):
+                if self._quality_artifact(pattern.removeprefix("*-"), "rehearsal") is not None:
                     found += 1
 
         if found == len(required_patterns):
@@ -1411,8 +1396,8 @@ class QualityGateEvidenceMixin:
                 name="发布演练验证报告",
                 category="code_quality",
                 description="发布演练验证结果",
-                status=CheckStatus.PASSED,
-                score=100,
+                status=CheckStatus.NOT_APPLICABLE,
+                score=0,
                 weight=self.CHECKS_CONFIG["code_quality"]["weight"],
                 details="CLI 项目不适用服务部署演练，发布闭环由 release readiness 与 proof-pack 验证",
             )
@@ -1428,8 +1413,8 @@ class QualityGateEvidenceMixin:
                 details="未发现 output/rehearsal 目录",
             )
 
-        has_md = any(rehearsal_dir.glob("*-rehearsal-report.md"))
-        has_json = any(rehearsal_dir.glob("*-rehearsal-report.json"))
+        has_md = self._quality_artifact("rehearsal-report.md", "rehearsal") is not None
+        has_json = self._quality_artifact("rehearsal-report.json", "rehearsal") is not None
         if has_md and has_json:
             return QualityCheck(
                 name="发布演练验证报告",
@@ -1468,8 +1453,8 @@ class QualityGateEvidenceMixin:
                 name="Schema Drift 检测",
                 category="schema_drift",
                 description="ORM 模型与数据库迁移文件一致性",
-                status=CheckStatus.PASSED,
-                score=100,
+                status=CheckStatus.NOT_APPLICABLE,
+                score=0,
                 weight=weight,
                 details="项目未配置数据库，Schema Drift 检测不适用",
             )
@@ -1597,19 +1582,7 @@ class QualityGateEvidenceMixin:
         advisory 型交叉审查和非阻断验证规则仍然保留在报告里，
         但不应把默认 0-1 流水线直接压成失败。
         """
-        filtered: list[QualityCheck] = []
-        for check in checks:
-            if check.category in {
-                "cross_review",
-                "external_review_advisory",
-                "normalization",
-                "task_acceptance",
-            }:
-                continue
-            if check.category == "validation_rules" and check.status != CheckStatus.FAILED:
-                continue
-            filtered.append(check)
-        return filtered
+        return [check for check in checks if check.scored]
 
     def _generate_recommendations(self, checks: list[QualityCheck]) -> list[str]:
         """生成改进建议"""
@@ -1619,7 +1592,7 @@ class QualityGateEvidenceMixin:
             ("PRD 文档", "运行 `fundev run` 生成文档"),
             ("架构文档", "运行 `fundev run` 生成文档"),
             ("UI/UX 文档", "运行 `fundev run` 生成文档"),
-            ("安全", "运行 `fundev quality --type security` 查看详情"),
+            ("安全", "运行 `fundev quality --type redteam` 查看详情"),
             ("测试", "运行 `pytest` 执行测试"),
             ("Spec 任务", "查看当前 change 的 `tasks.md` 与 Spec 状态，确认待实现任务是否仍未闭环"),
             ("宿主兼容性", "运行 `fundev doctor --repair` 修复"),
@@ -1636,6 +1609,9 @@ class QualityGateEvidenceMixin:
                 continue
 
             description = check.description
+            if check.action:
+                recommendations.append(f"{prefix}: {description}。{check.action}")
+                continue
             fix_hint = ""
             for keyword, command in fix_command_map:
                 if keyword in description:

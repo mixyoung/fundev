@@ -446,7 +446,14 @@ class UIReviewEvidence:
 
     def _bytes(self, path: Path, *, allow_empty: bool = False) -> bytes:
         with path.open("rb") as file:
-            data = file.read(_MAX_FILE + 1)
+            # Most records are small JSON files. Avoid allocating 32 MiB per
+            # read while still detecting oversized or growing input.
+            chunks = []
+            remaining = _MAX_FILE + 1
+            while remaining and (chunk := file.read(min(remaining, 64 * 1024))):
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            data = b"".join(chunks)
         if (not data and not allow_empty) or len(data) > _MAX_FILE:
             raise ValueError("证据文件为空或过大")
         return data

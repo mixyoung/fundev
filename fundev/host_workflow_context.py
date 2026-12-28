@@ -30,6 +30,8 @@ def build_host_workflow_context(
         else inspect_baseline_governance(project_dir)
     )
     workflow_status = str(resolved_summary.get("workflow_status", "")).strip()
+    card = resolved_summary.get("action_card") or {}
+    action_title = str(card.get("title") or "").strip() if isinstance(card, dict) else ""
     checkpoint_status = workflow_status
     baseline_required = bool(baseline.get("required", False))
     baseline_audit_status = (
@@ -120,6 +122,7 @@ def build_host_workflow_context(
         "project_work_mode": str(resolved_summary.get("work_mode", "")).strip(),
         "project_work_mode_label": str(resolved_summary.get("work_mode_label", "")).strip(),
         "workflow_status": workflow_status,
+        "action_title": action_title,
         "checkpoint_status": checkpoint_status,
         "current_stage_canonical_id": str(
             resolved_summary.get("current_stage_canonical_id", "")
@@ -143,3 +146,27 @@ def build_host_workflow_context(
         "can_resume": effective_entry_mode == "continue" or blocking_gate == "waiting_resume_gate",
         "can_progress": not blocking_gate and bool(baseline.get("can_enter_delta_flow", True)),
     }
+
+
+def workflow_signal_summary(context: dict[str, Any]) -> str:
+    """Report recorded state without inferring readiness from a missing gate."""
+    status = str(context.get("workflow_status") or "").strip()
+    gate = str(context.get("blocking_gate") or "").strip()
+    title = str(context.get("action_title") or context.get("current_stage_name") or "").strip()
+    reason = str(context.get("blocking_reason") or "").strip().rstrip("。")
+    if not status and not gate and not reason:
+        return ""
+    if gate:
+        # Legacy reports may carry identifiers only. Use them as a last resort.
+        label = reason or title or "尚有流程条件待满足"
+        action = str(context.get("recommended_host_action") or "").strip()
+        detail = f"当前流程状态为 {status}，入口 gate={gate}" if status else f"入口 gate={gate}"
+        suffix = f" 下一步：{action}。" if action else ""
+        state = "还停在正式确认门之前" if gate.endswith("_confirmation") else "仍有未解决的流程条件"
+        diagnostic = "" if reason or title else f"（{detail}）"
+        return f" {label}。当前{state}，不能据此判定交付完成。{suffix}{diagnostic}"
+    if reason:
+        return f" {reason}。" + (f"{title}。" if title and title not in reason else "")
+    if title:
+        return f" 流程提示：{title}。"
+    return " 尚无可核实的流程说明，请查看工作流概览。"

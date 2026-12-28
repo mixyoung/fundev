@@ -524,7 +524,9 @@ class ExtensionService:
             "LOCALAPPDATA": str(isolated_home / "AppData" / "Local"),
             "TEMP": str(isolated_temp),
             "TMP": str(isolated_temp),
-            "GIT_CEILING_DIRECTORIES": str(pytest_temp),
+            # Both pytest's tmp_path and tempfile projects live under this run.
+            # Neither may discover the checkout containing .fundev/extensions.
+            "GIT_CEILING_DIRECTORIES": str(run_dir.resolve()),
         }
         if os.name == "nt":
             home_drive, home_path = os.path.splitdrive(str(isolated_home))

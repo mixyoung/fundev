@@ -216,6 +216,9 @@ def _hydrate_release_governance_artifacts(project_dir: Path) -> None:
     )
 
     evidence = publish_synthetic_ui_bundle(project_dir, project_name)
+    from fundev.reviewers.redteam import RedTeamReport, write_redteam_report
+
+    write_redteam_report(project_dir, project_name, RedTeamReport(project_name=project_name))
     bind_synthetic_quality(evidence)
 
     spec_payload = {

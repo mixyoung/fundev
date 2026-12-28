@@ -330,7 +330,28 @@ class CliGovernanceMixin:
             return 0
         if action == "reorient":
             max_tokens = max(120, int(getattr(args, "max_tokens", 800) or 800))
+            from .communication import CORE, builtin_case
+
+            topic = getattr(args, "topic", None)
             card = build_compact_reorient_card(project_dir, max_tokens=max_tokens)
+            if topic:
+                example = CORE + "\n\n" + builtin_case(topic)
+                # Preserve the whole example, including its exceptions, or omit it.
+                from .session.brief import _estimate_tokens
+
+                if _estimate_tokens(card + "\n\n" + example) <= max_tokens:
+                    card += "\n\n" + example
+                else:
+                    error = "预算不足以同时保留恢复信息和完整案例，请增大 --max-tokens。"
+                    if getattr(args, "json", False):
+                        print(
+                            json.dumps(
+                                {"error": error, "max_tokens": max_tokens}, ensure_ascii=False
+                            )
+                        )
+                    else:
+                        self.console.print(error, markup=False)
+                    return 1
             anchor = load_primary_objective(project_dir)
             if getattr(args, "json", False):
                 payload = {
@@ -338,7 +359,7 @@ class CliGovernanceMixin:
                     "primary_objective": anchor.to_dict() if anchor else None,
                     "card": card,
                 }
-                self.console.print(json.dumps(payload, ensure_ascii=False, indent=2), markup=False)
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
             else:
                 self.console.print(card, markup=False)
             return 0

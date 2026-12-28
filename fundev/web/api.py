@@ -1859,6 +1859,14 @@ def restore_design(request: Restore, project_dir: str = ".") -> dict[str, Any]:
     return transact(_validate_project_dir(project_dir), request)
 
 
+@app.get("/api/quality/report", dependencies=[Depends(get_api_key)])
+@v1_router.get("/quality/report", dependencies=[Depends(get_api_key)])
+def project_quality_report(project_dir: str = ".") -> dict[str, Any]:
+    from ..reviewers.quality_records import read_quality_record
+
+    return read_quality_record(_validate_project_dir(project_dir))
+
+
 @app.get("/api/normalization", dependencies=[Depends(get_api_key)])
 @v1_router.get("/normalization", dependencies=[Depends(get_api_key)])
 def normalization_report(project_dir: str = ".") -> dict[str, Any]:

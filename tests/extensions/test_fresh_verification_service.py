@@ -64,6 +64,39 @@ def test_service_runs_fresh_pytest_and_never_reuses_run_id(tmp_path: Path) -> No
     assert "invocation_id" not in json.dumps(payload)
 
 
+def test_service_isolates_both_temp_roots_from_parent_git(temp_project_dir: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=temp_project_dir, check=True)
+    _configure(temp_project_dir, args=["-q", "test_workspace.py"])
+    (temp_project_dir / "test_workspace.py").write_text(
+        """import subprocess
+import tempfile
+from pathlib import Path
+
+
+def git_root(path):
+    return subprocess.run(
+        ["git", "-c", "core.longpaths=true", "rev-parse", "--show-toplevel"],
+        cwd=path, capture_output=True, text=True
+    )
+
+
+def test_workspace(tmp_path):
+    outer = git_root(Path.cwd())
+    assert outer.returncode == 0
+    assert Path(outer.stdout.strip()).resolve() == Path.cwd().resolve()
+    with tempfile.TemporaryDirectory() as directory:
+        for project in (tmp_path, Path(directory)):
+            assert git_root(project).returncode != 0
+            subprocess.run(["git", "-c", "core.longpaths=true", "init", "-q"], cwd=project, check=True)
+            assert Path(git_root(project).stdout.strip()).resolve() == project.resolve()
+""",
+        encoding="utf-8",
+    )
+    outcome = ExtensionService(temp_project_dir).run_fresh_verification()
+    assert outcome.status == ExtensionStatus.PASS
+    assert outcome.summary is not None and outcome.summary.executed == 1
+
+
 def test_service_isolates_targets_and_aggregates_one_candidate_receipt(tmp_path: Path) -> None:
     _configure(
         tmp_path,

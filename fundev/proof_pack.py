@@ -61,7 +61,8 @@ from .reviewers.quality_gate import (
     quality_fresh_binding_matches,
     stored_quality_evidence_dependencies,
 )
-from .reviewers.redteam import load_redteam_evidence
+from .reviewers.quality_records import quality_report_problem
+from .reviewers.redteam import load_current_redteam_evidence as load_redteam_evidence
 from .reviewers.ui_review_evidence import (
     RUNTIME,
     SOURCE,
@@ -421,20 +422,11 @@ class ProofPackReport:
         )
 
     def _workflow_signal_summary(self) -> str:
-        context = self.workflow_context if isinstance(self.workflow_context, dict) else {}
-        status = str(context.get("workflow_status", "")).strip()
-        gate = str(context.get("blocking_gate", "")).strip()
-        next_action = str(context.get("recommended_host_action", "")).strip()
-        if not status:
-            return ""
-        if gate:
-            action_text = f" 下一步：{next_action}。" if next_action else ""
-            return (
-                f" 当前流程状态为 {status}，入口 gate={gate}。"
-                " 这说明当前代码版本还停在正式确认门之前，不能把“已经生成了一批文件”直接当成交付完成。"
-                + action_text
-            )
-        return f" 当前流程状态为 {status}，主入口检查已闭环。"
+        from .host_workflow_context import workflow_signal_summary
+
+        return workflow_signal_summary(
+            self.workflow_context if isinstance(self.workflow_context, dict) else {}
+        )
 
     def _baseline_signal_summary(self) -> str:
         baseline = self.baseline_governance if isinstance(self.baseline_governance, dict) else {}
@@ -1825,22 +1817,14 @@ class ProofPackBuilder:
                 summary="quality gate report is stale relative to current applicable evidence",
                 path=str(file_path),
             )
-        if json_path is not None:
-            passed = payload.get("passed") is True
-            status = "ready" if passed else "pending"
-            summary = (
-                "quality gate report generated"
-                if passed
-                else "quality gate indicates unresolved issues"
-            )
-        else:
-            text = file_path.read_text(encoding="utf-8", errors="ignore").lower()
-            if "fail" in text or "未通过" in text:
-                status = "pending"
-                summary = "quality gate indicates unresolved issues"
-            else:
-                status = "ready"
-                summary = "quality gate report generated"
+        problem = quality_report_problem(payload) if json_path else "缺少可核验的质量报告 JSON"
+        passed = not problem and payload.get("passed") is True
+        status = "ready" if passed else "pending"
+        summary = (
+            "quality gate report generated"
+            if passed
+            else "quality gate indicates unresolved issues" + (f" · {problem}" if problem else "")
+        )
         return ProofPackArtifact(
             name="Quality Gate",
             status=status,

@@ -70,7 +70,7 @@ class AIPromptGenerator:
     # Main entry point
     # ------------------------------------------------------------------
 
-    def generate(self) -> str:
+    def generate(self, *, task_description: str = "") -> str:
         """生成 AI 提示词"""
         import yaml  # type: ignore[import-untyped]
 
@@ -132,6 +132,7 @@ class AIPromptGenerator:
         ctx = {
             "name": artifact_name,
             "project_config": project_config,
+            "task_description": task_description or description,
             "description": description,
             "frontend": frontend,
             "request_mode": request_mode,
@@ -217,6 +218,7 @@ class AIPromptGenerator:
             PromptSection(
                 name="knowledge_constraints",
                 content_fn=self._section_knowledge_constraints,
+                cacheable=False,
                 priority=40,
             )
         )
@@ -552,10 +554,19 @@ PRD 必须声明 SemVer 版本策略，说明破坏性变更、新功能和修�
 4. 修复后先验证原失败和受影响行为，执行既有必过检查并刷新相应证据；前端验证仅在本轮涉及 UI 时执行。"""
 
     def _section_knowledge_constraints(self, **ctx: object) -> str:
-        # Knowledge constraints are woven into execution_order (phase 0 steps 2-3)
-        # and into session_context (expert section).  Return empty to avoid
-        # duplication — the constraints are already present.
-        return ""
+        # Knowledge is independent of expert/toolkit availability. New projects
+        # without a local knowledge tree still receive relevant packaged examples.
+        from ..orchestrator.knowledge_pusher import KnowledgePusher, communication_prompt
+
+        phase = self._current_phase()
+        request = str(ctx.get("task_description") or "")
+        folder = self.project_dir / "knowledge"
+        if not folder.is_dir():
+            return communication_prompt(phase, request, folder)
+        config = cast(dict, ctx.get("project_config") or {})
+        stack = {k: str(config.get(k) or "") for k in ("frontend", "backend", "database")}
+        pusher = KnowledgePusher(folder, tech_stack=stack, project_description=request)
+        return pusher.get_phase_knowledge(phase).to_prompt_injection()
 
     def _section_document_confirmation_gate(self, **ctx: object) -> str:
         # The confirmation gate is rendered inside execution_order as phase 1.5.
@@ -1006,38 +1017,6 @@ import {{ Save, Search, Settings }} from 'lucide-react';
         lines.append("### 知识约束")
         lines.append(knowledge_authority_guidance())
         lines.append("")
-
-        # 知识推送引擎注入（按阶段自动推送精准知识子集）
-        try:
-            from ..orchestrator.knowledge_pusher import KnowledgePusher
-
-            knowledge_dir = self.project_dir / "knowledge"
-            if knowledge_dir.is_dir():
-                import yaml as _yaml  # type: ignore[import-untyped]
-
-                _cfg_path = self.project_dir / "fundev.yaml"
-                _tech: dict = {}
-                _project_description = ""
-                if _cfg_path.exists():
-                    with open(_cfg_path, encoding="utf-8") as _f:
-                        _cfg = _yaml.safe_load(_f) or {}
-                    _tech = {
-                        "frontend": _cfg.get("frontend", ""),
-                        "backend": _cfg.get("backend", ""),
-                        "database": _cfg.get("database", ""),
-                    }
-                    _project_description = str(_cfg.get("description", ""))
-                pusher = KnowledgePusher(
-                    knowledge_dir=knowledge_dir,
-                    tech_stack=_tech,
-                    project_description=_project_description,
-                )
-                phase_push = pusher.get_phase_knowledge(phase)
-                injection = phase_push.to_prompt_injection()
-                if injection.strip():
-                    lines.append(injection)
-        except Exception:
-            pass
 
         # 交叉审查指令（优先从 review_protocol 动态生成）
         try:
