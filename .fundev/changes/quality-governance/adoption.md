@@ -14,13 +14,12 @@
 
 ## 改动范围
 
-- fundev/orchestrator/knowledge.py
-- fundev/workflow_state.py
-- fundev/deployers/rehearsal_runner.py
-- tests/unit/test_rehearsal_runner.py
-- tests/unit/test_workflow_state.py
-- tests/integration/test_cli.py
-- tests/integration/test_web_api.py
+- .agents/skills/fundev-jam/SKILL.md
+- .agents/skills/fundev/SKILL.md
+- .claude-plugin/marketplace.json
+- .claude/skills/fundev/SKILL.md
+- .dsh/skills/fundev-jam/SKILL.md
+- .dsh/skills/fundev/SKILL.md
 - .fundev/changes/quality-governance/adoption.md
 - .fundev/changes/quality-governance/change.yaml
 - .fundev/changes/quality-governance/checklist.md
@@ -34,15 +33,28 @@
 - .fundev/evidence/tasks/quality-governance/1.4.json
 - .fundev/evidence/tasks/quality-governance/1.5.json
 - .gitignore
+- CHANGELOG.md
+- docs/HOST_USAGE_GUIDE.md
+- docs/INSTALL_OPTIONS.md
+- docs/PUBLISHING.md
 - docs/QUALITY_GOVERNANCE.md
+- docs/QUICKSTART.md
+- docs/README.md
 - docs/product/fundev-architecture.md
 - docs/product/fundev-prd.md
 - docs/product/fundev-research.md
 - docs/product/fundev-uiux.md
+- docs/releases/5.4.0.md
+- fundev-website/lib/constants.ts
+- fundev.yaml
+- fundev/__init__.py
 - fundev/artifact_utils.py
 - fundev/cli_pipeline_runtime_mixin.py
+- fundev/deployers/rehearsal_runner.py
 - fundev/extensions/evidence.py
 - fundev/extensions/service.py
+- fundev/integrations/dsh_plugin/package.json
+- fundev/orchestrator/knowledge.py
 - fundev/reviewers/architecture_drift.py
 - fundev/reviewers/fresh_verification_evidence.py
 - fundev/reviewers/quality_gate_evidence_mixin.py
@@ -130,17 +142,30 @@
 - fundev/web/frontend/src/Evidence.tsx
 - fundev/web/frontend/src/components/QualityReport.tsx
 - fundev/web/frontend/src/style.css
+- fundev/workflow_state.py
+- install.sh
+- plugins/fundev-claude/.claude-plugin/plugin.json
+- plugins/fundev-claude/skills/fundev/SKILL.md
+- plugins/fundev-codex/.codex-plugin/plugin.json
+- plugins/fundev-codex/skills/fundev-jam/SKILL.md
+- plugins/fundev-codex/skills/fundev/SKILL.md
+- pyproject.toml
 - scripts/verify_fundev_project.py
 - tests/extensions/test_fresh_verification_service.py
+- tests/integration/test_cli.py
 - tests/integration/test_project_quality_web.py
 - tests/integration/test_quality_scan_entrypoints.py
+- tests/integration/test_web_api.py
 - tests/unit/test_proof_pack_enhanced.py
 - tests/unit/test_quality_evidence_consistency.py
 - tests/unit/test_quality_gate.py
 - tests/unit/test_quality_scope.py
+- tests/unit/test_rehearsal_runner.py
 - tests/unit/test_release_readiness.py
 - tests/unit/test_release_readiness_enhanced.py
 - tests/unit/test_ui_review_evidence.py
+- tests/unit/test_workflow_state.py
+- uv.lock
 
 ## 验证与未验证
 
@@ -171,6 +196,12 @@
 复审继续沿调用链核对了流程恢复和演练入口。两者也需检查版本、有效输入和报告结论。流水线写入演练前指标与最终指标后，重新执行质量评估，复核失败不再展示全部通过。沟通知识纳入已有阶段路由，验收样本从真实红队报告写入入口生成版本绑定。以上均保留已有失败及跳过判定。
 
 后续恢复到中后段时，仍在未显式跳过质量检查的情况下重建质量复核逻辑。记录最终指标并重新评估后，按最终报告重建交付包并执行适用的演练检查，防止旧版压缩包或演练结果继续被当作当前证据。该过程不执行部署。
+
+## 5.4.0 发布准备
+
+维护者在验收 9e910bc9 后要求发布新版并部署官网，确认同步 PyPI 和在登录有效时发布 npm 插件。按 docs/VERSIONING.md 将 5.3.0 之后的归一性、任务验收、沟通与质量工作台作为兼容新增功能发布。仅同步版本、宿主生成副本和说明，不更改代码行为、既有审批、验收阈值或独立引导器。
+
+待发布。以最终版本提交的主分支 CI、发布预检、制品回执及公开渠道核验为准。既有开发工作项通过记录不替代包验收，Claude Code 真人操作仍未核实。若发现问题，保留历史标签和已发布制品，另以修复版本处理。
 
 ## 决定与回退
 
