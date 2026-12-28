@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-28T09:07:29.564554+00:00",
+  "at": "2026-12-28T09:18:55.117019+00:00",
   "status": "passed",
   "binding": {
     "change": "quality-governance",
     "task": "1.2",
     "definition": "72dd0d6d2c74141b085340c96a9477efa5f23ab12d0b8c67f3aa2033cee6e8a0",
-    "report": "output/quality-evidence/quality-governance/accepted-review.xml",
-    "report_digest": "sha256:68a4d5ba7ad9e2a95d733b89628504f6bb8691f5a85b8a16e33d626cfa2e0786",
+    "report": "output/quality-evidence/quality-governance/acceptance-final.xml",
+    "report_digest": "sha256:514bdf665de679c1cb897f2f9de11fb195519a17e40ce64c8ae44f9fb8bc16cf",
     "cases": [
       "test_active_change_rejects_conflicting_or_wrong_candidate_quality",
       "test_rehearsal_runner_passes_when_all_artifacts_ready",
@@ -47,7 +47,7 @@
       "fundev/workflow_state.py": "2913d756a3c3b5a0b1921052fb865db52b7b0da375227c69e3054f6b66478b77",
       "fundev/deployers/rehearsal_runner.py": "e1729d2ceb63872ea54b90206ef217e9b3bda34e34620c0905b2ea56d34fa52e"
     },
-    "executed": 45
+    "executed": 49
   },
   "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
 }

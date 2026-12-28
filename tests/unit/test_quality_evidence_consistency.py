@@ -199,3 +199,46 @@ def test_redteam_total_failure_remains_a_gate_failure(tmp_path):
     result = gate.check(report)
     assert not result.passed
     assert any("红队审查未通过" in failure for failure in result.critical_failures)
+
+
+@pytest.mark.parametrize("outcome", ["passed", "incomplete", "failed", "skipped"])
+def test_final_package_and_rehearsal_use_recomputed_gate(tmp_path, monkeypatch, outcome):
+    from types import SimpleNamespace
+
+    from fundev import deployers
+    from fundev.cli_pipeline_runtime_mixin import _refresh_delivery_evidence
+
+    events = []
+    gate = put(tmp_path, "output/demo-quality-gate.json", "final")
+
+    def package(self, cicd_platform):
+        events.append(("package", gate.read_text(encoding="utf-8")))
+        return {"status": "incomplete" if outcome == "incomplete" else "ready"}
+
+    def check(self):
+        assert events == [("package", "final")]
+        events.append(("run", gate.read_text(encoding="utf-8")))
+        return SimpleNamespace(passed=outcome != "failed")
+
+    monkeypatch.setattr(deployers.DeliveryPackager, "package", package)
+    monkeypatch.setattr(deployers.LaunchRehearsalRunner, "run", check)
+    monkeypatch.setattr(
+        deployers.LaunchRehearsalRunner,
+        "write",
+        lambda self, result: events.append(("written", result.passed)),
+    )
+
+    def refresh():
+        return _refresh_delivery_evidence(
+            tmp_path, "demo", "github", verify_rehearsal=outcome != "skipped"
+        )
+
+    if outcome in {"incomplete", "failed"}:
+        with pytest.raises(RuntimeError):
+            refresh()
+    else:
+        assert refresh()["status"] == "ready"
+    if outcome in {"incomplete", "skipped"}:
+        assert events == [("package", "final")]
+    else:
+        assert events[-1] == ("written", outcome == "passed")

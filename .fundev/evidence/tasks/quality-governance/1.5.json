@@ -1,17 +1,21 @@
 {
-  "at": "2026-12-28T09:07:31.182102+00:00",
+  "at": "2026-12-28T09:18:56.711343+00:00",
   "status": "passed",
   "binding": {
     "change": "quality-governance",
     "task": "1.5",
     "definition": "8e5a00b584926d2a9b44fc692fefb1aa5e894ebea33a166e14221bd7e8fd06b9",
-    "report": "output/quality-evidence/quality-governance/accepted-review.xml",
-    "report_digest": "sha256:68a4d5ba7ad9e2a95d733b89628504f6bb8691f5a85b8a16e33d626cfa2e0786",
+    "report": "output/quality-evidence/quality-governance/acceptance-final.xml",
+    "report_digest": "sha256:514bdf665de679c1cb897f2f9de11fb195519a17e40ce64c8ae44f9fb8bc16cf",
     "cases": [
       "test_project_verification_requires_exact_confirmed_target",
       "test_quality_dependency_order_matches_the_writer_and_rejects_changed_inputs",
       "test_pipeline_metrics_invalidate_current_results_on_add_edit_or_delete",
       "test_rerun_preserves_review_but_never_promotes_old_approval",
+      "test_final_package_and_rehearsal_use_recomputed_gate[passed]",
+      "test_final_package_and_rehearsal_use_recomputed_gate[incomplete]",
+      "test_final_package_and_rehearsal_use_recomputed_gate[failed]",
+      "test_final_package_and_rehearsal_use_recomputed_gate[skipped]",
       "test_frontend_none_delivery_closure_and_identity_ignore_ui_evidence",
       "test_quality_gate_json_uses_structured_passed_field"
     ],
@@ -25,9 +29,9 @@
       "scripts/verify_fundev_project.py": "4b7214f7d64c34c8dc0b3fcd395c46b78c047c8f802d767100d3900dd4687e93",
       "fundev/reviewers/fresh_verification_evidence.py": "d71c3c1b80421d16d2668aeb9c3cb878148d37b79f55142de0df70ba99e57f41",
       "fundev/proof_pack.py": "61c882575ae65ce4c2ad6f2f9b16a1e3b91cae340a1b461b3725a6506874cd74",
-      "fundev/cli_pipeline_runtime_mixin.py": "2fce396ecb274461129f712bf367ae5cbb0d64bc0f914cd155c17eb956111f6f"
+      "fundev/cli_pipeline_runtime_mixin.py": "58be5e98deb9badcddc09b27f7615a23d6683c024097c6f0df8a15b4a3ffac43"
     },
-    "executed": 45
+    "executed": 49
   },
   "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
 }

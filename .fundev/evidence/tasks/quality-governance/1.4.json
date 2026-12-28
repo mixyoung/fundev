@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-28T09:07:30.624085+00:00",
+  "at": "2026-12-28T09:18:56.108309+00:00",
   "status": "passed",
   "binding": {
     "change": "quality-governance",
     "task": "1.4",
     "definition": "04bb69f9bfba785975fb32e85687569307916db92c73973d17778d84210ed5f8",
-    "report": "output/quality-evidence/quality-governance/accepted-review.xml",
-    "report_digest": "sha256:68a4d5ba7ad9e2a95d733b89628504f6bb8691f5a85b8a16e33d626cfa2e0786",
+    "report": "output/quality-evidence/quality-governance/acceptance-final.xml",
+    "report_digest": "sha256:514bdf665de679c1cb897f2f9de11fb195519a17e40ce64c8ae44f9fb8bc16cf",
     "cases": [
       "test_git_ceiling_does_not_mask_new_repo_or_override",
       "test_evidence_read_enforces_size_across_chunks",
@@ -25,7 +25,7 @@
       "fundev/reviewers/ui_review_evidence.py": "f0a0661f5e0cfcef580892787ffc4b8b04e61e4bffc29fd5b67966b5537e8d3e",
       "fundev/utils/git_context.py": "4345a2e4885a88dd63cdd60b8fe0a58fd4c5e760e2d45bffa0976222070821ec"
     },
-    "executed": 45
+    "executed": 49
   },
   "docs_digest": "883dd23d70cd6635d8f3787a11095725cab1396c4283cf5d40e323156a8c4a48"
 }

@@ -49,6 +49,32 @@ PRODUCT_SUPPORTED_HOST_TOOLS = list(PRODUCT_HOST_TOOL_IDS)
 SPECIAL_INSTALL_HOST_TOOLS = list(SPECIAL_INSTALL_HOST_TOOL_IDS)
 
 
+def _refresh_delivery_evidence(
+    project_dir: Path,
+    project_name: str,
+    platform: str,
+    *,
+    verify_rehearsal: bool,
+) -> dict[str, object]:
+    """Rebuild artifacts dependent on the final, recomputed quality report."""
+    from .deployers import DeliveryPackager, LaunchRehearsalRunner
+
+    package = DeliveryPackager(project_dir=project_dir, name=project_name).package(
+        cicd_platform=platform
+    )
+    if package.get("status") != "ready" or package.get("missing_required_count"):
+        raise RuntimeError("最终交付包不完整，不能报告门禁通过。")
+    if verify_rehearsal:
+        runner = LaunchRehearsalRunner(
+            project_dir=project_dir, project_name=project_name, cicd_platform=platform or "github"
+        )
+        result = runner.run()
+        runner.write(result)
+        if not result.passed:
+            raise RuntimeError("最终质量报告和交付包的演练复核未通过。")
+    return package
+
+
 class CliPipelineRuntimeMixin:
     def _cmd_pipeline(self, args) -> int:
         from .orchestrator.publication import PhasePublication
@@ -1228,11 +1254,9 @@ class CliPipelineRuntimeMixin:
 
             # ========== 第 6 阶段: 质量门禁 ==========
             _start_stage("6", "质量门禁")
-            if _should_skip_for_resume(6):
-                self.console.print("[yellow]第 6 阶段: 质量门禁检查 (resume 跳过)[/yellow]")
-                self.console.print("")
-                _record_stage(True, details={"skipped": True, "reason": "resume"})
-            elif not args.skip_quality_gate:
+            # Later stages rewrite the metrics report even on resume. Restore
+            # the scoring callback and validate its inputs before proceeding.
+            if not args.skip_quality_gate:
                 self.console.print("[cyan]第 6 阶段: 质量门禁检查...[/cyan]")
                 from .reviewers import QualityGateChecker
 
@@ -1657,6 +1681,13 @@ class CliPipelineRuntimeMixin:
                 )
 
             metric_files = _finalize_metrics(success=True)
+            if refresh_gate is not None:
+                delivery_outputs = _refresh_delivery_evidence(
+                    project_dir,
+                    project_name,
+                    args.cicd,
+                    verify_rehearsal=not args.skip_redteam and not args.skip_rehearsal_verify,
+                )
             contract_files = _finalize_contract(success=True)
             from .analyzer import FeatureChecklistBuilder
 
