@@ -880,6 +880,16 @@ class CliHostCommandsMixin:
                     )
                 )
             )
+            self.console.print(
+                f"插件要求 DSH {plugin['required_dsh']}。"
+                + (
+                    "desktop 已选中同版插件。"
+                    if plugin["desktop_enabled"]
+                    else "desktop 未核实启用。"
+                )
+                + "请用 dsh --version 核对版本，在新会话调用 fundev_status 验证加载。",
+                markup=False,
+            )
             for error in plugin["errors"]:
                 self.console.print(error, markup=False)
         for title, key in (

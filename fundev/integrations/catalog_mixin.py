@@ -1468,7 +1468,7 @@ class IntegrationCatalogMixin:
             "evidence": [
                 "DSH 0.2.3-alpha.4 桌面已验证插件装载、原生命令、写入检查、回执和从调研进入文档阶段",
                 "DSH 原生技能、dsh-v1 协议与 Core 写入门禁见 docs/DSH_PLUGIN.md",
-                "插件的 DSH 版本范围为 >=0.2.2 <0.3.0，插件与 Python 核心需使用相同版本",
+                "插件与 Python 核心需使用相同版本。支持的 DSH 范围见插件清单 engines.dsh 和 doctor --detail",
             ],
         },
         "antigravity-cli": {

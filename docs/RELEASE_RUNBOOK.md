@@ -9,6 +9,7 @@
 - 不覆盖已有标签、Release 或附件，不强推标签，不以管理员方式绕过主线保护。
 - 项目旧开发任务的应用质量报告不能冒充包发布证据；本次包发布准备不得改写旧任务的确认状态。
 - DSH 的适配等级见[宿主矩阵](HOST_MATRIX.md)。每次发布分别核对插件与核心版本、桌面会话运行情况和业务部署状态。
+- npm 发布 `fundev-dsh` 成功后，核对 `npm view fundev-dsh@latest version engines.dsh` 与发布包一致。官网构建时运行 `python3 scripts/sync_dsh_market.py --write`，按 npm 发布清单更新插件发现索引，并回读校验线上文件。若 npm 晚于首次部署，按下文官网补发流程刷新。下次发版准备时运行同一命令并审阅 `docs/plugin-market/index.json` 的差异。每个正式版本沿用发布时的兼容范围。
 - 未取得证据的既有必过项必须标为受阻（`BLOCKED`），不能靠改阈值、伪造回执或跳过检查放行。
 
 ## 发布前检查

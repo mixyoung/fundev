@@ -2,6 +2,7 @@
 // This does not claim AgentLoop, protected confirmation provenance or desktop acceptance.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -17,13 +18,107 @@ assert.ok(python && frozen && base, 'Explicit isolated runtime inputs are requir
 const runtimeVersion = JSON.parse(await readFile(
   path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8',
 )).version;
-assert.ok(['0.2.2-rc.3', '0.3.0-rc.1'].includes(runtimeVersion), 'Unreviewed DSH fixture ' + runtimeVersion);
+const reviewed = ['0.2.2-rc.3', '0.3.0-rc.1',
+  '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1'];
+assert.ok(reviewed.includes(runtimeVersion), 'Unreviewed DSH fixture ' + runtimeVersion);
 console.log('DSH command registry fixture:', runtimeVersion);
 const require = createRequire(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'));
 const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href);
 const { CommandRuntime } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-commands')).href);
 const run = promisify(execFile);
 let serial = 0;
+
+if (runtimeVersion.startsWith('0.4.')) {
+  const service = async name => import(pathToFileURL(require.resolve('@deepseek-ai/dsh-' + name)).href);
+  test('DSH accepts the manifest without exemptions and keeps the reviewed boundaries', async () => {
+    const { evaluatePluginCompatibility, getDshRuntimeVersion } = await service('app-boot');
+    const manifest = JSON.parse(await readFile(
+      new URL('../../fundev/integrations/dsh_plugin/package.json', import.meta.url), 'utf8'));
+    assert.equal(getDshRuntimeVersion(), runtimeVersion);
+    assert.equal(evaluatePluginCompatibility(manifest), undefined);
+    for (const version of ['0.2.2', '0.3.0-rc.5', ...reviewed.slice(2)]) {
+      assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version);
+    }
+    for (const version of ['0.2.1', '0.3.0', '0.4.0-rc.2', '0.4.0', '0.5.0-alpha.1']) {
+      assert.equal(evaluatePluginCompatibility(manifest, {}, version)?.exempted, false, version);
+    }
+  });
+
+  test('DSH native tool dispatch, command registration and workspace changes', async () => {
+    const { SystemPrompt } = await service('system-prompt');
+    const { ToolRuntime } = await service('tools');
+    const native = await service('tool-registry-native');
+    const { root, agent } = await fixture();
+    const ctx = new Context();
+    new SystemPrompt(ctx, { toolOrder: { get: () => undefined } });
+    const commands = new CommandRuntime(ctx);
+    const tools = new ToolRuntime(ctx);
+    native.apply(ctx);
+    let cwd = root;
+    let host;
+    ctx.provide('workingDirectory');
+    ctx.provide('agents');
+    ctx.set('workingDirectory', { get: () => cwd, host: () => host });
+    ctx.set('agents', { get: () => undefined });
+    apply(ctx, { pythonExecutable: python });
+    assert.deepEqual(commands.list(agent).map(c => c.name), ['fundev', 'fundev-jam']);
+    assert.deepEqual(tools.getAll(agent).map(tool => tool.name), ['fundev_status']);
+    let writes = 0;
+    tools.register({
+      name: 'write', description: 'Test dispatch only',
+      parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
+      output: { schema: { type: 'boolean' }, render: () => [{ type: 'text', text: 'sentinel' }] },
+      async execute() { writes++; return true; },
+    });
+    const signal = AbortSignal.timeout(30000);
+    async function call(name, args = {}) {
+      const { results } = await tools.execute({
+        agent, signal, calls: [{ id: randomUUID(), name, arguments: JSON.stringify(args) }],
+      });
+      return results[0].result;
+    }
+    const status = await call('fundev_status');
+    assert.equal(status.isError, false);
+    assert.equal(status.value.reason, 'not_setup');
+    assert.match(status.content[0].text, /Fundev 项目检查/);
+    assert.equal((await call('write')).isError, false);
+    assert.equal(writes, 1);
+    const other = await mkdtemp(path.join(base, 'other-'));
+    await writeFile(path.join(other, 'AGENTS.local.md'),
+      '<!-- BEGIN FUNDEV DSH -->\nmanaged\n<!-- END FUNDEV DSH -->\n');
+    cwd = other;
+    assert.match((await call('write')).error.message, /未绑定工作项/);
+    assert.equal(writes, 1);
+    assert.equal((await call('fundev_status')).value.reason, 'workspace');
+    cwd = root;
+    host = { id: 'remote', cwd: root };
+    assert.equal((await call('fundev_status')).value.reason, 'workspace');
+    const review = await commands.execute(agent, '/fundev 只读审查', [], signal);
+    assert.equal(review.result.kind, 'error');
+    assert.equal(agent.messages.length, 0);
+    host = undefined;
+    await writeFile(path.join(root, 'readme.txt'), 'fixture');
+    assert.equal((await commands.execute(agent, '/fundev-jam 只读审查', [], signal)).result.kind, 'success');
+    assert.equal(agent.messages.length, 1);
+    assert.match((await call('write')).error.message, /门禁/);
+    assert.equal(writes, 1);
+    tools.register({
+      name: 'read', description: 'Test dispatch only',
+      parameters: { type: 'object', properties: { file_path: { type: 'string' } },
+        required: ['file_path'], additionalProperties: false },
+      output: { schema: { type: 'boolean' }, render: () => [{ type: 'text', text: 'read' }] },
+      async execute() { return true; },
+    });
+    const args = { file_path: 'readme.txt' };
+    assert.equal((await call('read', args)).isError, false);
+    ctx.on('tools/pre-execute', async (_exec, next) => {
+      const decision = await next();
+      cwd = other;
+      return decision;
+    });
+    assert.match((await call('read', args)).error.message, /已切换项目/);
+  });
+}
 
 async function snapshot(root, prefix = '') {
   const result = {};

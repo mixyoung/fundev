@@ -80,9 +80,11 @@ export async function connectOnFirstUse(ctx, agent, root, signal, execute = run)
     if (!await approve(service, agent, signal, version, root, uv) || signal?.aborted) {
       return '已取消接入，未启动任务。';
     }
-    if (path.relative(agent.session.header.cwd, root) || path.relative(await realpath(root), root)) {
-      return '项目已切换，请在目标项目重试。';
-    }
+    // The host may change the active root without changing the session header.
+    const sameProject = () => ctx.workingDirectory.host?.(agent.session) == null
+      && !path.relative(agent.session.header.cwd, root)
+      && !outside(root, ctx.workingDirectory.get(agent.session));
+    if (path.relative(await realpath(root), root) || !sameProject()) return '项目已切换，请在目标项目重试。';
     const options = { cwd: homedir(), env: setupEnvironment(), signal, shell: false,
       windowsHide: true, timeout: 15000, maxBuffer: 512 * 1024 };
     const { stdout } = await execute(uv, ['tool', 'dir', '--no-config'], options);
@@ -101,7 +103,7 @@ export async function connectOnFirstUse(ctx, agent, root, signal, execute = run)
     if (check.stdout.trim() !== version) {
       return '已有核心与插件版本不同，已保留原安装。请将两者统一到 ' + version + ' 再试。';
     }
-    if (signal?.aborted || await exists(settings)) return '接入已取消或配置已变化，请重新核对。';
+    if (signal?.aborted || await exists(settings) || !sameProject()) return '接入已取消或项目、配置已变化，请重新核对。';
     // The desktop already owns the bundle. Reuse the CLI's preparation-only mode.
     await execute(python, ['-I', '-B', '-X', 'utf8', '-m', 'fundev.cli', 'install',
       '--host', 'deepseek-harness', '--with-dsh-plugin', '--yes', '--skip-doctor'],

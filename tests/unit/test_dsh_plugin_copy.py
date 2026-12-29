@@ -147,6 +147,9 @@ def test_desktop_cli_uses_official_command_once_and_checks_result(tmp_path, monk
     monkeypatch.setattr(plugin.shutil, "which", lambda name, path: command)
 
     def add(args, **options):
+        if args == [command, "--version"]:
+            assert options["cwd"] == Path(command).parent
+            return plugin.subprocess.CompletedProcess(args, 0, stdout="0.4.0-rc.1\n")
         calls.append(args)
         assert options["cwd"] == UserDirectoryContext.current().home / ".fundev/dsh-plugin"
         assert not options.get("shell")
@@ -169,6 +172,45 @@ def test_desktop_cli_uses_official_command_once_and_checks_result(tmp_path, monk
     assert cli.run([*args, "--enable-dsh-plugin"]) == 0
     assert calls == [[command, "plugin", "--profile", "desktop", "add", f"./{__version__}"]]
     assert plugin.read_config()["pythonExecutable"] == sys.executable
+    state = plugin.diagnose()
+    assert state["desktop_enabled"] and state["runtime_status"] == "unverified"
+    assert state["required_dsh"] == plugin.required_dsh()
+
+
+def test_unsupported_runtime_preserves_shared_configuration(tmp_path, monkeypatch):
+    desktop, _ = _desktop_project(tmp_path, monkeypatch)
+    original = (desktop / "package.json").read_bytes()
+    command = str(tmp_path / "bin" / "dsh")
+    monkeypatch.setattr(plugin.shutil, "which", lambda name, path: command)
+
+    def probe(args, **options):
+        assert args == [command, "--version"]
+        return plugin.subprocess.CompletedProcess(args, 0, stdout="0.5.0\n")
+
+    monkeypatch.setattr(plugin.subprocess, "run", probe)
+    with pytest.raises(ValueError, match="DSH 0.5.0 .*不兼容"):
+        plugin.prepare_plugin(Path.cwd(), desktop=True)
+    assert (desktop / "package.json").read_bytes() == original
+    assert not plugin.read_config()
+    assert not Path(plugin.diagnose()["path"]).exists()
+
+
+def test_same_version_different_engines_not_reused(tmp_path, monkeypatch):
+    desktop, data = _desktop_project(tmp_path, monkeypatch)
+    data["dependencies"]["fundev-dsh"] = __version__
+    data["dsh"]["profile"]["bundles"].append("fundev-dsh")
+    (desktop / "package.json").write_text(json.dumps(data))
+    target = desktop / "node_modules/fundev-dsh"
+    target.mkdir(parents=True)
+    package = json.loads((plugin.source_dir() / "package.json").read_bytes())
+    package["engines"]["dsh"] = ">=0.2.2 <0.3.0"
+    (target / "package.json").write_text(json.dumps(package))
+    report = plugin.diagnose()
+    assert report["registered"] and not report["desktop_enabled"]
+    assert "兼容范围不同" in report["errors"][0]
+    with pytest.raises(ValueError, match="兼容范围不同"):
+        plugin.prepare_plugin(Path.cwd(), desktop=True)
+    assert not plugin.read_config()
 
 
 @pytest.mark.parametrize("mode", ["disabled", "missing", "wrong-version", "empty-success"])
@@ -207,6 +249,8 @@ def test_wizard_can_enable_and_refuses_unrelated_hosts(tmp_path, monkeypatch):
     from rich.prompt import Confirm
 
     _desktop_project(tmp_path, monkeypatch)
+    monkeypatch.setattr(plugin, "_dsh_executable", lambda root: "dsh")
+    monkeypatch.setattr(plugin, "_check_runtime", lambda path: None)
     cli = FundevCLI()
     calls = []
     monkeypatch.setattr(cli, "_render_install_intro", lambda **kwargs: None)

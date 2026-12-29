@@ -76,11 +76,23 @@ jobs:
         run: python scripts/check_normalization.py
       - name: Verify normalization regressions
         run: python -m pytest tests/unit/test_normalization_checker.py tests/unit/test_project_normalization.py -q
-      - name: Prepare Node for offline console checks
+      - name: Prepare Node for DSH and console checks
         if: runner.os == 'Linux'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - name: Verify DSH manifest, native commands and tool policy
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          export FUNDEV_DSH_TEST_RUNTIME="$RUNNER_TEMP/dsh-runtime"
+          export FUNDEV_DSH_TEST_ROOT="$RUNNER_TEMP/dsh-projects"
+          export FUNDEV_DSH_TEST_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          mkdir -p "$FUNDEV_DSH_TEST_RUNTIME" "$RUNNER_TEMP/dsh-home"
+          npm install --prefix "$FUNDEV_DSH_TEST_RUNTIME" --ignore-scripts --no-save --no-audit --no-fund \
+            @deepseek-ai/dsh-{app-boot,commands,system-prompt,tools,tool-registry-native}@0.4.0-rc.1
+          export HOME="$RUNNER_TEMP/dsh-home" DSH_HOME="$RUNNER_TEMP/dsh-home/.dsh"
+          node --test tests/integration/dsh_*.test.mjs tests/integration/dsh_native_scope.mjs
       - name: Verify shared design semantics and console
         if: runner.os == 'Linux'
         working-directory: fundev/web/frontend

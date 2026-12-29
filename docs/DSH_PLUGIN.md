@@ -4,11 +4,15 @@ DeepSeek Harness（DSH）在 [Fundev 宿主矩阵](HOST_MATRIX.md)中的适配�
 
 项目技能提供标准和冲刺两套流程说明。可选的 `fundev-dsh` 插件在当前 DSH 会话注册原生命令 `/fundev`、`/fundev-jam` 和只读工具 `fundev_status`。Python Core 持有工作项、核对阶段和写入范围，插件通过 `dsh-v1` 调用它。
 
-插件要求 DSH `>=0.2.2 <0.3.0`，并需要同版 Fundev 核心。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
+插件需要同版 Fundev 核心。当前源码保留原有的 DSH `>=0.2.2 <0.3.0` 范围，新增 `0.4.0-alpha.1` 至 `0.4.0-rc.1`（含两端）。先装好 [uv](https://docs.astral.sh/uv/)，以下两个入口任选一个。
+
+**使用 DSH 0.4 时先核对安装来源。** 从 `fundev-dsh@5.5.1` 起支持上述 0.4 预发布版本。请用 `dsh --version` 和 `npm view fundev-dsh@latest engines.dsh` 核对。使用本地插件时查看该目录的 `package.json` 中的 `engines.dsh`。选用兼容的发布包或配套源码，保留 DSH 的版本检查。
 
 请使用 DSH 的原生工具模式。程序化工具调用（PTC）只把 `run_code` 暴露给模型，Fundev 无法逐项核对其中的文件操作，因此受管会话会拒绝该调用。工作项的本地授权也不能转给其他执行主机。
 
-DSH [版本检查](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/app-boot/src/plugin-compatibility.ts#L51-L60)包含预发布版。当前范围允许 `0.3.0-rc.1`，排除 `0.3.0` 正式版。版本检查通过后，仍需在目标会话验证命令和写入范围。
+DSH [版本检查](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-rc.1/packages/boot/app-boot/src/plugin-compatibility.ts#L45-L54)包含预发布版。当前范围允许 `0.3.0-rc.5`，排除 `0.3.0` 和 `0.4.0` 正式版。版本检查通过后，仍需在目标会话验证命令和写入范围。
+
+使用多个工作目录时，命令和状态工具只认会话原始项目及其本地子目录。切换到其他项目或执行主机后，请在目标项目重新开会话。工具等待审批期间切换目录，也会阻止原调用继续执行。
 
 ## 从 DSH 插件页开始
 
@@ -26,7 +30,7 @@ DSH [版本检查](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38
 fundev install --host dsh --enable-dsh-plugin
 ```
 
-两个入口共用同一个 Fundev 安装器，写入项目技能、规则、用户级插件副本和解释器配置。终端快捷入口还调用 [DSH 桌面端官方命令](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md) 将本地组合包加入 `desktop` 配置档。已启用的同版插件直接复用。已有停用记录、版本不符或安装不完整时，请在插件页核对处理。单独指定 `--yes` 不会选装插件。
+两个入口共用同一个 Fundev 安装器，写入项目技能、规则、用户级插件副本和解释器配置。终端启用时先查询 `dsh --version`，已知版本不兼容时会在写入用户级副本和解释器配置前停止。随后调用 [DSH 桌面端官方命令](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md) 将本地组合包加入 `desktop` 配置档。已启用的同版插件还需匹配兼容范围才能复用。已有停用记录、版本不符或安装不完整时，请在插件页核对处理。单独指定 `--yes` 不会选装插件。
 
 重新打开 DSH，在项目新会话中调用 `fundev_status` 检查项目技能和规则。成功登记只能说明配置档选中了插件，实际加载以会话中的命令和工具为准。以后换项目可以直接发送开发需求，原生命令能独立启动流程。如需新项目也有技能菜单和规则，在其根目录运行 `fundev install --host dsh --yes`。
 
@@ -91,7 +95,12 @@ https://mixyoung.github.io/fundev/plugin-market/index.json
 
 ## 诊断和卸载
 
-运行 `fundev doctor --host deepseek-harness --json`。`dsh_plugin` 中的 `copy_ok` 比较受管副本和安装包，`version` 与 `expected_version` 核对版本，`config_ok` 检查用户配置中的路径，`registered` 与 `profiles` 展示可读配置档中的登记。自管包或仅在加载行配置时，对应的副本或用户配置检查可能为 false。诊断不改写配置档，登记本身也无法证明插件已在当前会话运行。
+运行 `fundev doctor --host deepseek-harness --detail` 或使用 `--json` 查看 `dsh_plugin`。诊断不会启动 DSH 或修改配置档。
+
+- `required_dsh` 来自当前核心所带的插件清单。用 `dsh --version` 核对宿主版本。
+- `copy_ok` 比较受管副本和安装包，`version` 与 `expected_version` 核对版本，`config_ok` 检查用户配置中的路径。自管包或仅在加载行配置时，对应的检查可能为 false。
+- `registered` 与 `profiles` 展示登记记录。`desktop_enabled` 还核对桌面配置档选中的组合包、插件版本和兼容范围。
+- `runtime_status` 保持 `unverified`。实际运行请在 DSH 新会话检查两个原生命令并调用 `fundev_status`。
 
 - 命令缺失时，确认选中了正确的 DSH 配置档，核对组合包加载行并重启。
 - 状态工具受阻时，检查项目根目录、解释器路径和同版 Core 是否可以导入。只读工具不接受项目路径或命令参数。
