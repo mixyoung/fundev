@@ -49,6 +49,20 @@ export function findHosts<R extends { id: string; host?: Tool; status: string }>
   );
 }
 
+// Keep the selected row mounted across a refresh, even if repair changes its status.
+// Explicit search/filter changes and closing the details clear the selection.
+export function rowsForStatus<R extends { id: string; status: string }>(
+  matches: R[],
+  status: string,
+  expandedId: string,
+) {
+  const fits = (row: R) => status === 'all' || row.status === status;
+  return {
+    visible: matches.filter((row) => fits(row) || row.id === expandedId),
+    retained: matches.some((row) => row.id === expandedId && !fits(row)),
+  };
+}
+
 export function frontendChoices<T extends { id: string; platforms?: string[] }>(
   all: T[],
   platform: string,

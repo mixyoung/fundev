@@ -143,3 +143,15 @@ def test_preserve_unrelated_settings_on_context_update(api, tmp_path):
     old = yaml.safe_load(path.read_bytes())
     assert api.put("/api/config", json={"industry": "I", "domain": "本地工具"}).is_success
     assert yaml.safe_load(path.read_bytes()) == {**old, "industry": "I", "domain": "本地工具"}
+
+
+@pytest.mark.parametrize("value", ["null", ""])
+def test_legacy_empty_domain_allows_unrelated_update(api, tmp_path, value):
+    path = tmp_path / "fundev.yaml"
+    path.write_text(f"name: legacy\ndomain: {value}\n", encoding="utf-8")
+    before = path.read_bytes()
+    assert api.get("/api/config").json()["domain"] == ""
+    assert path.read_bytes() == before
+    assert api.put("/api/config", json={"quality_gate": 94}).is_success
+    assert yaml.safe_load(path.read_bytes()) == {"name": "legacy", "domain": None, "quality_gate": 94}
+    assert api.put("/api/config", json={"domain": None}).is_client_error

@@ -231,6 +231,10 @@ class ConfigManager:
         # 合并默认配置
         config_data: dict[str, Any] = {**self.DEFAULT_CONFIG, **data}
 
+        # 旧版空白 domain 在 YAML 中读作 None。只规范读取值，不改写原文件。
+        if config_data.get("domain") is None:
+            config_data["domain"] = ""
+
         # Validate merged config (warnings only, not blocking)
         try:
             from .schema_validator import validate_config

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineHosts, findHosts, frontendChoices } from '../src/catalogView';
+import { combineHosts, findHosts, frontendChoices, rowsForStatus } from '../src/catalogView';
 import { describeChanges } from '../src/workflow';
 
 const tools = [
@@ -65,4 +65,17 @@ test('Industry changes are visible even with an unchanged custom domain', () => 
     describeChanges(config, { ...config, industry: 'C' }, [], [], [{ id: 'C', name: '制造业' }]),
     ['所属行业 · 不限行业 → 制造业'],
   );
+});
+
+test('A repair keeps only the expanded result until the user closes it or changes filters', () => {
+  const updated = combineHosts(tools, [{ id: 'codex', ready: true }]);
+  for (const filter of ['absent', 'issue']) {
+    const view = rowsForStatus(updated, filter, 'codex');
+    assert.equal(view.retained, true);
+    assert.equal(view.visible.filter(row => row.id === 'codex').length, 1);
+    assert.equal(view.visible.find(row => row.id === 'codex')?.status, 'ready');
+    assert.equal(rowsForStatus(updated, filter, '').visible.some(row => row.id === 'codex'), false);
+  }
+  assert.equal(rowsForStatus(updated, 'ready', 'codex').retained, false);
+  assert.equal(rowsForStatus(updated.slice(1), 'issue', 'codex').visible.length, 0);
 });

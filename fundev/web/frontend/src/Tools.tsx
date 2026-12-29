@@ -4,7 +4,7 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { combineHosts, findHosts, statusLabels, toolTypes } from './catalogView';
+import { combineHosts, findHosts, rowsForStatus, statusLabels, toolTypes } from './catalogView';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -182,7 +182,7 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
   const hosts = catalog.data?.host_tools ?? [];
   const directory = combineHosts(hosts, rows);
   const matches = findHosts(directory, search, filter, 'all');
-  const visible = matches.filter((row) => status === 'all' || row.status === status);
+  const { visible, retained } = rowsForStatus(matches, status, hostId);
   const filtered = visible.flatMap((row) => (row.host ? [row.host] : []));
   const selected = filtered.find((host) => host.id === hostId);
   const runtime = validation?.report?.hosts?.find((host) => host.host === selected?.id);
@@ -426,7 +426,7 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
             ))}
           </div>
           <span className="muted" role="status">
-            显示 {visible.length} 项
+            显示 {visible.length} 项{retained && '（含已展开的筛选外宿主，收起后隐藏）'}
           </span>
         </div>
         <div className="row between directory-actions">
