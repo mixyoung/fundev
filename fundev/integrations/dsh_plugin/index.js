@@ -70,13 +70,12 @@ async function projectRecord(root, relative) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-async function enrolledProject(agent) {
-  const cwd = agent?.session?.header?.cwd;
+async function enrolledProject(cwd) {
   if (!localAbsolute(cwd)) return false;
   const root = await realpath(cwd);
   if (root === path.parse(root).root) return false;
 
-  // Check the session root on every attempt, including after install or uninstall.
+  // Recheck the selected root after install, uninstall or a workspace change.
   const receipt = await projectRecord(root, '.fundev/install-manifest.json');
   if (receipt?.targets?.['deepseek-harness']?.scopes?.project === true) return true;
   const workflow = await projectRecord(root, '.fundev/workflow-state.json');
@@ -94,12 +93,7 @@ async function enrolledProject(agent) {
 async function workspace(ctx, agent) {
   const header = agent?.session?.header;
   if (!SESSION.test(String(agent?.id ?? '')) || header?.id !== agent.id || !localAbsolute(header.cwd)) return null;
-  const root = await plain(header.cwd);
-  if (!root || root === path.parse(root).root || !(await stat(root)).isDirectory()) return null;
-  const cwd = ctx.workingDirectory.get(agent.session);
-  if (!localAbsolute(cwd) || !inside(root, cwd)) return null;
-  const current = await plain(cwd);
-  return current && inside(root, current) && (await stat(current)).isDirectory() ? root : null;
+  return toolWorkspace(ctx, { agent });
 }
 
 async function fileWithin(project, cwd, value, { writing = false } = {}) {
@@ -168,7 +162,7 @@ function activationFromHistory(session, currentCommandId) {
 }
 
 function message(text) {
-  // Public rc.3 UserMessage shape. A user message is never a Core approval.
+  // A user message is never a Core approval.
   return Object.freeze({ id: randomUUID(), role: 'user', source: Object.freeze({ kind: 'user' }),
     content: Object.freeze([Object.freeze({ type: 'text', text })]) });
 }
@@ -249,7 +243,8 @@ function object(value) {
 async function toolWorkspace(ctx, execution) {
   const session = execution?.agent?.session;
   const original = session?.header?.cwd;
-  if (!localAbsolute(original)) return null;
+  // A remote host can use the same absolute path as the local machine.
+  if (!localAbsolute(original) || execution.host != null || ctx.workingDirectory.host?.(session) != null) return null;
   const root = await plain(original);
   if (!root || root === path.parse(root).root || !(await stat(root)).isDirectory()) return null;
   // Unlike ensure(), get() only observes the directory projection. The explicit
@@ -541,12 +536,29 @@ export function apply(ctx, config = {}) {
     return reply && reply.policy !== 'wait' ? next() : { kind: 'reject' };
   });
 
+  // DSH 0.4 checks guards again after policy and approval. A directory switch
+  // during that wait must not redirect an already checked relative path.
+  const checked = new WeakMap();
+  ctx.tools.guard?.(exec => {
+    const cwd = checked.get(exec);
+    if (cwd === undefined) return;
+    const session = exec.agent.session;
+    if (ctx.workingDirectory.get(session) !== cwd || ctx.workingDirectory.host?.(session) != null) {
+      return '已切换项目或执行主机，请在目标项目重新核对 Fundev 工作项。';
+    }
+  });
+
   ctx.on('tools/pre-execute', async (exec, next) => {
     const binding = exec.agent && scope(exec.agent);
     if (!binding) {
       if (UNBOUND_READS.has(exec.name)) return next();
       try {
-        if (!await enrolledProject(exec.agent)) return next();
+        const session = exec.agent?.session;
+        const original = session?.header?.cwd;
+        const current = session && ctx.workingDirectory.host?.(session) == null
+          ? ctx.workingDirectory.get(session) : undefined;
+        if (!await enrolledProject(original)
+            && (current === original || !await enrolledProject(current))) return next();
       } catch {
         return deny();
       }
@@ -557,12 +569,15 @@ export function apply(ctx, config = {}) {
       };
     }
     // The Core grant names a local project, never a separate execution host.
-    if (exec.host != null) return deny();
+    const session = exec.agent.session;
+    if (exec.host != null || ctx.workingDirectory.host?.(session) != null) return deny();
     if (exec.name === 'run_code') return { kind: 'deny', reason: ptcHint };
     if (exec.name === 'fundev_status' && !binding.child) return next();
     const reply = await gated(exec.agent, binding, exec.signal);
     if (!reply) return deny();
-    const cwd = ctx.workingDirectory.get(exec.agent.session);
+    const cwd = ctx.workingDirectory.get(session);
+    if (!localAbsolute(cwd) || !inside(binding.root, cwd) || ctx.workingDirectory.host?.(session) != null) return deny();
+    checked.set(exec, cwd);
     if (['read', 'read_image'].includes(exec.name)) return await fileWithin(binding.root, cwd, exec.arguments?.file_path) ? next() : deny();
     if (reply.policy === 'read_only') return deny();
     if (reply.policy === 'wait') return deny();

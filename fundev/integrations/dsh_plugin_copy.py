@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from packaging.version import Version
 
 from .. import __version__
 from ..user_directories import UserDirectoryContext, ensure_plain_path
@@ -19,6 +21,31 @@ from ..user_directories import UserDirectoryContext, ensure_plain_path
 
 def source_dir() -> Path:
     return Path(__file__).parent.resolve() / "dsh_plugin"
+
+
+def required_dsh() -> str:
+    manifest = json.loads((source_dir() / "package.json").read_text(encoding="utf-8"))
+    return str(manifest["engines"]["dsh"])
+
+
+_VERSION = r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?"
+
+
+def _compatible(version: str, requirement: str) -> bool | None:
+    """Compare only our explicit bounds, including prereleases. DSH decides other forms."""
+    if not re.fullmatch(_VERSION, version):
+        return None
+    current = Version(version)
+    for clause in requirement.split("||"):
+        match = re.fullmatch(rf">=({_VERSION})\s+(<=?)({_VERSION})", clause.strip())
+        if not match:
+            return None
+        lower, op, upper = match.groups()
+        if current >= Version(lower) and (
+            current < Version(upper) or (op == "<=" and current == Version(upper))
+        ):
+            return True
+    return False
 
 
 def _paths() -> tuple[Path, Path]:
@@ -99,8 +126,9 @@ def prepare_plugin(project: Path, *, desktop: bool = False) -> tuple[Path, Path]
     if python.is_relative_to(root) or python.resolve().is_relative_to(root):
         raise ValueError("请使用项目外的 uv 工具环境。")
     if desktop:
-        # Refuse a conflicting desktop installation before changing its shared interpreter.
+        # Reject conflicts before changing the shared interpreter or plugin copy.
         _desktop_enabled(_desktop_profile())
+        _check_runtime(_dsh_executable(root))
     from .managed_content import digest, ownership, save_record
 
     bundle, config = _paths()
@@ -153,6 +181,11 @@ def _desktop_enabled(profile: Path) -> bool:
         or package.get("version") != __version__
     ):
         raise ValueError(f"已有不同版本的插件，请在插件页更新到 {__version__}。")
+    engines = package.get("engines")
+    if not isinstance(engines, dict) or engines.get("dsh") != required_dsh():
+        raise ValueError(
+            f"已登记插件与当前同版插件的 DSH 兼容范围不同，请核对插件来源。预期 {required_dsh()}"
+        )
     return True
 
 
@@ -165,11 +198,7 @@ def _desktop_profile() -> Path:
     return profile
 
 
-def enable_desktop(directory: Path, project: Path) -> None:
-    profile = _desktop_profile()
-    if _desktop_enabled(profile):
-        return
-    root = project.resolve()
+def _dsh_executable(root: Path) -> str:
     search = os.pathsep.join(
         item
         for item in os.get_exec_path()
@@ -177,7 +206,40 @@ def enable_desktop(directory: Path, project: Path) -> None:
     )
     executable = shutil.which("dsh", path=search) if search else None
     if not executable or Path(executable).resolve().is_relative_to(root):
-        raise ValueError("未找到项目外的 dsh，请在 DSH 插件页选择上面的本地目录。")
+        raise ValueError("未找到项目外的 dsh，请用 --with-dsh-plugin 准备本地目录后手动接入。")
+    return executable
+
+
+def _check_runtime(executable: str) -> None:
+    # Only an explicit desktop install runs the host. Read-only doctor never starts it.
+    try:
+        probe = subprocess.run(
+            [executable, "--version"],
+            cwd=Path(executable).parent,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("查询 DSH 版本超时，请检查 dsh --version 后重试。") from exc
+    version = probe.stdout.strip()
+    required = required_dsh()
+    if probe.returncode or not version:
+        raise ValueError("未能读取 DSH 版本，请检查 dsh --version 后重试。")
+    if _compatible(version, required) is False:
+        raise ValueError(
+            f"DSH {version} 与 fundev-dsh {__version__} 不兼容，插件要求 {required}。"
+            "请使用兼容的 DSH 和同版 Fundev 核心、插件。"
+        )
+
+
+def enable_desktop(directory: Path, project: Path) -> None:
+    profile = _desktop_profile()
+    if _desktop_enabled(profile):
+        return
+    executable = _dsh_executable(project.resolve())
     # Keep shell-sensitive user paths out of the Windows dsh.cmd arguments.
     try:
         result = subprocess.run(
@@ -269,10 +331,19 @@ def diagnose(project_dir: Path | None = None) -> dict[str, Any]:
     except OSError as exc:
         profiles = []
         errors.append(str(exc))
+    desktop_enabled = False
+    if "desktop" in profiles:
+        try:
+            desktop_enabled = _desktop_enabled(_desktop_profile())
+        except (OSError, ValueError) as exc:
+            errors.append(str(exc))
     return {
         "path": str(target),
         "version": version,
         "expected_version": __version__,
+        "required_dsh": required_dsh(),
+        "desktop_enabled": desktop_enabled,
+        "runtime_status": "unverified",
         "copy_ok": copy_ok,
         "config_path": str(path),
         "config_ok": config_ok,

@@ -55,6 +55,8 @@ jobs:
       - name: Install dependencies
         working-directory: fundev-website
         run: npm ci
+      - name: Refresh the DSH discovery feed from published packages
+        run: python3 scripts/sync_dsh_market.py --write
       - name: Build static export
         working-directory: fundev-website
         run: npm run build
@@ -75,7 +77,7 @@ jobs:
           done
           {
             echo 'checksums<<END'
-            sha256sum "${pages[@]}"
+            sha256sum "${pages[@]}" plugin-market/index.json
             echo 'END'
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

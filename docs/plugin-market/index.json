@@ -24,8 +24,96 @@
       },
       "versions": [
         {
+          "version": "5.5.0",
+          "publishTimestamp": 1798509358,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "5.4.0",
+          "publishTimestamp": 1798458230,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "5.1.0",
+          "publishTimestamp": 1798122147,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "4.4.0",
+          "publishTimestamp": 1797865639,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "4.3.0",
+          "publishTimestamp": 1797310686,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "4.2.0",
+          "publishTimestamp": 1797263621,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "4.1.1",
+          "publishTimestamp": 1797229321,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
+          "version": "4.1.0",
+          "publishTimestamp": 1797216499,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0"
+          }
+        },
+        {
           "version": "4.0.2",
-          "publishTimestamp": 1797161135,
+          "publishTimestamp": 1797165126,
           "source": {
             "type": "npm",
             "registry": "https://registry.npmjs.org/"
@@ -36,7 +124,7 @@
         },
         {
           "version": "4.0.1",
-          "publishTimestamp": 1797153870,
+          "publishTimestamp": 1797157238,
           "source": {
             "type": "npm",
             "registry": "https://registry.npmjs.org/"

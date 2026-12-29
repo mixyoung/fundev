@@ -33,7 +33,7 @@ async function fixture(t) {
   await writeFile(uv, '');
   const agent = { id: 'one', session: { header: { id: 'one', cwd: root }, snapshotEvents: () => [] } };
   const calls = [];
-  const ctx = { get: () => ({ ask: async ({ questions: [q] }) =>
+  const ctx = { workingDirectory: { get: () => root }, get: () => ({ ask: async ({ questions: [q] }) =>
     ({ answers: [{ id: q.id, selected: [q.intent.approve] }] }) }) };
   async function installed() {
     await mkdir(path.dirname(python), { recursive: true });
@@ -52,6 +52,20 @@ async function fixture(t) {
     await writeFile(settings, JSON.stringify({ pythonExecutable: python }));
   }
   return { agent, ctx, root, installed, calls, uv, execute, settings };
+}
+
+for (const change of ['directory', 'host']) {
+  test('first use stops when approval switches the ' + change, async t => {
+    const f = await fixture(t);
+    const service = f.ctx.get();
+    f.ctx.get = () => ({ ask: request => {
+      if (change === 'directory') f.ctx.workingDirectory.get = () => path.dirname(f.root);
+      else f.ctx.workingDirectory.host = () => ({ id: 'remote', cwd: f.root });
+      return service.ask(request);
+    } });
+    assert.match(await connectOnFirstUse(f.ctx, f.agent, f.root, undefined, f.execute), /项目已切换/);
+    assert.deepEqual(f.calls, []);
+  });
 }
 
 for (const alreadyInstalled of [false, true]) {
