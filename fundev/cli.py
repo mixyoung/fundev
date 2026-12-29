@@ -27,10 +27,11 @@ from .catalogs import (
     HOST_TOOL_IDS,
     PIPELINE_BACKEND_IDS,
     PIPELINE_FRONTEND_TEMPLATE_IDS,
-    PLATFORM_IDS,
+    PIPELINE_PLATFORM_IDS,
     PRIMARY_HOST_TOOL_IDS,
     PRODUCT_HOST_TOOL_IDS,
     SPECIAL_INSTALL_HOST_TOOL_IDS,
+    pipeline_frontend,
 )
 from .catalogs import (
     host_path_candidates as _host_path_candidates,
@@ -83,7 +84,7 @@ subprocess = _subprocess
 
 CICDPlatform = Literal["github", "gitlab", "jenkins", "azure", "bitbucket", "all"]
 
-SUPPORTED_PLATFORMS = list(PLATFORM_IDS)
+SUPPORTED_PLATFORMS = list(PIPELINE_PLATFORM_IDS)
 SUPPORTED_PIPELINE_FRONTENDS = list(PIPELINE_FRONTEND_TEMPLATE_IDS)
 SUPPORTED_INIT_FRONTENDS = list(FULL_FRONTEND_TEMPLATE_IDS)
 SUPPORTED_PIPELINE_BACKENDS = list(PIPELINE_BACKEND_IDS)
@@ -847,6 +848,13 @@ class FundevCLI(
             ),
         }
 
+        if tech_stack["platform"] not in SUPPORTED_PLATFORMS:
+            self.console.print("[red]当前目标平台仅用于项目描述，暂无任务执行模板。[/red]")
+            return 2
+        if tech_stack["frontend"] not in SUPPORTED_PIPELINE_FRONTENDS:
+            self.console.print("[red]当前前端技术没有对应模板，请显式选择要执行的框架。[/red]")
+            return 2
+
         project_name = args.project_name or (
             config.name if config_exists and config.name else args.change_id
         )
@@ -1136,22 +1144,8 @@ class FundevCLI(
         return 0
 
     def _normalize_pipeline_frontend(self, frontend: str) -> str:
-        """将 init 的前端框架映射到 pipeline 可接受值"""
-        mapping = {
-            "next": "react",
-            "remix": "react",
-            "react-vite": "react",
-            "gatsby": "react",
-            "nuxt": "vue",
-            "vue-vite": "vue",
-            "sveltekit": "svelte",
-            "astro": "react",
-            "solid": "react",
-            "qwik": "react",
-        }
-        if frontend in set(SUPPORTED_PIPELINE_FRONTENDS):
-            return frontend
-        return mapping.get(frontend, "react")
+        """保留无法映射的技术，避免自动替换为 React。"""
+        return pipeline_frontend(frontend)
 
     def _normalize_cicd_platform(self, value: str) -> CICDPlatform:
         valid = set(SUPPORTED_CICD)
@@ -1639,7 +1633,7 @@ class FundevCLI(
         if backend not in SUPPORTED_PIPELINE_BACKENDS:
             self.console.print(f"[red]不支持的后端框架: {backend}[/red]")
             return 2
-        if domain not in SUPPORTED_DOMAINS:
+        if "domain" in direct_overrides and domain not in SUPPORTED_DOMAINS:
             self.console.print(f"[red]不支持的业务领域: {domain}[/red]")
             return 2
         if cicd not in SUPPORTED_CICD:

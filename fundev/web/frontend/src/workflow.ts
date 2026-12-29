@@ -305,28 +305,36 @@ export function suggestedLanguages(frontend = '', backend = '') {
 }
 
 export function describeChanges(
-  old: Settings & { description?: string; domain?: string },
-  next: Settings & { description?: string; domain?: string },
+  old: Settings & { description?: string; domain?: string; industry?: string },
+  next: Settings & { description?: string; domain?: string; industry?: string },
   domains: { id: string; name: string }[] = [],
   languages: { id: string; name: string }[] = [],
+  industries: { id: string; name: string }[] = [],
 ) {
   const labels = [
+    ['industry', '所属行业'],
     ['domain', '业务领域'],
     ...limits.map(([key, label]) => [key, label] as const),
     ['language_preferences', '语言偏好'],
     ['description', '项目描述'],
   ] as const;
   return labels
-    .filter(([k]) => JSON.stringify(old[k]) !== JSON.stringify(next[k]))
+    .filter(([k]) =>
+      k === 'industry'
+        ? (old[k] ?? '') !== (next[k] ?? '')
+        : JSON.stringify(old[k]) !== JSON.stringify(next[k]),
+    )
     .map(([k, label]) => {
       const show = (v: (typeof old)[typeof k]) =>
-        k === 'domain'
-          ? domains.find((d) => d.id === v)?.name || v || '通用'
-          : Array.isArray(v)
-            ? v.map((code) => languages.find((item) => item.id === code)?.name || code).join('、') || '无'
-            : v === ''
-              ? '空'
-              : String(v);
+        k === 'industry'
+          ? industries.find((item) => item.id === v)?.name || v || '不限行业'
+          : k === 'domain'
+            ? domains.find((d) => d.id === v)?.name || v || '通用'
+            : Array.isArray(v)
+              ? v.map((code) => languages.find((item) => item.id === code)?.name || code).join('、') || '无'
+              : v === ''
+                ? '空'
+                : String(v);
       return label + ' · ' + show(old[k]) + ' → ' + show(next[k]);
     });
 }

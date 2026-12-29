@@ -10,14 +10,16 @@ from .catalogs import (
     DOMAIN_IDS,
     FULL_FRONTEND_TEMPLATE_IDS,
     HOST_TOOL_IDS,
+    INDUSTRY_IDS,
     PIPELINE_BACKEND_IDS,
     PIPELINE_FRONTEND_TEMPLATE_IDS,
+    PIPELINE_PLATFORM_IDS,
     PLATFORM_IDS,
     normalize_host_tool_id,
 )
 from .stage_scope import KNOWN_CHANGE_SURFACES
 
-SUPPORTED_PLATFORMS = list(PLATFORM_IDS)
+SUPPORTED_PLATFORMS = list(PIPELINE_PLATFORM_IDS)
 SUPPORTED_PIPELINE_FRONTENDS = list(PIPELINE_FRONTEND_TEMPLATE_IDS)
 SUPPORTED_INIT_FRONTENDS = list(FULL_FRONTEND_TEMPLATE_IDS)
 SUPPORTED_PIPELINE_BACKENDS = list(PIPELINE_BACKEND_IDS)
@@ -82,7 +84,7 @@ class CliParserMixin:
         )
         init_parser.add_argument("-d", "--description", default="", help="项目描述")
         init_parser.add_argument(
-            "-p", "--platform", choices=SUPPORTED_PLATFORMS, default="web", help="目标平台"
+            "-p", "--platform", choices=PLATFORM_IDS, default="web", help="项目交付目标"
         )
         init_parser.add_argument(
             "-f", "--frontend", choices=SUPPORTED_INIT_FRONTENDS, default="next", help="前端框架"
@@ -138,7 +140,10 @@ class CliParserMixin:
         init_parser.add_argument(
             "-b", "--backend", choices=SUPPORTED_PIPELINE_BACKENDS, default="node", help="后端框架"
         )
-        init_parser.add_argument("--domain", choices=SUPPORTED_DOMAINS, default="", help="业务领域")
+        init_parser.add_argument(
+            "--industry", choices=INDUSTRY_IDS, default="", help="所属行业门类"
+        )
+        init_parser.add_argument("--domain", default="", help="应用场景，可自定义")
         init_parser.add_argument(
             "--template",
             "-t",

@@ -2,7 +2,7 @@
 
 import re
 
-from ..catalogs import PLATFORM_IDS
+from ..catalogs import INDUSTRY_IDS, PLATFORM_IDS
 
 VALID_PLATFORMS = set(PLATFORM_IDS)
 VALID_PHASES = {"discovery", "intelligence", "drafting", "redteam", "qa", "delivery", "deployment"}
@@ -16,6 +16,7 @@ KNOWN_FIELDS = {
     "backend",
     "description",
     "domain",
+    "industry",
     "quality_gate",
     "phases",
     "experts",
@@ -81,6 +82,9 @@ def validate_config(config: dict) -> list[str]:
     platform = config.get("platform")
     if platform not in VALID_PLATFORMS:
         errors.append(f"'platform' must be one of {sorted(VALID_PLATFORMS)}")
+
+    if config.get("industry", "") not in ("", *INDUSTRY_IDS):
+        errors.append("'industry' must be empty or an industry section code (A-T)")
 
     # quality_gate
     qg = config.get("quality_gate")

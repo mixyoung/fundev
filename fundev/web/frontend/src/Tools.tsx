@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
-import { ChevronRight, CircleCheck, CircleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { HostComparison, HostRow, type ProjectHost } from './components/HostRow';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { combineHosts, findHosts, rowsForStatus, statusLabels, toolTypes } from './catalogView';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -11,42 +13,8 @@ import { useApi } from './resources';
 import { Feedback, LoadState, mayLeave, type Notice, useGuardedDraft } from './common';
 
 type ProjectProps = { projectDir: string; readOnly: boolean };
-type ProjectHost = {
-  id: string;
-  ready: boolean | null;
-  missing: string[];
-  skill_versions: string[];
-  expected_version?: string;
-};
 type ProjectHosts = { scope: 'manifest' | 'profile' | 'unconfigured'; hosts: ProjectHost[] };
-const missingReason: Record<string, string> = {
-  contract: '接入文件内容不符合要求',
-  integrate: '缺少接入文件',
-  skill: '缺少项目技能',
-  slash: '缺少命令映射',
-  dsh_skill_content: '项目技能内容与当前模板不一致',
-};
-function hostIssue(row: ProjectHost) {
-  if (row.ready === true) return '接入文件检查通过';
-  if (row.ready == null) return '未取得检查结果';
-  return (
-    row.missing
-      .map((reason) => {
-        const mismatch = row.skill_versions.filter((v) => v !== row.expected_version);
-        if (reason === 'dsh_skill_content' && mismatch.length && row.expected_version)
-          return '项目技能 ' + mismatch.join('、') + '，当前 Fundev ' + row.expected_version;
-        return missingReason[reason] ?? reason;
-      })
-      .join('，') || '请查看详细诊断'
-  );
-}
-import {
-  HostDetails,
-  hostUsageLabels,
-  TextList,
-  type Host,
-  type ContractAudit,
-} from './components/HostDetails';
+import { HostDetails, TextList, type Host, type ContractAudit } from './components/HostDetails';
 type Catalog = { host_tools: Host[] };
 type HostDoctor = {
   report: {
@@ -95,11 +63,13 @@ function RuntimeEvidence({
   host,
   report,
   busy,
+  readOnly,
   save,
 }: {
   host: HostRuntime;
   report: HostValidation['report'];
   busy: boolean;
+  readOnly: boolean;
   save: (status: RuntimeStatus, comment: string) => void;
 }) {
   const [comment, setComment] = useState(host.manual_runtime_comment ?? '');
@@ -141,13 +111,19 @@ function RuntimeEvidence({
           最近更新 <time dateTime={host.manual_runtime_updated_at}>{host.manual_runtime_updated_at}</time>
         </p>
       )}
-      <TextArea label="验收备注" rows={3} value={comment} isDisabled={busy} onChange={setComment} />
+      <TextArea
+        label="验收备注"
+        rows={3}
+        value={comment}
+        isDisabled={busy || readOnly}
+        onChange={setComment}
+      />
       <div className="actions">
         {(Object.keys(runtimeLabels) as RuntimeStatus[]).map((status) => (
           <Button
             key={status}
             label={runtimeLabels[status]}
-            isDisabled={busy}
+            isDisabled={busy || readOnly}
             onClick={() => save(status, comment)}
           />
         ))}
@@ -164,13 +140,9 @@ function RuntimeEvidence({
 
 export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
   const project = useApi<ProjectHosts>('/api/hosts/project', { project_dir: projectDir });
-  const details = useRef<HTMLDetailsElement>(null);
-  const [problemsOnly, setProblemsOnly] = useState(false);
-  const rows = project.data?.hosts ?? [];
-  const ready = rows.filter((r) => r.ready === true).length;
-  const visible = rows
-    .filter((r) => !problemsOnly || !r.ready)
-    .sort((a, b) => Number(!!a.ready) - Number(!!b.ready));
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const rows = project.error ? undefined : project.data?.hosts;
   const catalog = useApi<Catalog>('/api/catalogs');
   const [filter, setFilter] = useState('all');
   const [hostId, setHostId] = useState('');
@@ -188,15 +160,31 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
     setNotice(undefined);
   }
   function choose(id: string) {
-    if (!mayLeave()) return;
-    setHostId(id);
+    if (busy || !mayLeave()) return;
+    setAuto(false);
+    setHostId(id === hostId ? '' : id);
+    reset();
+    if (id !== hostId)
+      requestAnimationFrame(() => {
+        document
+          .getElementById('host-details-' + id)
+          ?.previousElementSibling?.scrollIntoView({ block: 'nearest' });
+      });
+  }
+  function narrow(text: string, category: string, state: string) {
+    if (busy || !mayLeave()) return;
+    setSearch(text);
+    setFilter(category);
+    setStatus(state);
+    setHostId('');
     reset();
   }
   const hosts = catalog.data?.host_tools ?? [];
-  const filtered = hosts.filter(
-    (host) => filter === 'all' || (host.category === 'cli' ? 'cli' : 'ide') === filter,
-  );
-  const selected = filtered.find((host) => host.id === hostId) ?? filtered[0];
+  const directory = combineHosts(hosts, rows);
+  const matches = findHosts(directory, search, filter, 'all');
+  const { visible, retained } = rowsForStatus(matches, status, hostId);
+  const filtered = visible.flatMap((row) => (row.host ? [row.host] : []));
+  const selected = filtered.find((host) => host.id === hostId);
   const runtime = validation?.report?.hosts?.find((host) => host.host === selected?.id);
   const hostQuery = { project_dir: projectDir, auto, host: auto ? undefined : selected?.id };
 
@@ -210,7 +198,7 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
   }
 
   async function diagnose(repair: boolean) {
-    if (busy || (repair && readOnly) || !mayLeave()) return;
+    if (busy || (!auto && !selected) || (repair && readOnly) || !mayLeave()) return;
     let accepted = false;
     reset();
     setBusy(true);
@@ -229,11 +217,6 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
       if (repair) setNotice({ text: '已运行宿主接入修复。' });
       const runtimeReport = await api<HostValidation>('/api/hosts/validate', { query: hostQuery });
       setValidation(runtimeReport);
-      const inspectedHosts = runtimeReport.report.hosts;
-      if (inspectedHosts.length && !inspectedHosts.some((host) => host.host === selected?.id)) {
-        setFilter('all');
-        setHostId(inspectedHosts[0].host);
-      }
       setNotice({
         text: result.report.overall_ready
           ? '诊断已完成。接入面就绪，运行验收单独核对。'
@@ -242,11 +225,7 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
       });
     } catch (cause) {
       setNotice({
-        text: accepted
-          ? '已执行修复，暂时无法核对接入状态。'
-          : repair
-            ? writeError(cause)
-            : errorText(cause),
+        text: accepted ? '已执行修复，暂时无法核对接入状态。' : repair ? writeError(cause) : errorText(cause),
         error: true,
       });
     } finally {
@@ -255,7 +234,7 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
   }
 
   async function saveRuntime(status: RuntimeStatus, comment: string) {
-    if (!selected) return;
+    if (!selected || readOnly || busy) return;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -277,249 +256,221 @@ export function HostsPanel({ projectDir = '.', readOnly }: ProjectProps) {
     }
   }
 
+  const diagnostics = (
+    <div className="stack compact host-diagnostics">
+      <Feedback notice={notice} />
+      <div className="actions">
+        <Button
+          label="诊断接入状态"
+          variant="primary"
+          isLoading={busy}
+          isDisabled={busy || (!selected && !auto)}
+          onClick={() => void diagnose(false)}
+        />
+        <Button
+          label="诊断并修复"
+          isDisabled={readOnly || busy || (!selected && !auto)}
+          onClick={() => setRepair(true)}
+        />
+        {repair && (
+          <AlertDialog
+            isOpen
+            onOpenChange={setRepair}
+            title="确认修复宿主接入？"
+            description={
+              '将写入项目及宿主配置 · ' + projectDir + ' · ' + (auto ? '自动检测的目标' : selected?.name)
+            }
+            actionLabel="确认修复"
+            actionVariant="destructive"
+            onAction={() => {
+              setRepair(false);
+              void diagnose(true);
+            }}
+          />
+        )}
+      </div>
+      {busy && (
+        <p className="muted" role="status">
+          正在检查宿主状态…
+        </p>
+      )}
+      {doctor?.compatibility && (
+        <div className="tool-entry stack">
+          <h3>诊断结果</h3>
+          <p>
+            兼容性评分 {doctor.compatibility.overall_score}/100 · 就绪 {doctor.compatibility.ready_hosts}/
+            {doctor.compatibility.total_hosts} · 检测到 {doctor.detected_targets?.length ?? 0} 个宿主
+          </p>
+          <ul className="tool-list">
+            {doctor.selected_targets.map((target) => {
+              const entry = doctor.report.hosts[target];
+              return (
+                <li key={target}>
+                  <strong>{target}</strong> ·{' '}
+                  {entry?.ready === true ? '已就绪' : entry?.ready === false ? '未就绪' : '未知'} ·{' '}
+                  {doctor.compatibility.hosts?.[target]?.score ?? '—'} 分
+                  {!!entry?.missing?.length && <p className="muted">缺失项 {entry.missing.join('、')}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {auto && validation && <p className="muted">如需记录运行验收，请展开对应宿主并单独诊断。</p>}
+      {runtime && validation && (
+        <RuntimeEvidence
+          key={`${runtime.host}-${runtime.manual_runtime_updated_at}`}
+          host={runtime}
+          readOnly={readOnly}
+          report={validation.report}
+          busy={busy}
+          save={(status, comment) => void saveRuntime(status, comment)}
+        />
+      )}
+      {selected && (
+        <HostDetails
+          host={selected}
+          contract={doctor?.report?.hosts?.[selected.id]?.checks?.contract}
+          copy={(value) => void copy(value)}
+        />
+      )}
+    </div>
+  );
+  const labels = { all: '全部', ...statusLabels };
   return (
-    <div className="stack">
-      <section className="panel">
-        <header className="panel-header">
-          <h2>本项目的宿主接入</h2>
-          <div className="row">
-            {rows.length > 0 && (
-              <span className="muted">
-                {ready} / {rows.length} 就绪
+    <section className="panel host-directory">
+      <header className="panel-header">
+        <h2>本项目的宿主接入</h2>
+        <Button
+          size="sm"
+          label="重新检查"
+          isDisabled={busy || project.loading}
+          onClick={() => {
+            if (mayLeave()) {
+              reset();
+              project.refresh();
+            }
+          }}
+        />
+      </header>
+      <div className="panel-body stack">
+        <div className="stack compact">
+          <div className="directory-summary">
+            {catalog.data && (
+              <span>
+                支持 <strong>{hosts.length}</strong> 个宿主
               </span>
             )}
-            <Button
-              size="sm"
-              label="重新检查"
-              isDisabled={busy || project.loading}
-              onClick={project.refresh}
-            />
+            {rows && (
+              <>
+                <span>
+                  本项目登记 <strong>{rows.length}</strong> 个
+                </span>
+                <span>
+                  已就绪 <strong>{rows.filter((row) => row.ready === true).length}</strong> 个
+                </span>
+              </>
+            )}
           </div>
-        </header>
-        <div className="panel-body stack compact">
           <LoadState {...project} retry={project.refresh} />
-          {project.data && !project.error && (
-            <>
-              {rows.length ? (
-                <>
-                  <div className="row between">
-                    <p className="muted">
-                      根据{project.data.scope === 'profile' ? '项目宿主配置' : '项目接入清单'}
-                      核对接入文件。实际能否运行，需要在对应开发工具中验收。
-                    </p>
-                    <Switch label="只看需处理" value={problemsOnly} onChange={setProblemsOnly} />
-                  </div>
-                  <ul className="host-rows">
-                    {visible.map((row) => {
-                      const host = hosts.find((h) => h.id === row.id);
-                      return (
-                        <li key={row.id}>
-                          <button
-                            type="button"
-                            className="host-row"
-                            disabled={!host || busy}
-                            onClick={() => {
-                              if (!mayLeave()) return;
-                              setFilter('all');
-                              setAuto(false);
-                              setHostId(row.id);
-                              reset();
-                              if (details.current) {
-                                details.current.open = true;
-                                details.current.querySelector('summary')?.focus();
-                                details.current.scrollIntoView({ block: 'start' });
-                              }
-                            }}
-                          >
-                            <strong>{host?.name || row.id}</strong>
-                            <span className={row.ready ? 'host-ok' : 'host-issue'}>
-                              {row.ready ? <CircleCheck size={15} /> : <CircleAlert size={15} />}
-                              {row.ready ? '已就绪' : row.ready === false ? '需处理' : '未核对'}
-                            </span>
-                            <span className="muted">{hostIssue(row)}</span>
-                            <ChevronRight size={16} aria-hidden="true" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {!visible.length && <p>所有登记的宿主均已通过接入文件检查。</p>}
-                </>
-              ) : (
-                <p>
-                  此项目未登记可检查的宿主。请先在项目根目录运行 <code>fundev</code> 选择要接入的开发工具。
-                </p>
-              )}
-            </>
+          <LoadState {...catalog} retry={catalog.refresh} />
+          <p className="muted">
+            {project.error ? (
+              '暂时无法核对本项目的接入状态。请重试，或先浏览支持的工具。'
+            ) : rows?.length === 0 ? (
+              <>
+                当前项目还没有登记宿主。在项目根目录运行 <code>fundev</code>，选择要接入的开发工具。
+              </>
+            ) : (
+              '这里检查项目接入文件。能否运行，请在对应开发工具中验证。'
+            )}
+          </p>
+        </div>
+        <div className="directory-filters">
+          <TextInput
+            label="搜索宿主"
+            placeholder="输入名称或标识，如 Codex"
+            value={search}
+            isDisabled={busy}
+            onChange={(v) => narrow(v, filter, status)}
+          />
+          <Selector
+            label="工具类型"
+            value={filter}
+            isDisabled={busy}
+            options={Object.entries({ all: '全部类型', ...toolTypes }).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={(v) => narrow(search, v, status)}
+          />
+          <Button
+            label="清除筛选"
+            isDisabled={busy || (!search && filter === 'all' && status === 'all')}
+            onClick={() => narrow('', 'all', 'all')}
+          />
+        </div>
+        <div className="row between">
+          <div className="catalog-tabs" role="group" aria-label="接入状态">
+            {Object.entries(labels).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === status}
+                disabled={busy}
+                onClick={() => narrow(search, filter, id)}
+              >
+                {label}{' '}
+                <span>{id === 'all' ? matches.length : matches.filter((r) => r.status === id).length}</span>
+              </button>
+            ))}
+          </div>
+          <span className="muted" role="status">
+            显示 {visible.length} 项{retained && '（含已展开的筛选外宿主，收起后隐藏）'}
+          </span>
+        </div>
+        <div className="row between directory-actions">
+          <Switch
+            label="自动检测宿主"
+            value={auto}
+            isDisabled={busy}
+            onChange={(v) => {
+              if (!mayLeave()) return;
+              setAuto(v);
+              setHostId('');
+              reset();
+            }}
+          />
+          {!!filtered.length && (
+            <HostComparison filtered={filtered} selected={selected} choose={choose} busy={busy} />
           )}
         </div>
-      </section>
-      <details ref={details} className="panel host-directory">
-        <summary>全部支持的宿主与诊断工具</summary>
-        <div className="panel-body stack">
-          <Feedback notice={notice} />
-          {catalog.loading && (
-            <p className="muted" role="status">
-              正在读取宿主目录…
-            </p>
-          )}
-          {catalog.error && <LoadState error={catalog.error} retry={catalog.refresh} />}
-          {catalog.data && (
-            <>
-              <p className="muted">
-                支持 {hosts.length} 个宿主 · CLI {hosts.filter((host) => host.category === 'cli').length} ·
-                当前筛选 {filtered.length} 个
-              </p>
-              <div className="fields">
-                <Selector
-                  label="宿主类型"
-                  value={filter}
-                  isDisabled={busy}
-                  options={[
-                    { value: 'all', label: '全部' },
-                    { value: 'cli', label: 'CLI' },
-                    { value: 'ide', label: 'IDE / 扩展' },
-                  ]}
-                  onChange={(value) => {
-                    if (!mayLeave()) return;
-                    setFilter(value);
-                    reset();
-                  }}
-                />
-                <Selector
-                  label="当前宿主"
-                  value={selected?.id ?? ''}
-                  hasSearch
-                  isDisabled={busy || !selected}
-                  options={filtered.map((h) => ({ value: h.id, label: h.name + ' (' + h.id + ')' }))}
-                  onChange={choose}
-                />
-              </div>
-              {!selected && <p className="empty">当前筛选没有匹配宿主。</p>}
-              {!!filtered.length && (
-                <details className="tool-details">
-                  <summary>比较宿主</summary>
-                  <div className="fields tool-inset">
-                    {filtered.map((host) => (
-                      <button
-                        key={host.id}
-                        className="tool-host-card"
-                        disabled={busy}
-                        aria-pressed={selected?.id === host.id}
-                        onClick={() => choose(host.id)}
-                      >
-                        <strong>{host.name}</strong>
-                        <span className="muted">
-                          {host.category === 'cli'
-                            ? 'CLI'
-                            : host.category === 'assistant'
-                              ? '桌面助手'
-                              : 'IDE / 扩展'}{' '}
-                          · 适配等级 {host.certification_label} ·{' '}
-                          {hostUsageLabels[host.usage_mode] ?? host.usage_mode}
-                        </span>
-                        <code>{host.final_trigger || host.commands.trigger || host.primary_entry}</code>
-                        {host.integration_files?.length > 0 && (
-                          <small className="muted">{host.integration_files[0]}</small>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </details>
-              )}
-              <div className="actions">
-                <Switch
-                  label="自动检测宿主"
-                  value={auto}
-                  isDisabled={busy}
-                  onChange={(v) => {
-                    if (!mayLeave()) return;
-                    setAuto(v);
-                    reset();
-                  }}
-                />
-                <Button
-                  label="诊断接入状态"
-                  variant="primary"
-                  isLoading={busy}
-                  isDisabled={busy || (!selected && !auto)}
-                  onClick={() => void diagnose(false)}
-                />
-                <Button
-                  label="诊断并修复"
-                  isDisabled={readOnly || busy || (!selected && !auto)}
-                  onClick={() => setRepair(true)}
-                />
-                {repair && (
-                  <AlertDialog
-                    isOpen
-                    onOpenChange={setRepair}
-                    title="确认修复宿主接入？"
-                    description={
-                      '将写入项目及宿主配置 · ' +
-                      projectDir +
-                      ' · ' +
-                      (auto ? '自动检测的目标' : selected?.name)
-                    }
-                    actionLabel="确认修复"
-                    actionVariant="destructive"
-                    onAction={() => {
-                      setRepair(false);
-                      void diagnose(true);
-                    }}
-                  />
-                )}
-              </div>
-              {busy && (
-                <p className="muted" role="status">
-                  正在检查宿主状态…
-                </p>
-              )}
-              {doctor?.compatibility && (
-                <div className="tool-entry stack">
-                  <h3>诊断结果</h3>
-                  <p>
-                    兼容性评分 {doctor.compatibility.overall_score}/100 · 就绪{' '}
-                    {doctor.compatibility.ready_hosts}/{doctor.compatibility.total_hosts} · 检测到{' '}
-                    {doctor.detected_targets?.length ?? 0} 个宿主
-                  </p>
-                  <ul className="tool-list">
-                    {doctor.selected_targets.map((target) => {
-                      const entry = doctor.report.hosts[target];
-                      return (
-                        <li key={target}>
-                          <strong>{target}</strong> ·{' '}
-                          {entry?.ready === true ? '已就绪' : entry?.ready === false ? '未就绪' : '未知'} ·{' '}
-                          {doctor.compatibility.hosts?.[target]?.score ?? '—'} 分
-                          {!!entry?.missing?.length && (
-                            <p className="muted">缺失项 {entry.missing.join('、')}</p>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-              {runtime && validation && (
-                <RuntimeEvidence
-                  key={`${runtime.host}-${runtime.manual_runtime_updated_at}`}
-                  host={runtime}
-                  report={validation.report}
+        {auto && diagnostics}
+        {!visible.length && !catalog.loading && !!directory.length && (
+          <p className="empty">没有匹配的宿主。请修改关键词或清除筛选。</p>
+        )}
+        <ul className="host-rows" aria-label="支持的宿主和项目接入状态">
+          {visible.map(({ id, host, entry, status: state }) => {
+            const open = !!host && selected?.id === id && !auto;
+            const detailId = 'host-details-' + id;
+            return (
+              <li key={id}>
+                <HostRow
+                  id={id}
+                  host={host}
+                  entry={entry}
+                  state={state}
+                  open={open}
+                  detailId={detailId}
                   busy={busy}
-                  save={(status, comment) => void saveRuntime(status, comment)}
+                  onChoose={() => choose(id)}
                 />
-              )}
-              {selected && (
-                <HostDetails
-                  host={selected}
-                  contract={doctor?.report?.hosts?.[selected.id]?.checks?.contract}
-                  copy={(value) => void copy(value)}
-                />
-              )}
-            </>
-          )}
-        </div>
-      </details>
-    </div>
+                {open && <div id={detailId}>{diagnostics}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }
