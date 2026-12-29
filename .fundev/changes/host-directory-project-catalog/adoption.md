@@ -14,6 +14,12 @@
 
 ## 改动范围
 
+- .agents/skills/fundev-jam/SKILL.md
+- .agents/skills/fundev/SKILL.md
+- .claude-plugin/marketplace.json
+- .claude/skills/fundev/SKILL.md
+- .dsh/skills/fundev-jam/SKILL.md
+- .dsh/skills/fundev/SKILL.md
 - .fundev/changes/host-directory-project-catalog/adoption.md
 - .fundev/changes/host-directory-project-catalog/change.yaml
 - .fundev/changes/host-directory-project-catalog/checklist.md
@@ -23,12 +29,24 @@
 - .fundev/changes/host-directory-project-catalog/specs/host-directory-project-catalog/spec.md
 - .fundev/changes/host-directory-project-catalog/tasks.md
 - CHANGELOG.md
+- docs/HOST_USAGE_GUIDE.md
+- docs/INSTALL_OPTIONS.md
+- docs/PUBLISHING.md
+- docs/QUICKSTART.md
+- docs/README.md
+- docs/product/fundev-architecture.md
+- docs/product/fundev-prd.md
+- docs/releases/5.5.0.md
+- fundev-website/lib/constants.ts
+- fundev.yaml
+- fundev/__init__.py
 - fundev/catalogs.py
 - fundev/cli.py
 - fundev/cli_analysis_mixin.py
 - fundev/cli_parser_mixin.py
 - fundev/config/manager.py
 - fundev/config/schema_validator.py
+- fundev/integrations/dsh_plugin/package.json
 - fundev/web/api.py
 - fundev/web/api_host_support.py
 - fundev/web/frontend/dist/assets/AlertDialog-5Mtfz_cr.js
@@ -113,11 +131,19 @@
 - fundev/web/frontend/src/style.css
 - fundev/web/frontend/src/workflow.ts
 - fundev/web/frontend/test/host-directory.test.ts
+- install.sh
+- plugins/fundev-claude/.claude-plugin/plugin.json
+- plugins/fundev-claude/skills/fundev/SKILL.md
+- plugins/fundev-codex/.codex-plugin/plugin.json
+- plugins/fundev-codex/skills/fundev-jam/SKILL.md
+- plugins/fundev-codex/skills/fundev/SKILL.md
+- pyproject.toml
 - tests/integration/test_project_catalog.py
+- uv.lock
 
 ## 验证与未验证
 
-本地 Windows 上运行 npm run lint、npm test、npm run build 以及 tests/integration/test_project_catalog.py 和 Web 回归。版本准备前，26 项前端测试和 160 项 Web 回归通过。浏览器在临时项目验证行业和自定义场景写入、重新打开、缺失项、别名搜索和窄屏。只读项目没有写入操作，非法行业在保存前被拒绝。原始记录见 output/playwright/integration/result.json 与 output/catalog-web-final.xml。完整控制台旧脚本在基线和本批均报告设计审查页的回环链接。宿主接入文件就绪不能代替真人验收。以最终提交 CI 和独立制品检查为发布依据。
+本地 Windows 上运行 npm run lint、npm test、npm run build 以及 tests/integration/test_project_catalog.py 和 Web 回归。版本准备前，26 项前端测试和 160 项 Web 回归通过。浏览器在临时项目验证行业和自定义场景写入、重新打开、缺失项、别名搜索和窄屏。只读项目没有写入操作，非法行业在保存前被拒绝。原始记录见 output/playwright/integration/result.json 与 output/catalog-web-final.xml。完整控制台旧脚本在基线和本批均报告设计审查页的回环链接。宿主接入文件就绪不能代替真人验收。以最终提交 CI 和独立制品检查为发布依据。本 PR 同步 5.5.0 的版本清单、安装文档、网站标签和插件，制品待发布，独立引导器版本不变。
 
 ## 决定与回退
 
