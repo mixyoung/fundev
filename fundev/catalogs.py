@@ -19,13 +19,83 @@ from typing import Any, cast
 from .host_adapters import get_pass_criteria, get_resume_checklist, get_runtime_checklist
 from .native_skill_hosts import NATIVE_SKILL_HOSTS
 
-PLATFORM_CATALOG: list[dict[str, str]] = [
+# 执行模板仅覆盖既有平台；其他目标用于记录项目实际的交付形态。
+PIPELINE_PLATFORM_CATALOG: list[dict[str, str]] = [
     {"id": "web", "name": "Web 应用"},
     {"id": "mobile", "name": "H5 / APP"},
     {"id": "wechat", "name": "微信小程序（MiniApp）"},
     {"id": "desktop", "name": "桌面应用"},
     {"id": "cli", "name": "命令行工具"},
 ]
+PIPELINE_PLATFORM_IDS = tuple(item["id"] for item in PIPELINE_PLATFORM_CATALOG)
+PLATFORM_CATALOG: list[dict[str, str]] = [
+    *PIPELINE_PLATFORM_CATALOG,
+    {"id": "h5", "name": "移动网页（H5）"},
+    {"id": "app", "name": "手机应用"},
+    {"id": "miniapp", "name": "其他小程序"},
+    {"id": "service", "name": "服务与 API"},
+    {"id": "library", "name": "程序库与开发包（SDK）"},
+    {"id": "extension", "name": "插件与扩展"},
+    {"id": "embedded", "name": "嵌入式设备"},
+]
+
+_PLATFORM_GUIDE = {
+    "web": "通过浏览器访问，例如管理后台或在线协作网站。",
+    "h5": "面向手机浏览器或内置网页。",
+    "app": "安装在 Android 或 iOS 设备上。",
+    "wechat": "在微信的小程序环境中运行。",
+    "miniapp": "其他平台的小程序，需另行说明运行环境。",
+    "desktop": "安装在 Windows、macOS 或 Linux 上。",
+    "cli": "通过终端命令使用，可选择无需前端。",
+    "service": "通过接口为其他应用提供服务。",
+    "library": "供其他应用引用的可复用模块。",
+    "extension": "在已有应用或开发工具内加载。",
+    "embedded": "运行在专用硬件上的软件。",
+    "mobile": "兼容已有 H5 / APP 项目，新建时可区分移动网页和手机应用。",
+}
+
+
+def project_platform_catalog() -> list[dict[str, str]]:
+    """按目标展示使用说明，避免把项目描述误认成可执行模板。"""
+    names = {row["id"]: row["name"] for row in PLATFORM_CATALOG}
+    return [
+        {
+            "id": key,
+            "name": names[key],
+            "description": hint
+            + ("" if key in PIPELINE_PLATFORM_IDS else "仅用于项目描述，暂无工作流模板。"),
+        }
+        for key, hint in _PLATFORM_GUIDE.items()
+    ]
+
+
+# GB/T 4754—2017 及第 1 号修改单，门类层级。空值由配置层表示不限行业。
+INDUSTRY_CATALOG = [
+    {"id": code, "name": name}
+    for code, name in (
+        ("A", "农、林、牧、渔业"),
+        ("B", "采矿业"),
+        ("C", "制造业"),
+        ("D", "电力、热力、燃气及水生产和供应业"),
+        ("E", "建筑业"),
+        ("F", "批发和零售业"),
+        ("G", "交通运输、仓储和邮政业"),
+        ("H", "住宿和餐饮业"),
+        ("I", "信息传输、软件和信息技术服务业"),
+        ("J", "金融业"),
+        ("K", "房地产业"),
+        ("L", "租赁和商务服务业"),
+        ("M", "科学研究和技术服务业"),
+        ("N", "水利、环境和公共设施管理业"),
+        ("O", "居民服务、修理和其他服务业"),
+        ("P", "教育"),
+        ("Q", "卫生和社会工作"),
+        ("R", "文化、体育和娱乐业"),
+        ("S", "公共管理、社会保障和社会组织"),
+        ("T", "国际组织"),
+    )
+]
+INDUSTRY_IDS = tuple(item["id"] for item in INDUSTRY_CATALOG)
 
 PIPELINE_FRONTEND_TEMPLATE_CATALOG: list[dict[str, str]] = [
     {"id": "react", "name": "React"},
@@ -63,6 +133,67 @@ FULL_FRONTEND_TEMPLATE_CATALOG: list[dict[str, str]] = [
     {"id": "none", "name": "无"},
 ]
 
+# 只映射已知且同属一个框架的组合。其他技术保留原值，由需要模板的入口提示。
+_FRONTEND_FAMILIES = {
+    "next": "react",
+    "remix": "react",
+    "react-vite": "react",
+    "gatsby": "react",
+    "nuxt": "vue",
+    "vue-vite": "vue",
+    "sveltekit": "svelte",
+}
+
+
+def pipeline_frontend(frontend: str) -> str:
+    return _FRONTEND_FAMILIES.get(frontend, frontend)
+
+
+def _frontend_guide(key: str) -> tuple[list[str], str]:
+    if key == "none":
+        return [
+            "cli",
+            "service",
+            "library",
+            "embedded",
+            "extension",
+        ], "适合不需要可视界面的工具、程序库或接口服务。"
+    if key in {"tauri", "electron", "wails"}:
+        return ["desktop"], "桌面应用容器，可搭配网页界面使用。"
+    if key in {"taro", "uni-app"}:
+        return ["miniapp", "wechat", "h5", "app", "mobile"], "面向小程序和移动端的跨平台方案。"
+    if key in {"react-native", "expo", "flutter", "ionic", "capacitor"}:
+        targets = ["app", "mobile"]
+        if key == "flutter":
+            targets.append("desktop")
+        return targets, "移动端开发方案，需核对目标系统及平台适配。"
+    targets = ["web", "h5", "mobile", "extension"]
+    if key in {"react", "vue", "react-vite", "vue-vite", "svelte"}:
+        targets.append("desktop")
+    if key.endswith("-vite"):
+        return targets, "界面框架与 Vite 构建工具的组合，也可以用作桌面应用的界面。"
+    return targets, "用于构建用户界面，可按项目需求选择具体工具组合。"
+
+
+def init_frontend_catalog() -> list[dict[str, Any]]:
+    """初始化可选项和推荐目标，不限制已有项目的选型。"""
+    result = []
+    for row in FULL_FRONTEND_TEMPLATE_CATALOG:
+        key = row["id"]
+        targets, description = _frontend_guide(key)
+        if pipeline_frontend(key) not in PIPELINE_FRONTEND_TEMPLATE_IDS:
+            description += "当前工作流没有对应的生成模板。"
+        result.append(
+            {
+                "id": key,
+                "name": "无需前端" if key == "none" else row["name"],
+                "platforms": targets,
+                "description": description,
+            }
+        )
+    return result
+
+
 BACKEND_TEMPLATE_CATALOG: list[dict[str, str]] = [
     {"id": "node", "name": "Node.js"},
     {"id": "python", "name": "Python"},
@@ -91,6 +222,9 @@ DOMAIN_CATALOG: list[dict[str, str]] = [
     {"id": "auth", "name": "认证安全"},
     {"id": "content", "name": "内容平台"},
     {"id": "saas", "name": "SaaS"},
+    {"id": "devtools", "name": "开发工具", "description": "适合开发、调试和环境同步。"},
+    {"id": "office", "name": "办公协作", "description": "适合多人办公、文档和项目协同。"},
+    {"id": "game", "name": "游戏", "description": "适合互动玩法、关卡和游戏内容。"},
 ]
 
 CICD_PLATFORM_CATALOG: list[dict[str, str]] = [

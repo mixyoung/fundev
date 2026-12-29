@@ -14,9 +14,11 @@ from typing import Any, cast
 import yaml  # type: ignore[import-untyped]
 
 from fundev import __version__
+from fundev.atomic_io import atomic_write_text
 from fundev.catalogs import (
     FULL_FRONTEND_TEMPLATE_IDS,
     HOST_TOOL_IDS,
+    INDUSTRY_IDS,
     PIPELINE_BACKEND_IDS,
     PLATFORM_IDS,
 )
@@ -115,6 +117,8 @@ class ProjectConfig:
         }
     )
 
+    industry: str = ""  # 国民经济行业门类，空值表示不限行业
+
     def __post_init__(self) -> None:
         if isinstance(self.adaptive_ledger, dict):
             self.adaptive_ledger = {
@@ -144,6 +148,7 @@ class ConfigManager:
         "backend": "node",
         "database": "postgresql",
         "domain": "",
+        "industry": "",
         "language_preferences": [],
         "knowledge_allowed_domains": [],
         "knowledge_cache_ttl_seconds": 1800,
@@ -362,8 +367,28 @@ class ConfigManager:
         errors = self._collect_validation_errors(candidate)
         if errors:
             raise ValueError(f"配置验证失败: {'; '.join(errors)}")
+        # 仅更新明确提交且已识别的字段，避免把默认值或第三方配置写丢。
+        patch = {
+            key: getattr(candidate, key)
+            for key in converted_kwargs
+            if key in valid_fields and getattr(candidate, key) != current_data.get(key)
+        }
+        if patch:
+            original = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
+            if original is None:
+                original = {}
+            if not isinstance(original, dict):
+                raise ValueError("项目配置必须为键值映射")
+            for key, new_value in patch.items():
+                if new_value is None:
+                    original.pop(key, None)
+                else:
+                    original[key] = new_value
+            atomic_write_text(
+                self.config_path,
+                yaml.safe_dump(original, allow_unicode=True, sort_keys=False),
+            )
         self._config = candidate
-        self.save()
         return candidate
 
     def get(self, key: str, default: Any = None) -> Any:
@@ -402,6 +427,11 @@ class ConfigManager:
         # 验证必需字段
         if not config.name:
             errors.append("项目名称不能为空")
+
+        if config.industry not in ("", *INDUSTRY_IDS):
+            errors.append("所属行业应为空或有效的国民经济行业门类代码（A 至 T）")
+        if not isinstance(config.domain, str) or (config.domain and not config.domain.strip()):
+            errors.append("应用场景应为有效文本或空字符串")
 
         # 验证平台
         valid_platforms = list(PLATFORM_IDS)
@@ -544,6 +574,7 @@ class ConfigManager:
         "name": {"type": "str", "required": True, "min_length": 1, "max_length": 128},
         "description": {"type": "str", "required": False, "max_length": 1024},
         "version": {"type": "str", "required": False, "pattern": r"^\d+\.\d+\.\d+"},
+        "industry": {"type": "str", "required": False, "allowed": ["", *INDUSTRY_IDS]},
         "platform": {"type": "str", "required": True, "allowed": list(PLATFORM_IDS)},
         "frontend": {"type": "str", "required": True, "allowed": list(FULL_FRONTEND_TEMPLATE_IDS)},
         "backend": {"type": "str", "required": True, "allowed": list(PIPELINE_BACKEND_IDS)},

@@ -921,32 +921,6 @@ button.activity {
 .expert-profile .advanced[open] summary {
   margin-bottom: 12px;
 }
-.host-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.host-rows li {
-  border-top: 1px solid var(--fd-divider);
-}
-.host-row {
-  display: grid;
-  grid-template-columns: minmax(145px, 1fr) 105px minmax(0, 1.5fr) 18px;
-  width: 100%;
-  padding: 13px 8px;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  color: var(--fd-text);
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.host-row strong {
-  overflow-wrap: anywhere;
-}
-.host-row:enabled:hover {
-  background: var(--fd-subtle);
-}
 .host-ok,
 .host-issue {
   display: inline-flex;
@@ -959,25 +933,159 @@ button.activity {
 .host-issue {
   color: var(--fd-warning);
 }
-.host-directory {
-  scroll-margin-top: 72px;
+.directory-summary, .catalog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
 }
-.host-directory > summary {
-  padding: 16px 20px;
+.directory-summary {
+  gap: 8px 24px;
+  color: var(--fd-secondary);
+}
+.directory-summary strong {
+  margin-inline: 2px;
+  color: var(--fd-text);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.directory-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.directory-filters > *, .catalog-fields > * {
+  min-width: 0;
+}
+.catalog-tabs {
+  gap: 4px;
+}
+.catalog-tabs button {
+  color: var(--fd-secondary);
+  padding: 6px 12px;
+  border-radius: 6px;
   cursor: pointer;
+  font-weight: 500;
+}
+.catalog-tabs button:enabled:hover, .host-row:enabled:hover {
+  background: var(--fd-subtle);
+}
+.catalog-tabs button[aria-pressed="true"] {
+  color: var(--fd-brand);
+  background: var(--fd-selected);
   font-weight: 600;
 }
-.host-directory[open] > summary {
-  border-bottom: 1px solid var(--fd-divider);
+.catalog-tabs button span {
+  margin-inline-start: 4px;
+  font-variant-numeric: tabular-nums;
 }
-@media (max-width: 720px) {
+.directory-actions > details[open] {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.host-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.host-rows li {
+  border-top: 1px solid var(--fd-divider);
+}
+.host-row {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) 105px 98px minmax(120px, 1.1fr) 18px;
+  width: 100%;
+  padding: 12px 8px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: var(--fd-text);
+  font-size: 0.875rem;
+  cursor: pointer;
+  scroll-margin-block: 76px 28vh;
+}
+.directory-name, .directory-hint, .host-diagnostics {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.directory-name small {
+  display: block;
+  font: 400 0.75rem/1.6 var(--font-family-code);
+  color: var(--fd-muted);
+}
+.directory-hint, .directory-type {
+  color: var(--fd-secondary);
+  font-size: 0.8125rem;
+}
+.directory-state {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  font-size: 0.8125rem;
+  padding: 3px 9px;
+  border-radius: 5px;
+  color: var(--fd-secondary);
+  background: var(--fd-subtle);
+}
+.directory-state.state-ready {
+  color: var(--fd-success);
+  background: var(--fd-success-bg);
+}
+.directory-state.state-issue {
+  color: var(--fd-warning);
+  background: var(--fd-warning-bg);
+}
+.directory-state.state-unknown {
+  color: var(--fd-info);
+  background: var(--fd-info-bg);
+}
+.host-row[aria-expanded="true"] {
+  background: var(--fd-selected);
+}
+.host-row[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+.host-diagnostics {
+  padding: 16px 8px;
+}
+.catalog-fields {
+  align-items: start;
+}
+.catalog-choice {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 820px) {
+  .directory-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .directory-filters > :first-child {
+    grid-column: 1 / -1;
+  }
   .host-row {
     grid-template-columns: minmax(0, 1fr) auto 16px;
     gap: 6px;
+    padding-inline: 2px;
   }
-  .host-row .muted {
+  .directory-type {
     grid-row: 2;
+  }
+  .directory-hint {
+    grid-row: 3;
     grid-column: 1/-1;
+  }
+  .directory-type, .directory-hint {
+    font-size: 0.75rem;
+  }
+  .directory-summary {
+    gap: 6px 12px;
+    font-size: 0.8125rem;
+  }
+  .catalog-tabs button {
+    padding-inline: 8px;
   }
 }
 

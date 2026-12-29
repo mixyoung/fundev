@@ -18,13 +18,18 @@ import {
   validSettings,
   type Settings,
 } from '../workflow';
+import { ProjectContext } from '../components/ProjectContext';
+import { frontendChoices } from '../catalogView';
 import { useApi } from '../resources';
 
-export type Choice = { id: string; name: string; description?: string };
-type Catalog = Record<'platforms' | 'frontends' | 'backends' | 'domains' | 'languages', Choice[]>;
+export type Choice = { id: string; name: string; description?: string; platforms?: string[] };
+type Catalog = Record<'platforms' | 'frontends' | 'backends' | 'domains' | 'languages', Choice[]> & {
+  init_frontends?: Choice[];
+  industries?: Choice[];
+};
 const choices = [
   ['platform', '目标平台', 'platforms'],
-  ['frontend', '前端框架', 'frontends'],
+  ['frontend', '前端技术', 'frontends'],
   ['backend', '后端技术', 'backends'],
 ] as const;
 const hints = {
@@ -45,20 +50,8 @@ const defaults = {
   host_compatibility_min_score: 80,
   host_compatibility_min_ready_hosts: 1,
 };
-type Config = typeof defaults & { version?: string; database?: string };
-const domainTips: Record<string, string> = {
-  '': '适合跨行业软件和开发工具。没有明确行业时保留通用，在项目描述里说明具体场景。',
-  fintech: '适合支付、交易、对账等金融业务。',
-  ecommerce: '适合商品、购物车、订单和履约场景。',
-  medical: '适合诊疗、健康档案和医疗服务。',
-  social: '适合社交关系、社区互动和消息场景。',
-  iot: '适合设备接入、遥测和设备控制。',
-  education: '适合课程、教学和学习评估。',
-  auth: '适合以登录、身份认证和访问控制为核心的产品。',
-  content: '适合内容创作、编辑和分发平台。',
-  saas: '适合多租户、订阅和团队协作软件。',
-};
-const keys = [...settingKeys, 'description', 'domain'] as const;
+type Config = typeof defaults & { version?: string; database?: string; industry?: string };
+const keys = [...settingKeys, 'description', 'domain', 'industry'] as const;
 export function options(items: Choice[] = []) {
   return items.map((c) => ({ value: c.id, label: c.name }));
 }
@@ -171,13 +164,15 @@ export default function Setup({
   const init = uninitialized(config.error);
   const [draft, setDraft] = useState<Config>();
   const [origin, setOrigin] = useState<Config>();
+  const [recommended, setRecommended] = useState(false);
+  const [customDomain, setCustomDomain] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const lock = useRef(false);
-  const value = draft ?? (init ? defaults : config.data) ?? defaults;
+  const value: Config = draft ?? (init ? defaults : config.data) ?? defaults;
   const base = origin ?? config.data;
   function edit(change: Partial<Config>) {
     if (!draft) setOrigin(init ? undefined : config.data);
@@ -185,12 +180,29 @@ export default function Setup({
     setNotice(undefined);
   }
   useGuardedDraft(!!draft, busy);
-  const changes = base ? describeChanges(base, value, catalog.data?.domains, catalog.data?.languages) : [];
+  const changes = base
+    ? describeChanges(base, value, catalog.data?.domains, catalog.data?.languages, catalog.data?.industries)
+    : [];
   const domains = [...(catalog.data?.domains ?? [])];
   for (const domain of [base?.domain, value.domain]) {
     if (domain && !domains.some((item) => item.id === domain)) domains.push({ id: domain, name: domain });
   }
-  const valid = validSettings(value) && !!value.name.trim() && !invalid && value.name.trim().length <= 200;
+  const industries = [...(catalog.data?.industries ?? [])];
+  const supportsIndustry = industries.length > 0;
+  if (supportsIndustry && value.industry && !industries.some((item) => item.id === value.industry))
+    industries.push({ id: value.industry, name: value.industry });
+  const allFrontends = catalog.data?.init_frontends ?? catalog.data?.frontends ?? [];
+  const hasSuggestions = allFrontends.some((item) => item.platforms?.includes(value.platform));
+  const suggested = recommended && hasSuggestions;
+  const frontends = frontendChoices(allFrontends, value.platform, value.frontend, suggested);
+  const platform = catalog.data?.platforms.find((item) => item.id === value.platform);
+  const tech = allFrontends.find((item) => item.id === value.frontend);
+  const valid =
+    (!customDomain || !!value.domain.trim()) &&
+    validSettings(value) &&
+    !!value.name.trim() &&
+    !invalid &&
+    value.name.trim().length <= 200;
   async function save() {
     if (readOnly || lock.current || blocked || !valid) return;
     lock.current = true;
@@ -221,11 +233,16 @@ export default function Setup({
       onProjectChanged();
       const read = await api<Config>('/api/config', { query });
       config.setData(read);
-      if (describeChanges(read, value).length || read.name !== value.name.trim()) {
+      if (
+        describeChanges(read, value).length ||
+        read.name !== value.name.trim() ||
+        (init && choices.some(([key]) => value[key] !== read[key]))
+      ) {
         setNotice({ warning: true, text: '已提交，当前值与提交内容不一致，请核对。' });
         return;
       }
       setDraft(undefined);
+      setCustomDomain(false);
       setOrigin(undefined);
       setBlocked(false);
       setNotice({ text: init ? '项目已初始化。' : '配置已保存并核对。' });
@@ -251,7 +268,7 @@ export default function Setup({
       </header>
       <div className="panel-body stack">
         <p className="muted">
-          目标平台决定软件运行在哪里。前端负责界面，后端处理业务和数据。
+          目标平台描述软件在哪里运行。技术选项用于记录项目方案，具体工作流可用的模板可能更少。
           {!init && '当前技术栈来自项目配置文件 fundev.yaml。'}
         </p>
         {!init && <LoadState {...config} retry={config.refresh} />}
@@ -265,7 +282,7 @@ export default function Setup({
                   value={value.name}
                   onChange={(name) => edit({ name })}
                   isRequired
-                  isDisabled={busy}
+                  isDisabled={busy || readOnly}
                   status={
                     draft && !value.name.trim()
                       ? { type: 'error', message: '请输入项目名称' }
@@ -274,17 +291,59 @@ export default function Setup({
                         : undefined
                   }
                 />
-                <div className="fields">
-                  {choices.map(([k, label, items]) => (
+                <div className="fields catalog-fields">
+                  <div className="catalog-choice">
                     <Selector
-                      key={k}
-                      label={label}
-                      options={options(catalog.data?.[items])}
-                      value={value[k]}
-                      isDisabled={busy}
-                      onChange={(next) => edit({ [k]: next })}
+                      label="目标平台"
+                      hasSearch
+                      options={options(catalog.data.platforms)}
+                      value={value.platform}
+                      isDisabled={busy || readOnly}
+                      onChange={(platform) => edit({ platform })}
                     />
-                  ))}
+                    <p className="muted">
+                      {platform?.description || '按实际交付目标选择。已有平台不会自动迁移。'}
+                    </p>
+                  </div>
+                  <div className="catalog-choice">
+                    <Selector
+                      label="后端技术"
+                      hasSearch
+                      options={options(catalog.data.backends)}
+                      value={value.backend}
+                      isDisabled={busy || readOnly}
+                      onChange={(backend) => edit({ backend })}
+                    />
+                    <p className="muted">处理业务和数据。纯静态页面可选“无”。</p>
+                  </div>
+                </div>
+                <div className="catalog-choice">
+                  {hasSuggestions && (
+                    <div className="catalog-tabs" role="group" aria-label="前端技术范围">
+                      <button type="button" aria-pressed={!suggested} onClick={() => setRecommended(false)}>
+                        全部技术 · {allFrontends.length}
+                      </button>
+                      <button type="button" aria-pressed={suggested} onClick={() => setRecommended(true)}>
+                        适合当前目标
+                      </button>
+                    </div>
+                  )}
+                  <Selector
+                    label="前端技术"
+                    hasSearch
+                    options={options(frontends)}
+                    value={value.frontend}
+                    isDisabled={busy || readOnly}
+                    onChange={(frontend) => edit({ frontend })}
+                  />
+                  <p className="muted">
+                    {!catalog.data.init_frontends
+                      ? '当前服务仅提供基础选项，完整初始化目录需要新版服务。'
+                      : tech?.description || '可选框架、技术组合或桌面容器。没有用户界面时可选“无需前端”。'}
+                    {hasSuggestions &&
+                      !tech?.platforms?.includes(value.platform) &&
+                      ' 当前技术不在推荐范围，已保留原选择。'}
+                  </p>
                 </div>
               </FormLayout>
             ) : (
@@ -296,25 +355,24 @@ export default function Setup({
                   <Fact
                     key={k}
                     label={label}
-                    value={catalog.data?.[items].find((i) => i.id === value[k])?.name || value[k]}
+                    value={
+                      (k === 'frontend' ? allFrontends : catalog.data?.[items])?.find(
+                        (i) => i.id === value[k],
+                      )?.name || value[k]
+                    }
                   />
                 ))}
               </dl>
             )}
-            <div className="project-context">
-              <h3>业务与技术偏好</h3>
-              <Selector
-                label="业务领域"
-                hasSearch
-                options={domains.map((item) => ({ value: 'domain:' + item.id, label: item.name }))}
-                value={'domain:' + value.domain}
-                onChange={(id) => edit({ domain: id.slice('domain:'.length) })}
-                isDisabled={busy || readOnly}
-              />
-              <p className="muted">
-                影响调研检索和文档建议。{domainTips[value.domain] || '已保留项目中的自定义领域。'}
-              </p>
-            </div>
+            <ProjectContext
+              value={value}
+              industries={industries}
+              domains={domains}
+              disabled={busy || readOnly}
+              customDomain={customDomain}
+              setCustomDomain={setCustomDomain}
+              edit={edit}
+            />
             <TextArea
               label="项目描述"
               description="写清楚谁在什么场景下使用这个项目，以及要完成什么任务。"
@@ -341,6 +399,7 @@ export default function Setup({
                   isDisabled={busy}
                   onClick={() => {
                     setDraft(undefined);
+                    setCustomDomain(false);
                     setOrigin(undefined);
                     setInvalid(false);
                   }}
@@ -380,14 +439,23 @@ export default function Setup({
             <p>
               {value.name} · {projectDir}
             </p>
+            {init && (
+              <p>
+                {[
+                  platform?.name || value.platform,
+                  tech?.name || value.frontend,
+                  catalog.data?.backends.find((i) => i.id === value.backend)?.name || value.backend,
+                  supportsIndustry && (industries.find((i) => i.id === value.industry)?.name || '不限行业'),
+                  domains.find((i) => i.id === value.domain)?.name || value.domain || '通用',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
             {changes.map((line) => (
               <p key={line}>{line}</p>
             ))}
-            <Button
-              variant="primary"
-              label={init ? '确认初始化' : '确认保存'}
-              onClick={() => void save()}
-            />
+            <Button variant="primary" label={init ? '确认初始化' : '确认保存'} onClick={() => void save()} />
           </Modal>
         )}
       </div>

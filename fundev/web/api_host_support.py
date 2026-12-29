@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from fundev.catalogs import (
+    HOST_TOOL_ALIASES,
     HOST_TOOL_CATALOG,
     HOST_TOOL_CATEGORY_MAP,
     PRIMARY_HOST_TOOL_IDS,
@@ -313,6 +314,7 @@ def _build_host_tool_catalog_payload() -> list[dict[str, Any]]:
                 ),
                 "user_surface_opt_in_available": bool(profile.optional_user_surfaces),
                 "category": HOST_TOOL_CATEGORY_MAP.get(host_id, "ide"),
+                "aliases": list(HOST_TOOL_ALIASES.get(host_id, [])),
                 "install_mode": install_mode.value if install_mode is not None else "",
                 "certification_level": profile.certification_level,
                 "certification_label": profile.certification_label,

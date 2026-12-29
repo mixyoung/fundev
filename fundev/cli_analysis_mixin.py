@@ -59,6 +59,7 @@ class CliAnalysisMixin:
             frontend=args.frontend,
             backend=args.backend,
             domain=args.domain,
+            industry=getattr(args, "industry", ""),
             ui_library=getattr(args, "ui_library", None),
             style_solution=getattr(args, "style", None),
             state_management=getattr(args, "state", []) or [],

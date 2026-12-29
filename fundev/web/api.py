@@ -39,9 +39,15 @@ from fundev.catalogs import (
     CICD_PLATFORM_IDS,
     DOMAIN_CATALOG,
     HOST_TOOL_CATALOG,
+    INDUSTRY_CATALOG,
     LANGUAGE_PREFERENCE_CATALOG,
     PIPELINE_FRONTEND_TEMPLATE_CATALOG,
-    PLATFORM_CATALOG,
+    PIPELINE_FRONTEND_TEMPLATE_IDS,
+    PIPELINE_PLATFORM_CATALOG,
+    PIPELINE_PLATFORM_IDS,
+    init_frontend_catalog,
+    pipeline_frontend,
+    project_platform_catalog,
 )
 from fundev.config import ConfigManager
 from fundev.evidence_contract import EvidenceStatus
@@ -154,6 +160,7 @@ class ProjectInitRequest(BaseModel):
     frontend: str = "react"
     backend: str = "node"
     domain: str = ""
+    industry: str = ""
     language_preferences: list[str] = []
     quality_gate: int = Field(80, ge=0, le=100)
     host_compatibility_min_score: int = Field(80, ge=0, le=100)
@@ -172,6 +179,7 @@ class ProjectConfigResponse(BaseModel):
     frontend: str
     backend: str
     domain: str
+    industry: str = ""
     language_preferences: list[str]
     quality_gate: int
     host_compatibility_min_score: int
@@ -750,6 +758,7 @@ async def get_config(project_dir: str = ".") -> dict:
             "backend": config.backend,
             "database": config.database,
             "domain": config.domain,
+            "industry": config.industry,
             "language_preferences": config.language_preferences,
             "quality_gate": config.quality_gate,
             "host_compatibility_min_score": config.host_compatibility_min_score,
@@ -915,6 +924,7 @@ async def init_project(request: ProjectInitRequest, project_dir: str = ".") -> d
             frontend=request.frontend,
             backend=request.backend,
             domain=request.domain,
+            industry=request.industry,
             language_preferences=request.language_preferences,
             quality_gate=request.quality_gate,
             host_compatibility_min_score=request.host_compatibility_min_score,
@@ -931,6 +941,8 @@ async def init_project(request: ProjectInitRequest, project_dir: str = ".") -> d
                 "platform": config.platform,
                 "frontend": config.frontend,
                 "backend": config.backend,
+                "industry": config.industry,
+                "domain": config.domain,
             },
         }
     except HTTPException:
@@ -997,6 +1009,19 @@ async def run_workflow(
             "frontend": request.frontend or config.frontend,
             "backend": request.backend or config.backend,
         }
+
+        if effective_tech_stack["platform"] not in PIPELINE_PLATFORM_IDS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"目标平台 {effective_tech_stack['platform']} 可用于项目描述，当前工作流暂无对应模板。",
+            )
+
+        frontend = effective_tech_stack["frontend"]
+        if pipeline_frontend(frontend) not in PIPELINE_FRONTEND_TEMPLATE_IDS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"当前工作流没有 {frontend} 对应的前端模板，已保留项目配置。",
+            )
 
         # 解析阶段
         phases = None
@@ -1968,7 +1993,10 @@ def project_hosts(project_dir: str = ".") -> dict[str, Any]:
 async def get_catalogs() -> dict:
     """返回前端初始化和工作流表单所需的选项目录。"""
     return {
-        "platforms": PLATFORM_CATALOG,
+        "platforms": project_platform_catalog(),
+        "pipeline_platforms": PIPELINE_PLATFORM_CATALOG,
+        "init_frontends": init_frontend_catalog(),
+        "industries": INDUSTRY_CATALOG,
         "frontends": PIPELINE_FRONTEND_TEMPLATE_CATALOG,
         "backends": SUPPORTED_BACKEND_TEMPLATES,
         "domains": DOMAIN_CATALOG,
