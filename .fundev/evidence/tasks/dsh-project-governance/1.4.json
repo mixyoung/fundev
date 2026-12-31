@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-31T15:07:14.269026+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.4",
+    "definition": "db808b0e037da8399b724650882b105eb6a72cd7d492946f145144d2a56f14bd",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_new_legacy_and_reinstall",
+      "test_no_policy_writes_outside_scope_and_safe_legacy",
+      "test_uninstall_does_not_remove_live_project_or_plugin"
+    ],
+    "sources": [
+      "fundev/project_policy.py",
+      "fundev/integrations/install_manifest.py",
+      "fundev/integrations/manager.py",
+      "fundev/cli_host_commands_mixin.py"
+    ],
+    "hashes": {
+      "fundev/project_policy.py": "937970ea5281f3208ed7bf309ff7542c73f26be7fac19bfc835d9ec69c470b5c",
+      "fundev/integrations/install_manifest.py": "37f61d3cca8891561757abb695ccb2c5331fdb0c9bf05e2b144dd1869e1976e6",
+      "fundev/integrations/manager.py": "f27a35cc6d62723a9b5c673956f07f7e9d55eb5922bb4abd9550da152885378e",
+      "fundev/cli_host_commands_mixin.py": "20f35287e91869c013e15d78a139e63d06dd8bdcd0d8f863d15fecacaf42a0ee"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

@@ -1316,9 +1316,34 @@ class CliParserMixin:
         enforce_subparsers.add_parser("validate", help="运行验证脚本")
         enforce_status = enforce_subparsers.add_parser("status", help="查看项目 Hook 配置")
         enforce_status.add_argument(
-            "--host", choices=HostHooksConfigurator.SUPPORTED_HOSTS, default="claude-code"
+            "--host",
+            choices=(*HostHooksConfigurator.SUPPORTED_HOSTS, "dsh", "deepseek-harness"),
+            default="claude-code",
         )
         enforce_status.add_argument("--json", action="store_true")
+        for name, help_text in (
+            ("mode", "选择项目管理模式"),
+            ("disable", "停用当前项目管理"),
+            ("handoff", "确认 DSH 工作项交接"),
+            ("cancel", "明确取消 DSH 工作项"),
+        ):
+            command = enforce_subparsers.add_parser(name, help=help_text)
+            command.add_argument(
+                "--host",
+                required=True,
+                choices=(*HostHooksConfigurator.SUPPORTED_HOSTS, "dsh", "deepseek-harness"),
+            )
+            command.add_argument("--json", action="store_true")
+            if name == "mode":
+                command.add_argument("mode", choices=("on-demand", "strict"))
+            if name in ("handoff", "cancel"):
+                command.add_argument("--item", required=True)
+                command.add_argument("--revision", type=int, required=True)
+                command.add_argument(
+                    "--confirm", action="store_true", help="核对工作项、修订和会话后明确确认"
+                )
+                if name == "handoff":
+                    command.add_argument("--request", required=True)
         enforce_debt_parser = enforce_subparsers.add_parser(
             "check-debt", help="只读查看当前待验证项与防漂移状态"
         )

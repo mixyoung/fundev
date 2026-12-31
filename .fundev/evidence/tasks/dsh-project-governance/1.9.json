@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-31T16:01:14.458887+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.9",
+    "definition": "f5915a1a28fc9921297cb888632a914f7c6539f947900bf92cbf0687c57b8b3f",
+    "report": "output/release/5.6.0/combined.xml",
+    "report_digest": "sha256:865ea25e2577fa12a45a253994d88d68a18b7563887eb342edb8eebba2dd14e6",
+    "cases": [
+      "test_other_native_host_retains_its_project_and_rules",
+      "test_bundle_manifest_and_patch",
+      "test_registered_uninstall_leaves_project_intact"
+    ],
+    "sources": [
+      "fundev/enforcement/hook_runner.py",
+      "fundev/enforcement/native_gate.py",
+      "fundev/integrations/dsh_plugin/package.json",
+      "fundev/integrations/dsh_plugin/setup.js",
+      "pyproject.toml"
+    ],
+    "hashes": {
+      "fundev/enforcement/hook_runner.py": "9d8ffa216709b04e625e69032743f22b689b0f967ce618a0786b4c6a25e98e4b",
+      "fundev/enforcement/native_gate.py": "689d1dc5c691bd8f0c60711cfed43863df3137566c2615db5853b3775035d6ce",
+      "fundev/integrations/dsh_plugin/package.json": "a3a6013db4e453a04456f9226f7cca03d5fa360bf865289bda64ed5e0c9a2584",
+      "fundev/integrations/dsh_plugin/setup.js": "09f1c7aa74ec6fa55445970fb87de72c970c133d6f145138de04b2da2b39c25e",
+      "pyproject.toml": "b13f5a6835470fe6137132abe2339a1042ee52a3a15b2234a00f2506546b7aa8"
+    },
+    "executed": 152
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

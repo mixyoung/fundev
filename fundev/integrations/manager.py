@@ -1435,7 +1435,11 @@ class IntegrationManager(IntegrationCatalogMixin, IntegrationManagerContentMixin
             reconcile_owned_installation(self.project_dir, self.user_directories, target)
             return removed_files
         if target == "deepseek-harness":
+            from ..project_policy import describe_policy
             from .managed_content import plain_path, reconcile_dsh_installation, remove_owned_file
+
+            if describe_policy(self.project_dir)["lifecycle"] in ("active", "recovery"):
+                raise ValueError("DSH 任务仍受保护，请先结束任务或恢复记录。")
 
             removed_dsh: list[Path] = []
             issues: list[str] = []

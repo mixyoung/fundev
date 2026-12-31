@@ -158,7 +158,7 @@ def run_hook_event(
         from .native_gate import ToolDeniedError, check_tool
 
         try:
-            check_tool(root, payload or {})
+            check_tool(root, payload or {}, host=host)
             if (
                 host in {"workbuddy", "zcode"}
                 and payload

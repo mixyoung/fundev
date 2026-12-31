@@ -1,6 +1,6 @@
 {
   "name": "fundev-dsh",
-  "version": "5.5.1",
+  "version": "5.6.0",
   "description": "在 DeepSeek Harness 中接入 Fundev 专业研发流程，查询项目状态并按工作项和阶段限制写入。",
   "license": "MIT",
   "type": "module",
@@ -10,7 +10,7 @@
     "directory": "fundev/integrations/dsh_plugin"
   },
   "engines": {
-    "dsh": ">=0.2.2 <0.3.0 || >=0.4.0-alpha.1 <=0.4.0-rc.1"
+    "dsh": ">=0.2.2 <0.3.0 || >=0.4.0-alpha.1 <=0.4.0-rc.1 || 0.4.1-alpha.1"
   },
   "exports": {
     ".": "./index.js",
@@ -19,6 +19,7 @@
   },
   "files": [
     "index.js",
+    "policy.js",
     "setup.js",
     "cordis.patch.yml",
     "README.md",

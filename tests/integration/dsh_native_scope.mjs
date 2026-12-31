@@ -19,7 +19,7 @@ const runtimeVersion = JSON.parse(await readFile(
   path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'), 'utf8',
 )).version;
 const reviewed = ['0.2.2-rc.3', '0.3.0-rc.1',
-  '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1'];
+  '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1', '0.4.1-alpha.1'];
 assert.ok(reviewed.includes(runtimeVersion), 'Unreviewed DSH fixture ' + runtimeVersion);
 console.log('DSH command registry fixture:', runtimeVersion);
 const require = createRequire(path.join(frozen, 'node_modules/@deepseek-ai/dsh-commands/package.json'));
@@ -39,7 +39,7 @@ if (runtimeVersion.startsWith('0.4.')) {
     for (const version of ['0.2.2', '0.3.0-rc.5', ...reviewed.slice(2)]) {
       assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version);
     }
-    for (const version of ['0.2.1', '0.3.0', '0.4.0-rc.2', '0.4.0', '0.5.0-alpha.1']) {
+    for (const version of ['0.2.1', '0.3.0', '0.4.0-rc.2', '0.4.0', '0.4.1-alpha.2', '0.4.1', '0.5.0-alpha.1']) {
       assert.equal(evaluatePluginCompatibility(manifest, {}, version)?.exempted, false, version);
     }
   });
@@ -87,9 +87,14 @@ if (runtimeVersion.startsWith('0.4.')) {
     await writeFile(path.join(other, 'AGENTS.local.md'),
       '<!-- BEGIN FUNDEV DSH -->\nmanaged\n<!-- END FUNDEV DSH -->\n');
     cwd = other;
+    assert.equal((await call('write')).isError, false);
+    assert.equal(writes, 2);
+    await mkdir(path.join(other, '.fundev'));
+    await writeFile(path.join(other, '.fundev/install-manifest.json'),
+      JSON.stringify({targets:{'deepseek-harness':{scopes:{project:true}}}}));
     assert.match((await call('write')).error.message, /未绑定工作项/);
-    assert.equal(writes, 1);
-    assert.equal((await call('fundev_status')).value.reason, 'workspace');
+    assert.equal(writes, 2);
+    assert.equal((await call('fundev_status')).value.policy.mode, 'strict');
     cwd = root;
     host = { id: 'remote', cwd: root };
     assert.equal((await call('fundev_status')).value.reason, 'workspace');
@@ -101,7 +106,7 @@ if (runtimeVersion.startsWith('0.4.')) {
     assert.equal((await commands.execute(agent, '/fundev-jam 只读审查', [], signal)).result.kind, 'success');
     assert.equal(agent.messages.length, 1);
     assert.match((await call('write')).error.message, /门禁/);
-    assert.equal(writes, 1);
+    assert.equal(writes, 2);
     tools.register({
       name: 'read', description: 'Test dispatch only',
       parameters: { type: 'object', properties: { file_path: { type: 'string' } },
@@ -145,7 +150,9 @@ async function fixture({ commandName = 'fundev', pythonExecutable = python } = {
     const commands = new CommandRuntime(context);
     const hooks = new Map();
     let prompt;
-    const ctx = { commands, tools: { register(tool) { assert.equal(tool.name, 'fundev_status'); } }, agents: { get: () => undefined },
+    const ctx = { commands,
+      get: () => ({ask: ({questions:[q]})=>({answers:[{id:q.id,selected:[q.intent.approve]}]})}),
+      tools: { guard(fn) { hooks.set('guard',fn); }, register(tool) { assert.equal(tool.name, 'fundev_status'); } }, agents: { get: () => undefined },
       workingDirectory: { get: () => root }, systemPrompt: { section(value) { prompt = value; } },
       on(name, handler) { hooks.set(name, handler); } };
     apply(ctx, { pythonExecutable: executable });
@@ -211,7 +218,7 @@ else:
   return { root, agent, host, adapter, operator, documents, ui, inspect, previewStatus };
 }
 
-test('start configuration failure reports an unverified result and cold resume stays blocked', async () => {
+test('configuration failure before activation leaves the ordinary session unbound', async () => {
   const missing = path.join(base, 'not-installed-fundev-python.exe');
   await assert.rejects(readFile(missing), { code: 'ENOENT' });
   const f = await fixture({ pythonExecutable: missing });
@@ -219,8 +226,7 @@ test('start configuration failure reports an unverified result and cold resume s
   const before = await snapshot(f.root);
   const result = await f.host.command('开发合成任务清单');
   assert.equal(result.kind, 'error');
-  assert.match(result.text, /尚未核对到启动结果/);
-  assert.match(result.text, /先查看当前工作项状态，再决定是否重试/);
+  assert.match(result.text, /Python/);
   assert.doesNotMatch(result.text, /已收到|已写入|一定未写入/);
   assert.equal(f.agent.messages.length, 0);
   assert.deepEqual(await snapshot(f.root), before);
@@ -228,8 +234,8 @@ test('start configuration failure reports an unverified result and cold resume s
   await cold.hooks.get('agent/created')({ agent: f.agent, source: 'resume' });
   let continued = false;
   const step = await cold.hooks.get('agent/pre-step')({ agent: f.agent, signal: AbortSignal.timeout(15000) }, async () => { continued = true; });
-  assert.equal(step.kind, 'reject');
-  assert.equal(continued, false);
+  assert.equal(step, undefined);
+  assert.equal(continued, true);
   assert.equal(cold.instructions(), '');
   assert.equal(f.agent.messages.length, 0);
   assert.deepEqual(await snapshot(f.root), before);
@@ -483,4 +489,64 @@ test('a missing current specification never executes the remaining frontend writ
   const before = await readFile(path.join(f.root, 'frontend/index.html'), 'utf8');
   assert.equal((await f.host.tool('write', 'frontend/index.html', 'must not execute stale specification')).executed, false);
   assert.equal(await readFile(path.join(f.root, 'frontend/index.html'), 'utf8'), before);
+});
+
+test('a native session can request but not approve handoff; cancellation releases on-demand work', async () => {
+  const f=await fixture();
+  await writeFile(path.join(f.root,'fundev.yaml'),'name: fixture\nplatform: cli\nfrontend: none\nbackend: python\n');
+  assert.equal((await f.host.command('开发任务清单')).kind,'success');
+  const owner=f.agent.id;
+  const readState=async()=>JSON.parse(await readFile(path.join(f.root,'.fundev/workflow-state.json'),'utf8'));
+  const started=await readState();
+  const other=await fixture();
+  other.agent.session.header.cwd=f.root;
+  const hooks=new Map();
+  const ctx={commands:{register(c){hooks.set(c.name,c.handler);}},tools:{register(){}},systemPrompt:{section(){}},
+    workingDirectory:{get:()=>f.root},on(name,handler){hooks.set(name,handler)}};
+  apply(ctx,{pythonExecutable:python});
+  const invoke=rawInput=>hooks.get('fundev')({agent:other.agent,rawInput,signal:AbortSignal.timeout(18000)});
+  const edit=async()=>hooks.get('tools/pre-execute')({agent:other.agent,name:'edit',arguments:{file_path:'new.py'}},()=>({kind:'host'}));
+  assert.equal((await edit()).kind,'deny');
+  const ticket=await invoke('申请交接');
+  assert.equal(ticket.kind,'success',ticket.text);
+  assert.equal((await readState()).dsh_binding.session_id,owner);
+  const args=ticket.text.match(/--item (\S+) --revision (\d+) --request ([0-9a-f]+)/);
+  assert.equal(args[1],started.work_item_id);
+  const operate=async args=>run(python,['-I','-B','-m','fundev.cli','enforce',...args,'--host','dsh','--json','--confirm'],
+    {cwd:f.root,windowsHide:true,timeout:25000});
+  await operate(['handoff','--item',args[1],'--revision',args[2],'--request',args[3]]);
+  assert.equal((await readState()).dsh_binding.session_id,other.agent.id);
+  assert.equal((await f.host.tool('write','old.py','must not write')).executed,false);
+  assert.equal((await invoke('继续当前流程')).kind,'success');
+  assert.equal((await edit()).kind,'deny');
+  await operate(['cancel','--item',args[1],'--revision',String((await readState()).revision)]);
+  assert.equal((await edit()).kind,'host');
+  assert.equal((await readState()).status,'cancelled');
+});
+
+test('DSH 0.4.1 configured Core still requires project-specific approval from a subdirectory', async () => {
+  const f=await fixture();
+  await mkdir(path.join(f.root,'src'));
+  await mkdir(path.join(f.root,'.git/objects'),{recursive:true});
+  await mkdir(path.join(f.root,'.git/refs'));
+  await writeFile(path.join(f.root,'.git/HEAD'),'ref: refs/heads/main\n');
+  f.agent.session.header.cwd=path.join(f.root,'src');
+  let approved=false;
+  const handlers = new Map();
+  const ctx={commands:{register(c){handlers.set(c.name,c.handler);}},tools:{register(){}},systemPrompt:{section(){}},on(){},
+    workingDirectory:{get:()=>f.agent.session.header.cwd},get:()=>({ask:({questions:[q]})=>{
+      assert.ok(q.detail.includes(f.root));
+      return {answers:[{id:q.id,selected:[approved?q.intent.approve:q.intent.reject]}]};
+    }})};
+  apply(ctx,{pythonExecutable:python});
+  const call=()=>handlers.get('fundev')({agent:f.agent,rawInput:'开发新功能',signal:AbortSignal.timeout(30000)});
+  const initial=await snapshot(f.root);
+  assert.equal((await call()).kind,'error');
+  assert.deepEqual(await snapshot(f.root),initial);
+  approved=true;
+  const result=await call();
+  assert.equal(result.kind,'success',result.text);
+  const receipt=JSON.parse(await readFile(path.join(f.root,'.fundev/install-manifest.json'),'utf8'));
+  assert.equal(receipt.targets['deepseek-harness'].enforcement.mode,'on_demand');
+  await assert.rejects(readFile(path.join(f.root,'src/.fundev/install-manifest.json')),{code:'ENOENT'});
 });

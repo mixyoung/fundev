@@ -32,7 +32,7 @@ fundev quality
 
 ## 已绑定的工作项
 
-确认文档并绑定正式工作项后，使用 `python scripts/verify_fundev_project.py --verify --change-id quality-governance` 验证本次变更。其他工作项须使用各自已绑定的标识。脚本检查工作项、文档确认和正式文档副本。指定其他标识、漏传当前标识或文件发生变化时停止。项目级报告保留在原处。
+确认文档并绑定正式工作项后，使用 `python scripts/verify_fundev_project.py --verify --change-id quality-governance` 验证本次变更。其他工作项须使用各自已绑定的标识。项目级检查仍要求与正式产品文档一致。专项检查在运行前后复核指定工作项、已确认的调研与三份核心文档的文件归属、摘要及产品版本，不会用全产品文档覆盖专项内容。指定其他标识、漏传当前标识或文件发生变化时停止。项目级报告保留在原处。
 
 ## 复合项目的证据
 

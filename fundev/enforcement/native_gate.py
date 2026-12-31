@@ -261,7 +261,7 @@ def _check_patch_debt(root: Path, payload: dict[str, Any]) -> None:
         raise ToolDeniedError("补丁将超过待验证文件上限或记录损坏，请先核对验证结果")
 
 
-def check_tool(root: Path, payload: dict[str, Any]) -> None:
+def check_tool(root: Path, payload: dict[str, Any], *, host: str = "") -> None:
     """Raise on denied operations. Never create an item or manufacture confirmation."""
     name = payload.get("tool_name")
     args = payload.get("tool_input")
@@ -274,6 +274,17 @@ def check_tool(root: Path, payload: dict[str, Any]) -> None:
     command = str(args.get("command") or "").strip() if name in _SHELL else ""
     if command and _read_command(command):
         return
+    if host and (root / ".fundev/install-manifest.json").is_file():
+        from ..project_policy import describe_policy
+
+        project_policy = describe_policy(root, host)
+        if project_policy["source"] == "project":
+            if project_policy["reason"] in ("strict_idle", "recovery"):
+                raise ToolDeniedError("项目已启用强制管理或需要恢复，请先核对当前工作项")
+            if project_policy["decision"] == "host" and (
+                project_policy["lifecycle"] == "ended" or project_policy["mode"] == "off"
+            ):
+                return
     store = StateStore(root)
     ensure_plain_path(store.workflow_path)
     health = store.workflow_health()["status"]

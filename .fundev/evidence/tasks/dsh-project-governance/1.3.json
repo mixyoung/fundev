@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-31T15:07:13.970542+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.3",
+    "definition": "88b63481f2e7e162d67c86f27a3960d0b090b4977eb66e14a5e6e0dcb4c0827d",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_cli_json_and_diagnostic_contract",
+      "DSH-01/02/03 a workspace switch is scoped to the actual target and guard rechecks approval"
+    ],
+    "sources": [
+      "fundev/project_policy.py",
+      "fundev/integrations/dsh_plugin_snapshot.py",
+      "fundev/integrations/dsh_plugin/index.js",
+      "fundev/host_diagnostics.py"
+    ],
+    "hashes": {
+      "fundev/project_policy.py": "937970ea5281f3208ed7bf309ff7542c73f26be7fac19bfc835d9ec69c470b5c",
+      "fundev/integrations/dsh_plugin_snapshot.py": "f2e3693f29ee0bf2346547810ba874eb885606aad731b2e44b67f7ce26540ab0",
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92",
+      "fundev/host_diagnostics.py": "f0632cd496904c2c6e63ade8081c1e5159ef715c12f709f58243625fac217758"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

@@ -65,11 +65,18 @@ def record_install_manifest(
     targets = payload.get("targets", {})
     if not isinstance(targets, dict):
         targets = {}
+    previous = targets.get(host, {})
+    if not isinstance(previous, dict):
+        raise ValueError("安装记录无效，无法安全更新项目策略。")
     targets[host] = {
+        **previous,
         "host": host,
         "family": family,
         "scopes": {key: bool(value) for key, value in scopes.items()},
         "paths": sorted({item for item in paths if item}),
         "installed_at": _utc_now(),
     }
+    if host == "deepseek-harness" and scopes.get("project"):
+        if not previous.get("scopes", {}).get("project"):
+            targets[host]["enforcement"] = {"mode": "on_demand", "revision": 1}
     return save_install_manifest(project_dir, {"targets": targets})

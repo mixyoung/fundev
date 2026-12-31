@@ -50,11 +50,27 @@ def sync_documents(root: Path, write: bool = False, *, prefix: str = "fundev") -
     version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"][
         "version"
     ]
+    # The project-level canonical copies and an explicitly approved change
+    # are different verification targets. Never prepare or rewrite a change.
+    bound_files: set[str] | None = None
+    if prefix != "fundev":
+        from fundev.workflow_guard import require_bound_work_item
+
+        if write or verification_target(root, prefix) != prefix:
+            raise ValueError("不能准备或覆盖已确认的专项文档")
+        docs = require_bound_work_item(root, prefix, action="verify_fundev_project")
+        bound_files = set(docs["artifact_binding"]["files"])
     for suffix in ("research", "prd", "architecture", "uiux"):
         source = root / "docs/product" / f"fundev-{suffix}.md"
         target = root / "output" / f"{prefix}-{suffix}.md"
         ensure_plain_path(target)
+        if bound_files is not None:
+            if str(target.resolve()) not in bound_files or not target.is_file():
+                raise ValueError(f"当前文档未绑定到确认记录：{target.name}")
+            source = target
         content = source.read_text(encoding="utf-8")
+        if not content.strip():
+            raise ValueError(f"空白文档：{source.name}")
         if (
             suffix in {"prd", "architecture"}
             and content.splitlines().count(f"产品版本：{version}") != 1
@@ -213,6 +229,7 @@ def run(root: Path, change_id: str = "") -> None:
             )
     if verification_target(root, change_id) != prefix:
         raise RuntimeError("验证期间工作项发生变化，请重新执行")
+    sync_documents(root, prefix=prefix)
     stable = build_candidate_identity(root).candidate_digest == before
     ok = stable and all(s.success for s in telemetry.stages)
     telemetry.finalize(

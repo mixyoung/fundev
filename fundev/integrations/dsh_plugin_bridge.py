@@ -45,6 +45,7 @@ PROTOCOL = "dsh-v1"
 HOST_CONTRACT = "core-scopes-document-spec-v1"
 OPS = {
     "start",
+    "handoff-request",
     "inspect",
     "review",
     "instructions",
@@ -204,6 +205,14 @@ def _revision_scope(project: Path, item: str, summary: dict[str, Any]) -> dict[s
     return None
 
 
+def _current_confirmation(project: Path, item: str) -> bool:
+    raw = _read_file(project / ".fundev/review-state/document-confirmation.json")
+    if raw is None:
+        return False
+    value = json.loads(raw)
+    return not isinstance(value, dict) or value.get("work_item_id", item) == item
+
+
 def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dict[str, Any]:
     stage = summary["current_stage_canonical_id"]
     docs = summary["docs_gate"]
@@ -214,8 +223,11 @@ def _result(project: Path, item: str, mode: str, summary: dict[str, Any]) -> dic
         not state.get("active_change_id")
         and not state.get(SPEC_INTENT)
         and not state.get(SPEC_BINDING)
-        and not docs.get("confirmed_artifact_binding")
-        and _read_file(project / ".fundev/review-state/document-confirmation.json") is None
+        and not _current_confirmation(project, item)
+        and (
+            not docs.get("confirmed_artifact_binding")
+            or docs["confirmed_artifact_binding"].get("work_item_id", item) != item
+        )
     )
     policy, artifact_suffixes = stage_write_scope(
         project,
@@ -705,7 +717,9 @@ def _create_or_resume_spec(
 
 
 def apply_request(request: dict[str, Any]) -> dict[str, Any]:
-    if set(request) - {"op", "project", "session", "mode", "item", "digest"}:
+    if "capability" in request and request["capability"] != "project-policy-v1":
+        raise ValueError("不支持的 DSH 项目策略。")
+    if set(request) - {"op", "project", "session", "mode", "item", "digest", "capability"}:
         raise ValueError("不支持的 Core 桥参数。")
     op = request.get("op")
     mode, session = request.get("mode"), request.get("session")
@@ -752,8 +766,31 @@ def apply_request(request: dict[str, Any]) -> dict[str, Any]:
                 "已有工作项只提供背景，不取得其所有权，也不把审查当成实施授权。"
             ),
         }
+    from ..project_policy import describe_policy
+
+    if op == "handoff-request":
+        from ..dsh_operator import request_handoff
+
+        return {"protocol": PROTOCOL, "ok": True, "handoff": request_handoff(project, session)}
     state = _state(project)
+    if state is not None:
+        from ..project_policy import lifecycle
+
+        life = lifecycle(project, state, enrolled=True)
+        if state.get("dsh_binding") and (
+            life == "recovery"
+            or describe_policy(project, session=session)["lifecycle"] == "recovery"
+        ):
+            raise ValueError("当前任务的 Core 身份或变更绑定无效，请核对并恢复记录。")
+        if life == "ended" and (state.get("dsh_binding") or op == "start"):
+            if op != "start":
+                return {"protocol": PROTOCOL, "ok": False, "code": "ended"}
+            state = None
+            expected_item = ""
     if state is None:
+        policy = describe_policy(project)
+        if policy["source"] == "project" and policy["mode"] == "off":
+            return {"protocol": PROTOCOL, "ok": False, "code": "disabled"}
         if op != "start" or expected_item:
             raise ValueError("没有已绑定的工作项。")
         state = start_dsh_work_item(
@@ -894,9 +931,18 @@ def main() -> int:
             _restrict_worker(
                 project,
                 writable=payload.get("op")
-                in ("start", "confirm-baseline", "confirm-docs", "confirm-preview", "spec"),
+                in (
+                    "start",
+                    "handoff-request",
+                    "confirm-baseline",
+                    "confirm-docs",
+                    "confirm-preview",
+                    "spec",
+                ),
             )
             result = apply_request(payload)
+            if payload.get("capability") == "project-policy-v1":
+                result["capability"] = "project-policy-v1"
     except UnownedSessionError:
         result = {"ok": False, "protocol": PROTOCOL, "binding": "unowned"}
     except RetiredFlowVariantError as error:

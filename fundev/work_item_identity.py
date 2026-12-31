@@ -80,6 +80,7 @@ def start_dsh_work_item(
 ) -> dict[str, Any]:
     """Initialize a new DSH item and its origin in one Core commit."""
     from .creators.requirement_parser import RequirementParser
+    from .project_policy import lifecycle
     from .state_store import StateStore
     from .work_mode import work_mode_requires_baseline
 
@@ -88,8 +89,14 @@ def start_dsh_work_item(
     project = Path(project_dir).resolve()
     identity = _validated_work_item_id(work_item_id)
     store = StateStore(project)
-    if store.workflow_health()["status"] != "missing":
-        raise ValueError("existing workflow requires explicit recovery or resume")
+
+    health = store.workflow_health()["status"]
+    revision = 0
+    if health != "missing":
+        previous = store.load_workflow()
+        if health != "ok" or lifecycle(project, previous, enrolled=True) != "ended":
+            raise ValueError("existing workflow requires explicit recovery or resume")
+        revision = previous["revision"]
     # Presence of an old output report is not a new task's project scenario.
     mode = "evolve" if RequirementParser().detect_scenario(project) == "1-N+1" else "new"
     payload = _pre_spec_payload({}, identity, flow_variant)
@@ -105,7 +112,17 @@ def start_dsh_work_item(
         "work_item_id": identity,
         "session_id": session_id,
     }
-    save_workflow_state(project, payload, expected_revision=0)
+
+    def check_mode() -> None:
+        from .project_policy import describe_policy
+
+        policy = describe_policy(project)
+        if policy["lifecycle"] == "recovery" or (
+            policy["mode"] == "off" and policy["source"] == "project"
+        ):
+            raise ValueError("当前项目已停用 DSH 管理或需要恢复。")
+
+    save_workflow_state(project, payload, expected_revision=revision, before_publish=check_mode)
     return load_workflow_state(project) or payload
 
 

@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-31T15:07:13.402174+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.1",
+    "definition": "092d0472eee8f2ad147899c5e47727993ac2addeecfa36442213c9ee6cb15f1d",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_task_ownership_not_granted_by_protocol_or_skill_files",
+      "checked-in skill alone leaves an ordinary workspace alone: fundev",
+      "ordinary workspaces and other host installs keep their own tool policy"
+    ],
+    "sources": [
+      "fundev/project_policy.py",
+      "fundev/integrations/dsh_plugin/index.js",
+      "fundev/integrations/dsh_plugin/policy.js"
+    ],
+    "hashes": {
+      "fundev/project_policy.py": "937970ea5281f3208ed7bf309ff7542c73f26be7fac19bfc835d9ec69c470b5c",
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92",
+      "fundev/integrations/dsh_plugin/policy.js": "c0ff225e0a4f274d798fbc880a90a4d464f91e37c25f4342775bcb10185cf827"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}
