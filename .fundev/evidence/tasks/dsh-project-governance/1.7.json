@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-31T15:07:15.097220+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.7",
+    "definition": "6d48ed80b3152a18f92f358d4fddc379a6941da89bc1dd351c787b92cb7156f8",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "DSH-04/07 idle on demand, strict queries and explicit opt out",
+      "test_trusted_query_in_native_host_never_grants_write"
+    ],
+    "sources": [
+      "fundev/integrations/dsh_plugin/index.js",
+      "fundev/integrations/dsh_plugin/policy.js",
+      "fundev/enforcement/native_gate.py"
+    ],
+    "hashes": {
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92",
+      "fundev/integrations/dsh_plugin/policy.js": "c0ff225e0a4f274d798fbc880a90a4d464f91e37c25f4342775bcb10185cf827",
+      "fundev/enforcement/native_gate.py": "689d1dc5c691bd8f0c60711cfed43863df3137566c2615db5853b3775035d6ce"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

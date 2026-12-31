@@ -37,6 +37,10 @@ def _compatible(version: str, requirement: str) -> bool | None:
         return None
     current = Version(version)
     for clause in requirement.split("||"):
+        if re.fullmatch(_VERSION, clause.strip()):
+            if version == clause.strip():
+                return True
+            continue
         match = re.fullmatch(rf">=({_VERSION})\s+(<=?)({_VERSION})", clause.strip())
         if not match:
             return None

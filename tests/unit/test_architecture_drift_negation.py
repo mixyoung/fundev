@@ -96,3 +96,37 @@ def test_adr_options_do_not_hide_separate_affirmative_use(tmp_path: Path) -> Non
 
     parsed = _parse_architecture_doc(doc)
     assert {tech.lower() for tech in parsed["tech_stack"]} == {"postgresql", "sqlite", "fastapi"}
+
+
+def test_go_discovery_distinguishes_language_from_project_names(tmp_path: Path):
+    path = tmp_path / "architecture.md"
+    references = "[需求](dsh-project-governance-prd.md) Django Google demo_go"
+    assert "go" not in {
+        x.lower() for x in _parse_architecture_doc(path, content=references)["tech_stack"]
+    }
+    for example in ("后端用Go构建", "Go 1.24", "Golang", "Go1.23"):
+        found = _parse_architecture_doc(path, content=example)
+        assert any(x.lower().startswith("go") for x in found["tech_stack"])
+    assert _parse_architecture_doc(path, content="不采用 Go")["negated_tech_stack"] == ["Go"]
+
+
+def test_go_rule_does_not_reuse_pre_boundary_report(tmp_path: Path) -> None:
+    import json
+
+    from fundev.reviewers.architecture_drift import (
+        inspect_architecture_drift_artifact,
+        run_architecture_drift,
+    )
+
+    doc = _write_doc(tmp_path)
+    doc.write_text("参见 [项目](project-governance.md)", encoding="utf-8")
+    result = run_architecture_drift(tmp_path)
+    assert result.evidence_identity["rule_revision"] > 3
+    path = doc.parent / f"{result.project_name}-architecture-drift.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    old["evidence_identity"]["rule_revision"] = 3
+    old["declared_tech_stack"] = ["go"]
+    path.write_text(json.dumps(old), encoding="utf-8")
+    assert inspect_architecture_drift_artifact(tmp_path)["status"] == "identity_mismatch"
+    assert not run_architecture_drift(tmp_path, persist=False).declared_tech_stack
+    assert json.loads(path.read_bytes()) == old

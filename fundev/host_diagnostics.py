@@ -455,6 +455,10 @@ def collect_host_diagnostics(
                     "mode": "rules-only",
                 }
 
+        if target == "deepseek-harness":
+            from .project_policy import describe_policy, project_root
+
+            host_report["project_policy"] = describe_policy(project_root(project_dir))
         if target == "deepseek-harness" and check_skill:
             from .skills.skill_template import SkillTemplate
 

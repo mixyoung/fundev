@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-31T16:01:14.667629+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.10",
+    "definition": "28874ad7446da6230580cb239e5eb16e25bf82cf0c7e6e9b70f37d795abd884a",
+    "report": "output/release/5.6.0/combined.xml",
+    "report_digest": "sha256:865ea25e2577fa12a45a253994d88d68a18b7563887eb342edb8eebba2dd14e6",
+    "cases": [
+      "test_install_preflight_matches_dsh_prerelease_boundaries[0.4.1-alpha.1-True]",
+      "DSH-041 protects the real patch paths, home expansion and nested records",
+      "DSH-041 rechecks query eligibility during approval and rejects persistent shells",
+      "test_malformed_configuration_revokes_live_write_grant"
+    ],
+    "sources": [
+      "fundev/integrations/dsh_plugin/package.json",
+      "fundev/integrations/dsh_plugin/index.js",
+      "fundev/integrations/dsh_plugin/policy.js",
+      "fundev/integrations/dsh_plugin_bridge.py",
+      "fundev/integrations/dsh_plugin_copy.py"
+    ],
+    "hashes": {
+      "fundev/integrations/dsh_plugin/package.json": "a3a6013db4e453a04456f9226f7cca03d5fa360bf865289bda64ed5e0c9a2584",
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92",
+      "fundev/integrations/dsh_plugin/policy.js": "c0ff225e0a4f274d798fbc880a90a4d464f91e37c25f4342775bcb10185cf827",
+      "fundev/integrations/dsh_plugin_bridge.py": "bca58ad81b874d6ec9788c0763b68a9a21700aca78b1de3c59eb9038207cf5c9",
+      "fundev/integrations/dsh_plugin_copy.py": "a04f0603ca103eb0dc2905921427e3d5f2375199d8044a5073cbeb034936bf18"
+    },
+    "executed": 152
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

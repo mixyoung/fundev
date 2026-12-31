@@ -24,6 +24,17 @@
       },
       "versions": [
         {
+          "version": "5.5.1",
+          "publishTimestamp": 1798527230,
+          "source": {
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
+          },
+          "engines": {
+            "dsh": ">=0.2.2 <0.3.0 || >=0.4.0-alpha.1 <=0.4.0-rc.1"
+          }
+        },
+        {
           "version": "5.5.0",
           "publishTimestamp": 1798509358,
           "source": {

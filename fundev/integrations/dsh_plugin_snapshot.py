@@ -135,6 +135,8 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
             return _workflow("invalid")
         stage = canonical_stage_for_engine_phase(stage)
         stages = JAM_WORKFLOW_STAGE_CHAIN if flow == "jam" else CANONICAL_WORKFLOW_STAGE_CHAIN
+        if stage == "baseline" and payload.get("work_mode") in {"evolve", "variant", "patch"}:
+            stages = ("baseline", *stages)
         if stage not in stages:
             return _workflow("invalid")
         raw_active = payload.get("active_change_id", payload.get("change_id", ""))
@@ -161,20 +163,25 @@ def _committed_workflow(project: Path) -> dict[str, Any]:
         "docs_confirm": "review_documents",
         "preview_confirm": "review_preview",
     }.get(stage, "continue_existing")
-    if payload.get("status") in ("completed", "cancelled", "aborted", "delivered"):
+    from ..project_policy import TERMINAL
+
+    if payload.get("status") in TERMINAL:
         next_step = ""
     return _workflow(
         "recorded", flow=flow, stage=stage, work_item=item, revision=revision, next=next_step
     )
 
 
-def collect_snapshot(project: Path) -> dict[str, Any]:
+def collect_snapshot(project: Path, *, session: str = "") -> dict[str, Any]:
     try:
         project = _local_project(project)
     except (OSError, ValueError):
         return _result("workspace")
 
+    from ..project_policy import describe_policy
+
     result = _result()
+    result["policy"] = describe_policy(project, session=session)
     result["checks"]["standard"] = _checks(project, "fundev")
     result["checks"]["jam"] = _checks(project, "fundev-jam")
     try:
@@ -185,6 +192,8 @@ def collect_snapshot(project: Path) -> dict[str, Any]:
     if (
         result["checks"]["standard"] == result["checks"]["jam"] == "missing"
         and result["workflow"]["state"] == "not_started"
+        and result["policy"]["source"] == "none"
+        and result["policy"]["lifecycle"] == "none"
     ):
         result.update(outcome="blocked", reason="not_setup")
     else:
@@ -198,7 +207,11 @@ def main() -> int:
     deadline.daemon = True
     deadline.start()
     try:
-        result = collect_snapshot(Path(sys.argv[1])) if len(sys.argv) == 2 else _result("workspace")
+        result = (
+            collect_snapshot(Path(sys.argv[1]), session=sys.argv[2] if len(sys.argv) == 3 else "")
+            if len(sys.argv) in (2, 3)
+            else _result("workspace")
+        )
         print(json.dumps(result, ensure_ascii=True, separators=(",", ":")))
         return 0
     finally:

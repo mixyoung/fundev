@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-31T15:07:14.818033+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.6",
+    "definition": "0b1ad63b009505299ba0532bb74e45c8994fe7942a4a42af79931c0af1c59145",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_ownership_transfer_is_explicit_and_revokes_old_session",
+      "test_operator_stale_concurrent_transfer",
+      "test_successful_handoff_after_spec_and_new_task_after_cancel"
+    ],
+    "sources": [
+      "fundev/dsh_operator.py",
+      "fundev/integrations/dsh_plugin_bridge.py",
+      "fundev/cli_governance_mixin.py",
+      "fundev/integrations/dsh_plugin/index.js"
+    ],
+    "hashes": {
+      "fundev/dsh_operator.py": "7116ed5c6148cbc71ffee87c30603a4288518037532593c729332ea18f891b46",
+      "fundev/integrations/dsh_plugin_bridge.py": "bca58ad81b874d6ec9788c0763b68a9a21700aca78b1de3c59eb9038207cf5c9",
+      "fundev/cli_governance_mixin.py": "4a3c1b8e0ee9e0dc92350554bb4efb24da110db14ba8d48276ebdf13a33b0a17",
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

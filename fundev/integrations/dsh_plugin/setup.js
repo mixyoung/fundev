@@ -1,3 +1,4 @@
+import { projectAt } from './policy.js';
 import { execFile } from 'node:child_process';
 import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -43,7 +44,7 @@ async function approve(service, agent, signal, version, root, uv) {
       id, question: '首次使用 Fundev，是否接入当前项目？',
       detail: '使用 ' + uv + ' 查找 Fundev ' + version
         + '，缺少时从 PyPI 安装同版核心。写入用户级插件副本及 Python 配置，'
-        + '为当前项目安装技能和规则，然后继续本次需求。\n项目目录 ' + root,
+        + '为当前项目安装技能和规则。新接入默认按需管理，任务结束后恢复普通开发。\n项目目录 ' + root,
       options: [{ label: approve }, { label: reject }],
       intent: { kind: 'approval', approve, reject },
     }],
@@ -82,8 +83,8 @@ export async function connectOnFirstUse(ctx, agent, root, signal, execute = run)
     }
     // The host may change the active root without changing the session header.
     const sameProject = () => ctx.workingDirectory.host?.(agent.session) == null
-      && !path.relative(agent.session.header.cwd, root)
-      && !outside(root, ctx.workingDirectory.get(agent.session));
+      && projectAt(agent.session.header.cwd).root === root
+      && projectAt(ctx.workingDirectory.get(agent.session)).root === root;
     if (path.relative(await realpath(root), root) || !sameProject()) return '项目已切换，请在目标项目重试。';
     const options = { cwd: homedir(), env: setupEnvironment(), signal, shell: false,
       windowsHide: true, timeout: 15000, maxBuffer: 512 * 1024 };
@@ -99,7 +100,7 @@ export async function connectOnFirstUse(ctx, agent, root, signal, execute = run)
     const bin = path.dirname(python);
     if (!outside(root, await realpath(python)) || path.relative(await realpath(bin), bin)
         || !await exists(path.join(tool, 'uv-receipt.toml'))) return '无法核对 uv 工具环境。' + manual;
-    const check = await execute(python, ['-I', '-B', '-c', 'import fundev; print(fundev.__version__)'], options);
+    const check = await execute(python, ['-I', '-B', '-c', 'import fundev, fundev.project_policy; print(fundev.__version__)'], options);
     if (check.stdout.trim() !== version) {
       return '已有核心与插件版本不同，已保留原安装。请将两者统一到 ' + version + ' 再试。';
     }

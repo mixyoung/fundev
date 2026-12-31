@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-31T15:19:06.739959+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.11",
+    "definition": "d737e489fac2f8a7e27b92a2d0880d2f723440cf8b66ec706a9e652816077d62",
+    "report": "output/dsh-project-governance/dsh041/cache-and-docs.xml",
+    "report_digest": "sha256:18cd076552c4d2c6f295e590c959fb0804a1d108a77af1a141a54dc266e75f55",
+    "cases": [
+      "test_component_verification_uses_confirmed_change_files_not_product_copies",
+      "test_go_discovery_distinguishes_language_from_project_names",
+      "test_go_rule_does_not_reuse_pre_boundary_report"
+    ],
+    "sources": [
+      "scripts/verify_fundev_project.py",
+      "fundev/reviewers/architecture_drift.py"
+    ],
+    "hashes": {
+      "scripts/verify_fundev_project.py": "70c3a3b5b1c8f77e7a0f2ee03d9334d185c2450c41d13afc2551152e3f4b7f22",
+      "fundev/reviewers/architecture_drift.py": "fd2cc4b66c4124676ac200c9434f3276c3191cd6cae895efa5aea4b4779f0f79"
+    },
+    "executed": 56
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

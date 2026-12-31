@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-31T15:07:15.357665+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.8",
+    "definition": "60304bbec339bf48dad82760376eedcc9152cfa6e6bd03082154e4fe537060f8",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_cli_json_and_diagnostic_contract",
+      "test_disabled_cannot_start_silently"
+    ],
+    "sources": [
+      "fundev/cli_governance_mixin.py",
+      "fundev/cli_parser_mixin.py",
+      "fundev/cli_host_commands_mixin.py"
+    ],
+    "hashes": {
+      "fundev/cli_governance_mixin.py": "4a3c1b8e0ee9e0dc92350554bb4efb24da110db14ba8d48276ebdf13a33b0a17",
+      "fundev/cli_parser_mixin.py": "f453808236bfda6f8c68bdde02502af951297648d0fe34a6bd00611659aa67e4",
+      "fundev/cli_host_commands_mixin.py": "20f35287e91869c013e15d78a139e63d06dd8bdcd0d8f863d15fecacaf42a0ee"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}

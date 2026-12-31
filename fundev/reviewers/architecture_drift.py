@@ -32,7 +32,7 @@ from .source_inventory import (
     write_scan_report,
 )
 
-_RULE_REVISION = 3
+_RULE_REVISION = 4
 _JS_MANIFESTS = (
     "package.json",
     "frontend/package.json",
@@ -243,7 +243,10 @@ def _parse_architecture_doc(arch_path: Path, *, content: str | None = None) -> d
         r"(?:React|Next\.js|Vue|Angular|Svelte|Nuxt)\s*[\d.]*",
         r"(?:FastAPI|Flask|Django|Express|NestJS|Spring)\s*[\d.]*",
         r"(?:PostgreSQL|MySQL|MongoDB|Redis|SQLite|Prisma)\s*[\d.]*",
-        r"(?:TypeScript|Python|Go|Rust|Java)\s*[\d.]*",
+        r"(?:TypeScript|Python|Rust|Java)\s*[\d.]*",
+        # A bare Go token can touch Chinese prose but not be part of
+        # "governance", "Django", or a project identifier.
+        r"(?<![a-z0-9_])Go(?=lang(?![a-z_])|[^a-z_]|$)\s*[\d.]*",
         r"(?:Tailwind|Bootstrap|Material|Ant Design|Chakra)\s*[\d.]*",
         r"(?:Docker|Kubernetes|Terraform|Ansible)\s*[\d.]*",
         r"(?:Redis|RabbitMQ|Kafka|Celery)\s*[\d.]*",

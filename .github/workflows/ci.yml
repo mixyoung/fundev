@@ -93,6 +93,10 @@ jobs:
             @deepseek-ai/dsh-{app-boot,commands,system-prompt,tools,tool-registry-native}@0.4.0-rc.1
           export HOME="$RUNNER_TEMP/dsh-home" DSH_HOME="$RUNNER_TEMP/dsh-home/.dsh"
           node --test tests/integration/dsh_*.test.mjs tests/integration/dsh_native_scope.mjs
+          export FUNDEV_DSH_TEST_RUNTIME="$RUNNER_TEMP/dsh-runtime-041"
+          npm install --prefix "$FUNDEV_DSH_TEST_RUNTIME" --ignore-scripts --no-save --no-audit --no-fund \
+            @deepseek-ai/dsh-{app-boot,commands,system-prompt,tools,tool-registry-native}@0.4.1-alpha.1
+          node --test tests/integration/dsh_native_scope.mjs
       - name: Verify shared design semantics and console
         if: runner.os == 'Linux'
         working-directory: fundev/web/frontend

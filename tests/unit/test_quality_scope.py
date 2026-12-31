@@ -294,3 +294,36 @@ def test_quality_dependency_order_matches_the_writer_and_rejects_changed_inputs(
     assert fresh.stored_quality_evidence_dependencies(tmp_path, raw)[1] == "matched"
     receipt.write_text("changed", encoding="utf-8")
     assert fresh.stored_quality_evidence_dependencies(tmp_path, raw)[1] == "digest_mismatch"
+
+
+def test_component_verification_uses_confirmed_change_files_not_product_copies(tmp_path):
+    import pytest
+
+    from fundev.work_item_identity import bind_standard_work_item
+    from fundev.workflow_guard import WorkflowGateError, save_bound_docs_confirmation
+    from scripts.verify_fundev_project import sync_documents
+
+    put(tmp_path, "fundev.yaml", "name: fundev\nplatform: cli\nfrontend: none\n")
+    put(tmp_path, "pyproject.toml", '[project]\nversion = "1.0.0"\n')
+    from fundev.work_item_identity import start_standard_work_item
+
+    start_standard_work_item(tmp_path, "case")
+    for kind in ("research", "prd", "architecture", "uiux"):
+        put(tmp_path, f"docs/product/fundev-{kind}.md", f"# full {kind}\n产品版本：1.0.0\n")
+        put(tmp_path, f"output/case-{kind}.md", f"# case {kind}\n产品版本：1.0.0\n")
+    save_bound_docs_confirmation(tmp_path, {"status": "confirmed", "actor": "pytest"})
+    put(tmp_path, ".fundev/changes/case/proposal.md", "# Scope\n")
+    bind_standard_work_item(tmp_path, "case")
+    sync_documents(tmp_path, prefix="case")
+    with pytest.raises(ValueError):
+        sync_documents(tmp_path, write=True, prefix="case")
+    with pytest.raises(ValueError):
+        sync_documents(tmp_path, prefix="wrong")
+    put(tmp_path, "output/case-research.md", "tampered")
+    with pytest.raises(WorkflowGateError):
+        sync_documents(tmp_path, prefix="case")
+    assert (tmp_path / "output/case-research.md").read_text() == "tampered"
+    sync_documents(tmp_path, write=True)
+    put(tmp_path, "output/fundev-research.md", "changed")
+    with pytest.raises(ValueError):
+        sync_documents(tmp_path)

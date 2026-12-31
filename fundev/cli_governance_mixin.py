@@ -27,6 +27,11 @@ class CliGovernanceMixin:
     def _cmd_enforce(self, args: Any) -> int:
         """Route enforce subcommands: install / validate / status."""
         action = getattr(args, "enforce_action", None)
+        host = getattr(args, "host", "")
+        if action in {"mode", "disable", "handoff", "cancel"} or (
+            action == "status" and host in ("dsh", "deepseek-harness")
+        ):
+            return self._project_enforcement(args)
         if action == "install":
             return self._cmd_enforce_install(args)
         if action == "validate":
@@ -38,9 +43,89 @@ class CliGovernanceMixin:
         if action == "verify-debt":
             return self._cmd_enforce_verify_debt(args)
         self.console.print(
-            "[yellow]请指定 enforce 子命令: install / validate / status / check-debt / verify-debt[/yellow]"
+            "[yellow]请指定 enforce 子命令: install / validate / status / mode / disable / handoff / cancel / check-debt / verify-debt[/yellow]"
         )
         return 1
+
+    def _project_enforcement(self, args: Any) -> int:
+        from .dsh_operator import operate
+        from .enforcement.host_hooks import HostHooksConfigurator
+        from .integrations.dsh_plugin_copy import diagnose
+        from .project_policy import DSH, change_mode, describe_policy, policy_text, project_root
+
+        host = DSH if args.host == "dsh" else args.host
+        action = args.enforce_action
+        result: dict[str, Any] = {"host": host}
+        try:
+            root = project_root(Path.cwd(), host)
+            result["project"] = str(root)
+            if host != DSH and (
+                host not in HostHooksConfigurator.NATIVE_HOSTS
+                or not HostHooksConfigurator(root).get_status(host).get("hooks_installed")
+            ):
+                raise ValueError("当前宿主没有可核验的原生 Hook 配置，无法切换项目管理模式。")
+            if action in ("handoff", "cancel"):
+                if host != DSH:
+                    raise ValueError("工作项交接与取消只适用于 DSH。")
+                result.update(
+                    operate(
+                        root,
+                        action,
+                        args.item,
+                        args.revision,
+                        request=getattr(args, "request", ""),
+                        confirm=args.confirm,
+                    )
+                )
+            elif action == "status":
+                result["plugin"] = {
+                    k: v
+                    for k, v in diagnose(root).items()
+                    if k
+                    in (
+                        "registered",
+                        "desktop_enabled",
+                        "runtime_status",
+                        "config_ok",
+                        "required_dsh",
+                    )
+                }
+            else:
+                mode = "off" if action == "disable" else args.mode.replace("-", "_")
+                result.update(change_mode(root, host, mode))
+            result.update(describe_policy(root, host))
+        except (OSError, ValueError, RuntimeError) as exc:
+            result["error"] = str(exc)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        elif "error" in result:
+            self.console.print(str(result["error"]), markup=False)
+        else:
+            self.console.print(f"项目 {result['project']}  宿主 {host}", markup=False)
+            if "operation" in result:
+                self.console.print(
+                    f"工作项 {result['item']}  修订 {result['revision']}  阶段 {result['stage']}  原会话 {result['from_session']}  目标 {result.get('to_session','取消任务，保留记录')}",
+                    markup=False,
+                )
+                self.console.print(
+                    "操作已完成。"
+                    if result["confirmed"]
+                    else "仅预览。核对项目与任务后，原命令加 --confirm 才会执行。"
+                )
+            if "previous_mode" in result:
+                self.console.print(
+                    "设置未变化。"
+                    if result["previous_mode"] == result["mode"]
+                    else f"原设置 {result['previous_mode']} → {result['mode']}"
+                )
+            self.console.print(policy_text(result), markup=False)
+            if "plugin" in result:
+                self.console.print(
+                    "插件登记"
+                    + ("已找到" if result["plugin"].get("registered") else "未找到")
+                    + "，当前桌面运行情况尚未核验。"
+                )
+        return int("error" in result or result.get("reason") == "recovery")
 
     def _cmd_enforce_install(self, args: Any) -> int:
         """Install enforcement hooks, validation script, and pre-code checklist."""
@@ -143,6 +228,12 @@ class CliGovernanceMixin:
         project_dir = Path.cwd()
         configurator = HostHooksConfigurator(project_dir)
         status = configurator.get_status(host=getattr(_args, "host", "claude-code"))
+        if (project_dir / ".fundev/install-manifest.json").is_file():
+            from .project_policy import describe_policy
+
+            policy = describe_policy(project_dir, getattr(_args, "host", "claude-code"))
+            if policy["source"] == "project":
+                status["project_policy"] = policy
         if getattr(_args, "json", False):
             print(json.dumps(status, ensure_ascii=False))
             return int("error" in status)

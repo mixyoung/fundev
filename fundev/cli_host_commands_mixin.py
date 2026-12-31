@@ -800,8 +800,10 @@ class CliHostCommandsMixin:
             )
             if "deepseek-harness" in targets:
                 from .integrations.dsh_plugin_copy import diagnose
+                from .project_policy import describe_policy, project_root
 
                 report["dsh_plugin"] = diagnose(project_dir)
+                report["dsh_plugin"]["project_policy"] = describe_policy(project_root(project_dir))
 
             state = load_workflow_state(project_dir) or {}
             visible, preferred = doctor_candidates(
@@ -869,6 +871,10 @@ class CliHostCommandsMixin:
         )
         plugin = report.get("dsh_plugin")
         if plugin:
+            if plugin.get("project_policy"):
+                from .project_policy import policy_text
+
+                self.console.print(policy_text(plugin["project_policy"]), markup=False)
             self.console.print(
                 "DSH 可选插件  "
                 + "  ".join(
@@ -1240,7 +1246,17 @@ class CliHostCommandsMixin:
             removed_legacy_skill_paths: list[str] = []
             errors: list[str] = []
 
-            if target == "deepseek-harness" and getattr(args, "host", None) == target:
+            if target == "deepseek-harness" and not dry_run:
+                from .project_policy import describe_policy
+
+                if describe_policy(project_dir)["lifecycle"] in ("active", "recovery"):
+                    errors.append("DSH 任务仍受保护，请先结束任务或恢复记录。")
+
+            if (
+                target == "deepseek-harness"
+                and getattr(args, "host", None) == target
+                and not errors
+            ):
                 from .integrations.dsh_plugin_copy import project_cleanup_paths, remove
 
                 try:

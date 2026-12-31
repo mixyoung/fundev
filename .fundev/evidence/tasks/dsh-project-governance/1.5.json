@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-31T15:07:14.545177+00:00",
+  "status": "passed",
+  "binding": {
+    "change": "dsh-project-governance",
+    "task": "1.5",
+    "definition": "a8951a1d4da6b6bde2e3d4cc5bda997b647ddf124f4267fe42e9f31837bdf7ff",
+    "report": "output/dsh-project-governance/dsh041/combined.xml",
+    "report_digest": "sha256:11e3fbb1281f2edf68ba3615e8a735f333fcb3a86c44e02c4326edce1970c99c",
+    "cases": [
+      "test_successful_handoff_after_spec_and_new_task_after_cancel",
+      "test_active_survives_missing_receipt",
+      "test_terminal_requires_committed_snapshot"
+    ],
+    "sources": [
+      "fundev/integrations/dsh_plugin_bridge.py",
+      "fundev/project_policy.py",
+      "fundev/work_item_identity.py",
+      "fundev/integrations/dsh_plugin/index.js"
+    ],
+    "hashes": {
+      "fundev/integrations/dsh_plugin_bridge.py": "bca58ad81b874d6ec9788c0763b68a9a21700aca78b1de3c59eb9038207cf5c9",
+      "fundev/project_policy.py": "937970ea5281f3208ed7bf309ff7542c73f26be7fac19bfc835d9ec69c470b5c",
+      "fundev/work_item_identity.py": "85aceaf01cc2efd9e217f197d5c040cbd58548d0c5f5cbada96e5e9188388c25",
+      "fundev/integrations/dsh_plugin/index.js": "29cefce1161700e1d820e49baaaeeb5362e1507a7856bf6f20602a2c864f7e92"
+    },
+    "executed": 677
+  },
+  "docs_digest": "ddaa5c269ea479f10a0d498eac51a0bc82d7764868ecaf61159b843e8ec3de0e"
+}
